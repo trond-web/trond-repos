@@ -4,7 +4,7 @@ import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
 import * as MARKA from './marka.js';
 import { lagArcgisUi } from './arcgis-ui.js';
-import { arealM2, punktIGeometri, bbox, fraWgs84, etikettPunkt, utmTilGeo } from './proj.js';
+import { arealM2, punktIGeometri, bbox, fraWgs84, etikettPunkt, utmTilGeo, geoTilUtm } from './proj.js';
 import { lagSosi } from './sosi.js';
 import {
   TRESLAG, HOGSTKLASSER, HK_NAVN, HK_ROMERTALL, BONITETER, TILTAKSTYPER, STANDARD_INNSTILLINGER,
@@ -1129,6 +1129,43 @@ if (innloggetBruker()) startTbMerke(); else window.addEventListener('skogiq-innl
 // 🌲 Skogen siste døgn: hvor mange som har vært i SkogIQ.ai (bare antall, js/skogen-ui.js)
 if (innloggetBruker()) startSkogen(); else window.addEventListener('skogiq-innlogget', () => startSkogen(), { once: true });
 
+// ❄ Snødybde for bestandet fra NVE seNorge (1 × 1 km, via serverens /api/nve): to dager bakover og prognose 8 dager fram.
+const snoCache = new Map();
+function snoNokkel(b) {
+  const bb = b.geometri ? bbox([b.geometri]) : null; if (!bb) return null;
+  const [x, y] = geoTilUtm((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, 33); return `${Math.floor(x / 1000) * 1000 + 500}:${Math.floor(y / 1000) * 1000 + 500}`;
+}
+async function hentSno(k) {
+  const [x, y] = k.split(':'); const dag = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const r = await fetch(`${SYNK_API}/api/nve/GridTimeSeries/${x}/${y}/${dag(-2)}/${dag(8)}/sd.json`, { credentials: 'same-origin' });
+  if (!r.ok) throw new Error(`NVE svarte ${r.status}`);
+  const j = await r.json(); const [dd, mm, aa] = String(j.StartDate).slice(0, 10).split('.'); const start = Date.UTC(+aa, +mm - 1, +dd);
+  return (j.Data || []).map((v, i) => ({ dato: new Date(start + i * 864e5).toISOString().slice(0, 10), cm: v === j.NoDataValue || v == null ? null : Math.round(v) }));
+}
+function snoHtml(b) {
+  const k = snoNokkel(b); if (!k) return '';
+  const c = snoCache.get(k);
+  if (!c) {
+    snoCache.set(k, { henter: true });
+    hentSno(k).then((d) => snoCache.set(k, { d })).catch((e) => snoCache.set(k, { feil: e.message })).finally(() => { const el = document.querySelector(`#bestandDetalj [data-sno="${k}"]`); if (el) el.innerHTML = snoInnhold(snoCache.get(k)); });
+  }
+  return `<div class="bd-sno" data-sno="${k}">${snoInnhold(snoCache.get(k))}</div>`;
+}
+function snoInnhold(c) {
+  if (!c || c.henter) return '<span class="hint">❄ Snødybde: henter fra NVE …</span>';
+  if (c.feil || !c.d?.length) return '<span class="hint">❄ Snødybde: ikke tilgjengelig akkurat nå.</span>';
+  const idag = new Date().toISOString().slice(0, 10); const d = c.d.filter((x) => x.cm != null); const naa = d.find((x) => x.dato === idag) || d.filter((x) => x.dato <= idag).at(-1);
+  if (!naa) return '<span class="hint">❄ Snødybde: ingen data.</span>';
+  const fram = d.filter((x) => x.dato > idag); const maks = Math.max(30, ...d.map((x) => x.cm)); // minst 30 cm, så litt snø ser lite ut
+  if (d.every((x) => x.cm === 0)) return '<span>❄ <b>Ingen snø</b> i dag</span> <span class="hint">og ingen meldt de neste 8 dagene (NVE seNorge)</span>';
+  const om = (n) => fram[n - 1]; const tre = om(3); const endring = tre ? tre.cm - naa.cm : 0;
+  const topp = fram.reduce((a, x) => (x.cm > (a?.cm ?? -1) ? x : a), null);
+  const trend = !tre ? '' : Math.abs(endring) >= 3 ? (endring > 0 ? `øker til ${tre.cm} cm om 3 dager` : `minker til ${tre.cm} cm om 3 dager`) : topp && topp.cm - naa.cm >= 3 ? `opptil ${topp.cm} cm ${new Date(`${topp.dato}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'long' })}` : 'omtrent uendret de neste dagene';
+  const dagNavn = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'short' }).replace('.', '');
+  return `<div class="bd-sno-topp"><span>❄ Snødybde i dag: <b>${naa.cm} cm</b></span>${trend ? `<span class="hint">${trend}</span>` : ''}</div>
+    <div class="bd-sno-stolper" aria-label="Snødybde per dag">${d.map((x) => `<span class="${x.dato === naa.dato ? 'idag' : x.dato < idag ? 'for' : ''}" title="${new Date(`${x.dato}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' })}: ${x.cm} cm">${x.cm > 0 ? `<b>${x.cm}</b>` : ''}<i style="height:${Math.max(2, Math.round((x.cm / maks) * 34))}px"></i><small>${dagNavn(x.dato)}</small></span>`).join('')}</div>
+    <div class="hint bd-sno-kilde">NVE seNorge (1 × 1 km) · 2 dager bakover og prognose 8 dager fram</div>`;
+}
 // Kort linje øverst i bestandspanelet: areal, treslag og bonitet, hogstklasse, alder og volum.
 function bdSammendrag(b) {
   const s = startTilstand(b);
@@ -1185,6 +1222,7 @@ function visDetalj() {
       <div><b>${fmt(s.volumDaa * (b.areal || 0) * rotnettoPerM3(b, inn()) / 1000)} k</b><span>kr rotnetto ved hogst nå</span></div>
       ${(() => { const a = veiVisning?.avstand(b.id); return a && Number.isFinite(a.meter) ? `<div><b>${fmt(a.meter)} m</b><span>til nærmeste bilvei${a.meter > veiVisning.maks() ? ' – lang terrengtransport' : ''}</span></div>` : ''; })()}
     </div>
+    ${snoHtml(b)}
     ${stolpe().kortHtml(b)}
     ${ungskogSeksjonHtml(b)}
       <h4 class="undertittel">Tiltak for bestandet</h4>

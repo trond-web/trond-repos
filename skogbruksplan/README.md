@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.35.0** (2026-11-27) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.36.0** (2026-11-29) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -99,6 +99,7 @@ Når du trykker på et bestand, viser panelet til høyre:
   - **Terreng og miljø:** kantsone, bratthet, markfuktighet, naturtyper og arter, Marka og arealplan.
   - **Satellitt:** bilder 2018–i dag, som lastes først når fanen åpnes.
 - Fanen huskes når du bytter bestand. Tallet på fanen viser åpne tiltak og antall hensyn.
+- **❄ Snødybde** (Oversikt): snødybden i dag for bestandet fra NVE seNorge (1 × 1 km, via serverens `/api/nve`), med stolper for 2 dager bakover og prognose 8 dager fram. Teksten forteller om snøen øker eller minker. Skalaen er minst 30 cm, så litt snø ser lite ut. Svaret huskes per kilometerrute.
 
 ## Treslag og volum i bestandsinfoen (`js/treslag.js`)
 
