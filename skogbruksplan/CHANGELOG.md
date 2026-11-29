@@ -2,9 +2,25 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
-## 2.33.0 – ❄ Snødybde i bestandspanelet (2026-11-29)
+## 2.36.0 – ❄ Snødybde i bestandspanelet (2026-11-29)
 
 *Nytt.* Under Oversikt i bestandspanelet ser du nå snødybden for bestandet i dag, fra NVE seNorge. Stolper viser de to siste dagene og prognosen 8 dager fram, og teksten forteller om snøen øker eller minker.
+
+## 2.35.0 – 🔗 Slå sammen skifter, og enklere meny (2026-11-27)
+
+*Nytt.* Under Jord › Skifter kan du slå sammen to eller flere skifter til ett. Trykk «🔗 Slå sammen» og velg skiftene i tabellen eller kartet. Det største skiftet beholder nummeret. Flatene slås sammen i kartet. Der skiftene har ulik vekst, brukes veksten med størst areal. Den nyeste jordprøven beholdes. Gjødslingen fordeles på hele skiftet med samme totale mengde, og sprøytejournal, beiteplan og maskindata følger med. Før du bekrefter, ser du hva som skjer, for eksempel om skiftene ikke ligger inntil hverandre. Menyen er også enklere: Skog, Jord, Husdyr og Gården velges med fanene øverst i panelet. Planer har fast plass øverst i menylinja, og Nettverk, Spør AI og Data har fast plass nederst. Trykk på eiendomsnavnet øverst i panelet for å bytte plan.
+
+## 2.34.1 – 🗺 Ingen lyse streker mellom kartflisene (2026-11-27)
+
+*Rettet.* På PC-er med skjermskalering som ikke er et helt tall, for eksempel 125 % i Windows, kunne det komme tynne, lyse streker mellom flisene i kartet, både i bakgrunnskartet og i kartlag som kommuneplaner. Strekene er borte, også i SkogIQ Felt.
+
+## 2.34.0 – 🧩 Oversikt over teigene (2026-11-27)
+
+*Nytt.* Har eiendommen flere teiger, får Skogoversikt og Bestand en teigvelger øverst. Med ‹ og › blar du fra teig til teig, og kartet zoomer til teigen og markerer den. Nøkkeltallene, hogstklassediagrammet, neste tiltak og bestandslisten viser da bare den teigen. Kortet Teiger i Skogoversikt viser alle teigene med areal, antall bestand, volum, hogstmoden skog og planlagte tiltak. Trykk på en teig i kortet eller på teignavnet i kartet for å gå til den. Teigene finnes fra eiendomsgrensen og fra teignummeret på bestandene. Du finner dem også i søket (Ctrl K).
+
+## 2.33.0 – 🧭 Skog, Jord, Husdyr og Gården – hver med sitt dashboard (2026-11-27)
+
+*Forbedret.* Øverst i menylinja velger du område: 🌲 Skog, 🌾 Jord, 🐄 Husdyr eller 🏡 Gården. Menylinja viser da bare fanene for området, og hvert område åpner på sitt eget dashboard med nøkkeltall, det som må følges opp, og snarveier. Jord har Skifter, Gjødsling, Plantevern, Maskin og Krav. Husdyr har Dyr og fjøs, Gjødsel, Fôr og beite, Mattilsynet og Produksjonstilskudd. Gården samler det som gjelder hele eiendommen: Verdi, Klima, Tilskudd, KSL og Rapporter, med klimabalanse, tilskudd, KSL-avvik og kommende frister på dashboardet. Arealfordeling, kommunale planer og Marka ligger nå i Gårdsoversikten. Planer, Nettverk, Spør AI og Data finnes i alle områdene. Appen husker området du sist brukte, og går du til en fane fra søket eller en lenke, bytter området automatisk.
 
 ## 2.32.0 – 🌲 Ryddigere bestandspanel (2026-11-27)
 

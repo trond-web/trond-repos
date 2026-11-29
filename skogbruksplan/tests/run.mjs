@@ -4624,6 +4624,69 @@ test('Driftsområder: skjulte faner, forslag og minst ett område', async () => 
   assert.ok(D.skjulte(S).faner.has('skifteplan') && D.skjulte(S).faner.has('ksl'));
   assert.deepEqual(D.settDrift(S, {}), { skog: true, jord: false, husdyr: false, valgt: true }, 'minst ett område');
   assert.deepEqual(D.forslag({ bestand: [] }), { skog: true, jord: true, husdyr: true }, 'tom plan: alt på');
+  // Menylinja: hvert område har et dashboard, og hver knapp i menylinja hører til et område eller er en fellesfane.
+  assert.equal(D.omradeFor('bestand'), 'skog'); assert.equal(D.omradeFor('klima'), 'gard'); assert.equal(D.omradeFor('planer'), null);
+  assert.equal(D.omradeFor('skifteplan', 'gjodsling'), 'jord'); assert.equal(D.omradeFor('skifteplan', 'husdyr-for'), 'husdyr'); assert.equal(D.omradeFor('skifteplan'), 'jord');
+  assert.deepEqual(D.synligeOmrader(S), ['skog', 'gard'], 'Gården vises alltid');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const knapper = [...html.matchAll(/<button role="tab" data-fane="([^"]+)"(?: data-under="([^"]+)")?/g)].map((m) => D.faneNokkel(m[1], m[2]));
+  for (const [k, m] of Object.entries(D.MENY)) {
+    assert.equal(m.faner[0], m.start, `${k}: dashboardet først`);
+    for (const f of m.faner) { assert.ok(knapper.includes(f), `${f} mangler i menylinja`); assert.ok(html.includes(`id="fane-${f.split(':')[0]}"`), `fane-${f}`); }
+  }
+  for (const k of knapper) assert.ok(D.FELLES_FANER.includes(k) || Object.values(D.MENY).some((m) => m.faner.includes(k)), `${k} hører ikke til noe område`);
+  const UI = await import('../js/omrader-ui.js');
+  assert.match(UI.jordHtml({ bestand: [] }, 2026), /Kom i gang med skifteplanen/);
+  const jord = UI.jordHtml({ bestand: [], skifteplan: { aar: 2026, skifter: [{ id: 'a', nr: '1', areal: 50, vekster: { 2026: { kultur: 'engNorm2' } }, gjodsling: [] }] } }, 2026);
+  assert.match(jord, /data-gaa="skifteplan:gjodsling"/); assert.match(jord, /50,0/);
+  assert.match(UI.husdyrHtml({ bestand: [], skifteplan: { skifter: [], dyrehold: { dyr: [{ id: 'k', slag: 'sau', antall: 30 }] } } }, 2026), /tonn husdyrgjødsel/);
+});
+
+test('Skifteplan: slå sammen skifter', async () => {
+  const M = await import('../js/skifteplan.js');
+  const kv = (x, d = 0.001) => ({ type: 'Polygon', coordinates: [[[x, 60], [x + d, 60], [x + d, 60 + d], [x, 60 + d], [x, 60]]] });
+  const plan = { skifter: [
+    { id: 'a', nr: '1', navn: '', areal: 30, geometri: kv(10), vekster: { 2026: { kultur: 'bygg', avling: 400 } }, jordprove: { dato: '2019-04-01', PAL: 5 }, gjodsling: [{ id: 'g1', aar: 2026, type: 'mineral', produkt: 'f22310', mengde: 40 }], notat: 'Stein i nordkant' },
+    { id: 'b', nr: '2', navn: 'Bakken', areal: 10, geometri: kv(10.002), vekster: { 2026: { kultur: 'havre', avling: 500 } }, jordprove: { dato: '2024-04-01', PAL: 9 }, gjodsling: [], drenering: { status: 'plan', plan: { grofter: [] } } },
+    { id: 'c', nr: '3', areal: 5, geometri: kv(10.01), vekster: {}, gjodsling: [] }],
+  sproyting: [{ skifter: ['a', 'b'] }, { skifter: ['c'] }], dyrehold: { beiting: [{ skifteId: 'b' }] }, maskindata: [{ skifter: [{ id: 'b', snitt: 1 }] }] };
+  assert.equal(M.planleggSammenslaing(plan, ['a']), null, 'minst to');
+  const r = M.planleggSammenslaing(plan, ['a', 'b']);
+  assert.equal(r.skifte.id, 'a', 'største skifte beholder id og nummer'); assert.equal(r.skifte.nr, '1'); assert.equal(r.skifte.navn, 'Bakken');
+  assert.equal(r.skifte.vekster[2026].kultur, 'bygg', 'vekst med størst areal'); assert.equal(r.skifte.jordprove.dato, '2024-04-01', 'nyeste jordprøve');
+  assert.equal(r.skifte.gjodsling.length, 1); assert.equal(r.skifte.gjodsling[0].mengde, 30, '40 kg/daa på 30 av 40 daa = 30 kg/daa – samme totale mengde');
+  assert.equal(r.sammenhengende, false, 'uten geometribibliotek: to flater');
+  for (const t of ['ulik vekst', 'Jordprøven', 'hele det nye skiftet', 'Grøfteplanen for skifte 2']) assert.ok(r.advarsler.some((x) => x.includes(t)), t);
+  assert.equal(plan.skifter.length, 3, 'planlegging endrer ikke planen');
+  M.slaaSammenSkifter(plan, ['a', 'b']);
+  assert.deepEqual(plan.skifter.map((s) => s.id), ['a', 'c']); assert.equal(plan.skifter[0].areal > 0, true);
+  assert.deepEqual(plan.sproyting.map((x) => x.skifter), [['a'], ['c']], 'sprøytejournalen peker til det nye skiftet');
+  assert.equal(plan.dyrehold.beiting[0].skifteId, 'a'); assert.equal(plan.maskindata[0].skifter[0].id, 'a');
+  assert.equal(plan.skifter[0].sammenslaatt[0].skifter.length, 2, 'historikk');
+  // Med geometribibliotek: to flater som grenser til hverandre blir én.
+  const pc = { union: () => [[[[10, 60], [10.002, 60], [10.002, 60.001], [10, 60.001], [10, 60]]]] }; // forenklet polygon-clipping
+  const p2 = { skifter: [{ id: 'x', nr: '1', areal: 10, geometri: kv(10), gjodsling: [] }, { id: 'y', nr: '2', areal: 10, geometri: kv(10.001), gjodsling: [] }] };
+  assert.equal(M.planleggSammenslaing(p2, ['x', 'y'], { klipping: pc }).sammenhengende, true);
+});
+
+test('Teiger: fra eiendomsgrensen og fra teignummeret på bestandene', async () => {
+  const T = await import('../js/teiger.js');
+  const kv = (x, y, d = 0.01) => [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]];
+  const best = (id, x, y, ekstra = {}) => ({ id, nr: id, areal: 10, geometri: { type: 'Polygon', coordinates: kv(x, y, 0.002) }, ...ekstra });
+  // To atskilte teiger i grensen; den største får nr 1, bestandene knyttes til teigen de ligger i.
+  const S = { eiendom: { grense: { type: 'MultiPolygon', coordinates: [kv(11, 60, 0.005), kv(11.1, 60, 0.02)] } }, bestand: [best('a', 11.001, 60.001), best('b', 11.105, 60.005), best('c', 11.11, 60.01), best('d', 11.03, 60.001)] };
+  const t = T.finnTeiger(S);
+  assert.deepEqual(t.map((x) => x.navn), ['Teig 1', 'Teig 2']);
+  assert.deepEqual(t[0].bestand.sort(), ['b', 'c'], 'største teig');
+  assert.deepEqual(t[1].bestand.sort(), ['a', 'd'], 'bestand litt utenfor grensen går til nærmeste teig');
+  // Teignummer på bestandene gir navnet.
+  S.bestand = S.bestand.map((b) => ({ ...b, teig: ['b', 'c'].includes(b.id) ? '7' : '3' }));
+  assert.deepEqual(T.finnTeiger(S).map((x) => x.navn), ['Teig 3', 'Teig 7']);
+  // Én samlet grense, men tre teignumre (også fra «2-4»): grupperes etter teignummeret.
+  const U = { eiendom: { grense: { type: 'Polygon', coordinates: kv(11, 60, 0.05) } }, bestand: [best('1-1', 11.001, 60.001), best('2-4', 11.02, 60.02), best('x', 11.04, 60.04, { teig: '3' })] };
+  assert.equal(T.teigEtikett(U.bestand[1]), '2');
+  const tu = T.finnTeiger(U); assert.deepEqual(tu.map((x) => x.nr), ['1', '2', '3']); assert.ok(tu.every((x) => x.bbox && x.punkt));
+  assert.equal(T.finnTeiger({ eiendom: {}, bestand: [best('q', 11, 60)] }).length, 0, 'én teig uten grense: ingen velger');
 });
 
 test('Klima: gårdens klimabalanse (husdyr, jord, energi, skog)', async () => {
