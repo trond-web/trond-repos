@@ -1782,3 +1782,16 @@ button.rail-versjon:hover { color: #e6eee8; background: rgba(255,255,255,.06); }
 .bd-antall { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--surface-2); font-size: 11px; line-height: 18px; text-align: center; margin-left: 3px; }
 .bd-faner button.aktiv .bd-antall { background: var(--accent); color: #fff; }
 .bd-panel > .nokkeltall:first-child { margin-top: 0; }
+
+/* Bestandspanelet: snødybde */
+.bd-sno { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #6fb2e8 12%, var(--surface-2)); font-size: 13px; }
+.bd-sno-topp { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.bd-sno-stolper { display: flex; gap: 3px; align-items: flex-end; margin: 6px 0 2px; }
+.bd-sno-stolper span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
+.bd-sno-stolper i { display: block; width: 100%; max-width: 22px; border-radius: 3px 3px 0 0; background: #6fb2e8; }
+.bd-sno-stolper span.for i { opacity: .45; }
+.bd-sno-stolper span.idag i { background: #2a78d6; }
+.bd-sno-stolper small { font-size: 9.5px; color: var(--text-2); }
+.bd-sno-stolper span.idag small { font-weight: 700; color: var(--text); }
+.bd-sno-kilde { font-size: 11px; }
+.bd-sno-stolper b { font-size: 9.5px; font-weight: 600; color: var(--text-2); }

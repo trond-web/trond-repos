@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.33.0 – ❄ Snødybde i bestandspanelet (2026-11-29)
+
+*Nytt.* Under Oversikt i bestandspanelet ser du nå snødybden for bestandet i dag, fra NVE seNorge. Stolper viser de to siste dagene og prognosen 8 dager fram, og teksten forteller om snøen øker eller minker.
+
 ## 2.32.0 – 🌲 Ryddigere bestandspanel (2026-11-27)
 
 *Forbedret.* Bestandspanelet til høyre er delt i faner: Oversikt med nøkkeltall og tiltak, Skogdata med treslag og redigering, Terreng og miljø med kantsone, bratthet, markfuktighet, naturverdier, Marka og arealplan, og Satellitt. Øverst står en kort linje med areal, treslag, bonitet, hogstklasse, alder og volum, og merker for det som krever oppmerksomhet, for eksempel hogstmoden, kantsone eller bratt terreng. Et trykk på et merke åpner riktig fane. Panelet husker fanen du sist brukte, også når du bytter bestand.
