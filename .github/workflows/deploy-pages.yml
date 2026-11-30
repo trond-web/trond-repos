@@ -94,8 +94,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .langlop-data
-          key: langlop-data-v2-${{ github.run_id }}
-          restore-keys: langlop-data-v2-
+          key: langlop-data-v3-${{ github.run_id }}
+          restore-keys: langlop-data-v3-
 
       # Henter nye resultater fra EQ Timing, Birken, Vasaloppet og Ski Classics og regner ut rankingen.
       # Feiler det, publiseres rankingen som ligger i repoet.
@@ -112,7 +112,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .langlop-data
-          key: langlop-data-v2-${{ github.run_id }}
+          key: langlop-data-v3-${{ github.run_id }}
 
       # Snøvill: snødybde, snømengde og smelting fra NVE/seNorge legges ved som datafil
       - name: Snødata fra NVE (Snøvill)

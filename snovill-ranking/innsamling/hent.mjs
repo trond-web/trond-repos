@@ -12,7 +12,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sesongFor, sesongPeriode, sesongNavn, iParallell, logg } from "./felles.mjs";
-import { lagRanking } from "./poeng.mjs";
+import { lagRanking, sammeNavn } from "./poeng.mjs";
 import { lagKommende } from "./kommende.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
@@ -119,13 +119,14 @@ async function samleSesong(sesong) {
     }
     await iParallell(liste, 2, async (lop) => {
       if (lop.dato && lop.dato > I_DAG) return;
+      if (indeks[lop.id]?.kvinneside) return;
       if (indeks[lop.id]?.hoppOver && indeks[lop.id].hentet >= I_DAG.slice(0, 7)) return; // sjekkes på nytt hver måned
       if (await ferdigLagret(lop.id)) return;
       try {
         if (kilde === skiclassics) {
           const svar = await skiclassics.hentResultater(lop);
-          const utenfor = !svar?.dato || svar.dato < periode.fra || svar.dato > periode.til;
-          if (utenfor) indeks[lop.id] = { hoppOver: true, navn: lop.navn, dato: svar?.dato ?? null, hentet: I_DAG };
+          const utenfor = !svar?.dato || svar.dato < periode.fra || svar.dato > periode.til || svar.kvinneside;
+          if (utenfor) indeks[lop.id] = { hoppOver: true, navn: lop.navn, dato: svar?.dato ?? null, hentet: I_DAG, kvinneside: !!svar?.kvinneside };
           if (utenfor || svar.dato > I_DAG) return;
           if (svar.res.M.length + svar.res.K.length === 0) return;
           const { raceId, postId, scSerie, sesong: _s, ...rest } = lop;
@@ -162,7 +163,7 @@ async function lagSesongRanking(sesong) {
 
 const rankinger = new Map();
 
-// Kommende renn med påmeldte (EQ Timing og Birken), rangert ut fra rankingen i fjor og i år.
+// Kommende renn med påmeldte (EQ Timing, Birken og Ski Classics Pro Teams), rangert ut fra rankingen i fjor og i år.
 // Listene hentes på nytt hver gang; siste versjon lagres så --uten-nett også virker.
 async function lagKommendeRenn() {
   const iaar = sesongFor(new Date());
@@ -210,6 +211,27 @@ async function lagKommendeRenn() {
         }
       } catch (feil) {
         logg(`  feil: påmeldte Birken: ${feil.message}`);
+      }
+      // Ski Classics: ingen startlister før rennene. Registrerte Pro Team-løpere brukes som antatt
+      // startliste i kommende Pro Tour-renn (renn som har ekte påmeldingsliste fra før hoppes over).
+      try {
+        const proRenn = (await skiclassics.finnKommende({ fra: I_DAG, til })).filter(
+          (r) => !nye.some((n) => sammeNavn(n.navn, r.navn) && Math.abs(Date.parse(n.dato) - Date.parse(r.dato)) <= 86_400_000),
+        );
+        if (proRenn.length) {
+          const kjonnFil = path.join(DATA, "kommende", "sc-kjonn.json");
+          const loperFil = path.join(DATA, "kommende", "sc-lopere.json");
+          const kjonn = await lesJson(kjonnFil, {});
+          // Kjønn er kjent fra rankingen når løperen har FIS-kode der
+          for (const r of rankinger.values()) for (const kj of ["M", "K"]) for (const p of r[kj]) for (const f of p.intern?.fis ?? []) kjonn[f] ??= kj;
+          let lopere = await skiclassics.hentProTeamLopere(kjonn);
+          if (lopere.M.length + lopere.K.length > 0) await skrivJson(loperFil, lopere);
+          else lopere = await lesJson(loperFil, { M: [], K: [] }); // Ski Classics svarte ikke: bruk forrige liste
+          await skrivJson(kjonnFil, kjonn);
+          for (const r of proRenn) if (lopere.M.length + lopere.K.length > 0) nye.push({ ...r, antattListe: true, res: lopere });
+        }
+      } catch (feil) {
+        logg(`  feil: Ski Classics Pro Teams: ${feil.message}`);
       }
       kommende = nye;
       await skrivJson(lager, kommende);
