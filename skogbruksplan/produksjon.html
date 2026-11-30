@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="Trond Harald Sand">
+  <title>SkogIQ Produksjon</title>
+  <meta name="description" content="SkogIQ Produksjon – produksjonsplanlegger for tømmer for innkjøpere og entreprenører: hogst, terrengtransport, velteplass, tømmerbil og leveranser til mottak, med sesong, teleløsning og lagringstid.">
+  <meta name="theme-color" content="#10241c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SkogIQ Produksjon">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="ikon-180.png">
+  <link rel="stylesheet" href="produksjon.css">
+</head>
+<body>
+  <header class="topp">
+    <a href="#/oversikt" class="merke" aria-label="Til oversikten">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>Skog<b class="iq">IQ</b> Produksjon <small>tømmerplan for innkjøpere og entreprenører</small></span>
+    </a>
+    <span class="topp-hoyre">
+      <span id="topp-status" class="topp-status"></span>
+      <span id="synk" class="synk" role="status" aria-live="polite"></span>
+      <a href="index.html" class="topp-lenke" title="Tilbake til SkogIQ">← SkogIQ</a>
+    </span>
+  </header>
+  <nav id="faner" class="faner" aria-label="Sider"></nav>
+  <main id="app" aria-live="polite"><p class="dempet">Henter produksjonsplanen …</p></main>
+  <dialog id="ark" class="ark"></dialog>
+  <footer class="bunn">SkogIQ Produksjon · Tømmerplan er laget av <b>Trond Harald Sand</b> · Planen lagres på kontoen din og i denne nettleseren · <span data-bruker-info></span></footer>
+  <script type="module" src="js/tp/app.js"></script>
+</body>
+</html>

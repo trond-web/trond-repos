@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.21', dato: '2026-11-27', kreverGodkjenning: '1.21' };
+export const VILKAR = { versjon: '1.22', dato: '2026-11-30', kreverGodkjenning: '1.21' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -55,6 +55,10 @@ export const BEHANDLINGER = [
     opplysninger: 'Oppdraget og hele skogbruksplanen for eiendommen slik den var da skogeieren sendte den (eiendom, eier, bestand, tiltak, miljødata og kart), navnet til skogeieren og entreprenøren, og rapporten fra entreprenøren: framdrift og mengder, miljøsjekk, avvik med beskrivelse, bilder og posisjon, timer, navn og signatur ved ferdigmelding. Samrådsskjema ved skogbrannfare følger med oppdraget, med navn og telefon til deltakerne.',
     grunnlag: 'avtale', lagring: 'Til oppdraget trekkes tilbake eller kontoen til en av partene slettes, og høyst ett år etter at oppdraget er godkjent eller trukket.',
     mottakere: 'Bare entreprenøren skogeieren velger, og bare så lenge dere er koblet i Nettverk når oppdraget sendes. Skogeieren ser rapporten. Ikke andre brukere.', api: ['/api/feltoppdrag'] },
+  { id: 'produksjon', navn: 'Produksjonsplan for tømmer (SkogIQ Produksjon)', formaal: 'La innkjøpere og entreprenører planlegge hogst, terrengtransport, velteplass, tømmerbil og leveranser til mottak, og ha den samme planen på flere enheter.',
+    opplysninger: 'Produksjonsplanen brukeren legger inn: drifter med navn, koordinater, volum og datoer, maskinlag, tømmerbiler, mottak med kvoter, og ordre (innkjøps-, salgs- og produksjonsordre) med ordrenummer, leverandør eller skogeier, kunde og entreprenør. Drifter som hentes fra SkogIQ-oppdrag, får eiendomsnavnet og oppdragsnummeret.',
+    grunnlag: 'avtale', lagring: 'Til brukeren tømmer planen, eller kontoen slettes. En kopi ligger i nettleseren på enhetene der planen er åpnet.',
+    mottakere: 'Ingen. Bare brukeren selv ser planen.', api: ['/api/produksjon'] },
   { id: 'nettverk', navn: 'Nettverk og chat', formaal: 'Koble skogeiere og gårdbrukere med innkjøpere, entreprenører og rådgivere, og la dem skrive til hverandre i SkogIQ.ai. En skogeier kan knytte seg til flere rådgivere.',
     opplysninger: 'Koblingene dine (hvem, rolle, status og tidspunkter) og chatmeldingene med tidspunkt og når de ble lest. Innkjøpere og entreprenører vises i en katalog med navn, foretak, kommune og roller, aldri e-post. Rådgivere vises der med rådgivertype og beskrivelse bare når de selv har valgt det – ellers inviterer de kundene sine selv.',
     grunnlag: 'avtale', lagring: 'Til koblingen eller kontoen slettes. Høyst 2000 meldinger per kobling (de eldste slettes først).',

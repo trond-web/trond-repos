@@ -147,6 +147,7 @@ export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKom
     const mineRoller = AKTORER.filter(harRolle); const bareRadgiver = !erTilbudsmottaker(); const rg = innloggetBruker()?.profil?.radgiver; const egneKv = innloggetBruker()?.profil?.kommuner || [];
     return `<section class="nv-del">
       <h3>${mineRoller.map((r) => ROLLE[r].ikon).join('')} Som ${mineRoller.map((r) => ROLLE[r].navn.toLowerCase()).join(' og ')}</h3>
+      ${erTilbudsmottaker() ? '<div class="nv-kv-info">📊 Planlegg hogst, framkjøring, velteplass, tømmerbil og leveranser til mottak i <b>SkogIQ Produksjon</b> – oppdragene kan hentes inn som drifter. <a class="knapp liten primar" href="produksjon.html">Åpne produksjonsplanen</a></div>' : ''}
       ${harRolle('entreprenor') ? '<div class="nv-kv-info">📲 Oppdrag som skogeiere sender deg, gjennomfører du i <b>SkogIQ Entreprenør</b> på mobilen – framdrift, miljøsjekk, avvik med bilde og ferdigmelding med signatur. <a class="knapp liten primar" href="entreprenor.html">Åpne SkogIQ Entreprenør</a></div>' : ''}
       ${innboksHtml()}
       ${harRolle('radgiver') ? `<div class="nv-kv-info${rg?.synlig ? '' : ' skjult'}">📊 <b>${esc(rgTekst(rg) || 'Rådgiver')}</b>${rg?.beskrivelse ? ` – ${esc(rg.beskrivelse)}` : ''}<br>${rg?.synlig ? '✓ Skogeiere og gårdbrukere kan finne deg og be om kobling.' : '🔒 Du er skjult i katalogen – du inviterer selv kundene dine under.'} <button type="button" class="lenkeknapp" data-nv="profil">Endre i Min profil</button></div>` : ''}
