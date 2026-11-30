@@ -44,7 +44,13 @@ og fødselsår og klubb skiller personer med samme navn.
 
 Påmeldingslistene til kommende turrenn hentes fra EQ Timing (`/api/Contestants/{id}`) og Birken
 (`start.birk.run/embed/result.ashx`, der påmeldingslisten også er startlisten for Birkebeinerrennet,
-SkøyteBirken og SkiBirken 28 km). Vasaloppet har ikke åpne påmeldingslister ennå. Hver påmeldt kobles til rankingen med EQ-ID, FIS-kode, NIF-ID eller navn
+SkøyteBirken og SkiBirken 28 km). Vasaloppet har ikke åpne påmeldingslister ennå.
+
+Ski Classics publiserer ikke startlister før rennene. For kommende Pro Tour-renn (unntatt Grand Finale, som
+krever kvalifisering) brukes derfor alle løpere registrert på et Pro Team denne sesongen som **antatt
+startliste** (`skiclassics.com/pro-teams/`, løper-ID = FIS-kode). Kjønn hentes fra rankingen eller fra
+løpersiden. Siden har en botsjekk ved mange kall, så innhentingen går rolig, og siste vellykkede liste brukes
+hvis Ski Classics ikke svarer (`data/kommende/sc-lopere.json`, `sc-kjonn.json`). Hver påmeldt kobles til rankingen med EQ-ID, FIS-kode, NIF-ID eller navn
 og fødselsår, og får formpoeng:
 
 ```

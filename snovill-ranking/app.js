@@ -367,9 +367,10 @@ function visKommende() {
       <div class="info">
         <div class="tittel">${esc(l.navn)}</div>
         <div class="vinnere">${favoritter ? `Favoritter: ${favoritter}` : "Ingen påmeldte med resultater ennå"}</div>
+        ${l.antattListe ? `<div class="liten-tekst">Antatt startliste: registrerte Pro Team-løpere</div>` : ""}
         ${styrkeBar(l.styrke[kj], maks)}
       </div>
-      <div class="hoyre">${merke(l.niva)}<br>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}<br>${heltall.format(l.antall[kj])} påmeldt</div>
+      <div class="hoyre">${merke(l.niva)}<br>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}<br>${heltall.format(l.antall[kj])} ${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</div>
     </button>`);
   }
   $("#kommendeliste").innerHTML = html.join("");
@@ -458,9 +459,10 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     </div>
     <div class="nokkeltall">
       <div><b>${tallFormat.format(l.styrke[kj] ?? 0)}</b><span>feltstyrke (100 = hele toppen)</span></div>
-      <div><b>${heltall.format(l.antall[kj] ?? 0)}</b><span>påmeldt</span></div>
+      <div><b>${heltall.format(l.antall[kj] ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</span></div>
       <div><b>${heltall.format(l.rangerte[kj] ?? 0)}</b><span>med resultater</span></div>
     </div>
+    ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
     <p class="hint">Påmeldte sortert etter formpoeng (de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %). Det gir en forventet resultatliste.</p>
     <div class="lenker"><a href="${esc(l.url)}" target="_blank" rel="noopener">Deltakerliste hos arrangøren</a>${l.pamelding ? `<a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}</div>
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}"></div>

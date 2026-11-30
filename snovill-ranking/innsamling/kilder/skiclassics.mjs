@@ -65,6 +65,9 @@ export async function hentResultater(lop) {
   const herrer = await side(lop.raceId);
   if (!herrer) return null;
   const dato = lesDato(herrer);
+  // Løpslisten hos Ski Classics har også egne ID-er for damenes resultatliste. Damene hentes
+  // allerede fra herreløpets side, så en dameside hoppes over (ellers havner damene blant herrene).
+  if (/\bWOMEN SPLIT TIMES\b/.test(herrer)) return { dato, kvinneside: true };
   const svar = await ajax({ season: lop.sesong, series: lop.scSerie, race_id: lop.raceId, race_post_id: lop.postId, gender: "W", agent: "gender" });
   const kvinneId = svar?.redirect && svar.redirect !== lop.raceId ? svar.redirect : null;
   const damer = kvinneId ? await side(kvinneId) : null;
@@ -73,4 +76,88 @@ export async function hentResultater(lop) {
     url: `${ROT}/results/?race_id=${lop.raceId}`,
     res: { M: lesListe(herrer), K: damer ? lesListe(damer) : [] },
   };
+}
+
+// ---------- Kommende Pro Tour-renn og registrerte Pro Team-løpere ----------
+// Ski Classics publiserer ikke startlister før rennene. Pro Team-løperne er registrert for hele
+// sesongen og stiller i Pro Tour-rennene, så de brukes som antatt startliste.
+
+const vent = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Siden har en botsjekk ("Please wait while your request is being verified") ved mange kall
+async function sideRolig(url) {
+  for (let i = 0; i < 5; i++) {
+    const html = await hent(url, { tekst: true });
+    if (html && !/request is being verified/i.test(html)) return html;
+    await vent(15_000 * (i + 1));
+  }
+  return null;
+}
+
+function tekstAv(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ")
+    .replace(/<[^>]+>/g, " | ")
+    .replace(/(\s*\|\s*)+/g, " | ");
+}
+
+export async function finnKommende({ fra, til }) {
+  const lenker = new Set();
+  for (const side of [`${ROT}/events/?world-championship`, `${ROT}/live-center/`, `${ROT}/`]) {
+    const html = await sideRolig(side);
+    for (const m of html?.matchAll(/href="(https:\/\/skiclassics\.com\/events\/pro-tour\/[a-z0-9-]+\/)"/g) ?? []) lenker.add(m[1]);
+  }
+  const ut = [];
+  for (const url of lenker) {
+    const html = await sideRolig(url);
+    if (!html) continue;
+    const t = tekstAv(html);
+    const m = t.match(/BACK TO EVENTS \| ([^|]+) \| [A-Z]+, ([A-Z]+) (\d{1,2}) (\d{4})/);
+    if (!m) continue;
+    const dato = `${m[4]}-${String(MANEDER[m[2]]).padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    if (dato < fra || dato > til) continue;
+    // Grand Finale er bare for kvalifiserte løpere, så Pro Team-listen blir feil der
+    if (/grand finale/i.test(m[1])) continue;
+    const km = Number(t.match(/DISTANCE \| (\d+(?:[.,]\d+)?)\s*KM/i)?.[1]?.replace(",", ".")) || null;
+    const sted = t.match(/PLACE \| ([^|]+) \| ([^|]+) \|/);
+    // "BAD GASTEIN ITT" -> "Bad Gastein ITT" (forkortelser beholdes)
+    const navn = avkodHtml(m[1])
+      .split(" ")
+      .map((o) => (/^(ITT|SC|XC|TT)$/.test(o) ? o : o.charAt(0) + o.slice(1).toLowerCase()))
+      .join(" ");
+    ut.push({ id: `sc-kommende-${url.split("/").at(-2)}`, kilde: "skiclassics", serie: "pro", navn, arrangement: navn, dato, km, land: null, sted: sted ? `${sted[1].trim()}, ${sted[2].trim()}` : null, url });
+  }
+  return ut.sort((a, b) => a.dato.localeCompare(b.dato));
+}
+
+// Alle løpere på Pro Teams denne sesongen: { M: [rad...], K: [rad...] }. kjonnLager: { fis: "M"|"K" } (oppdateres)
+export async function hentProTeamLopere(kjonnLager = {}) {
+  const oversikt = await sideRolig(`${ROT}/pro-teams/`);
+  const lag = [...new Set([...(oversikt ?? "").matchAll(/href="(https:\/\/skiclassics\.com\/pro-teams\/[a-z0-9-]+\/)"/g)].map((m) => m[1]))];
+  const lopere = new Map();
+  for (const url of lag) {
+    const html = await sideRolig(url);
+    if (!html) continue;
+    const lagnavn = avkodHtml(html.match(/<title>([^<]+?)\s*(?:&ndash;|–|-)\s*Ski Classics<\/title>/)?.[1] ?? "");
+    const del = html.split("PRO TEAM ATHLETES")[1] ?? "";
+    for (const m of del.matchAll(/href="https:\/\/skiclassics\.com\/skiers\/(\d+)\/?"[\s\S]*?<h3>([\s\S]*?)<\/h3>[\s\S]*?class="flag"[^>]*alt="([A-Z]{3})"/g)) {
+      if (!lopere.has(m[1])) lopere.set(m[1], { fis: m[1], navn: avkodHtml(m[2]), nasjon: m[3], lag: lagnavn });
+    }
+    await vent(1500);
+  }
+  // Kjønn står på løpersiden (lenke til rankingen for M eller W). Hentes én gang per løper.
+  for (const l of lopere.values()) {
+    if (!kjonnLager[l.fis]) {
+      const html = await sideRolig(`${ROT}/skiers/${l.fis}/`);
+      const g = html?.match(/ranking\/\?gender=([MW])/)?.[1];
+      if (g) kjonnLager[l.fis] = g === "W" ? "K" : "M";
+      await vent(1500);
+    }
+  }
+  const res = { M: [], K: [] };
+  for (const l of lopere.values()) {
+    const kj = kjonnLager[l.fis];
+    if (kj) res[kj].push([l.navn, l.lag, l.nasjon, 0, null, null, l.fis, null]);
+  }
+  return res;
 }
