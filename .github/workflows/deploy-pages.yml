@@ -18,6 +18,7 @@ on:
       - "tommerplan/**"
       - "nannestad-naering/**"
       - "snovill-ranking/**"
+      - "pelletsmarked/**"
       - ".github/workflows/deploy-pages.yml"
   schedule:
     # Børsradar: ny analyse hver handelsdag etter børsslutt (18:45 norsk sommertid / 17:45 vintertid)
@@ -59,7 +60,7 @@ jobs:
       # tretetthet-flyfoto ligger fortsatt på rot-URL-en, øvrige apper under egne stier
       - name: Assemble site
         run: |
-          mkdir -p _site/snovill-skifore _site/therese-helge _site/skogbruksplan _site/sefrak-eiendom _site/borsradar _site/team-sjusjoen _site/nordfjella-villrein _site/gran-kommune _site/gran-turveier _site/harehund-skogsprotokoll _site/tommerplan _site/nannestad-naering _site/snovill-ranking
+          mkdir -p _site/snovill-skifore _site/therese-helge _site/skogbruksplan _site/sefrak-eiendom _site/borsradar _site/team-sjusjoen _site/nordfjella-villrein _site/gran-kommune _site/gran-turveier _site/harehund-skogsprotokoll _site/tommerplan _site/nannestad-naering _site/snovill-ranking _site/pelletsmarked
           cp -r tretetthet-flyfoto/. _site/
           cp -r snovill-skifore/. _site/snovill-skifore/
           cp -r therese-helge/. _site/therese-helge/
@@ -72,6 +73,7 @@ jobs:
           cp -r harehund-skogsprotokoll/. _site/harehund-skogsprotokoll/
           cp -r tommerplan/. _site/tommerplan/
           cp -r nannestad-naering/. _site/nannestad-naering/
+          cp -r pelletsmarked/. _site/pelletsmarked/
           # Snøvill-ranking: bare appen og rankingfilene publiseres, ikke innsamlingen og rådataene per løp
           cp snovill-ranking/index.html snovill-ranking/app.js snovill-ranking/style.css snovill-ranking/icon.svg snovill-ranking/icon-180.png _site/snovill-ranking/
           # Versjonsnummer på kode og stil, så nettlesere ikke blander ny HTML med gammel app.js fra hurtigbufferen
@@ -85,7 +87,7 @@ jobs:
           cp nordfjella-villrein/pages-videresending/* _site/nordfjella-villrein/
           rm -f _site/team-sjusjoen/bilder/README.md
           # Tester, verktøy og serverfiler (Railway) publiseres ikke på GitHub Pages
-          rm -rf _site/skogbruksplan/tests _site/skogbruksplan/verktoy _site/skogbruksplan/server.js _site/skogbruksplan/package.json _site/skogbruksplan/railway.json _site/sefrak-eiendom/tests _site/gran-kommune/tests _site/gran-kommune/data/hent-data.mjs _site/gran-turveier/tests _site/gran-turveier/README.md _site/gran-turveier/data/hent-data.mjs _site/gran-turveier/data/ruter.mjs _site/gran-turveier/data/png.mjs _site/borsradar/analyse _site/borsradar/data/innsidehandel.json _site/harehund-skogsprotokoll/tests _site/harehund-skogsprotokoll/README.md _site/tommerplan/tests _site/tommerplan/README.md _site/nannestad-naering/tests _site/nannestad-naering/verktoy
+          rm -rf _site/skogbruksplan/tests _site/skogbruksplan/verktoy _site/skogbruksplan/server.js _site/skogbruksplan/package.json _site/skogbruksplan/railway.json _site/sefrak-eiendom/tests _site/gran-kommune/tests _site/gran-kommune/data/hent-data.mjs _site/gran-turveier/tests _site/gran-turveier/README.md _site/gran-turveier/data/hent-data.mjs _site/gran-turveier/data/ruter.mjs _site/gran-turveier/data/png.mjs _site/borsradar/analyse _site/borsradar/data/innsidehandel.json _site/harehund-skogsprotokoll/tests _site/harehund-skogsprotokoll/README.md _site/tommerplan/tests _site/tommerplan/README.md _site/nannestad-naering/tests _site/nannestad-naering/verktoy _site/pelletsmarked/README.md
 
       # Snøvill-ranking: løpsresultatene tas vare på mellom kjøringene i Actions-cachen,
       # så bare nye og ferske løp hentes. Resultatene i repoet (sesongen 2025/26) er utgangspunktet.
