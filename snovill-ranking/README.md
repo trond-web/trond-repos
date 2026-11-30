@@ -61,6 +61,23 @@ Feltstyrke = formpoengene til de 10 beste påmeldte, i prosent av de 10 beste i 
 De påmeldte sorteres etter formpoeng (forventet resultatliste), og rennene kan sorteres etter feltstyrke.
 Resultatet skrives til `data/kommende.json`. Siste nedlastede påmeldingslister lagres i `data/kommende/pameldte.json`.
 
+## Lagranking for Ski Classics
+
+Fanen «Ski Classics-lag» rangerer Pro Teamene før sesongen etter Ski Classics' egen modell for Pro Team-
+konkurransen (Rules & Regulations sesong XVIII, punkt 57 og vedlegg 2):
+
+```
+Lagsum per renn = Champion-poeng for lagets 2 beste menn og 2 beste kvinner
+                + 50 % av beste ungdomsløper (26 år eller yngre) + 50 % av beste løper fra et "emerging" land
+Pro Team-poeng  = 200, 180, 160, 140, 120, 100, 90, 85 ... etter plassering på lagsum
+```
+
+Forventet plassering er rekkefølgen etter formpoeng blant alle Pro Team-løpere av samme kjønn, og Champion-
+poengene følger tabellen for vanlige Pro Tour-renn (Pro Event 300). Sprint- og klatrepoeng er utelatt. Norge og
+Sverige regnes som etablerte land (regelverket oppgir ikke grensen). Fjorårets offisielle Pro Team-stilling
+hentes fra skiclassics.com til sammenligning. Utregningen ligger i `innsamling/lagranking.mjs`, og resultatet i
+`data/lag-ranking.json`.
+
 ## Besøksteller
 
 Antall unike besøk vises nederst på siden. Telleren ligger hos [Abacus](https://abacus.jasoncameron.dev)
@@ -73,6 +90,7 @@ gang den besøker siden (merket i `localStorage`), og bare den publiserte siden 
 - `innsamling/kilder/*.mjs` – én fil per kilde
 - `innsamling/poeng.mjs` – poengsystemet, sammenslåing av like løp og kobling av løpere
 - `innsamling/kommende.mjs` – kommende renn: formpoeng for påmeldte og feltstyrke
+- `innsamling/lagranking.mjs` – lagranking for Ski Classics Pro Teams
 - `data/lop/<sesong>/*.json` – resultatene per løp (sesongen 2025/26 ligger i repoet)
 - `data/ranking-<sesong>.json`, `data/sesonger.json` – det siden viser
 - `index.html`, `app.js`, `style.css` – siden
