@@ -135,6 +135,7 @@ export async function hentProTeamLopere(kjonnLager = {}) {
   const oversikt = await sideRolig(`${ROT}/pro-teams/`);
   const lag = [...new Set([...(oversikt ?? "").matchAll(/href="(https:\/\/skiclassics\.com\/pro-teams\/[a-z0-9-]+\/)"/g)].map((m) => m[1]))];
   const lopere = new Map();
+  const lagsider = new Map();
   for (const url of lag) {
     const html = await sideRolig(url);
     if (!html) continue;
@@ -142,6 +143,7 @@ export async function hentProTeamLopere(kjonnLager = {}) {
     const del = html.split("PRO TEAM ATHLETES")[1] ?? "";
     for (const m of del.matchAll(/href="https:\/\/skiclassics\.com\/skiers\/(\d+)\/?"[\s\S]*?<h3>([\s\S]*?)<\/h3>[\s\S]*?class="flag"[^>]*alt="([A-Z]{3})"/g)) {
       if (!lopere.has(m[1])) lopere.set(m[1], { fis: m[1], navn: avkodHtml(m[2]), nasjon: m[3], lag: lagnavn });
+      lagsider.set(lagnavn, url);
     }
     await vent(1500);
   }
@@ -154,10 +156,24 @@ export async function hentProTeamLopere(kjonnLager = {}) {
       await vent(1500);
     }
   }
-  const res = { M: [], K: [] };
+  const res = { M: [], K: [], lag: [...lagsider].map(([navn, url]) => ({ navn, url, kode: url.split("/").at(-2).toUpperCase() })) };
   for (const l of lopere.values()) {
     const kj = kjonnLager[l.fis];
     if (kj) res[kj].push([l.navn, l.lag, l.nasjon, 0, null, null, l.fis, null]);
   }
   return res;
+}
+
+// Offisiell sammenlagtstilling i Pro Team-konkurransen for en sesong (Ski Classics nummererer etter vinteråret)
+export async function hentLagstilling(sesongAr) {
+  const html = await sideRolig(`${ROT}/results/standings/?season=${sesongAr}&comp=2825&gender=all&nation=all`);
+  if (!html) return [];
+  const ut = [];
+  for (const m of html.matchAll(/<div class="result-list-item[^"]*">([\s\S]*?)<\/div>/g)) {
+    const celler = avkodHtml(m[1].replace(/<[^>]+>/g, " | ")).split("|").map((c) => c.trim()).filter(Boolean);
+    if (celler.length >= 4 && /^\d+$/.test(celler[0]) && /^\d+$/.test(celler.at(-1))) {
+      ut.push({ plass: Number(celler[0]), navn: celler[1], kode: celler[2], poeng: Number(celler.at(-1)) });
+    }
+  }
+  return ut;
 }

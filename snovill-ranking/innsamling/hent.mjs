@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { sesongFor, sesongPeriode, sesongNavn, iParallell, logg } from "./felles.mjs";
 import { lagRanking, sammeNavn } from "./poeng.mjs";
 import { lagKommende } from "./kommende.mjs";
+import { lagLagRanking } from "./lagranking.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
 import * as vasaloppet from "./kilder/vasaloppet.mjs";
@@ -226,9 +227,16 @@ async function lagKommendeRenn() {
           for (const r of rankinger.values()) for (const kj of ["M", "K"]) for (const p of r[kj]) for (const f of p.intern?.fis ?? []) kjonn[f] ??= kj;
           let lopere = await skiclassics.hentProTeamLopere(kjonn);
           if (lopere.M.length + lopere.K.length > 0) await skrivJson(loperFil, lopere);
-          else lopere = await lesJson(loperFil, { M: [], K: [] }); // Ski Classics svarte ikke: bruk forrige liste
+          else lopere = await lesJson(loperFil, { M: [], K: [], lag: [] }); // Ski Classics svarte ikke: bruk forrige liste
           await skrivJson(kjonnFil, kjonn);
-          for (const r of proRenn) if (lopere.M.length + lopere.K.length > 0) nye.push({ ...r, antattListe: true, res: lopere });
+          for (const r of proRenn) if (lopere.M.length + lopere.K.length > 0) nye.push({ ...r, antattListe: true, res: { M: lopere.M, K: lopere.K } });
+          // Fjorårets offisielle lagstilling, til sammenligning i lagrankingen
+          const fjorAr = Number(iaar.slice(0, 4));
+          const stillingFil = path.join(DATA, "kommende", `sc-lagstilling-${fjorAr}.json`);
+          if (!existsSync(stillingFil)) {
+            const stilling = await skiclassics.hentLagstilling(fjorAr);
+            if (stilling.length) await skrivJson(stillingFil, stilling);
+          }
         }
       } catch (feil) {
         logg(`  feil: Ski Classics Pro Teams: ${feil.message}`);
@@ -241,6 +249,17 @@ async function lagKommendeRenn() {
   }
   const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG });
   await skrivJson(path.join(UT, "kommende.json"), ut);
+
+  // Lagranking for Ski Classics Pro Teams (bruker den antatte startlisten med alle Pro Team-løpere)
+  const sc = await lesJson(path.join(DATA, "kommende", "sc-lopere.json"), { lag: [] });
+  // Ski Classics nummererer sesongen etter vinteråret: sesongen 2025/26 er "2026"
+  const scFjorAr = Number(iaar.slice(0, 4));
+  const fjorStilling = await lesJson(path.join(DATA, "kommende", `sc-lagstilling-${scFjorAr}.json`), []);
+  const lagUt = lagLagRanking(ut, { lag: sc.lag ?? [], fjor: fjorStilling, vinterAr: scFjorAr + 1, oppdatert: ut.oppdatert, fjorNavn: sesongNavn(fjor) });
+  if (lagUt) {
+    await skrivJson(path.join(UT, "lag-ranking.json"), lagUt);
+    logg(`Lagranking: ${lagUt.lag.length} Pro Teams`);
+  }
   logg(`Kommende renn: ${ut.lop.length} renn, ${ut.lop.reduce((s, l) => s + l.antall.M + l.antall.K, 0)} påmeldte`);
 }
 

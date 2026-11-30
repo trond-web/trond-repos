@@ -188,3 +188,5 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .ukjente { font-size: 13px; color: var(--dempet); margin-top: 12px; overflow-wrap: anywhere; }
 .ukjente .uk { display: inline-block; margin-right: 12px; }
 .ukjente .uk[hidden] { display: none; }
+.lagintro { margin-bottom: 12px; max-width: none; }
+.lagintro p { font-size: 14px; }

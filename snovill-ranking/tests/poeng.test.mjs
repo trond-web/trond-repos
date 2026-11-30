@@ -144,3 +144,37 @@ test("kommende renn: påmeldte kobles mot i fjor og i år, fjoråret teller 75 %
   assert.deepEqual(l.pameldte.M[2], ["Helt Ukjent", "", null]);
   assert.ok(l.styrke.M > 0 && l.styrke.M <= 100);
 });
+
+test("lagranking: to beste av hvert kjønn, 50 % ungdom og emerging land, Pro Team-poeng etter plass", async () => {
+  const { lagLagRanking, championPoeng } = await import("../innsamling/lagranking.mjs");
+  // Løpere: [navn, klubb (lag), nasjon, født, formpoeng, ...]
+  const kommende = {
+    sesonger: [{ navn: "2025/26" }],
+    M: [
+      ["A1", "Lag A", "NOR", 1990, 500],
+      ["B1", "Lag B", "NOR", 1990, 400],
+      ["A2", "Lag A", "NOR", 1990, 300],
+      ["B2", "Lag B", "CZE", 2005, 200],
+      ["A3", "Lag A", "NOR", 1990, 100],
+    ],
+    K: [
+      ["AK", "Lag A", "SWE", 1990, 300],
+      ["BK", "Lag B", "NOR", 1990, 200],
+    ],
+    lop: [{ dato: "2026-12-11", antattListe: true, pameldte: { M: [0, 1, 2, 3, 4], K: [0, 1, ["Ny", "Lag B", null]] } }],
+  };
+  const r = lagLagRanking(kommende, { fjor: [{ plass: 3, navn: "Lag B", kode: "B", poeng: 900 }], vinterAr: 2027, oppdatert: "x", fjorNavn: "2025/26" });
+  const a = r.lag.find((l) => l.navn === "Lag A");
+  const b = r.lag.find((l) => l.navn === "Lag B");
+  // Lag A: menn plass 1 og 3, kvinne plass 1 (bare én kvinne)
+  assert.equal(a.lagsum, championPoeng(1) + championPoeng(3) + championPoeng(1));
+  // Lag B: menn plass 2 og 4, kvinner plass 2 og 3 (ukjent), + 50 % ungdom og 50 % emerging (B2, født 2005, CZE)
+  assert.equal(b.lagsum, championPoeng(2) + championPoeng(4) + championPoeng(2) + championPoeng(3) + 0.5 * championPoeng(4) + 0.5 * championPoeng(4));
+  // Lag B har høyest lagsum (to kvinner og bonusene), og får 200 Pro Team-poeng
+  assert.ok(b.lagsum > a.lagsum);
+  assert.equal(b.plass, 1);
+  assert.equal(b.proTeamPoeng, 200);
+  assert.equal(a.proTeamPoeng, 180);
+  assert.deepEqual(b.fjor, { plass: 3, poeng: 900 });
+  assert.equal(a.fjor, null);
+});

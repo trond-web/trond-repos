@@ -499,6 +499,69 @@ $("#kommendeliste").addEventListener("click", (e) => {
   if (kort) visKommendeDetalj(Number(kort.dataset.kommende));
 });
 
+// ---------- Lagranking (Ski Classics Pro Teams) ----------
+
+const lagdata = { data: null, laster: null };
+
+function lastLag() {
+  if (lagdata.data || lagdata.laster) return lagdata.laster;
+  lagdata.laster = hentJson("data/lag-ranking.json")
+    .then((d) => {
+      lagdata.data = d;
+      visLag();
+    })
+    .catch(() => {
+      lagdata.laster = null;
+      $("#laghint").textContent = "Fant ingen lagranking ennå.";
+    });
+  return lagdata.laster;
+}
+
+function visLag() {
+  const d = lagdata.data;
+  $("#laghint").textContent = `${d.lag.length} Pro Teams før sesongstarten ${dato(d.sesongstart)}. Formpoeng fra ${d.grunnlag.join(" og ")}. «I fjor» er den offisielle Pro Team-stillingen ${d.fjorNavn}. Trykk på et lag for løperne.`;
+  $("#lagtabell tbody").innerHTML = d.lag
+    .map(
+      (l, i) => `<tr class="klikk" data-lag="${i}">
+        <td class="tall ${plassKlasse(l.plass)}">${l.plass}</td>
+        <td><div class="navn">${esc(l.navn)}</div><div class="liten-tekst">${esc(l.lopere.filter((p) => p.roller.length).slice(0, 4).map((p) => p.navn).join(", "))}</div></td>
+        <td class="tall poeng">${tallFormat.format(l.lagsum)}</td>
+        <td class="tall skjul-smal">${l.proTeamPoeng}</td>
+        <td class="tall">${l.fjor ? `${l.fjor.plass}.` : "ny"}</td>
+        <td class="tall skjul-smal">${l.antall.M} + ${l.antall.K}</td>
+      </tr>`,
+    )
+    .join("");
+}
+
+function visLagDetalj(i) {
+  const d = lagdata.data;
+  const l = d.lag[i];
+  $("#detalj-tittel").innerHTML = `<h2>${l.plass}. ${esc(l.navn)}</h2><div class="liten-tekst">Lagsum ${tallFormat.format(l.lagsum)} · ${l.proTeamPoeng} Pro Team-poeng per renn${l.fjor ? ` · i fjor ${l.fjor.plass}. med ${heltall.format(l.fjor.poeng)} poeng` : " · nytt lag"}</div>`;
+  const rader = l.lopere
+    .map(
+      (p) => `<tr>
+        <td><div class="navn">${esc(p.navn)}</div><div class="liten-tekst">${esc([p.kj === "M" ? "Mann" : "Kvinne", p.nasjon, p.fodt ? `f. ${p.fodt}` : null].filter(Boolean).join(" · "))}</div>${p.roller.map((r) => `<span class="merke ${r === "ungdom" ? "fis" : r === "emerging land" ? "challengers" : "pro"}">${esc(r)}</span>`).join(" ")}</td>
+        <td class="tall">${p.plass}.</td>
+        <td class="tall skjul-smal">${p.form ? tallFormat.format(p.form) : "–"}</td>
+        <td class="tall poeng">${p.champion}</td>
+      </tr>`,
+    )
+    .join("");
+  $("#detalj-innhold").innerHTML = `
+    <p class="hint">Forventet plassering blant alle Pro Team-løpere av samme kjønn i et vanlig Pro Tour-renn, og Champion-poengene det gir. Merkede løpere teller i lagsummen: topp 2 menn og topp 2 kvinner fullt, ungdom og emerging land med 50 %.${l.url ? ` <a href="${esc(l.url)}" target="_blank" rel="noopener">Laget hos Ski Classics</a>` : ""}</p>
+    <div class="tabellramme"><table class="tabell">
+      <thead><tr><th>Løper</th><th class="tall">Forv.</th><th class="tall skjul-smal">Formpoeng</th><th class="tall">Champion</th></tr></thead>
+      <tbody>${rader}</tbody>
+    </table></div>`;
+  apneDetalj();
+}
+
+$("#lagtabell tbody").addEventListener("click", (e) => {
+  const rad = e.target.closest("tr[data-lag]");
+  if (rad) visLagDetalj(Number(rad.dataset.lag));
+});
+
 // ---------- Dialog og hendelser ----------
 
 function apneDetalj() {
@@ -534,6 +597,7 @@ document.querySelectorAll(".faner button").forEach((knapp) =>
     });
     document.querySelectorAll(".fane").forEach((f) => f.classList.toggle("aktiv", f.id === `fane-${knapp.dataset.fane}`));
     if (knapp.dataset.fane === "kommende" || knapp.dataset.fane === "poeng") lastKommende();
+    if (knapp.dataset.fane === "lag") lastLag();
   }),
 );
 

@@ -29,6 +29,7 @@
   <nav class="faner" role="tablist">
     <button role="tab" data-fane="ranking" class="aktiv" aria-selected="true">Rangering</button>
     <button role="tab" data-fane="kommende" aria-selected="false">Kommende renn</button>
+    <button role="tab" data-fane="lag" aria-selected="false">Ski Classics-lag</button>
     <button role="tab" data-fane="lop" aria-selected="false">Løp</button>
     <button role="tab" data-fane="poeng" aria-selected="false">Poengsystemet</button>
   </nav>
@@ -85,6 +86,30 @@
       </div>
       <p class="hint" id="kommendehint">Laster påmeldte …</p>
       <div id="kommendeliste" class="lopliste"></div>
+    </section>
+
+    <section id="fane-lag" class="fane">
+      <div class="kort tekst lagintro">
+        <h2>Lagranking før sesongstart</h2>
+        <p>Forventet rangering av Pro Teamene i Ski Classics, regnet ut <strong>slik Ski Classics selv rangerer lagene</strong> (Rules &amp; Regulations sesong XVIII, punkt 57): I hvert renn får laget Champion-poengene til sine <strong>to beste menn og to beste kvinner</strong>, pluss <strong>50 %</strong> av poengene til beste ungdomsløper (26 år eller yngre) og <strong>50 %</strong> av poengene til beste løper fra et «emerging» land. Lagene sorteres på denne lagsummen og får Pro Team-poeng: 200, 180, 160, 140, 120, 100, 90 …</p>
+        <p>Før sesongen finnes ingen resultater, så forventet plassering i et vanlig Pro Tour-renn er rekkefølgen etter formpoeng (i fjor og i år) blant alle Pro Team-løpere av samme kjønn, og Champion-poengene følger Ski Classics' tabell for vanlige Pro Tour-renn (300, 260, 230, 200 …). Sprint- og klatrepoeng kan ikke forutsies og er ikke med. Norge og Sverige regnes som etablerte land og alle andre som «emerging» (regelverket oppgir ikke grensen). Ungdom krever kjent fødselsår.</p>
+      </div>
+      <p class="hint" id="laghint">Laster lagene …</p>
+      <div class="tabellramme">
+        <table class="tabell" id="lagtabell">
+          <thead>
+            <tr>
+              <th class="tall">#</th>
+              <th>Lag</th>
+              <th class="tall">Lagsum</th>
+              <th class="tall skjul-smal">Pro Team-poeng</th>
+              <th class="tall">I fjor</th>
+              <th class="tall skjul-smal">Løpere</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="fane-lop" class="fane">
