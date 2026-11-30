@@ -671,5 +671,27 @@ async function visBesok() {
   }
 }
 
+// ---------- Visste du at ... ----------
+async function visFunFacts() {
+  try {
+    const { fakta } = await hentJson("data/fun-facts.json");
+    if (!fakta?.length) return;
+    $("#funfacts-rad").innerHTML = fakta
+      .map((f) => {
+        const tall = Number.isInteger(f.tall) ? heltall.format(f.tall) : tallFormat.format(f.tall);
+        return `<div class="fakta">
+          <span class="ff-tall"><span class="ff-ikon" aria-hidden="true">${esc(f.ikon)}</span>${tall}${f.enhet ? `<small>${esc(f.enhet)}</small>` : ""}</span>
+          <span class="ff-tekst">${esc(f.tekst)}</span>
+          <span class="ff-detalj">${esc(f.detalj)}</span>
+        </div>`;
+      })
+      .join("");
+    $("#funfacts").hidden = false;
+  } catch {
+    // Boksen er bare pynt; uten data vises den ikke
+  }
+}
+
 start();
+visFunFacts();
 visBesok();

@@ -178,3 +178,11 @@ test("lagranking: to beste av hvert kjønn, 50 % ungdom og emerging land, Pro Te
   assert.deepEqual(b.fjor, { plass: 3, poeng: 900 });
   assert.equal(a.fjor, null);
 });
+
+test("distanse som gir urealistisk vinnerfart regnes som ukjent", () => {
+  const lop = [{ id: "eq-1-1", kilde: "eq", navn: "Feil distanse", dato: "2026-02-01", km: 32, res: { M: [rad("A", 48 * 600), rad("B", 50 * 600), rad("C", 52 * 600)], K: [] } }];
+  const r = lagRanking(lop, { sesong: "2025-26", sesongNavn: "2025/26", oppdatert: "x" });
+  assert.equal(r.lop[0].km, null); // 32 km på 48 min = 40 km/t
+  const ok = [{ id: "eq-2-1", kilde: "eq", navn: "Riktig distanse", dato: "2026-02-01", km: 18, res: { M: [rad("A", 48 * 600), rad("B", 50 * 600), rad("C", 52 * 600)], K: [] } }];
+  assert.equal(lagRanking(ok, { sesong: "2025-26", sesongNavn: "2025/26", oppdatert: "x" }).lop[0].km, 18);
+});

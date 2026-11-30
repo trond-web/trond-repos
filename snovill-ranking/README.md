@@ -78,6 +78,13 @@ Sverige regnes som etablerte land (regelverket oppgir ikke grensen). Fjorårets 
 hentes fra skiclassics.com til sammenligning. Utregningen ligger i `innsamling/lagranking.mjs`, og resultatet i
 `data/lag-ranking.json`.
 
+## Visste du at …
+
+Øverst på siden vises fakta som regnes ut ved hver publisering (`innsamling/funfacts.mjs`, `data/fun-facts.json`):
+påmeldinger fordelt på kjønn, eldste påmeldte, største felt, kilometer med konkurranser, hvor langt og hvor
+lenge alle gikk til sammen i fjor, flest renn, raskeste vinnerfart og antall nasjoner. En distanse som gir
+vinnerfart over 32 km/t regnes som feil og brukes ikke.
+
 ## Besøksteller
 
 Antall unike besøk vises nederst på siden. Telleren ligger hos [Abacus](https://abacus.jasoncameron.dev)
@@ -91,6 +98,7 @@ gang den besøker siden (merket i `localStorage`), og bare den publiserte siden 
 - `innsamling/poeng.mjs` – poengsystemet, sammenslåing av like løp og kobling av løpere
 - `innsamling/kommende.mjs` – kommende renn: formpoeng for påmeldte og feltstyrke
 - `innsamling/lagranking.mjs` – lagranking for Ski Classics Pro Teams
+- `innsamling/funfacts.mjs` – «Visste du at …»-fakta
 - `data/lop/<sesong>/*.json` – resultatene per løp (sesongen 2025/26 ligger i repoet)
 - `data/ranking-<sesong>.json`, `data/sesonger.json` – det siden viser
 - `index.html`, `app.js`, `style.css` – siden
