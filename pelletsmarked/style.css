@@ -1,0 +1,48 @@
+/* Skog og sagflis: mørk grantone som aksent, lys bjørk som bakgrunn */
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --fg: #1e2420; --dempet: #5f6a62; --linje: #dfe1da;
+  --c0: #2f6b4a; --c1: #c08a2e; --c2: #6f8fb0; --nøytral: #a7ada5;
+  --opp: #b4432f; --ned: #2f7a4c;
+  --display: "Fraunces", Georgia, serif; --tekst: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151a17; --panel: #1d2420; --fg: #e8ebe6; --dempet: #9aa49c; --linje: #2f3832;
+    --c0: #6fbf8f; --c1: #e0b25e; --c2: #94b4d6; --nøytral: #5d665f; --opp: #ef7a63; --ned: #6fc48f; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--tekst); }
+.side { max-width: 1120px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 32px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 0; text-wrap: balance; }
+h2 { font-size: 1.05rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.lede { max-width: 68ch; margin: 8px 0 4px; font-size: 1.05rem; }
+.dempet { color: var(--dempet); font-size: .85rem; margin: 0; }
+.fliser { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.kort { background: var(--panel); border: 1px solid var(--linje); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.etikett { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dempet); }
+.stort { font-family: var(--display); font-size: 2rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.enhet { font-family: var(--tekst); font-size: .9rem; color: var(--dempet); margin-left: .3em; }
+.to { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; }
+.del { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.graf { position: relative; min-height: 220px; }
+.graf svg { display: block; width: 100%; overflow: visible; }
+.graf text { font-size: 12px; fill: var(--dempet); }
+.graf .verdi { fill: var(--fg); font-variant-numeric: tabular-nums; }
+.graf .rutenett line { stroke: var(--linje); }
+.graf .akse path, .graf .akse line { stroke: var(--nøytral); }
+.tips { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--linje); box-shadow: 0 4px 16px rgba(0,0,0,.15); border-radius: 8px; padding: 8px 10px; font-size: .8rem; max-width: 240px; z-index: 2; }
+.tips b { display: block; }
+.forklaring { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--dempet); }
+.forklaring span { display: inline-flex; align-items: center; gap: 6px; }
+.forklaring i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.tabell { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; font-variant-numeric: tabular-nums; }
+th { text-align: left; color: var(--dempet); font-weight: 500; border-bottom: 1px solid var(--linje); padding: 6px 8px; white-space: nowrap; }
+td { border-bottom: 1px solid var(--linje); padding: 6px 8px; vertical-align: top; }
+.tall { text-align: right; white-space: nowrap; }
+a { color: inherit; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--c0); outline-offset: 2px; }
+.pille { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; font-size: .75rem; white-space: nowrap; }
+.pille.opp { color: var(--opp); } .pille.ned { color: var(--ned); } .pille.flat { color: var(--dempet); }
+.feil { color: var(--opp); }
+details { font-size: .85rem; color: var(--dempet); max-width: 75ch; }
+summary { cursor: pointer; color: var(--fg); }

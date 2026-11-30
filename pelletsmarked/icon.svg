@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Pelletsmarkedet – laget av Trond Harald Sand</title>
+  <rect width="512" height="512" rx="96" fill="#2f6b4a"/>
+  <g fill="#e0b25e">
+    <rect x="120" y="150" width="72" height="200" rx="36" transform="rotate(-20 156 250)"/>
+    <rect x="220" y="130" width="72" height="220" rx="36" transform="rotate(8 256 240)"/>
+    <rect x="320" y="170" width="72" height="190" rx="36" transform="rotate(28 356 265)"/>
+  </g>
+  <rect x="96" y="380" width="320" height="24" rx="12" fill="#f6f5f1"/>
+</svg>

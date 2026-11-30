@@ -1,0 +1,5 @@
+[
+{"land":"Danmark","forbruk_kt":3300,"produksjon_kt":150,"import_kt":3200,"kommentar":"Største forbruker. Kraftvarmeverk som har byttet ut kull. Importverdi ca. 590 mill. USD siste 12 mnd (GTAIC)."},
+{"land":"Sverige","forbruk_kt":1800,"produksjon_kt":1700,"import_kt":300,"kommentar":"Største produsent. Etterspørselen flater ut. Sagbruk i lavkonjunktur gir mindre råstoff."},
+{"land":"Norge","forbruk_kt":110,"produksjon_kt":30,"import_kt":79,"kommentar":"Lite marked. Import 79 kt (GTAIC, mai 2025–apr. 2026), produksjon ca. 30 kt (Nibio)."}
+]
