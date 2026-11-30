@@ -15,6 +15,7 @@ import { sesongFor, sesongPeriode, sesongNavn, iParallell, logg } from "./felles
 import { lagRanking, sammeNavn } from "./poeng.mjs";
 import { lagKommende } from "./kommende.mjs";
 import { lagLagRanking } from "./lagranking.mjs";
+import { lagFunFacts } from "./funfacts.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
 import * as vasaloppet from "./kilder/vasaloppet.mjs";
@@ -260,6 +261,11 @@ async function lagKommendeRenn() {
     await skrivJson(path.join(UT, "lag-ranking.json"), lagUt);
     logg(`Lagranking: ${lagUt.lag.length} Pro Teams`);
   }
+
+  // "Visste du at ..."-fakta øverst på siden
+  const fakta = lagFunFacts({ kommende: ut, fjor: rankinger.get(fjor) ?? null, iaar: rankinger.get(iaar) ?? null, iDag: I_DAG, oppdatert: ut.oppdatert });
+  await skrivJson(path.join(UT, "fun-facts.json"), fakta);
+  logg(`Fun facts: ${fakta.fakta.length}`);
   logg(`Kommende renn: ${ut.lop.length} renn, ${ut.lop.reduce((s, l) => s + l.antall.M + l.antall.K, 0)} påmeldte`);
 }
 

@@ -62,9 +62,15 @@ export function gyldigListe(liste, km) {
   return rader;
 }
 
+// Over denne vinnerfarten er distansen feil (f.eks. "32 km" i klassenavnet når løypa var 18 km)
+const MAKS_TROVERDIG_FART = 32; // km/t
+
 function rensLop(lop) {
   const res = { M: gyldigListe(lop.res?.M, lop.km), K: gyldigListe(lop.res?.K, lop.km) };
-  return { ...lop, res };
+  let km = lop.km;
+  const vinnertid = Math.min(...[res.M[0]?.[3], res.K[0]?.[3]].filter(Boolean));
+  if (km && Number.isFinite(vinnertid) && km / (vinnertid / 36_000) > MAKS_TROVERDIG_FART) km = null;
+  return { ...lop, km, res };
 }
 
 // ---------- Klasser i samme arrangement ----------
