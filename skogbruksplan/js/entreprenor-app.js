@@ -159,9 +159,10 @@ async function visListe() {
   const rad = (x) => `<button type="button" class="rad ent-rad" data-apne="${esc(x.id)}"><div><div class="tittel">${esc(x.nr)} · ${esc(typeFor(x.type).kort)}</div><div class="under">${esc(x.eiendom)} · skogeier ${esc(x.eierNavn)}</div><div class="under">${esc(x.tittel)}</div></div>${statusPille(x.status)}</button>`;
   aapneArk(`<h2>Mine oppdrag</h2>
     <p class="hint">Oppdrag som skogeiere har sendt deg i SkogIQ.ai. Skogeieren tildeler og miljøsjekker oppdraget på web – her gjennomfører du det. Alt lagres på telefonen og sendes når du har nett.</p>
+    <a class="rad ent-rad" href="produksjon.html"><div><div class="tittel">📊 Produksjonsplan for tømmer</div><div class="under">Maskinplan, velteplass, tømmerbil og leveranser – hent oppdragene inn som drifter</div></div></a>
     <h3>Aktive (${aktive.length})</h3><div class="liste">${aktive.map(rad).join('') || '<div class="tom">Ingen oppdrag ennå. Skogeiere du er koblet til i Nettverk, kan sende deg oppdrag.</div>'}</div>
     ${ferdige.length ? `<h3>Godkjent av skogeier</h3><div class="liste">${ferdige.map(rad).join('')}</div>` : ''}
-    <p class="hint ent-bunntekst">${esc(innloggetBruker()?.navn || '')} · SkogIQ Entreprenør ${VERSJON} · <a href="./">Fullversjonen</a> · <a href="./#nettverk">Nettverk og chat</a></p>`, { hoy: true });
+    <p class="hint ent-bunntekst">${esc(innloggetBruker()?.navn || '')} · SkogIQ Entreprenør ${VERSJON} · <a href="./">Fullversjonen</a> · <a href="./#nettverk">Nettverk og chat</a> · <a href="produksjon.html">Produksjonsplan</a></p>`, { hoy: true });
 }
 function visOppdrag() {
   if (!aktiv) { visListe(); return; }

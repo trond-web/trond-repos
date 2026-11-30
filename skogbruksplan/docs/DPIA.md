@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.21 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.22 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -63,6 +63,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | Deling med tømmerkjøper (`tommer`) | Utvalgte bestand, volumer, kontakt | Brukerens initiativ | Til sluttdato, senest 180 dager uten bruk |
 | Nettverk og chat (`nettverk`) | Koblinger (også til en eller flere rådgivere), chatmeldinger, lest-status | Avtale | Til koblingen eller kontoen slettes; høyst 2000 meldinger per kobling |
 | Oppdrag til entreprenør (`feltoppdrag`) | Oppdraget og hele skogbruksplanen sendt til én valgt entreprenør i nettverket; entreprenørens rapport med framdrift, miljøsjekk, avvik med bilder og posisjon, navn og signatur | Avtale | Til oppdraget trekkes eller en konto slettes; høyst 1 år etter avslutning |
+| Produksjonsplan for tømmer (`produksjon`) | Innkjøperens eller entreprenørens produksjonsplan: drifter, maskinlag, mottak og ordre med navn på leverandør eller skogeier, kunde og entreprenør | Avtale | Til planen tømmes eller kontoen slettes |
 | John Deere (`jd`) | Tilgangsnøkler til Operations Center | Brukerens initiativ | Til brukeren kobler fra |
 | Kart og offentlige data (`offentlig`) | Koordinater og eiendomsnummer i oppslag; IP-adressen hos leverandørene | Avtale | Lagres ikke av SkogIQ.ai |
 | Spør AI (`ai`) | Spørsmål og plansammendrag til Anthropic, med brukerens egen nøkkel | Brukerens initiativ | Lagres ikke på serveren |
@@ -129,6 +130,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | R18 | Hele skogbruksplanen hos en entreprenør, og entreprenørens bilder, posisjon og signatur hos skogeieren (`feltoppdrag`) | Sendes bare på skogeierens initiativ, til én entreprenør hen er koblet til i Nettverk; tilgang bare for de to partene; skogeieren kan trekke oppdraget tilbake; slettes med begge kontoer og senest ett år etter avslutning; bilder nedskalert i nettleseren; posisjon bare for avvik entreprenøren registrerer (ingen sporing); erklæring 1.16 krever ny godkjenning | L | M | **Lav**. Planen ligger også på entreprenørens telefon (lokal kopi) til oppdraget fjernes der. |
 | R19 | Navn og telefon til tredjepersoner i samrådsskjema ved skogbrannfare (`sky`, `feltoppdrag`) | Bare deltakerne i samrådet og kontakten i brannvesenet, med formål brannberedskap (retningslinjene for skogsdrift i skogbrannsesongen). Skjemaet deles bare av brukeren selv (PDF), og følger med oppdraget til entreprenøren som allerede er part | L | L | **Lav**. Deltakerne kjenner til og bekrefter skjemaet selv. |
 | R20 | Skogbruksplanen overføres til Esri / ArcGIS, mulig lagring utenfor EU/EØS (`arcgis`) | Skjer bare når brukeren selv kobler til og overfører, til brukerens egen organisasjon (som har egen avtale med Esri og velger region). Ingen kontaktopplysninger sendes. OAuth 2.0 med PKCE: SkogIQ ser aldri passordet, og tilgangsnøkkelen lagres bare på enheten. Data går direkte fra nettleseren, ikke via serveren. Laget er privat til brukeren deler det | L | M | **Lav**. Brukeren og organisasjonen styrer overføringen og lagringen. |
+| R21 | Navn på skogeiere, kunder og entreprenører i innkjøperens eller entreprenørens produksjonsplan (`produksjon`) | Bare for brukere med rollen innkjøper eller entreprenør. Planen er privat for brukeren og deles ikke. Henting av oppdrag tar bare med eiendomsnavn og oppdragsnummer. Slettes og eksporteres med kontoen | L | L | **Lav**. Samme opplysninger som brukeren har i sitt eget ordresystem. |
 | R17 | Stemmeopptak til nettleserleverandør i USA (`tale`) | Av til brukeren sier ja i en egen dialog som forklarer hvor lyden går; lytter bare mens brukeren trykker 🎙 eller holder inne grepet; SkogIQ.ai lagrer verken lyd eller tekst; tekstfelt og forslag virker uten tale | L | M | **Lav**. Ikke særlige kategorier; stemmen brukes ikke til å identifisere noen. |
 | R18 | Navn på tredjepersoner i besøksloggen for husdyrholdet (`sky`, `lokal`) | Bare navn, firma og om personen har vært i dyrerommet eller hatt dyrekontakt i utlandet; formålet er smittevern (dyrehelseforskriften), brukeren fører selv og kan slette føringer; deles ikke | L | L | **Lav**. Gården er ansvarlig for å informere besøkende om loggen. |
 

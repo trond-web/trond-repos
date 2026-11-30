@@ -4279,7 +4279,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5199,4 +5199,45 @@ test('ArcGIS: PKCE, Esri-geometri, lagdefinisjoner, overføring (opprett og oppd
   // Shapefile-pakke
   const zip = A.shapefilZip(S); const t = Buffer.from(zip).toString('latin1');
   for (const n of ['bestand.shp', 'bestand.dbf', 'bestand.prj', 'tiltak.shp', 'veier.shp', 'punkter.shp', 'eiendom.shp', 'miljo.shp', 'skader.shp', 'LES_MEG.txt']) assert.ok(t.includes(n), n);
+});
+
+test('SkogIQ Produksjon: planen lagres per bruker med versjon, tilgang bare for innkjøper og entreprenør, og hogstoppdrag blir drifter', async () => {
+  const { lagProduksjonsplan, produksjonsplanApi } = await import('../produksjonsplan.js');
+  const { EventEmitter } = await import('node:events');
+  const pp = lagProduksjonsplan({ naa: () => 1e12 });
+  assert.deepEqual(pp.hent('a@x.no'), { plan: null, versjon: 0, endret: null });
+  assert.equal(pp.lagre('a@x.no', { plan: { lag: [] } }).status, 400, 'planen må ha drifter');
+  const v1 = pp.lagre('a@x.no', { plan: { drifter: [{ id: 'd1' }] }, grunnVersjon: 0 }); assert.equal(v1.versjon, 1);
+  const konflikt = pp.lagre('a@x.no', { plan: { drifter: [] }, grunnVersjon: 0 }); assert.equal(konflikt.status, 409, 'eldre grunnversjon gir konflikt'); assert.equal(konflikt.plan.drifter.length, 1);
+  assert.equal(pp.lagre('a@x.no', { plan: { drifter: [] }, grunnVersjon: 1 }).versjon, 2);
+  assert.equal(pp.hent('b@x.no').plan, null, 'andre brukere ser ikke planen');
+  assert.ok(pp.eksport('a@x.no')); pp.slettBruker('a@x.no'); assert.equal(pp.eksport('a@x.no'), null);
+  // HTTP: uten innlogging 401, uten rolle 403, ellers lagring og henting
+  const kall = (metode, { u = 'a@x.no', tilgang = true, kropp } = {}) => new Promise((ok) => {
+    const req = new EventEmitter(); req.method = metode; req.headers = {}; req.destroy = () => {};
+    const res = { writeHead(s) { this.s = s; }, end(b) { ok({ status: this.s, j: JSON.parse(b) }); } };
+    assert.equal(produksjonsplanApi(pp, { bruker: () => u, harTilgang: () => tilgang }, req, res, '/api/produksjon'), true);
+    if (kropp !== undefined) { req.emit('data', Buffer.from(JSON.stringify(kropp))); req.emit('end'); }
+  });
+  assert.equal((await kall('GET', { u: null })).status, 401);
+  assert.equal((await kall('GET', { tilgang: false })).status, 403);
+  const lagret = await kall('PUT', { kropp: { plan: { drifter: [{ id: 'd9' }] }, grunnVersjon: 0 } }); assert.equal(lagret.status, 200); assert.equal(lagret.j.versjon, 1);
+  const hentet = await kall('GET'); assert.equal(hentet.j.plan.drifter[0].id, 'd9'); assert.equal(hentet.j.bruker, 'a@x.no');
+  assert.equal(produksjonsplanApi(pp, { bruker: () => 'a@x.no' }, { method: 'GET' }, {}, '/api/annet'), false);
+  // Hogstoppdrag → drift med volum per sortiment
+  const { driftFraOppdrag, leggInnDrifter } = await import('../js/tp/fra-skogiq.js'); const OP = await import('../js/oppdrag.js'); const { lagDemo } = await import('../js/demo.js');
+  const S = lagDemo(2026); let n = 0; const nyId = (p) => `${p}${++n}`;
+  const b = S.bestand.find((x) => (x.volumDaa || 0) > 10 && x.geometri) || S.bestand[0]; const t = { id: 'th', type: 'sluttavvirkning', aar: 2026 }; b.tiltak = [t];
+  const { oppdrag: [o] } = OP.lagOppdrag(S, [{ bestand: b, tiltak: t }], { nyId, iAar: 2026 }); o.periode = { fra: '2026-12-01', til: '2027-03-01' };
+  const d = driftFraOppdrag(S, o, { iAar: 2026, kilde: { type: 'plan', id: 'p:o' }, eiendom: 'Demogården' });
+  const sum = Object.values(d.volum).reduce((s, v) => s + v, 0);
+  assert.ok(sum > 0, 'drifta får volum'); assert.equal(d.hogstform, 'slutt'); assert.equal(d.tidligst, '2026-12-01'); assert.equal(d.frist, '2027-03-01');
+  assert.ok(d.navn.startsWith('Demogården')); assert.ok(d.terreng >= 1 && d.terreng <= 5); assert.ok(d.middelstamme >= 0.03 && d.middelstamme <= 3);
+  if (b.geometri) assert.ok(d.lat > 57 && d.lat < 72 && d.lon > 4 && d.lon < 32, 'koordinater i Norge');
+  assert.equal(driftFraOppdrag(S, { ...o, type: 'planting' }), null, 'bare hogstoppdrag');
+  const plan = { lag: [{ id: 'l1' }], drifter: [] };
+  assert.deepEqual(leggInnDrifter(plan, [d], { nyId }), { nye: 1, oppdatert: 0 });
+  plan.drifter[0].vegklasse = 4; plan.drifter[0].lag = 'l1';
+  assert.deepEqual(leggInnDrifter(plan, [{ ...d, volum: { ...d.volum, gs: 1 } }], { nyId }), { nye: 0, oppdatert: 1 }, 'samme oppdrag oppdaterer drifta');
+  assert.equal(plan.drifter.length, 1); assert.equal(plan.drifter[0].vegklasse, 4, 'det brukeren har satt, beholdes'); assert.equal(plan.drifter[0].volum.gs, 1);
 });

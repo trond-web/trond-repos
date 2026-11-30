@@ -1,4 +1,4 @@
-import { visBruker, registrerBruk, innloggetBruker, gyldigToken } from './innlogging.js'; // først: økten følger med alle kall til serveren
+import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from './innlogging.js'; // først: økten følger med alle kall til serveren
 import { initEgneLag } from './egne-lag-ui.js';
 import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
@@ -1128,6 +1128,9 @@ const startTbMerke = () => { tbMerke(); setInterval(() => { if (document.visibil
 if (innloggetBruker()) startTbMerke(); else window.addEventListener('skogiq-innlogget', startTbMerke, { once: true });
 // 🌲 Skogen siste døgn: hvor mange som har vært i SkogIQ.ai (bare antall, js/skogen-ui.js)
 if (innloggetBruker()) startSkogen(); else window.addEventListener('skogiq-innlogget', () => startSkogen(), { once: true });
+// SkogIQ Produksjon (produksjon.html) vises for innkjøpere, entreprenører og administratorer.
+const visProduksjonLenke = () => { const m = innloggetBruker(); for (const el of document.querySelectorAll('[data-produksjon-lenke]')) el.hidden = !(m && (erAktor(m) || m.admin)); };
+if (innloggetBruker()) visProduksjonLenke(); window.addEventListener('skogiq-innlogget', visProduksjonLenke); window.addEventListener('skogiq-profil', visProduksjonLenke);
 
 // ❄ Snødybde for bestandet fra NVE seNorge (1 × 1 km, via serverens /api/nve): to dager bakover og prognose 8 dager fram.
 const snoCache = new Map();
@@ -2988,6 +2991,7 @@ function kommandoValg(q) {
     { gruppe: 'Handlinger', ikon: '🌾', tittel: 'Gjødslingsplan', under: 'Gjødselbehov per skifte, forslag og utskrift (gjødselforskriften § 26)', sok: 'skifteplan gjødsel gjødsling jordprøve nitrogen fosfor kalium husdyrgjødsel jordbruk', utfor: () => visFane('skifteplan', { under: 'gjodsling' }) },
     { gruppe: 'Handlinger', ikon: '🌾', tittel: 'Sprøytejournal / plantevernjournal', under: 'Registrer sprøyting og skriv ut journalen', sok: 'skifteplan sprøyting plantevern plantevernmidler ugras journal ipv', utfor: () => visFane('skifteplan', { under: 'sproyting' }) },
     { gruppe: 'Handlinger', ikon: '¤', tittel: 'Verdiberegning', under: 'Eiendomsverdi, slaktverdi, jordverdi og nåverdi', sok: 'verdi nåverdi slaktverdi takst lev faustmann', utfor: () => visFane('verdi') },
+    ...(erAktor(innloggetBruker()) || innloggetBruker()?.admin ? [{ gruppe: 'Handlinger', ikon: '📊', tittel: 'Produksjonsplan for tømmer (SkogIQ Produksjon)', under: 'Hogst, lassbærer, velteplass, tømmerbil og leveranser til mottak – fullskjerm', sok: 'produksjon produksjonsplan tømmerplan tommerplan logistikk leveranse maskinplan innkjøper entreprenør vsys ordre mottak tømmerbil', utfor: () => { location.href = 'produksjon.html'; } }] : []),
     { gruppe: 'Handlinger', ikon: '📱', tittel: 'Åpne mobilversjonen (SkogIQ Felt)', under: 'Kart i fullskjerm, GPS, registreringer og tiltak – fungerer offline', sok: 'mobil felt mobilversjon offline pwa app installer telefon gps', utfor: () => { location.href = 'felt.html'; } },
     { gruppe: 'Handlinger', ikon: '▤', tittel: 'Vis alle eiendommene mine i kartet', under: 'Andre skogbruksplaner vises sammen med planen som er åpen', sok: 'flere eiendommer kart alle planer vis samtidig naboeiendom', utfor: async () => { await andreVisning.settAlle(true); await andreVisning.zoomAlle(bboxFor()); tegnPlanListe(); } },
     { gruppe: 'Handlinger', ikon: '♲', tittel: 'Karbonkreditter – potensial og prosjekt', under: 'Merlager mot referanse, egnethet, kreditter og verifisering', sok: 'karbon co2 klima kreditter karbonkreditt klimakvote binding vm0045 crcf verra noora', utfor: () => visFane('karbon') },
