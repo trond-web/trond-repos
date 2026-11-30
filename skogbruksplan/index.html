@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="style.css">
+<script>try { if (localStorage.getItem('skogiq-rail-smal') === '1') document.documentElement.classList.add('rail-smal'); } catch (e) {}</script>
 <script>try { if (localStorage.getItem('skogiq-start-felt') === '1' && !/[?&]full\b/.test(location.search)) location.replace('felt.html'); } catch (e) {}</script>
 <link rel="apple-touch-icon" href="ikon-180.png">
 <script>try { const t = localStorage.getItem('skogiq-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
@@ -64,14 +65,17 @@
     <button role="tab" data-fane="ai" title="Spør AI om planen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h0a2 2 0 0 1-2-2Z"/><path d="m12 7.5.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z"/></svg><span>Spør AI</span></button>
     <button role="tab" data-fane="data" title="Data"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/></svg><span>Data</span></button>
   </nav>
-  <button type="button" class="skogen-merke" data-skogen hidden title="Skogen siste døgn"></button>
-  <button class="tema-knapp tilbakemelding-knapp" type="button" data-tilbakemelding title="Gi tilbakemelding eller forbedringsforslag" aria-label="Gi tilbakemelding"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
-  <button class="tema-knapp profil-knapp" type="button" data-bytt-passord data-profil-knapp hidden title="Min profil" aria-label="Min profil"><span></span></button>
-  <button type="button" class="rail-versjon" id="railVersjon" title="" data-hva-nytt></button>
-  <button class="tema-knapp sprak-knapp" type="button" data-sprak-bytt>EN</button>
-  <button class="tema-knapp" id="temaBtn" type="button" title="Bytt mellom lyst og mørkt tema" aria-label="Bytt tema">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
-  </button>
+  <div class="rail-verktoy">
+    <button type="button" class="skogen-merke" data-skogen hidden title="Skogen siste døgn"></button>
+    <button class="tema-knapp tilbakemelding-knapp" type="button" data-tilbakemelding title="Gi tilbakemelding eller forbedringsforslag" aria-label="Gi tilbakemelding"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+    <button class="tema-knapp profil-knapp" type="button" data-bytt-passord data-profil-knapp hidden title="Min profil" aria-label="Min profil"><span></span></button>
+    <button type="button" class="rail-versjon" id="railVersjon" title="" data-hva-nytt></button>
+    <button class="tema-knapp sprak-knapp" type="button" data-sprak-bytt>EN</button>
+    <button class="tema-knapp" id="temaBtn" type="button" title="Bytt mellom lyst og mørkt tema" aria-label="Bytt tema">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
+    </button>
+    <button class="tema-knapp rail-smal-knapp" type="button" data-rail-smal title="Smal meny – bare ikoner" aria-label="Smal meny" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg></button>
+  </div>
 </aside>
 
 <main class="hoved">
