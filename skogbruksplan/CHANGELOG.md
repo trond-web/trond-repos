@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.38.0 – 🧭 Hele menyen uten å skrolle (2026-11-30)
+
+*Forbedret.* Sidemenyen på PC er tettere, så alle knappene får plass uten skrolling, også på bærbare med lav skjerm. Tilbakemelding, profil, språk og tema ligger i to kolonner nederst. Med den nye knappen ‹ nederst gjør du menyen smal med bare ikoner, så kartet blir større. Navnet vises når du holder musa over et ikon, og valget huskes til neste gang. På mobil er menyen som før.
+
 ## 2.37.1 – 📊 Produksjon rett fra menyen (2026-11-30)
 
 *Forbedret.* Innkjøpere og entreprenører har fått en egen Produksjon-knapp i menyen, ved siden av Nettverk, Spør AI og Data. Den åpner produksjonsplanen for tømmer i fullskjerm med ett trykk, både på PC og mobil.

@@ -1132,6 +1132,15 @@ if (innloggetBruker()) startSkogen(); else window.addEventListener('skogiq-innlo
 const visProduksjonLenke = () => { const m = innloggetBruker(); for (const el of document.querySelectorAll('[data-produksjon-lenke]')) el.hidden = !(m && (erAktor(m) || m.admin)); };
 if (innloggetBruker()) visProduksjonLenke(); window.addEventListener('skogiq-innlogget', visProduksjonLenke); window.addEventListener('skogiq-profil', visProduksjonLenke);
 document.addEventListener('click', (e) => { const b = e.target.closest?.('button[data-produksjon-lenke]'); if (b) location.href = b.dataset.href; });
+// Smal sidemeny på PC (bare ikoner). Valget huskes i nettleseren; kartet får ny bredde.
+const settRailSmal = (paa) => {
+  document.documentElement.classList.toggle('rail-smal', paa);
+  for (const k of document.querySelectorAll('[data-rail-smal]')) { k.setAttribute('aria-pressed', String(paa)); k.title = paa ? 'Vis navnene i menyen' : 'Smal meny – bare ikoner'; k.setAttribute('aria-label', k.title); }
+  try { localStorage.setItem('skogiq-rail-smal', paa ? '1' : '0'); } catch { /* privat modus */ }
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+};
+settRailSmal(document.documentElement.classList.contains('rail-smal'));
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-rail-smal]')) settRailSmal(!document.documentElement.classList.contains('rail-smal')); });
 
 // ❄ Snødybde for bestandet fra NVE seNorge (1 × 1 km, via serverens /api/nve): to dager bakover og prognose 8 dager fram.
 const snoCache = new Map();

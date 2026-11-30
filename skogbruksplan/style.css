@@ -1871,3 +1871,59 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .bd-sno-stolper span.idag small { font-weight: 700; color: var(--text); }
 .bd-sno-kilde { font-size: 11px; }
 .bd-sno-stolper b { font-size: 9.5px; font-weight: 600; color: var(--text-2); }
+
+/* ---------- Tettere sidemeny på PC, og smal meny (bare ikoner) med knappen ‹ nederst ---------- */
+.rail-verktoy { display: contents; } /* mobil: som før */
+@media (min-width: 861px) {
+  .rail { gap: 4px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; }
+  .logo { width: 40px; height: 40px; margin-bottom: 2px; }
+  .logo img { width: 30px; height: 30px; }
+  .faner { gap: 0; }
+  .faner button { gap: 2px; padding: 4px 2px 3px; font-size: 10px; line-height: 1.05; border-radius: 10px; }
+  .faner button svg { width: 18px; height: 18px; }
+  .faner button.aktiv::before { top: 9px; bottom: 9px; }
+  .faner-topp { padding-bottom: 4px; margin-bottom: 2px; }
+  .faner-bunn { padding-top: 4px; margin-top: 2px; }
+  /* Verktøyene nederst i to kolonner: tilbakemelding, profil, språk, tema og smal meny */
+  .rail-verktoy { display: grid; grid-template-columns: repeat(2, 30px); justify-content: center; gap: 2px; width: 100%; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.1); }
+  .rail-verktoy .tema-knapp { width: 30px; height: 30px; border-radius: 9px; }
+  .rail-verktoy .tema-knapp svg { width: 17px; height: 17px; }
+  .rail-verktoy .sprak-knapp { font-size: 11px; }
+  .rail-verktoy .profil-knapp span { width: 24px; height: 24px; font-size: 11px; }
+  .rail-verktoy .skogen-merke, .rail-verktoy .rail-versjon { grid-column: 1 / -1; justify-self: center; }
+  .rail-verktoy .rail-versjon { order: 9; margin-top: 0; padding-top: 2px; }
+  .rail-smal-knapp svg { transition: transform .2s; }
+  .rail-verktoy .skogen-merke { padding: 2px 6px; }
+  /* Lave skjermer (bærbar PC): enda tettere, og versjonsnummeret skjules (det står også i Om-boksen) */
+  @media (max-height: 820px) {
+    .logo { width: 34px; height: 34px; margin-bottom: 0; }
+    .logo img { width: 26px; height: 26px; }
+    .rail-verktoy .rail-versjon { display: none; }
+    .faner button { padding: 3px 2px 3px; }
+    .rail-verktoy .skogen-merke { grid-column: auto; width: 30px; height: 30px; padding: 0; }
+    .rail-verktoy .skogen-merke small { display: none; }
+    .rail-smal .faner button { padding: 5px 2px; }
+  }
+  @media (max-height: 740px) {
+    .faner button { padding: 3px 2px 2px; font-size: 9.5px; gap: 1px; }
+    .faner button svg { width: 17px; height: 17px; }
+    .rail-verktoy .skogen-merke small { display: none; }
+  }
+  /* Smal meny: bare ikoner, navnet står i title */
+  :root.rail-smal { --rail-bredde: 58px; }
+  .rail-smal .rail { padding-left: 4px; padding-right: 4px; }
+  .rail-smal .faner button { padding: 7px 2px; }
+  .rail-smal .faner button span { display: none; }
+  .rail-smal .faner button.aktiv::before { left: -4px; }
+  .rail-smal .logo { width: 36px; height: 36px; }
+  .rail-smal .logo img { width: 26px; height: 26px; }
+  .rail-smal .rail-verktoy { grid-template-columns: repeat(2, 24px); }
+  .rail-smal .rail-verktoy .tema-knapp, .rail-smal .rail-verktoy .skogen-merke { width: 24px; height: 24px; border-radius: 7px; }
+  .rail-smal .rail-verktoy .tema-knapp svg { width: 15px; height: 15px; }
+  .rail-smal .rail-verktoy .profil-knapp span { width: 20px; height: 20px; font-size: 10px; }
+  .rail-smal .rail-verktoy .sprak-knapp { font-size: 9.5px; }
+  .rail-smal .rail-verktoy .skogen-merke { grid-column: auto; padding: 0; font-size: 10px; }
+  .rail-smal .rail-versjon, .rail-smal .skogen-merke small { display: none; }
+  .rail-smal .rail-smal-knapp svg { transform: rotate(180deg); }
+}
+@media (max-width: 860px) { .rail-smal-knapp { display: none !important; } }
