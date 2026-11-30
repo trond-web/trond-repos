@@ -46,3 +46,20 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--c0); outline-o
 .feil { color: var(--opp); }
 details { font-size: .85rem; color: var(--dempet); max-width: 75ch; }
 summary { cursor: pointer; color: var(--fg); }
+.hallingdal { background: var(--panel); border: 1px solid var(--linje); border-left: 4px solid var(--c0); border-radius: 10px; padding: 20px; }
+.hd-kort { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.hd-kort .kort { background: var(--bg); }
+.regnestykke { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0 4px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.regnestykke dt { color: var(--dempet); }
+.regnestykke dd { margin: 0; text-align: right; white-space: nowrap; }
+.regnestykke .sum { border-top: 1px solid var(--linje); padding-top: 2px; font-weight: 600; color: var(--fg); }
+.egen { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--dempet); margin-top: 6px; }
+input[type=number] { font: inherit; font-size: .9rem; color: var(--fg); background: var(--panel); border: 1px solid var(--linje); border-radius: 6px; padding: 5px 8px; width: 100%; max-width: 140px; font-variant-numeric: tabular-nums; }
+input[type=number]:focus-visible { outline: 2px solid var(--c0); outline-offset: 1px; }
+.status { font-size: .85rem; font-weight: 600; min-height: 1.3em; }
+.status.ok { color: var(--ned); } .status.over { color: var(--opp); }
+.forutsetninger { color: var(--fg); max-width: none; }
+.forutsetninger .felt { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 20px; margin: 10px 0; }
+.forutsetninger label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--dempet); }
+.forutsetninger label span { display: flex; align-items: center; gap: 6px; color: var(--fg); }
+.lenkeknapp { background: none; border: 0; padding: 0; font: inherit; color: var(--fg); text-decoration: underline; cursor: pointer; }
