@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.37.1 – 📊 Produksjon rett fra menyen (2026-11-30)
+
+*Forbedret.* Innkjøpere og entreprenører har fått en egen Produksjon-knapp i menyen, ved siden av Nettverk, Spør AI og Data. Den åpner produksjonsplanen for tømmer i fullskjerm med ett trykk, både på PC og mobil.
+
 ## 2.37.0 – 📊 SkogIQ Produksjon – produksjonsplan for tømmer (2026-11-30)
 
 *Nytt.* Produksjonsplanleggeren Tømmerplan er nå en del av SkogIQ, som en egen fullskjermside (produksjon.html) uten kart, for innkjøpere og entreprenører. Den planlegger hele kjeden fra hogstmaskin og lassbærer til velteplass, tømmerbil og mottak, og varsler om flaskehalser, full velteplass, lagringstid og stengte veger. Ordre fra Skogdata VSYS (IO, SO og PO) kan leses inn som før. Hogst- og tynningsoppdrag i SkogIQ hentes inn som drifter med volum per sortiment, middelstamme, driftsvanskelighet, koordinater og periode. Planen lagres på kontoen og er den samme på PC og mobil. Lenke under Planer, i kommandopaletten, i Nettverk og i SkogIQ Entreprenør. Personvernerklæringen er oppdatert (versjon 1.22): produksjonsplanen lagres på kontoen, er privat for brukeren og slettes med kontoen.
