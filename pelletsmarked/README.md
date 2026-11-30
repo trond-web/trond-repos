@@ -1,4 +1,4 @@
-# Pelletsmarkedet i Skandinavia
+# Snøvill Pelletsmarked
 
 Oversikt over trepellets i Norge, Sverige og Danmark:
 

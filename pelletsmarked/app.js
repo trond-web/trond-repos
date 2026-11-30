@@ -1,4 +1,4 @@
-// Pelletsmarkedet i Skandinavia: leser data/*.json og tegner nøkkeltall, grafer og tabeller.
+// Snøvill Pelletsmarked: leser data/*.json og tegner nøkkeltall, grafer og tabeller.
 const loc = d3.formatLocale({ decimal: ',', thousands: ' ', grouping: [3], currency: ['', ''] });
 const n0 = loc.format(',.0f');
 const n2 = loc.format(',.2~f');
