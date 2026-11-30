@@ -1131,6 +1131,7 @@ if (innloggetBruker()) startSkogen(); else window.addEventListener('skogiq-innlo
 // SkogIQ Produksjon (produksjon.html) vises for innkjøpere, entreprenører og administratorer.
 const visProduksjonLenke = () => { const m = innloggetBruker(); for (const el of document.querySelectorAll('[data-produksjon-lenke]')) el.hidden = !(m && (erAktor(m) || m.admin)); };
 if (innloggetBruker()) visProduksjonLenke(); window.addEventListener('skogiq-innlogget', visProduksjonLenke); window.addEventListener('skogiq-profil', visProduksjonLenke);
+document.addEventListener('click', (e) => { const b = e.target.closest?.('button[data-produksjon-lenke]'); if (b) location.href = b.dataset.href; });
 
 // ❄ Snødybde for bestandet fra NVE seNorge (1 × 1 km, via serverens /api/nve): to dager bakover og prognose 8 dager fram.
 const snoCache = new Map();
