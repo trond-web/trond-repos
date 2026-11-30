@@ -273,9 +273,13 @@ async function drawMap(entry) {
     entry.layers.loyper = drawTrails(L, trails, true, loyperPopup);
     if (entry.show.loyper) entry.layers.loyper.addTo(entry.map);
     const s = summarize(trails);
-    const fetched = data.hentet ? ` · hentet ${escapeHtml(timeAgo(new Date(data.hentet)))}` : "";
+    const when = data.stederHentet?.[loc.name] || data.hentet;
+    const fetched = when ? ` · hentet ${escapeHtml(timeAgo(new Date(when)))}` : "";
+    const missing = data.steder && !(loc.name in data.steder);
     info.push(
-      trails.length
+      missing
+        ? "<b>Løyper.net</b> svarte ikke ved siste henting"
+        : trails.length
         ? `<b>Løyper.net</b> ${fmt0(s.total)} km${s.fresh >= 0.5 ? ` · 🟢 ${fmt0(s.fresh)} km kjørt siste 18 t` : ""}${fetched}`
         : `<b>Løyper.net</b> ingen løyper her${fetched}`
     );

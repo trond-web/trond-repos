@@ -7,6 +7,10 @@
  *
  *  Bruk: node snovill-skifore/data/hent-loyper.mjs <utfil.json>
  *
+ *  Svarer ikke Løyper.net for et sted, beholdes forrige publiserte data for
+ *  stedet (fra PREV_URL) med opprinnelig hentetidspunkt i stederHentet, så en
+ *  midlertidig feil ikke tømmer kartet.
+ *
  *  Kilde: vektorfliser fra api.loyper.net (segments og områdelisten).
  *  Zoom 11 gir samme detaljnivå som de høyeste zoomnivåene, med få fliser.
  * ------------------------------------------------------------------ */
@@ -21,6 +25,17 @@ const out = process.argv[2] || join(here, "loyper.json");
 const Z = 11;
 const RADIUS_KM = 10;
 const LOCATIONS_URL = "https://www.loyper.net/api/locations?apiKey=be01c226-67f6-4006-bb06-fc80764b6da8&application=ski&domain=loyper";
+
+const PREV_URL = process.env.LOYPER_PREV_URL || "https://trond-web.github.io/trond-repos/snovill-skifore/data/loyper.json";
+
+async function previous() {
+  try {
+    const res = await fetch(`${PREV_URL}?t=${Date.now()}`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
 
 const round = (v) => Math.round(v * 1e5) / 1e5;
 
@@ -54,7 +69,7 @@ async function tile(x, y, tries = 3) {
 
 async function main() {
   const { steder } = JSON.parse(await readFile(join(here, "..", "varsler", "steder.json"), "utf8"));
-  const result = { hentet: new Date().toISOString(), kilde: "Løyper.net / FMS Nordic (api.loyper.net)", omraader: {}, steder: {} };
+  const result = { hentet: new Date().toISOString(), kilde: "Løyper.net / FMS Nordic (api.loyper.net)", omraader: {}, steder: {}, stederHentet: {}, feil: [] };
 
   try {
     const res = await fetch(LOCATIONS_URL);
@@ -95,11 +110,24 @@ async function main() {
         }
       }
       result.steder[sted.navn] = [...segs.values()];
+      result.stederHentet[sted.navn] = result.hentet;
       const areas = [...new Set(result.steder[sted.navn].map((s) => result.omraader[s.omr]?.navn || s.omr))];
       console.log(`${sted.navn}: ${segs.size} strekninger (${areas.join(", ") || "ingen"})`);
     } catch (err) {
       console.log(`::warning::${sted.navn}: ${err.message}`);
+      result.feil.push(sted.navn);
     }
+  }
+
+  if (result.feil.length) {
+    const prev = await previous();
+    for (const navn of result.feil) {
+      if (!prev?.steder?.[navn]) continue;
+      result.steder[navn] = prev.steder[navn];
+      result.stederHentet[navn] = prev.stederHentet?.[navn] || prev.hentet;
+      console.log(`::warning::${navn}: beholder forrige data fra ${result.stederHentet[navn]}`);
+    }
+    if (!Object.keys(result.omraader).length && prev?.omraader) result.omraader = prev.omraader;
   }
 
   await mkdir(dirname(out), { recursive: true });
