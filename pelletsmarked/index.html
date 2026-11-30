@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Snøvill Pelletsmarked</title>
-<meta name="description" content="Snøvill Pelletsmarked: priser, tilbud og etterspørsel for trepellets i Norge, Sverige og Danmark, med industripriser fra Baltikum og Nordvest-Europa og en logg over markedssignaler.">
+<meta name="description" content="Snøvill Pelletsmarked: priser på trepellets i norske kroner for Norge, Sverige og Danmark, konkurransepris for Hallingdal Trepellets, tilbud og etterspørsel og en logg over markedssignaler.">
 <meta name="theme-color" content="#2f4a3a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,23 +20,66 @@
     <p class="dempet" id="sist"></p>
   </header>
 
-  <section class="fliser" aria-label="Nøkkeltall">
-    <div class="kort"><span class="etikett">Sverige · bulk til bolig</span><span class="stort"><span id="k-se">—</span><span class="enhet">SEK/t</span></span><span class="dempet" id="k-se-x"></span></div>
-    <div class="kort"><span class="etikett">Danmark · ENplus A1</span><span class="stort"><span id="k-dk">—</span><span class="enhet">DKK/t</span></span><span class="dempet" id="k-dk-x"></span></div>
-    <div class="kort"><span class="etikett">Norge · sekk på pall</span><span class="stort"><span id="k-no">—</span><span class="enhet">NOK/t</span></span><span class="dempet" id="k-no-x"></span></div>
-    <div class="kort"><span class="etikett">Baltikum · industri fob</span><span class="stort"><span id="k-balt">—</span><span class="enhet">€/t</span></span><span class="dempet" id="k-balt-x"></span></div>
+  <section class="fliser" aria-label="Nøkkeltall i norske kroner">
+    <div class="kort"><span class="etikett">Sverige · bulk til bolig</span><span class="stort"><span id="k-se">—</span><span class="enhet">kr/t</span></span><span class="dempet" id="k-se-x"></span></div>
+    <div class="kort"><span class="etikett">Danmark · ENplus A1</span><span class="stort"><span id="k-dk">—</span><span class="enhet">kr/t</span></span><span class="dempet" id="k-dk-x"></span></div>
+    <div class="kort"><span class="etikett">Norge · sekk på pall</span><span class="stort"><span id="k-no">—</span><span class="enhet">kr/t</span></span><span class="dempet" id="k-no-x"></span></div>
+    <div class="kort"><span class="etikett">Baltikum · industri fob</span><span class="stort"><span id="k-balt">—</span><span class="enhet">kr/t</span></span><span class="dempet" id="k-balt-x"></span></div>
+  </section>
+  <p class="dempet" id="kurs"></p>
+
+  <section class="del hallingdal" id="hallingdal">
+    <h2>Konkurransepris for Hallingdal Trepellets</h2>
+    <p class="dempet">Høyeste pris Hallingdal Trepellets kan ta og fortsatt være billigere enn det kundene ellers får tak i. Regnet ut fra siste markedspriser, dagens valutakurs og forutsetningene nedenfor. Prisene er per tonn, ekskl. mva.</p>
+    <div class="hd-kort">
+      <div class="kort" id="hd-bulk">
+        <span class="etikett">Bulk til bolig</span>
+        <span class="stort"><span id="hd-bulk-pris">—</span><span class="enhet">kr/t</span></span>
+        <span class="dempet" id="hd-bulk-mva"></span>
+        <dl class="regnestykke" id="hd-bulk-regn"></dl>
+        <label class="egen">Hallingdals pris i dag, ekskl. mva <input id="egen-bulk" type="number" inputmode="numeric" min="0" step="10" placeholder="kr/t"></label>
+        <span class="status" id="hd-bulk-status"></span>
+      </div>
+      <div class="kort" id="hd-sekk">
+        <span class="etikett">Sekk på pall</span>
+        <span class="stort"><span id="hd-sekk-pris">—</span><span class="enhet">kr/t</span></span>
+        <span class="dempet" id="hd-sekk-mva"></span>
+        <dl class="regnestykke" id="hd-sekk-regn"></dl>
+        <label class="egen">Hallingdals pris i dag, ekskl. mva <input id="egen-sekk" type="number" inputmode="numeric" min="0" step="10" placeholder="kr/t"></label>
+        <span class="status" id="hd-sekk-status"></span>
+      </div>
+      <div class="kort" id="hd-ind">
+        <span class="etikett">Industri og fjernvarme</span>
+        <span class="stort"><span id="hd-ind-pris">—</span><span class="enhet">kr/t</span></span>
+        <span class="dempet" id="hd-ind-mva"></span>
+        <dl class="regnestykke" id="hd-ind-regn"></dl>
+        <label class="egen">Hallingdals pris i dag, ekskl. mva <input id="egen-ind" type="number" inputmode="numeric" min="0" step="10" placeholder="kr/t"></label>
+        <span class="status" id="hd-ind-status"></span>
+      </div>
+    </div>
+    <details class="forutsetninger" open>
+      <summary>Forutsetninger</summary>
+      <div class="felt">
+        <label>Frakt bulk fra Sverige til Hallingdal <span><input id="f-frakt-se" type="number" min="0" step="50"> kr/t</span></label>
+        <label>Sjøfrakt Baltikum–Østlandet <span><input id="f-sjo" type="number" min="0" step="1"> €/t</span></label>
+        <label>Havn, lossing og bil til Hallingdal <span><input id="f-havn" type="number" min="0" step="25"> kr/t</span></label>
+        <label>Ligge under konkurrentene med <span><input id="f-margin" type="number" min="0" max="30" step="0.5"> %</span></label>
+      </div>
+      <p class="dempet">Fraktsatsene er anslag. Bytt dem ut med tilbud fra transportør når du har det. Endringene lagres i denne nettleseren. <button type="button" id="f-nullstill" class="lenkeknapp">Tilbakestill</button></p>
+    </details>
   </section>
 
   <div class="to">
     <section class="del">
-      <h2>Pris på pellets til bolig, omregnet til €/t</h2>
-      <p class="dempet">Siste notering per land, inkl. mva. Tyskland er med som referanse.</p>
+      <h2>Pris på pellets til bolig, kr/t inkl. mva</h2>
+      <p class="dempet">Siste notering per land, omregnet med dagens kurs. Tyskland er med som referanse.</p>
       <div class="graf" id="g-bolig"></div>
     </section>
     <section class="del">
-      <h2>Industripellets, €/t</h2>
+      <h2>Industripellets, kr/t</h2>
       <div class="forklaring" id="f-ind"></div>
       <div class="graf" id="g-ind"></div>
+      <p class="dempet">Alle punkter er omregnet med dagens kurs, så kurven viser prisendringen uten valutaendring.</p>
     </section>
   </div>
 
@@ -59,15 +102,16 @@
   <section class="del">
     <h2>Alle prisnoteringer</h2>
     <div class="tabell"><table>
-      <thead><tr><th>Dato</th><th>Område</th><th>Segment</th><th class="tall">Pris</th><th>Valuta</th><th class="tall">€/t</th><th>Merknad</th><th>Kilde</th></tr></thead>
+      <thead><tr><th>Dato</th><th>Område</th><th>Segment</th><th class="tall">Pris</th><th>Valuta</th><th class="tall">kr/t</th><th>Merknad</th><th>Kilde</th></tr></thead>
       <tbody id="t-priser"></tbody>
     </table></div>
   </section>
 
   <details>
     <summary>Om tallene</summary>
-    <p>Prisene er hentet fra offentlige kilder: leverandørenes prislister, Argus-utdrag, S&amp;P Global og fagpresse. Omregning til €/t bruker omtrentlige kurser: 1 € ≈ 11,0 SEK ≈ 11,7 NOK ≈ 7,46 DKK ≈ 1,15 USD. Den norske prisen bygger på én annonse (3 780 kr per pall på ca. 0,96 t). Det finnes ingen offentlig norsk prisindeks. Tallene for forbruk og produksjon er anslag. Bare Norges import (GTAIC) og produksjon (Nibio) bygger på oppgitte kilder.</p>
-    <p>Dataene ligger i <code>data/priser.json</code>, <code>data/signaler.json</code> og <code>data/marked.json</code>.</p>
+    <p>Prisene er hentet fra offentlige kilder: leverandørenes prislister, Argus-utdrag, S&amp;P Global og fagpresse. Omregningen til norske kroner bruker Norges Banks siste valutakurs, som hentes når siden åpnes. Svarer ikke Norges Bank, brukes kursene i <code>data/kurser.json</code>. Den norske prisen bygger på én annonse (3 780 kr per pall på ca. 0,96 t). Det finnes ingen offentlig norsk prisindeks. Tallene for forbruk og produksjon er anslag. Bare Norges import (GTAIC) og produksjon (Nibio) bygger på oppgitte kilder.</p>
+    <p>Konkurranseprisen regnes slik: <b>Bulk</b> er svensk bulkpris uten svensk mva, regnet om til kroner, pluss frakt til Hallingdal. <b>Sekk</b> er norsk sekkepris uten mva. <b>Industri</b> er fob Baltikum pluss sjøfrakt, havn og bil til Hallingdal. Fra hver av dem trekkes ønsket avstand under konkurrentene. Alle land har 25 % mva. Hallingdal Trepellets' egne kostnader er ikke med, så tallet er et pristak, ikke en lønnsomhetsberegning.</p>
+    <p>Dataene ligger i <code>data/priser.json</code>, <code>data/signaler.json</code>, <code>data/marked.json</code> og <code>data/kurser.json</code>.</p>
   </details>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
