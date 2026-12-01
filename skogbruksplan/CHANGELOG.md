@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.38.1 – 🛠 Skogbruksplan fra gnr/bnr virker igjen (2026-12-01)
+
+*Rettet.* NIBIO har sluttet å levere kartdata som KML og vektorfliser. Derfor stoppet «Lag skogbruksplan» med feilen «Unsupported output format (kml)» ved tidligere skogbruksplan. SkogIQ henter nå flatene som SVG-kart med egenskapene fra NIBIO og setter dem sammen igjen, med samme nøyaktighet som før. Dette gjelder tidligere skogbruksplan, SR16, MiS, markslag (AR5), jordsmonn og vegetasjonskart, og også kommuneanalysen, PEFC-miljødata og SR16 for hogstmaskindata.
+
 ## 2.38.0 – 🧭 Hele menyen uten å skrolle (2026-11-30)
 
 *Forbedret.* Sidemenyen på PC er tettere, så alle knappene får plass uten skrolling, også på bærbare med lav skjerm. Tilbakemelding, profil, språk og tema ligger i to kolonner nederst. Med den nye knappen ‹ nederst gjør du menyen smal med bare ikoner, så kartet blir større. Navnet vises når du holder musa over et ikon, og valget huskes til neste gang. På mobil er menyen som før.

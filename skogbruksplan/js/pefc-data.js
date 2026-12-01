@@ -4,6 +4,7 @@
 //   Riksantikvaren (sikringssoner for kulturminner).
 // Data om sensitive arter (f.eks. rovfuglreir) er ikke åpent tilgjengelig og må registreres manuelt.
 import { geoTilUtm } from './proj.js';
+import { hentNibioKml } from './nibio-vektor.js';
 import { parseKml } from './kommuneanalyse.js';
 import { overlapper } from './pefc.js';
 
@@ -95,8 +96,8 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
   steg('mis', 'Nøkkelbiotoper (MiS)', 'NIBIO', async (legg) => {
     const h = [[bb[0], bb[1]], [bb[0], bb[3]], [bb[2], bb[1]], [bb[2], bb[3]]].map(([x, y]) => geoTilUtm(x, y, 33));
     const u = [Math.min(...h.map((p) => p[0])), Math.min(...h.map((p) => p[1])), Math.max(...h.map((p) => p[0])), Math.max(...h.map((p) => p[1]))];
-    const r = await hent(`https://wms.nibio.no/cgi-bin/mis?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Nokkelbiotop&STYLES=&SRS=EPSG:25833&BBOX=${u.join(',')}&WIDTH=2000&HEIGHT=2000&FORMAT=kml`);
-    for (const [id, g] of parseKml(await r.text())) legg('noekkelbiotop', `Nøkkelbiotop (MiS ${id})`, g, { kildeId: `mis-${id}` });
+    const kml = await hentNibioKml(`https://wms.nibio.no/cgi-bin/mis?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Nokkelbiotop&STYLES=&SRS=EPSG:25833&BBOX=${u.join(',')}&WIDTH=2000&HEIGHT=2000&FORMAT=kml`, async (x) => { const r = await hent(x); if (!r.ok) throw new Error(`NIBIO svarte ${r.status}`); return r.text(); });
+    for (const [id, g] of parseKml(kml)) legg('noekkelbiotop', `Nøkkelbiotop (MiS ${id})`, g, { kildeId: `mis-${id}` });
   });
   steg('vern', 'Verneområder', 'Miljødirektoratet', async (legg) => {
     for (const f of await arcgis(hent, 'vern/MapServer/0', bb)) legg('vern', `${f.properties.verneform || 'Verneområde'}: ${f.properties.navn}`, f.geometry, { kildeId: `vern-${f.properties.naturvernId || f.properties.navn}` }, f.properties.vernedato);

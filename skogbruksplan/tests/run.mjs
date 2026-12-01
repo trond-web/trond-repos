@@ -1286,10 +1286,10 @@ test('Markslag: AR5 som vektorflis (MVT) – attributter, hull, klipping mot rut
   assert.ok(urler.every((u) => /FORMAT=mvt/.test(u)) && urler.length >= 1, urler.join('\n'));
   assert.deepEqual(fl.map((f) => f.kategori).sort(), ['myr', 'produktiv']);
   assert.equal(fl.find((f) => f.kategori === 'produktiv').ar5.bonitet, 'Middels');
-  // Leverer ikke tjenesten vektorfliser (XML-feilmelding), brukes KML.
+  // Leverer ikke tjenesten vektorfliser (XML-feilmelding), brukes KML – bygd av SVG-kart og GetFeatureInfo (nibio-vektor.js).
   const kml = []; const hentX = async (u) => { kml.push(u); return /FORMAT=mvt/.test(u) ? { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('<?xml version="1.0"?><ServiceExceptionReport/>').buffer } : { ok: true, status: 200, text: async () => '<kml></kml>' }; };
   await hentAr5(grense, { hent: hentX }).catch(() => null);
-  assert.ok(kml.some((u) => /FORMAT=kml/.test(u)));
+  assert.ok(kml.some((u) => /FORMAT=image%2Fsvg%2Bxml/.test(u)) && kml.some((u) => /REQUEST=GetFeatureInfo/.test(u)), kml.join('\n'));
 });
 
 test('Karbon: faktorer, scenarioer mot referanse, usikkerhet, egnethet, prosjekt og varsler', () => {
@@ -5240,4 +5240,44 @@ test('SkogIQ Produksjon: planen lagres per bruker med versjon, tilgang bare for 
   plan.drifter[0].vegklasse = 4; plan.drifter[0].lag = 'l1';
   assert.deepEqual(leggInnDrifter(plan, [{ ...d, volum: { ...d.volum, gs: 1 } }], { nyId }), { nye: 0, oppdatert: 1 }, 'samme oppdrag oppdaterer drifta');
   assert.equal(plan.drifter.length, 1); assert.equal(plan.drifter[0].vegklasse, 4, 'det brukeren har satt, beholdes'); assert.equal(plan.drifter[0].volum.gs, 1);
+});
+
+test('NIBIO uten KML: flater fra SVG-kart og GetFeatureInfo kobles i rekkefølge, klippede figurer hentes i større utsnitt', async () => {
+  const N = await import('../js/nibio-vektor.js'); const { placemarkGeometri } = await import('../js/kml.js');
+  // To figurer i et 100 × 100 px utsnitt (EPSG:4326 for enkel regning: x = lon). B har et hull og tegnes også med symbolmønster.
+  const gml = (fs) => `<msGMLOutput><lag_layer>${fs.map(([id, b]) => `<lag_feature><gml:boundedBy><gml:Box srsName="EPSG:4326"><gml:coordinates>${b[0]},${b[1]} ${b[2]},${b[3]}</gml:coordinates></gml:Box></gml:boundedBy><gid>${id}</gid><navn>F${id}</navn></lag_feature>`).join('')}</lag_layer></msGMLOutput>`;
+  const sti = (d, fill = 'rgb(10%, 50%, 10%)') => `<path fill-rule="evenodd" fill="${fill}" d="${d}"/><path fill="none" stroke="rgb(0%,0%,0%)" d="${d}"/>`;
+  const svg = (s) => `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><clipPath id="c"><path d="M 0 0 L 100 0 L 100 100 Z"/></clipPath></defs>${s}</svg>`;
+  const A = 'M 10 90 L 30 90 L 30 70 L 10 70 Z'; const B = 'M 50 50 L 90 50 L 90 10 L 50 10 Z M 60 40 L 80 40 L 80 20 L 60 20 Z';
+  const s1 = svg(sti(A) + sti(B) + sti(B, 'url(#pattern-0)') + '<path fill="rgb(0%,0%,0%)" d="M 1 1 L 2 1 L 2 2 Z"/>');
+  const g1 = gml([[11, [10, 10, 30, 30]], [12, [50, 50, 90, 90]]]);
+  const kml = N.kmlFraSvgOgGml(s1, g1, { lag: 'lag', bbox: [0, 0, 100, 100], w: 100, h: 100, srs: 'EPSG:4326' });
+  assert.deepEqual(N.kmlFraSvgOgGml.sist, { figurer: 2, stier: 4, placemarks: 2, ukoblet: 1 }, 'teksten/symbolet uten figur kobles ikke');
+  const pm = [...kml.matchAll(/<Placemark>([\s\S]*?)<\/Placemark>/g)].map((m) => m[1]);
+  assert.deepEqual(pm.map((p) => p.match(/<name>([^<]+)<\/name>/)[1]), ['lag.11', 'lag.12'], 'id fra gid, som i det gamle KML-navnet');
+  const ga = placemarkGeometri(pm[0]); assert.deepEqual(ga.coordinates[0].map((p) => p.map(Math.round)).slice(0, 4), [[10, 10], [30, 10], [30, 30], [10, 30]]);
+  const gb = placemarkGeometri(pm[1]); assert.equal(gb.type, 'Polygon'); assert.equal(gb.coordinates.length, 2, 'ringen inni blir hull, og mønsteret tegnet oppå gir ikke dobbel ring');
+  // Bare omriss (MiS): omrisset brukes
+  const s2 = svg(`<path fill="none" stroke="rgb(0%,0%,90%)" d="${A}"/>`);
+  assert.equal(N.kmlFraSvgOgGml(s2, gml([[7, [10, 10, 30, 30]]]), { lag: 'lag', bbox: [0, 0, 100, 100], w: 100, h: 100, srs: 'EPSG:4326' }).match(/<Placemark>/g).length, 1);
+  // URL-er og adapteren: en figur som går utenfor utsnittet, hentes i et større utsnitt; bare figurene i utsnittet beholdes
+  const url = 'https://wms.nibio.no/cgi-bin/sr16?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=lag&STYLES=&SRS=EPSG:4326&BBOX=0,0,100,100&WIDTH=100&HEIGHT=100&FORMAT=kml';
+  assert.ok(N.erNibioKml(url) && !N.erNibioKml(url.replace('kml', 'image/png')) && !N.erNibioKml('https://example.com/x?FORMAT=kml'));
+  assert.match(N.svgUrl(url), /FORMAT=image%2Fsvg%2Bxml$/); assert.match(N.gfiUrl(url), /REQUEST=GetFeatureInfo&LAYERS=lag&QUERY_LAYERS=lag&WIDTH=100&HEIGHT=100&X=50&Y=50&RADIUS=bbox/);
+  const kall = [];
+  const hentTekst = async (u) => {
+    kall.push(u); const bb = u.match(/BBOX=([^&]+)/)[1].split(',').map(Number);
+    if (/GetFeatureInfo/.test(u)) return bb[2] > 100 ? gml([[11, [10, 10, 30, 30]], [13, [80, 10, 140, 30]], [99, [130, 60, 150, 80]]]) : gml([[11, [10, 10, 30, 30]], [13, [80, 10, 140, 30]]]);
+    // Det store utsnittet: 0–152 (med marg), 152 px bredt; y fra -2 til 102
+    const px = (x, y) => `${x - bb[0]} ${bb[3] - y}`;
+    return svg(sti(`M ${px(10, 10)} L ${px(30, 10)} L ${px(30, 30)} L ${px(10, 30)} Z`) + sti(`M ${px(80, 10)} L ${px(140, 10)} L ${px(140, 30)} L ${px(80, 30)} Z`) + sti(`M ${px(130, 60)} L ${px(150, 60)} L ${px(150, 80)} L ${px(130, 80)} Z`));
+  };
+  const k2 = await N.hentNibioKml(url, hentTekst);
+  assert.ok(kall.some((u) => /FORMAT=image%2Fsvg%2Bxml/.test(u) && /BBOX=-2.00,-2.00,142.00,102.00/.test(u)), kall.join('\n'));
+  const p2 = [...k2.matchAll(/<Placemark>([\s\S]*?)<\/Placemark>/g)].map((m) => m[1]);
+  assert.deepEqual(p2.map((p) => p.match(/<name>([^<]+)<\/name>/)[1]), ['lag.11', 'lag.13'], 'figur 99 er utenfor det opprinnelige utsnittet');
+  assert.equal(Math.round(Math.max(...placemarkGeometri(p2[1]).coordinates[0].map((p) => p[0]))), 140, 'figur 13 er hel, ikke klippet ved 100');
+  // Feilsvar sendes videre uendret
+  const feil = '<?xml version="1.0"?><ServiceExceptionReport><ServiceException>Image size out of range</ServiceException></ServiceExceptionReport>';
+  assert.equal(await N.hentNibioKml(url, async (u) => (/GetFeatureInfo/.test(u) ? gml([]) : feil)), feil);
 });

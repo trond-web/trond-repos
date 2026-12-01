@@ -6,6 +6,7 @@
 // Ingen DOM; nettverk (hent) og polygon-clipping (klipping) sendes inn, slik at modulen også kjører i Node.
 import { geoTilUtm, utmTilGeo, arealM2 } from './proj.js';
 import { placemarkGeometri } from './kml.js';
+import { erNibioKml, hentNibioKml } from './nibio-vektor.js';
 
 const VK_URL = 'https://wms.nibio.no/cgi-bin/vegetasjon';
 const VK_LAG = 'Vegetasjonstypar';
@@ -115,6 +116,7 @@ const boks = (g) => {
   return [x0, y0, x1, y1];
 };
 async function hentTekst(hent, url, ms = 60000) {
+  if (erNibioKml(url)) return hentNibioKml(url, (u) => hentTekst(hent, u, ms)); // NIBIO har fjernet KML: SVG + GML
   for (let forsok = 0; ; forsok++) {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
     try {

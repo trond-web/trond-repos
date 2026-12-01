@@ -3,6 +3,7 @@
 // etter forskrift om plantevernmidler, og kontroll mot kravene. Ingen DOM.
 import { geoTilUtm, etikettPunkt, arealM2 } from './proj.js';
 import { parseKml } from './markslag.js';
+import { hentNibioKml } from './nibio-vektor.js';
 
 export const KILDER = {
   gjodselforskrift: { navn: 'Forskrift om lagring og bruk av gjødsel mv. (2025)', url: 'https://lovdata.no/forskrift/2025-01-29-115' },
@@ -565,7 +566,7 @@ export async function hentJordsmonnFlater(bb, { hent = fetch, logg = () => {} } 
     const [wm, hm] = meter(b);
     if ((wm > 5000 || hm > 5000) && dybde < 6) { for (const d of del4(b)) await hentRute(d, dybde + 1); return; }
     const w = Math.max(200, Math.min(4000, Math.ceil(wm / 1.5))); const h = Math.max(200, Math.min(4000, Math.ceil(hm / 1.5)));
-    const kml = await les(`${JORDSMONN}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Drenering&STYLES=&SRS=EPSG:25833&BBOX=${b.map((v) => v.toFixed(1)).join(',')}&WIDTH=${w}&HEIGHT=${h}&FORMAT=kml`);
+    const kml = await hentNibioKml(`${JORDSMONN}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Drenering&STYLES=&SRS=EPSG:25833&BBOX=${b.map((v) => v.toFixed(1)).join(',')}&WIDTH=${w}&HEIGHT=${h}&FORMAT=kml`, (u) => les(u));
     const ps = parseKml(kml);
     if (ps.length >= 1000 && dybde < 6) { for (const d of del4(b)) await hentRute(d, dybde + 1); return; }
     for (const p of ps) if (!flater.has(p.id)) flater.set(p.id, p.geometri);
