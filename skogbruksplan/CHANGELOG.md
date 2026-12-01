@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.38.2 – 🛡 Datavakt, og naturtyper (DN-håndbok 13) virker igjen (2026-12-01)
+
+*Rettet.* En ny datavakt lager en skogbruksplan fra gnr/bnr og henter miljødata, veier, priser og kommuneanalyse hver tredje time. Eieren får varsel på mobilen når noe slutter å virke, og når det virker igjen. Første kjøring fant at Miljødirektoratet har fjernet tjenesten for naturtyper etter DN-håndbok 13. Disse naturtypene hentes nå fra Miljødirektoratets datasett med verdi etter veilederen M-1941. Svært viktige (A) og viktige (B) lokaliteter kommer med i PEFC-miljødataene som før.
+
 ## 2.38.1 – 🛠 Skogbruksplan fra gnr/bnr virker igjen (2026-12-01)
 
 *Rettet.* NIBIO har sluttet å levere kartdata som KML og vektorfliser. Derfor stoppet «Lag skogbruksplan» med feilen «Unsupported output format (kml)» ved tidligere skogbruksplan. SkogIQ henter nå flatene som SVG-kart med egenskapene fra NIBIO og setter dem sammen igjen, med samme nøyaktighet som før. Dette gjelder tidligere skogbruksplan, SR16, MiS, markslag (AR5), jordsmonn og vegetasjonskart, og også kommuneanalysen, PEFC-miljødata og SR16 for hogstmaskindata.

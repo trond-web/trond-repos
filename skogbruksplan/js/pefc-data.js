@@ -103,7 +103,13 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
     for (const f of await arcgis(hent, 'vern/MapServer/0', bb)) legg('vern', `${f.properties.verneform || 'Verneområde'}: ${f.properties.navn}`, f.geometry, { kildeId: `vern-${f.properties.naturvernId || f.properties.navn}` }, f.properties.vernedato);
   });
   steg('hb13', 'Naturtyper (DN-håndbok 13)', 'Miljødirektoratet', async (legg) => {
-    for (const f of await arcgis(hent, 'naturtyper_hb13/MapServer/0', bb, "verdi IN ('A','B')")) legg('naturtype', `${f.properties.omraadenavn || 'Naturtype'} – ${HB13_NAVN[f.properties.verdi] || f.properties.verdi}`, f.geometry, { verdi: f.properties.verdi, kildeId: `hb13-${f.properties.naturtypeId}`, lenke: f.properties.faktaark }, f.properties.registreringsDato);
+    // Miljødirektoratet fjernet tjenesten naturtyper_hb13 i 2026. DN-håndbok 13-lokalitetene ligger nå i naturtyper_kuverdi
+    // med verdi etter veilederen M-1941: A (svært viktig) ≈ stor eller svært stor verdi, B (viktig) ≈ middels verdi.
+    const hb13 = "Opphav = 'Naturtyper på land og i ferskvann (HB13)' AND Verdikategori IN ('Svært stor verdi','Stor verdi','Middels verdi')";
+    for (const f of await arcgis(hent, 'naturtyper_kuverdi/MapServer/0', bb, hb13)) {
+      const p = f.properties; const verdi = p.Verdikategori === 'Middels verdi' ? 'B' : 'A';
+      legg('naturtype', `${p['Områdenavn'] || p.Naturtype || 'Naturtype'}${p['Områdenavn'] && p.Naturtype ? ` (${p.Naturtype})` : ''} – ${HB13_NAVN[verdi]}, ${String(p.Verdikategori || '').toLowerCase()}`, f.geometry, { verdi, kildeId: `hb13-${p.KuverdiNaturtypeId || p.OBJECTID}`, lenke: p.FaktaarkLokalitet || p.Faktaark }, p.Registreringsdato);
+    }
   });
   steg('nin', 'Naturtyper (NiN)', 'Miljødirektoratet', async (legg) => {
     for (const f of await arcgis(hent, 'naturtyper_nin/MapServer/0', bb)) {
