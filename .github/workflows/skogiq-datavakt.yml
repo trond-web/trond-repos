@@ -1,0 +1,65 @@
+name: SkogIQ datavakt
+
+# Kjører de ekte hentingene i SkogIQ.ai (skogbruksplan fra gnr/bnr, SR16, MiS, AR5, miljødata, veier, priser,
+# kommuneanalyse, server og nettside) og varsler på ntfy når noe slutter å virke, og når det virker igjen.
+# Se skogbruksplan/verktoy/datavakt.mjs.
+
+on:
+  schedule:
+    # Hver tredje time (minutt 17 for å unngå køen ved hel time)
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      test_varsel:
+        description: "Send et testvarsel til ntfy"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skogiq-datavakt
+  cancel-in-progress: false
+
+jobs:
+  vakt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: skogbruksplan
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer turf og polygon-clipping (samme versjoner som appen)
+        run: npm install --prefix "$RUNNER_TEMP/dv" --no-save --no-audit --no-fund @turf/turf@7.2.0 polygon-clipping@0.15.7
+
+      # Tilstanden (hva som feiler, og når det sist ble varslet) tas vare på mellom kjøringene i Actions-cachen
+      - name: Hent tilstand
+        uses: actions/cache/restore@v4
+        with:
+          path: .datavakt-state
+          key: skogiq-datavakt-${{ github.run_id }}
+          restore-keys: skogiq-datavakt-
+
+      - name: Kjør datavakten
+        working-directory: skogbruksplan
+        run: node verktoy/datavakt.mjs --varsle ${{ inputs.test_varsel && '--test-varsel' || '' }}
+        env:
+          DATAVAKT_PREFIX: ${{ runner.temp }}/dv
+          DATAVAKT_STATE: ${{ github.workspace }}/.datavakt-state/state.json
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+
+      - name: Lagre tilstand
+        if: always() && hashFiles('.datavakt-state/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .datavakt-state
+          key: skogiq-datavakt-${{ github.run_id }}

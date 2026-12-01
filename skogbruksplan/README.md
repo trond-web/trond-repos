@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.38.1** (2026-12-01) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.38.2** (2026-12-01) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -1042,6 +1042,26 @@ Områdevelgeren ligger som faner øverst i panelet. Planer har fast plass øvers
 Første gang en plan åpnes, spør appen «Hva driver du med?». Den viser hva som faktisk finnes på eiendommen (antall bestand og daa skog, jordbruksareal fra kartet eller skifter, dyr eller driftsbygninger) og foreslår ut fra det. Fanene for områder som er slått av, skjules, også i hurtigmenyen (Ctrl K). Dataene blir liggende. Valget lagres i planen (`S.drift`), følger synkroniseringen og endres med «Tilpass» øverst i Gården › Oversikt. Demo-eiendommen spørres ikke.
 
 Rollen «Skogeier» heter nå «Skogeier/gårdbruker».
+
+## 🛡 Datavakt – varsel når datakildene slutter å virke (`verktoy/datavakt.mjs`)
+
+Kildesjekken under ser om tjenestene svarer. Datavakten ser om dataene faktisk kan hentes og tolkes. Den kjører appens egne moduler hver tredje time (`.github/workflows/skogiq-datavakt.yml`):
+
+| Sjekk | Hva |
+|---|---|
+| Skogbruksplan fra gnr/bnr | Lager planen for Asker 37/1: eiendomsgrense (Kartverket), tidligere skogbruksplan, SR16, MiS, AR5, skifter og vegetasjon (NIBIO), bestand og sammenligning. Antall bestand og flater må være over en nedre grense |
+| Datagrunnlaget | Miljødata til PEFC (8 kilder), skogsbilveier (NVDB), traktorveier og stier (FKB), tømmerpriser (SSB) |
+| Kommuneanalysen | SR16 og MiS for Utsira |
+| Hogstmaskindata | SR16 i et fast utsnitt |
+| Drift | SkogIQ-serveren (Railway, `/healthz`) og GitHub Pages |
+
+En sjekk som feiler, prøves én gang til etter et minutt. Eieren får varsel på ntfy (`NTFY_TOPIC`, `NTFY_TOKEN`, samme som Snøvill) når noe slutter å virke, én påminnelse i døgnet så lenge det feiler, og beskjed når det virker igjen. Kjøringen blir også rød i GitHub Actions, med en tabell over alle sjekkene. Testvarsel: kjør jobben for hånd med «Send et testvarsel».
+
+```bash
+npm install --prefix /tmp/dv @turf/turf@7.2.0 polygon-clipping@0.15.7
+DATAVAKT_PREFIX=/tmp/dv node verktoy/datavakt.mjs            # kjør sjekkene
+NTFY_TOPIC=... node verktoy/datavakt.mjs --test-varsel        # testvarsel
+```
 
 ## 🔎 Ukentlig kildesjekk av lover, satser, standarder og priser (`verktoy/kildesjekk.mjs`, `docs/kildesjekk.md`)
 
