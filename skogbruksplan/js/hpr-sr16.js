@@ -14,6 +14,7 @@
 import { lesProduksjonsfiler, ruterTilFlate } from './stanford.js';
 import { parseKml } from './kommuneanalyse.js';
 import { geoTilUtm, utmTilGeo } from './proj.js';
+import { erNibioKml, hentNibioKml } from './nibio-vektor.js';
 import { iGeometri } from './maskindata.js';
 
 export const KILDER = {
@@ -34,7 +35,7 @@ const r = (v, d = 0) => (v == null || !Number.isFinite(v) ? null : Math.round(v 
 const tall = (v) => { const n = Number(v); return v === '' || v == null || !Number.isFinite(n) ? null : n; };
 
 // ---------- SR16 fra NIBIO ----------
-async function tekstFra(hent, url) { const svar = await hent(url); if (!svar.ok) throw new Error(`NIBIO svarte ${svar.status}`); return svar.text(); }
+async function tekstFra(hent, url) { if (erNibioKml(url)) return hentNibioKml(url, (u) => tekstFra(hent, u)); const svar = await hent(url); if (!svar.ok) throw new Error(`NIBIO svarte ${svar.status}`); return svar.text(); }
 // Alle feltene i GetFeatureInfo-svaret (GML) per flate.
 export function lesSr16Gml(tekst) {
   const ut = new Map();

@@ -3,6 +3,7 @@
 // Ingen DOM; geometrioperasjoner sendes inn.
 import { geoTilUtm, utmTilGeo, arealM2, punktIGeometri } from './proj.js';
 import { placemarkGeometri } from './kml.js';
+import { erNibioKml, hentNibioKml } from './nibio-vektor.js';
 
 const NIBIO = 'https://wms.nibio.no/cgi-bin/ar5';
 const KML_MAKS = 1000;
@@ -56,6 +57,7 @@ export const begrens = (n) => {
 // delVedTid: svarer ikke tjenesten i tide, gis det opp med en gang (kartruten deles i mindre ruter i stedet for å
 // prøve samme store rute igjen – det kunne ta mange minutter for store eiendommer).
 async function hentTekst(hent, url, ms = 60000, { delVedTid = false } = {}) {
+  if (erNibioKml(url)) return hentNibioKml(url, (u) => hentTekst(hent, u, ms, { delVedTid })); // NIBIO har fjernet KML: SVG + GML
   for (let forsok = 0; ; forsok++) {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
     try {

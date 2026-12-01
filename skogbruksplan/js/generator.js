@@ -6,6 +6,7 @@ import { normaliserBestand, treslagFraSR16, SR16_TRESLAG_TEKST, nyId, vurderLite
 import { hentAr5, lagFigurer, MARKSLAG, OVERSTYRBAR, begrens } from './markslag.js';
 import { tomSkifteplan, lagSkifteinndeling, hentJordsmonnFlater, jordbruksBoks } from './skifteplan.js';
 import { geoTilUtm, utmTilGeo, punktIGeometri, etikettPunkt } from './proj.js';
+import { erNibioKml, hentNibioKml } from './nibio-vektor.js';
 import { placemarkGeometri } from './kml.js';
 import { settVegetasjon } from './vegetasjon.js';
 
@@ -45,6 +46,7 @@ async function medForsok(fn, forsok = 4) {
 }
 
 async function hentTekst(hent, url, tidsavbrudd = 45000) {
+  if (erNibioKml(url)) return hentNibioKml(url, (u) => hentTekst(hent, u, tidsavbrudd)); // NIBIO har fjernet KML: SVG + GML
   return medForsok(async () => {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctrl && setTimeout(() => ctrl.abort(), tidsavbrudd);

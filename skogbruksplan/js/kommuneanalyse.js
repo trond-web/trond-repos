@@ -7,6 +7,7 @@
 // Modulen bruker ikke DOM og kan kjøres i både nettleser og Node.
 import { geoTilUtm, arealM2, punktIGeometri, lagBoksIndeks } from './proj.js';
 import { placemarkGeometri } from './kml.js';
+import { erNibioKml, hentNibioKml } from './nibio-vektor.js';
 import { laavesteHogstalder, STANDARD_INNSTILLINGER, treslagFraSR16, SR16_TRESLAG_TEKST } from './model.js';
 import { SKJOTSEL_KRITERIER, vurderUngskog, vurderTynning, grunnflate } from './skjotsel.js';
 export { grunnflate };
@@ -47,7 +48,7 @@ async function hentData(hent, url, type = 'text', tidsavbrudd = 60000, forsok = 
     } finally { clearTimeout(timer); }
   }
 }
-const hentTekst = (hent, url, tidsavbrudd) => hentData(hent, url, 'text', tidsavbrudd);
+const hentTekst = (hent, url, tidsavbrudd) => (erNibioKml(url) ? hentNibioKml(url, (u) => hentData(hent, u, 'text', tidsavbrudd)) : hentData(hent, url, 'text', tidsavbrudd)); // NIBIO har fjernet KML/KMZ: SVG + GML
 
 // KMZ er en ZIP-fil med én KML. Pakkes ut med DecompressionStream (deflate-raw).
 export async function pakkUtKmz(buf) {
@@ -169,7 +170,7 @@ export async function hentKommunedata(kommune, { hent = fetch, framdrift = () =>
   let ferdig = 0;
   framdrift({ steg: 'sr16', tekst: `Henter SR16 i ${alleRuter.length} ruter …`, andel: 0 });
   let lastet = 0;
-  const kmz = typeof DecompressionStream !== 'undefined';
+  const kmz = false; // NIBIO leverer ikke lenger KMZ; KML bygges av SVG + GML (nibio-vektor.js)
   const hentEn = async (tjeneste, lag, b) => {
     const base = `SERVICE=WMS&VERSION=1.1.1&SRS=EPSG:25833&BBOX=${b.map((v) => v.toFixed(1)).join(',')}&STYLES=`;
     return kmz
