@@ -5281,3 +5281,37 @@ test('NIBIO uten KML: flater fra SVG-kart og GetFeatureInfo kobles i rekkefølge
   const feil = '<?xml version="1.0"?><ServiceExceptionReport><ServiceException>Image size out of range</ServiceException></ServiceExceptionReport>';
   assert.equal(await N.hentNibioKml(url, async (u) => (/GetFeatureInfo/.test(u) ? gml([]) : feil)), feil);
 });
+
+test('Hogstformkalkulator: nåverdi etter skatt for flatehogst, skjerm, gruppe og bledning – skatt, påslag, rente og følsomhet', async () => {
+  const H = await import('../js/hogstform.js'); const { lagDemo } = await import('../js/demo.js');
+  const S = lagDemo(2026); const inn = S.innstillinger;
+  const gammel = { id: 'g', nr: '1', treslag: 'G', bonitet: 17, alder: 92, volumDaa: 47.6, areal: 10 };
+  const r = H.sammenlign(gammel, inn);
+  assert.deepEqual(Object.keys(r.resultat), ['flate', 'skjerm', 'gruppe', 'bledning']);
+  assert.equal(r.flateAar, 0, 'hogstmodent bestand hogges nå ved flatehogst'); assert.ok(r.omlop >= r.nedre, 'omløpet er aldri under PEFCs nedre aldersgrense');
+  for (const x of Object.values(r.resultat)) { assert.ok(Number.isFinite(x.npv) && x.npv > 0); assert.equal(x.volum.length, 101); assert.ok(x.flyt.some((f) => f.m3 > 0)); }
+  assert.equal(r.resultat.flate.diff, 0); assert.ok(Math.abs(r.resultat.skjerm.npvTotal - r.resultat.skjerm.npv * 10) < 1e-6, 'sum for bestandet = per daa × areal');
+  assert.equal(r.beste, r.rangert[0]);
+  // Første flatehogst tar hele volumet (etter svinn), skjermhogsten 65 %
+  assert.ok(Math.abs(r.resultat.flate.flyt[0].m3 - 47.6) < 0.01); assert.ok(Math.abs(r.resultat.skjerm.flyt[0].m3 - 47.6 * 0.65) < 0.01);
+  // Høyere skatt gir lavere nåverdi; næringsdrivende bruker egen sats
+  const naering = H.sammenlign(gammel, inn, { eiertype: 'naering', skatt: 40 });
+  assert.ok(naering.resultat.flate.npv < r.resultat.flate.npv && naering.resultat.bledning.npv < r.resultat.bledning.npv);
+  assert.ok(Math.abs(naering.resultat.flate.flyt[0].kr / r.resultat.flate.flyt[0].kr - 0.6 / 0.78) < 1e-9, 'inntekt etter skatt skalerer med (1 − skatt)');
+  // Påslag ved lukket hogst påvirker bare de lukkede formene
+  const dyr = H.sammenlign(gammel, inn, { kostPaaslag: 120 });
+  assert.equal(Math.round(dyr.resultat.flate.npv), Math.round(r.resultat.flate.npv)); assert.ok(dyr.resultat.bledning.npv < r.resultat.bledning.npv && dyr.resultat.skjerm.npv < r.resultat.skjerm.npv);
+  const pris = H.sammenlign(gammel, inn, { prisPaaslag: 15 }); assert.ok(pris.resultat.gruppe.npv > r.resultat.gruppe.npv);
+  // Høyere rente gir lavere nåverdi; tilskudd og skogfond gjør planting billigere
+  assert.ok(H.sammenlign(gammel, inn, { rente: 5 }).resultat.flate.npv < r.resultat.flate.npv);
+  assert.ok(H.sammenlign(gammel, inn, { tilskuddPlanting: 40 }).resultat.flate.npv > r.resultat.flate.npv);
+  assert.ok(H.sammenlign(gammel, inn, { skogfond: false }).resultat.flate.npv < r.resultat.flate.npv);
+  // Første lukkede inngrep kan settes
+  const senere = H.sammenlign(gammel, inn, { forsteAar: 10 }); assert.equal(senere.resultat.bledning.flyt.find((f) => f.m3).aar, 10); assert.equal(senere.resultat.flate.flyt[0].aar, 0);
+  // Ungt bestand: flatehogst venter til PEFC-alderen; varsel om gruppeomløp under nedre grense
+  const ung = H.sammenlign({ id: 'u', nr: '2', treslag: 'G', bonitet: 14, alder: 50, volumDaa: 16.7, areal: 5 }, inn);
+  assert.ok(ung.flateAar > 0 && ung.alder + ung.flateAar >= ung.nedre); assert.ok(ung.varsler.some((v) => /under PEFCs nedre aldersgrense/.test(v)));
+  // Følsomhet og grenser for forutsetningene
+  const f = H.folsomhet(gammel, inn); assert.equal(f.length, 9); assert.ok(f.every((x) => Object.keys(x.verdier).length === 4));
+  const p = H.sikreForutsetninger({ gruppe: { grupper: 50, intervall: 0 }, skjerm: { aar: 0 } }); assert.equal(p.gruppe.grupper, 10); assert.equal(p.gruppe.intervall, 3); assert.equal(p.skjerm.aar, 2); assert.equal(p.bledning.uttak, 30);
+});

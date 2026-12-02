@@ -1,4 +1,5 @@
 import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from './innlogging.js'; // først: økten følger med alle kall til serveren
+import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import { initEgneLag } from './egne-lag-ui.js';
 import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
@@ -1238,6 +1239,7 @@ function visDetalj() {
     ${snoHtml(b)}
     ${stolpe().kortHtml(b)}
     ${ungskogSeksjonHtml(b)}
+    ${hogstformKortHtml(S, b, inn())}
       <h4 class="undertittel">Tiltak for bestandet</h4>
     <div id="motorBanner">${motorBannerHtml(b)}</div>
     <div>${(b.tiltak || []).sort((x, y) => x.aar - y.aar).map((t) => tiltakRadHtml({ ...t, bestand: b })).join('') || '<div class="tom">Ingen tiltak registrert.</div>'}</div>
@@ -1313,6 +1315,7 @@ function visDetalj() {
     endret(); visDetalj();
   });
   boks.querySelector('[data-handling="zoom"]').onclick = () => velgBestand(b.id);
+  const hfKnapp = boks.querySelector('[data-handling="hogstform"]'); if (hfKnapp) hfKnapp.onclick = () => aapneHogstform({ S, b, inn: inn(), endret, nyId, melding, visDetalj });
   boks.querySelector('[data-handling="skog3d"]').onclick = async () => {
     if (!b.geometri) { melding('Bestandet har ingen kartgeometri.'); return; }
     const { aapneVirtuellSkog } = await import('./skog3d.js');

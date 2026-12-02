@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.38.2** (2026-12-01) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.39.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -1042,6 +1042,15 @@ Områdevelgeren ligger som faner øverst i panelet. Planer har fast plass øvers
 Første gang en plan åpnes, spør appen «Hva driver du med?». Den viser hva som faktisk finnes på eiendommen (antall bestand og daa skog, jordbruksareal fra kartet eller skifter, dyr eller driftsbygninger) og foreslår ut fra det. Fanene for områder som er slått av, skjules, også i hurtigmenyen (Ctrl K). Dataene blir liggende. Valget lagres i planen (`S.drift`), følger synkroniseringen og endres med «Tilpass» øverst i Gården › Oversikt. Demo-eiendommen spørres ikke.
 
 Rollen «Skogeier» heter nå «Skogeier/gårdbruker».
+
+## ⚖ Hogstformkalkulator – flatehogst eller lukket hogst (`js/hogstform.js`, `js/hogstform-ui.js`)
+
+Sammenligner nåverdi etter skatt (kr/daa og for hele bestandet) for flatehogst og planting, skjermstillingshogst, gruppehogst og bledningshogst i ett bestand. Åpnes fra kortet «⚖ Hogstform» i bestandspanelet. Inspirert av kalkulatoren NORSKOG, Norges Skogeierforbund og Skogkurs presenterte på SKOGFORUM 2026. Den lanseres hos Skogkurs på nyåret og bygger på Blingsmos tilvekstfunksjon for gran og Hoens venteverditabell.
+
+- **Modell:** bestandet simuleres år for år i 300 år med kohorter. Jevnaldret skog følger SkogIQs vekstkurve, skalert til dagens volum. Etter selektive inngrep vokser gjenstående trær etter volumet de står med, høyst tilveksten før inngrepet nedskalert, ganget med en vekstfaktor og fratrukket dødelighet. Flatehogst bruker beste omløpstid etter skatt (aldri under PEFCs nedre aldersgrense) og beste hogstår.
+- **Skatt:** inntekter × (1 − marginalskatt). Kapitalskogeier har 22 % som standard, næringsdrivende 40 %, og begge kan justeres. Skogkultur dekket av skogfond er 85 % skattefri, som ellers i SkogIQ.
+- **Brukerverdier:** rente, skatt, pris- og kostnadspåslag ved lukket hogst, tilskudd til planting, svinn og dødelighet. Per hogstform: uttak, intervaller, foryngelsestid, supplering og tilvekst. Forutsetningene lagres i planen (`S.hogstform`).
+- **Resultat:** forskjell i kroner og prosent mot flatehogst, stående volum de neste 100 årene, alle inngrepene og en følsomhetsanalyse (rente, tømmerpris, påslag og eiertype). Det beste alternativet kan legges inn som tiltak.
 
 ## 🛡 Datavakt – varsel når datakildene slutter å virke (`verktoy/datavakt.mjs`)
 

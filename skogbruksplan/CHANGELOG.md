@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.39.0 – ⚖ Sammenlign hogstformer – flatehogst eller lukket hogst (2026-12-02)
+
+*Nytt.* Bestandspanelet har fått en kalkulator som sammenligner nåverdi etter skatt for flatehogst og planting med skjermstillingshogst, gruppehogst og bledningshogst i det konkrete bestandet. Velg kapitalskogeier eller næringsdrivende og sett marginalskatt, rente, påslag i pris og kostnad ved lukket hogst, tilskudd til planting og om skogkultur dekkes av skogfond. Hver hogstform har egne forutsetninger for uttak, intervaller og foryngelse. Du ser forskjellen i kroner og prosent, stående volum de neste 100 årene, alle inngrepene og en følsomhetsanalyse. Det beste alternativet kan legges inn som tiltak. Inspirert av kalkulatoren NORSKOG, Norges Skogeierforbund og Skogkurs presenterte på SKOGFORUM 2026, men med SkogIQs egen vekstmodell.
+
 ## 2.38.2 – 🛡 Datavakt, og naturtyper (DN-håndbok 13) virker igjen (2026-12-01)
 
 *Rettet.* En ny datavakt lager en skogbruksplan fra gnr/bnr og henter miljødata, veier, priser og kommuneanalyse hver tredje time. Eieren får varsel på mobilen når noe slutter å virke, og når det virker igjen. Første kjøring fant at Miljødirektoratet har fjernet tjenesten for naturtyper etter DN-håndbok 13. Disse naturtypene hentes nå fra Miljødirektoratets datasett med verdi etter veilederen M-1941. Svært viktige (A) og viktige (B) lokaliteter kommer med i PEFC-miljødataene som før.
