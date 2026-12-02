@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.22', dato: '2026-11-30', kreverGodkjenning: '1.21' };
+export const VILKAR = { versjon: '1.23', dato: '2026-12-02', kreverGodkjenning: '1.21' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -24,11 +24,11 @@ export const GRUNNLAG = {
 
 // Hva SkogIQ.ai behandler, hvorfor, hvor lenge og hvem som får det. api = /api-stiene som hører til (se testene).
 export const BEHANDLINGER = [
-  { id: 'konto', navn: 'Konto og innlogging', formaal: 'Gi deg en egen konto, holde deg innlogget og la deg bytte passord.',
+  { id: 'konto', navn: 'Konto og innlogging', formaal: 'Gi deg en egen konto, bekrefte at e-postadressen er din, holde deg innlogget og la deg bytte passord.',
     opplysninger: 'E-postadresse (brukernavn), navn, passord (bare som scrypt-hash med eget salt), roller, når du registrerte deg og sist logget inn, og hvilken versjon av vilkårene du har godtatt og når.',
-    grunnlag: 'avtale', lagring: 'Til kontoen slettes. Lenker for nytt passord gjelder i 1 time (24 timer når administrator lager dem).',
-    mottakere: 'Ingen. Driftsleverandøren lagrer dataene (se Tredjeparter). E-post for glemt passord sendes via Resend når e-post er slått på.',
-    api: ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/samtykke', '/api/konto'] },
+    grunnlag: 'avtale', lagring: 'Til kontoen slettes. Lenker for nytt passord gjelder i 1 time (24 timer når administrator lager dem). Lenken for å bekrefte e-postadressen gjelder i 48 timer. En konto som ikke er bekreftet, slettes automatisk etter 7 dager.',
+    mottakere: 'Ingen. Driftsleverandøren lagrer dataene (se Tredjeparter). E-post for å bekrefte e-postadressen og for glemt passord sendes via Resend når e-post er slått på.',
+    api: ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/bekreft', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/samtykke', '/api/konto'] },
   { id: 'profil', navn: 'Profil', formaal: 'Tilpasse løsningen til rollen din, fylle ut skjemaer og rapporter, og gi «Spør AI» bakgrunn.',
     opplysninger: 'Det du selv fyller ut: telefon, gård eller foretak, organisasjonsnummer, adresse, kommune, skogeierandelslag, en kort tekst om gården og eventuelt et profilbilde (beskåret og nedskalert i nettleseren). Rådgivere oppgir også hva slags rådgiver de er, en kort beskrivelse og om skogeiere og gårdbrukere kan finne dem i Nettverk.',
     grunnlag: 'avtale', lagring: 'Til du endrer det, eller kontoen slettes. Et byttet eller fjernet profilbilde slettes med en gang.', mottakere: 'Ingen. Navn, foretak, kommune, roller og profilbilde vises i Nettverk for dem du er koblet til, og i katalogen for innkjøpere og entreprenører. Rådgivere vises i katalogen med rådgivertype og beskrivelse bare når de selv har valgt det. Profilbildet kan bare hentes av innloggede brukere.', api: ['/api/bilde'] },
@@ -102,7 +102,7 @@ export const TREDJEPARTER = [
   { navn: 'Lagring av sikkerhetskopier', rolle: 'Krypterte sikkerhetskopier av dataene på serveren, utenfor Railway (databehandler). Kopiene krypteres med en nøkkel bare SkogIQ.ai har, før de sendes ut', land: 'S3-kompatibel lagring i EU/EØS.' },
   { navn: 'Esri (ArcGIS Online)', rolle: 'Mottar skogbruksplanen bare når du selv kobler til ArcGIS og overfører den, til din egen ArcGIS-organisasjon. Bruker du ArcGIS Enterprise, går dataene til din organisasjons egen portal i stedet.', land: 'Esri er amerikansk. Hvor dataene lagres i ArcGIS Online, avhenger av regionen til din ArcGIS-organisasjon (USA eller EU), og er regulert av avtalen mellom organisasjonen din og Esri.' },
   { navn: 'GitHub (Microsoft)', rolle: 'Leverer selve appen (filene) fra github.io', land: 'USA/EU. Ser IP-adressen din. Data om skogen din sendes ikke dit.' },
-  { navn: 'Resend', rolle: 'Sender e-post for glemt passord, når e-post er slått på (databehandler)', land: 'USA, EUs standardavtaler (SCC).' },
+  { navn: 'Resend', rolle: 'Sender e-post for å bekrefte e-postadressen ved registrering og for glemt passord, når e-post er slått på (databehandler)', land: 'USA, EUs standardavtaler (SCC).' },
   { navn: 'jsDelivr, unpkg og Google Fonts', rolle: 'Programbiblioteker og skrifttyper som nettleseren henter', land: 'Globale nettverk. Ser IP-adressen din.' },
   { navn: 'Anthropic', rolle: 'Spør AI, bare med din egen API-nøkkel', land: 'USA.' },
   { navn: 'FOSSGIS e.V. (Valhalla, OpenStreetMap)', rolle: 'Beregner kjøreruten for tømmerbilen fra velteplassen til terminalen (Veier › Tømmertransport), bare når du trykker «Beregn». Får koordinatene til velteplassen og terminalen og bilens mål – ikke navn eller annen informasjon om deg.', land: 'Tyskland (EU). Ser IP-adressen din.' },

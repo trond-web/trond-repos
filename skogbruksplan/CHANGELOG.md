@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.45.0 – 📧 Nye brukere bekrefter e-postadressen (2026-12-02)
+
+*Nytt.* Når e-post er slått på, får nye brukere en e-post med en lenke ved registrering. Kontoen blir gyldig først når lenken er klikket, så ingen kan registrere seg med en annens e-postadresse. Lenken gjelder i 48 timer, og «Send ny lenke» sender en ny. Kontoer som ikke blir bekreftet, slettes automatisk etter 7 dager. Eksisterende brukere merker ingen endring. Personvernerklæringen er oppdatert (versjon 1.23).
+
 ## 2.44.0 – 🔎 Se alt som ligger i kartet med ett trykk (2026-12-02)
 
 *Nytt.* Et klikk eller trykk i kartet viser nå alt planen har i punktet, ikke bare bestandet. Under bestandet kommer «Også her»: nøkkelbiotoper, naturtyper, arter, kulturminner, vann og vern, veier, stier og veipunkter, registreringer og skifter. Linjer og punkter er lette å treffe, også når kartet er zoomet ut. Trykk på en rad for detaljer, eller gå rett til PEFC, Veier eller skifteplanen. Bestand med nøkkelbiotop i eller inntil seg får et tydelig merke, og et klikk på «MiS»-merket virker også. Det samme gjelder i SkogIQ Felt og SkogIQ Entreprenør, der veier og stier fra planen også vises i kartet.
