@@ -5357,6 +5357,14 @@ test('Relaskopmåling: grunnflate og volum fra tellingen, sammendrag per bestand
   assert.ok(R.angre(b)); const etter = JSON.parse(JSON.stringify(b)); delete etter.endret; assert.deepEqual(etter, JSON.parse(kopi), 'angring gir bestandet tilbake');
   assert.equal(R.angre(b), false);
   R.oppdaterBestand(S, b, { bonitet: true }); assert.equal(b.bonitet, f.nyBonitet);
+  // Grunnflate registrert direkte (hurtigregistreringen i bestandspanelet)
+  const dir = R.beregn({ grunnflate: 28, hoyde: 22, hoydeType: 'over' }, b);
+  assert.equal(dir.kilde, 'direkte'); assert.equal(dir.grunnflateHa, 28); assert.ok(dir.volumDaa > 20 && dir.volumDaa < 30); assert.equal(dir.hovedtreslag, 'G');
+  assert.equal(R.beregn({ grunnflate: 28, telling: { G: 5 }, baf: 2 }, b).grunnflateHa, 10, 'telling går foran direkte grunnflate');
+  assert.equal(R.beregn({ grunnflate: 28 }, b).volumDaa, null, 'høyde kreves også ved direkte grunnflate');
+  assert.match(UI.tekstFor({ grunnflate: 28, hoyde: 22, hoydeType: 'over' }, b), /^Grunnflate 28 m²\/ha → .* m³\/daa · overhøyde 22 m$/);
+  assert.ok(R.planVolumNaa(b) > 0);
+  const hh = UI.hurtigHtml(b); assert.match(hh, /<details class="rk-hurtig"/); assert.match(hh, /Registrer grunnflate og høyde/); assert.match(hh, /data-rkh-felt="grunnflate"/); assert.match(hh, /data-rkh-felt="hoyde"/); assert.match(hh, /Tell med relaskop i stedet/);
   // Skjemaet: telling med knapper
   const mm = UI.nyMaaling(); const klikk = (sel) => UI.handterKlikk({ target: { closest: (s) => (s === sel.split('=')[0] + ']' || sel.startsWith(s.slice(0, -1)) ? { dataset: Object.fromEntries([[sel.match(/data-([a-z-]+)/)[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase()), sel.match(/"([^"]+)"/)[1]]]) } : null) } }, mm);
   assert.ok(klikk('[data-rk-tell="G|1"]')); assert.ok(klikk('[data-rk-tell="G|0.5"]')); assert.equal(mm.telling.G, 1.5);
