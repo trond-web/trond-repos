@@ -116,8 +116,6 @@ const innlogging = lagInnlogging({
   bruker: process.env.APP_BRUKER || '', passord: process.env.APP_PASSORD || '', hemmelighet: process.env.APP_HEMMELIGHET || '',
   registrering: process.env.APP_REGISTRERING === '1', fil: process.env.BRUKER_FIL || null, admin: process.env.APP_ADMIN || '', kode: process.env.APP_REGISTRERINGSKODE || '',
   sendEpost: lagEpostSender({ nokkel: process.env.EPOST_NOKKEL || '', fra: process.env.EPOST_FRA || '' }),
-  // Nye brukere må bekrefte e-postadressen når e-post er satt opp. EPOST_BEKREFTELSE=0 slår det av.
-  bekreftEpost: process.env.EPOST_BEKREFTELSE !== '0',
   ekstraBruker: (u) => ({ sky: sky.bruk(u) }), vedSlett: (u, b) => { sky.slettBruker(u); feltoppdrag?.slettBruker(u); apiNokler.slettForBruker(u); nettverk?.slettBruker(u); tilbakemelding?.slettBruker(u); produksjonsplan?.slettBruker(u); if (b?.profil?.bilde) profilbilder.slett(b.profil.bilde); },
   // Innsyn/dataportabilitet: planlisten i skyen (planene eksporteres fra appen) og nettverket med chat.
   eksport: (u) => ({ apiNokler: apiNokler.forBruker(u), skylagring: { ...sky.bruk(u), planer: [...sky.liste(u), ...sky.liste(u, { slettede: true })] }, nettverk: nettverk?.eksport(u) || null, feltoppdrag: feltoppdrag?.eksport(u) || [], tilbakemeldinger: tilbakemelding?.eksport(u) || [], produksjonsplan: produksjonsplan?.eksport(u) || null, profilbilde: (() => { const id = innlogging.lager?.hent(u)?.profil?.bilde; return id ? profilbilder.dataUrl(id) : null; })() }),

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.23 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.22 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -52,7 +52,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 
 | Behandling (id) | Opplysninger | Grunnlag | Lagring |
 |---|---|---|---|
-| Konto og innlogging (`konto`) | E-post, navn, passord-hash, roller, godkjenninger, bekreftelse av e-postadressen | Avtale | Til kontoen slettes. Ubekreftede kontoer slettes etter 7 dager (erklæring 1.23) |
+| Konto og innlogging (`konto`) | E-post, navn, passord-hash, roller, godkjenninger | Avtale | Til kontoen slettes |
 | Profil (`profil`) | Kontakt, foretak, adresse, kommune, fritekst, valgfritt profilbilde (vises i Nettverk, bare for innloggede). Rådgivere: rådgivertype, beskrivelse og valg om synlighet i katalogen | Avtale | Til endret eller slettet |
 | Bruksstatistikk (`bruk`) | Sidevisninger, kall, aktive minutter og faner per dag | Berettiget interesse (kan slås av) | 400 dager |
 | Tilbakemeldinger og forslag (`tilbakemelding`) | Stjerner, type, fritekst, fane, versjon, navn og e-post; status og svar fra administrator | Brukerens initiativ | Til kontoen slettes, eller administrator sletter |
@@ -112,7 +112,6 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | # | Risiko (behandling) | Eksisterende tiltak | S | K | Restrisiko |
 |---|---|---|---|---|---|
 | R1 | Uautorisert tilgang til konto ved gjetting eller lekket passord (`konto`) | scrypt-hash med eget salt; minst 8 tegn og ikke e-postnavnet; høyst 10 feil per IP per 15 min; signerte økter; passordbytte og sperring gjør gamle økter ugyldige; HttpOnly og Secure på informasjonskapselen | L | M | **Lav**. Mangler tofaktor for administrator (T1). |
-| R22 | Noen registrerer seg med en annens e-postadresse (`konto`) | Når e-post er slått på, må e-postadressen bekreftes med en lenke (48 timer) før kontoen kan brukes. Bare SHA-256 av lenkekoden lagres. Ubekreftede kontoer slettes etter 7 dager. «Send ny lenke» svarer likt uansett om adressen finnes, og er begrenset til 5 per time per IP. Mottakeren av en uønsket e-post kan se bort fra den (erklæring 1.23) | L | L | **Lav**. Uten e-post (Resend ikke satt opp) kreves ingen bekreftelse. |
 | R2 | Administrator ser mer enn nødvendig (`bruk`, `profil`) | Bare administratorrollen har brukeroversikten; statistikken kan slås av av brukeren; 400 dagers lagring | L | L | **Lav**. Ingen logg over admininnsyn (T6). |
 | R3 | Lekkasje av skogdata via delingslenker (`tilbud`, `tommer`) | Lange tilfeldige koder; hver mottaker ser bare sitt; sluttdato; sletting etter 180 dager uten bruk; delingen skjer bare på brukerens initiativ | L | M | **Lav**. Lenker kan videresendes. Forespørsler er ikke knyttet til kontoen og slettes ikke ved kontosletting (T4). |
 | R4 | Kartlegging av skogeiere, for eksempel innkjøpere som finner hvem som har hogstmoden skog (`nettverk`, `tommer`) | Skogeiere vises ikke i katalogen; aktører når bare skogeiere som har bedt om kobling eller som de kjenner e-posten til; skogeieren styrer all deling | L | M | **Lav**. Se trigger 8.2. |
