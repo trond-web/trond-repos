@@ -4279,7 +4279,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': '27009eda66da48ce', // 1.23: e-postbekreftelse ved registrering
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5464,4 +5464,53 @@ test('Hva er her: alle objekter fra planen i et punkt – flater, linjer og punk
   const h = K.listeHtml(alle, { knapper: (x) => (x.type === 'vei' ? '<button data-x>Veier</button>' : '') });
   assert.equal((h.match(/<details class="ki-rad/g) || []).length, alle.length); assert.match(h, /ki-mis-delvis/); assert.match(h, /<button data-x>Veier<\/button>/);
   assert.equal(K.listeHtml([]), '');
+});
+
+test('E-postbekreftelse: ny bruker må klikke lenken i e-posten før kontoen kan brukes', async () => {
+  const { lagInnlogging, innloggingApi, BEKREFT_MS, UBEKREFTET_SLETTES_MS } = await import('../auth.js');
+  const { VILKAR } = await import('../js/personvern.js');
+  let tid = 2_000_000_000; const sendt = []; let feilSending = false;
+  const inn = lagInnlogging({ registrering: true, naa: () => tid, sendEpost: async (m) => { if (feilSending) throw new Error('nede'); sendt.push(m); } });
+  assert.equal(inn.bekreftEpost, true);
+  const kall = (sti, kropp) => new Promise((ok) => { const h = {}; const q = { method: 'POST', url: sti, headers: { host: 'skogiq.test', 'x-forwarded-proto': 'https' }, socket: { remoteAddress: '9.9.9.9' }, on: (e, f) => { h[e] = f; if (e === 'end') setTimeout(() => { h.data?.(Buffer.from(JSON.stringify(kropp))); f(); }, 0); }, destroy() {} }; const r = { writeHead(s, hd) { this.s = s; this.h = hd; }, end(b) { ok({ status: this.s, hoder: this.h || {}, d: b ? JSON.parse(b) : null }); } }; innloggingApi(inn, q, r, sti); });
+  const ny = { bruker: 'Ola@Example.no', passord: 'granskog-77', navn: 'Ola', vilkar: VILKAR.versjon, roller: ['skogeier'] };
+  // Registrering: ingen innlogging, bare e-post med lenke
+  const r1 = await kall('/api/registrer', ny); assert.equal(r1.status, 201); assert.deepEqual(r1.d, { ok: true, bekreft: true, epost: 'ola@example.no' }); assert.ok(!r1.hoder['Set-Cookie'], 'ikke innlogget');
+  assert.equal(sendt.length, 1); assert.equal(sendt[0].til, 'ola@example.no'); assert.match(sendt[0].emne, /Bekreft/);
+  const lenke = sendt[0].tekst.match(/https:\/\/skogiq\.test\/logginn\.html#bekreft=([\w-]+)/); assert.ok(lenke, sendt[0].tekst);
+  assert.ok(!JSON.stringify(inn.lager.data).includes(lenke[1]), 'bare hash av koden lagres');
+  assert.ok(!JSON.stringify(inn.mineData('ola@example.no')).includes('ubekreftet'));
+  // Innlogging før bekreftelse: 403 med ubekreftet; token for brukeren godtas ikke
+  const l1 = await kall('/api/logginn', { bruker: 'ola@example.no', passord: 'granskog-77' }); assert.equal(l1.status, 403); assert.equal(l1.d.ubekreftet, true);
+  assert.equal((await kall('/api/logginn', { bruker: 'ola@example.no', passord: 'feil-feil-1' })).status, 401, 'feil passord avslører ikke status');
+  assert.equal(inn.lesToken(inn.lagToken('ola@example.no')), null);
+  assert.equal((await kall('/api/registrer', ny)).status, 409);
+  assert.equal(inn.oversikt().brukere.find((b) => b.bruker === 'ola@example.no').ubekreftet, true);
+  // Ny lenke: sendes, men ikke oftere enn hvert minutt; ukjente adresser gir samme svar
+  tid += 2 * 60000; assert.deepEqual((await kall('/api/bekreft/ny', { epost: 'OLA@example.no' })).d, { ok: true }); assert.equal(sendt.length, 2);
+  await kall('/api/bekreft/ny', { epost: 'ola@example.no' }); assert.equal(sendt.length, 2, 'høyst én per minutt');
+  assert.deepEqual((await kall('/api/bekreft/ny', { epost: 'ukjent@example.no' })).d, { ok: true }); assert.equal(sendt.length, 2);
+  assert.equal((await kall('/api/bekreft', { token: lenke[1] })).status, 400, 'den gamle lenken er erstattet');
+  const k2 = sendt[1].tekst.match(/#bekreft=([\w-]+)/)[1];
+  // Bekreft: logges inn, kontoen er gyldig, lenken kan bare brukes én gang
+  const b1 = await kall('/api/bekreft', { token: k2 }); assert.equal(b1.status, 200); assert.equal(b1.d.bruker, 'ola@example.no'); assert.match(b1.hoder['Set-Cookie'], /skogiq/i);
+  assert.ok(inn.lesToken(b1.d.token)); assert.equal((await kall('/api/logginn', { bruker: 'ola@example.no', passord: 'granskog-77' })).status, 200);
+  assert.equal((await kall('/api/bekreft', { token: k2 })).status, 400);
+  // Utløpt lenke (48 t), og registrering på nytt når lenken er utløpt
+  await kall('/api/registrer', { ...ny, bruker: 'kari@example.no', navn: 'Kari' }); const k3 = sendt.at(-1).tekst.match(/#bekreft=([\w-]+)/)[1];
+  tid += BEKREFT_MS + 1000; const u = await kall('/api/bekreft', { token: k3 }); assert.equal(u.status, 400); assert.equal(u.d.utlopt, true);
+  assert.equal((await kall('/api/registrer', { ...ny, bruker: 'kari@example.no', navn: 'Kari' })).status, 201, 'kan registrere på nytt');
+  // Ubekreftede kontoer slettes etter 7 dager; bekreftede beholdes
+  tid += UBEKREFTET_SLETTES_MS + 1000; inn.oversikt(); assert.equal(inn.lager.hent('kari@example.no'), null); assert.ok(inn.lager.hent('ola@example.no'));
+  // Glemt passord via e-post beviser også adressen
+  await kall('/api/registrer', { ...ny, bruker: 'per@example.no', navn: 'Per' }); await inn.glemt('8.8.8.8', 'per@example.no', (t) => `#tilbakestill=${t}`);
+  assert.ok(inn.tilbakestill(sendt.at(-1).tekst.match(/tilbakestill=([\w-]+)/)[1], 'nytt-passord-1').ok); assert.ok(inn.sjekk('8.8.8.8', 'per@example.no', 'nytt-passord-1').ok);
+  // Admin kan bekrefte manuelt
+  await kall('/api/registrer', { ...ny, bruker: 'liv@example.no', navn: 'Liv' }); assert.ok(inn.endreBruker('admin', 'liv@example.no', 'bekreft').ok); assert.ok(inn.sjekk('8.8.8.8', 'liv@example.no', 'granskog-77').ok);
+  // Feiler e-posten, slettes kontoen så brukeren kan prøve igjen
+  feilSending = true; const f = await kall('/api/registrer', { ...ny, bruker: 'tor@example.no', navn: 'Tor' }); assert.equal(f.status, 502); assert.equal(inn.lager.hent('tor@example.no'), null);
+  // Uten e-posttjeneste, eller med EPOST_BEKREFTELSE=0: som før, innlogget med en gang
+  assert.equal(lagInnlogging({ registrering: true }).bekreftEpost, false);
+  const av = lagInnlogging({ registrering: true, sendEpost: async () => {}, bekreftEpost: false }); assert.equal(av.bekreftEpost, false);
+  assert.deepEqual(av.registrer('1', ny), { ok: true, bruker: 'ola@example.no' });
 });

@@ -26,6 +26,7 @@
   button { width: 100%; font: 700 16px/1 inherit; font-family: inherit; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; margin-top: 4px; }
   button:hover { background: var(--accent-hover); } button:disabled { opacity: .6; cursor: progress; }
   .feil { color: var(--danger); font-size: 14px; min-height: 20px; margin: 10px 0 0; }
+  .bekreft-tittel { font-size: 18px; margin: 0 0 6px; } .hint { color: var(--muted, #667); font-size: 13px; }
   .ok { color: var(--accent); font-size: 14px; font-weight: 600; margin: 6px 0 0; }
   .lenker { margin: 8px 0 0; text-align: center; font-size: 14px; } .lenker a { color: var(--accent); }
   .godta { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 13.5px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--surface-2); }
@@ -83,6 +84,17 @@
     <button type="submit">Lagre og logg inn</button>
     <div class="feil" role="alert"></div>
   </form>
+  <!-- E-postbekreftelse: etter registrering, og når lenken fra e-posten åpnes -->
+  <form id="bekreft" hidden>
+    <h2 class="bekreft-tittel">📧 Bekreft e-postadressen din</h2>
+    <p class="bekreft-tekst">Vi har sendt en e-post til <b data-bekreft-epost></b>. Klikk lenken i e-posten for å aktivere kontoen. Lenken gjelder i 48 timer.</p>
+    <p class="hint">Finner du den ikke? Sjekk søppelpost, eller send en ny lenke.</p>
+    <input name="epost" type="email" autocomplete="username" hidden>
+    <button type="submit">Send ny lenke</button>
+    <div class="feil" role="alert"></div>
+    <div class="ok" role="status"></div>
+    <p class="lenker"><a href="#" data-tilbake>← Tilbake til innlogging</a></p>
+  </form>
   <form id="reg" autocomplete="on" hidden>
     <p>Lag en bruker for å ta i bruk SkogIQ.ai. Nettleseren kan huske brukernavn og passord for deg.</p>
     <label>Navn <input name="navn" autocomplete="name" maxlength="80" required></label>
@@ -102,7 +114,7 @@
     </fieldset>
     <label id="kodeFelt" hidden>Registreringskode <small>fra administrator</small><input name="kode" autocomplete="off"></label>
     <label class="godta"><input type="checkbox" name="vilkar" required><span>Jeg har lest og godtar <a href="personvern.html#vilkar" target="_blank" rel="noopener">brukervilkårene</a> og <a href="personvern.html#personvern" target="_blank" rel="noopener">personvernerklæringen</a>.</span></label>
-    <button type="submit">Registrer og logg inn</button>
+    <button type="submit">Registrer deg</button>
     <div class="feil" role="alert"></div>
   </form>
   <aside class="om-boks" data-om aria-label="Om SkogIQ.ai"></aside>
@@ -118,9 +130,9 @@
   // Bare adresser i appen selv (ingen videresending til andre nettsteder).
   // «?full» og «#…» gjelder appen i samme mappe (./), ikke innloggingssiden.
   const neste = (() => { const n = new URLSearchParams(location.search).get('neste') || ''; if (!/^(\/(?!\/)|(\.\/)?[\w.-]*([?#].*)?$)/.test(n) || /^[a-z]+:/i.test(n)) return './'; return /^[?#]/.test(n) ? `./${n}` : n || './'; })();
-  const inn = document.getElementById('inn'); const reg = document.getElementById('reg'); const faner = document.getElementById('faner'); const glemt = document.getElementById('glemt'); const ny = document.getElementById('ny');
+  const inn = document.getElementById('inn'); const reg = document.getElementById('reg'); const faner = document.getElementById('faner'); const glemt = document.getElementById('glemt'); const ny = document.getElementById('ny'); const bekr = document.getElementById('bekreft');
   let registrering = false;
-  const visFane = (f) => { inn.hidden = f !== 'inn'; reg.hidden = f !== 'reg'; glemt.hidden = f !== 'glemt'; ny.hidden = f !== 'ny'; faner.hidden = !registrering || f === 'glemt' || f === 'ny'; for (const b of faner.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.fane === f)); ({ inn: inn.bruker, reg: reg.navn, glemt: glemt.epost, ny: ny.passord })[f]?.focus(); };
+  const visFane = (f) => { inn.hidden = f !== 'inn'; reg.hidden = f !== 'reg'; glemt.hidden = f !== 'glemt'; ny.hidden = f !== 'ny'; bekr.hidden = f !== 'bekreft'; faner.hidden = !registrering || ['glemt', 'ny', 'bekreft'].includes(f); for (const b of faner.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.fane === f)); ({ inn: inn.bruker, reg: reg.navn, glemt: glemt.epost, ny: ny.passord })[f]?.focus(); };
   let resetToken = (location.hash.match(/tilbakestill=([\w-]+)/) || [])[1] || null;
   // Lenken kan åpnes i en fane som allerede viser innloggingen (bare #-delen endres)
   window.addEventListener('hashchange', () => { const t = (location.hash.match(/tilbakestill=([\w-]+)/) || [])[1]; if (t) { resetToken = t; visFane('ny'); } });
@@ -128,17 +140,47 @@
   faner.addEventListener('click', (e) => { const b = e.target.closest('[data-fane]'); if (b) visFane(b.dataset.fane); });
   inn.bruker.focus();
   if (resetToken) visFane('ny');
+  // Viser «Bekreft e-postadressen» for en adresse (etter registrering, eller når innloggingen venter på bekreftelse).
+  const visBekreft = (epost, { tekst = null } = {}) => { bekr.epost.value = epost; bekr.querySelector('[data-bekreft-epost]').textContent = epost; bekr.querySelector('.feil').textContent = ''; bekr.querySelector('.ok').textContent = tekst || ''; visFane('bekreft'); };
+  // Lenken fra e-posten (#bekreft=…): bekreft kontoen og logg inn.
+  async function bekreftLenke(token) {
+    history.replaceState(null, '', location.pathname + location.search); visFane('inn');
+    const f = inn.querySelector('.feil'); document.getElementById('innTekst').textContent = 'Bekrefter e-postadressen …';
+    try {
+      const r = await fetch(`${API}/api/bekreft`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ token }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { document.getElementById('innTekst').textContent = 'Logg inn for å bruke skogbruksplanen.'; f.textContent = d.feil || `Serveren svarte ${r.status}`; return; }
+      try { if (d.token) localStorage.setItem(LS_OKT, d.token); localStorage.setItem('skogiq-innlogget-for', '1'); } catch { /* privat modus */ }
+      document.getElementById('innTekst').textContent = '✓ E-postadressen er bekreftet. Velkommen til SkogIQ.ai!';
+      setTimeout(() => location.replace(neste || './'), 1200);
+    } catch { f.textContent = 'Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'; }
+  }
+  const bekreftToken = (location.hash.match(/bekreft=([\w-]+)/) || [])[1];
+  if (bekreftToken) bekreftLenke(bekreftToken);
+  window.addEventListener('hashchange', () => { const t = (location.hash.match(/bekreft=([\w-]+)/) || [])[1]; if (t) bekreftLenke(t); });
+  bekr.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = bekr.querySelector('.feil'); const ok = bekr.querySelector('.ok'); f.textContent = ''; ok.textContent = ''; const knapp = bekr.querySelector('button'); knapp.disabled = true;
+    try {
+      const r = await fetch(`${API}/api/bekreft/ny`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ epost: bekr.epost.value }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { f.textContent = d.feil || `Serveren svarte ${r.status}`; return; }
+      ok.textContent = 'En ny lenke er sendt. Det kan ta et par minutter før den kommer.';
+    } catch { f.textContent = 'Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'; } finally { knapp.disabled = false; }
+  });
   // Er registrering slått på? (og kreves kode?)
   fetch(`${API}/api/meg`, { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()).then((d) => {
     if (d.registrering) { registrering = true; faner.hidden = !!resetToken; document.getElementById('glemtLenke').hidden = false; document.getElementById('innTekst').textContent = 'Logg inn, eller registrer deg hvis du er ny.'; if (location.hash === '#registrer') visFane('reg'); }
     if (d.kodeKreves) document.getElementById('kodeFelt').hidden = false;
+    if (d.registrering && !d.bekreftEpost) reg.querySelector('button[type=submit]').textContent = 'Registrer og logg inn';
   }).catch(() => {});
   async function send(skjema, sti, kropp) {
     const feil = skjema.querySelector('.feil'); feil.textContent = ''; const knapp = skjema.querySelector('button[type=submit]'); knapp.disabled = true;
     try {
       const r = await fetch(`${API}${sti}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kropp) });
       const d = await r.json().catch(() => ({}));
+      if (!r.ok && d.ubekreftet && (kropp.bruker || '').includes('@')) { visBekreft(kropp.bruker.toLowerCase(), { tekst: d.feil }); return; }
       if (!r.ok) { feil.textContent = d.feil || `Serveren svarte ${r.status}`; return; }
+      if (d.bekreft) { try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: kropp.bruker, password: kropp.passord, name: kropp.navn || kropp.bruker })); } catch { /* ikke støttet */ } visBekreft(d.epost || kropp.bruker); return; }
       try { if (d.token) localStorage.setItem(LS_OKT, d.token); localStorage.setItem('skogiq-innlogget-for', '1'); } catch { /* privat modus */ }
       // Be nettleseren huske brukernavn og passord (der det støttes)
       try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: d.bruker || kropp.bruker, password: kropp.passord, name: d.navn || kropp.navn || kropp.bruker })); } catch { /* ikke støttet */ }

@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.44.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.45.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -826,7 +826,7 @@ Serveren sender ikke e-post så lenge Resend (`EPOST_NOKKEL` og `EPOST_FRA`) ikk
   - Er skogeieren ikke registrert, kommer «Inviter på e-post» med lenke til registreringen.
   - Chat og katalog viser aldri e-postadresser, så der finnes det ingen e-postknapp.
 
-Settes `EPOST_NOKKEL` og `EPOST_FRA` senere, sendes «Glemt passord» automatisk.
+Settes `EPOST_NOKKEL` og `EPOST_FRA` senere, sendes «Glemt passord» automatisk, og nye brukere må bekrefte e-postadressen.
 
 ## 🌲 Skogen siste døgn (admin, `js/admin-skog.js`)
 
@@ -2259,6 +2259,15 @@ brukernavn og passord. Økten varer i 30 dager.
 * **Beskyttelse mot misbruk:** høyst 10 feil passord per IP på 15 minutter, og høyst 5 registreringer per IP i timen.
 * **Min konto** (i Om-boksen): bytt passord og legg til eller endre e-post. Krever nåværende passord. Nytt passord gjør
   gamle økter ugyldige.
+* **Bekreft e-postadressen** (når e-post er satt opp, `EPOST_NOKKEL` + `EPOST_FRA`):
+  * En ny bruker blir ikke logget inn ved registrering. Brukeren får en e-post med en lenke (`logginn.html#bekreft=…`) som gjelder i 48 timer.
+  * Lenken bekrefter kontoen og logger brukeren inn. Den kan brukes én gang, og bare SHA-256 av koden lagres.
+  * Innlogging før bekreftelse gir «Bekreft e-postadressen din først» med knappen «Send ny lenke». Knappen svarer likt uansett om adressen finnes, sender høyst én e-post per minutt og godtar høyst 5 forsøk per IP i timen.
+  * Ubekreftede kontoer slettes automatisk etter 7 dager. Er lenken utløpt, kan adressen registreres på nytt.
+  * Feiler sendingen, slettes kontoen igjen, så brukeren kan prøve på nytt.
+  * «Glemt passord» via e-post bekrefter også adressen.
+  * Adminsiden viser 📧 «ikke bekreftet», og administrator kan velge «Bekreft e-post manuelt».
+  * Kontoer fra før funksjonen kom, er gyldige som før. Uten e-posttjeneste, eller med `EPOST_BEKREFTELSE=0`, logges nye brukere inn med en gang.
 * **Glemt passord** (lenke under innloggingen):
   * Brukeren skriver e-postadressen. Svaret er det samme uansett om adressen finnes, så ingen kan finne ut hvem som
     er registrert. Høyst 5 forsøk per IP i timen.
@@ -2301,7 +2310,8 @@ brukernavn og passord. Økten varer i 30 dager.
 | `APP_ADMIN` | flere administratornavn, kommaseparert. Navnene er reservert og kan ikke registreres av andre. |
 | `APP_REGISTRERINGSKODE` | valgfri kode som må oppgis for å registrere seg |
 | `APP_HEMMELIGHET` | valgfri nøkkel for øktene. Uten den lages en tilfeldig nøkkel som lagres i `BRUKER_FIL`. |
-| `EPOST_NOKKEL` + `EPOST_FRA` | valgfritt: API-nøkkel til Resend og avsender (f.eks. `SkogIQ <noreply@ditt-domene.no>`). Da sendes lenken for glemt passord på e-post. |
+| `EPOST_NOKKEL` + `EPOST_FRA` | valgfritt: API-nøkkel til Resend og avsender (f.eks. `SkogIQ <noreply@ditt-domene.no>`). Da sendes lenken for glemt passord på e-post, og nye brukere må bekrefte e-postadressen. Domenet i `EPOST_FRA` må være verifisert hos Resend. |
+| `EPOST_BEKREFTELSE` | `0` slår av kravet om e-postbekreftelse ved registrering (standard er på når e-post er satt opp). |
 
 Uten `APP_REGISTRERING` og uten `APP_BRUKER`/`APP_PASSORD` er innloggingen av. På GitHub Pages logger appen inn mot
 Railway-serveren med token.
