@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.43.0 – 🌿 Nøkkelbiotoper vises tydelig i bestandet (2026-12-02)
+
+*Nytt.* Ligger det en nøkkelbiotop (MiS) eller et biologisk viktig område i eller inntil bestandet, vises et tydelig varsel øverst i bestandspanelet, både på web og i SkogIQ Felt. Varselet sier om bestandet kan hogges: «Nei» når det meste av bestandet er nøkkelbiotop (PEFC kravpunkt 22), «Delvis» når en del av det er det – med hvor mange dekar som må stå igjen – og «Ja, med hensyn» når figuren grenser til bestandet. Planlagt hogst i et bestand som ikke skal hogges, gir et eget varsel, og knappen «Vis nøkkelbiotopen i kartet» viser figuren. Tiltaksmotoren foreslår nå hogst i resten av et bestand der bare en liten del er nøkkelbiotop.
+
 ## 2.42.0 – ✏ Tegn traktorveier og stier i kartet (2026-12-02)
 
 *Nytt.* Knappen «Tegn» i kartet har fått en meny: bestand, traktorvei eller sti. Klikk langs linjen i kartet, angre siste punkt med ↶, og fullfør med dobbeltklikk eller «Fullfør». Punkter nær en eksisterende vei eller sti festes til den, så en ny traktorvei kobles riktig på bilveien. Traktorveier legges i Veier-fanen, der navn, klasse og tilstand kan endres, og brukes til terrengtransport. Tegnede stier kan slettes ved å klikke på dem. Veier og stier ligger nå øverst i kartet og er lettere å treffe.

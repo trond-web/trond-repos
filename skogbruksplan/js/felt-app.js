@@ -22,6 +22,7 @@ import { ungskogHtml, effektHtml } from './effekt-html.js';
 import { apneTilbakemelding, oppdaterMerke as tbMerke } from './tilbakemelding-ui.js';
 import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
+import { misForBestand, misHtml } from './mis-bestand.js';
 import { startSkogen, tegnSkogen } from './skogen-ui.js';
 import { kjorSok, beskrivSok } from './sok.js';
 import * as JUL from './juletre.js';
@@ -393,6 +394,7 @@ function visBestand(id, { zoom = false } = {}) {
   const tiltak = nesteTiltak(b);
   aapneArk(`<h2>Bestand ${esc(b.nr)}</h2>
     <div><span class="merke">${esc(TRESLAG[b.treslag] || 'Ukjent treslag')}</span>${b.bonitet ? `<span class="merke">Bonitet ${esc(b.bonitet)}</span>` : ''}${h ? `<span class="merke" title="${esc(HK_NAVN[h])}">HK ${hkTekst(b, { inn: inn(), hk: h })}</span>` : ''}${b.miljo ? '<span class="merke" style="background:#fae6ea;color:#c93a55">Miljøfigur</span>' : ''}</div>
+    ${misHtml(misForBestand(P, b), { esc, knapp: false })}
     ${h ? tetthetRad(b, h) : ''}
     <div class="tall-rad">
       <div class="tall"><b>${fmt(b.areal, 1)}</b><span>daa</span></div>

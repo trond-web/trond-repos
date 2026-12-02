@@ -3,6 +3,7 @@ import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
 import { LINJETYPER, festPunkt, leggTilLinje } from './tegn-linje.js';
+import { misForBestand, misHtml } from './mis-bestand.js';
 import { initEgneLag } from './egne-lag-ui.js';
 import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
@@ -590,6 +591,19 @@ function leggTilTegnepunkt(ll) {
   const lls = tegnePunkter.map(([x, y]) => [y, x]);
   if (tegneLinje) tegneLinje.setLatLngs(lls); else tegneLinje = L.polygon(lls, { color: '#ffd400', weight: 2, dashArray: '4 4', fillOpacity: 0.1 }).addTo(kart);
 }
+// 🌿 Vis nøkkelbiotopene i og inntil bestandet i kartet (markeres en stund, sammen med bestandet).
+let misMarkering = null;
+function visMisIKart(b) {
+  const m = misForBestand(S, b); if (!m?.figurer.length) return;
+  misMarkering?.remove();
+  misMarkering = L.featureGroup([
+    ...m.figurer.map((o) => L.geoJSON(o.geometri, { interactive: false, style: { color: '#c2187a', weight: 3, dashArray: '6 4', fillColor: '#c2187a', fillOpacity: 0.25 } })),
+    ...(b.geometri ? [L.geoJSON(b.geometri, { interactive: false, style: { color: '#ffd400', weight: 3, fill: false } })] : []),
+  ]).addTo(kart);
+  kart.fitBounds(misMarkering.getBounds(), { ...synligPadding(kart, 40), maxZoom: 17 });
+  setTimeout(() => { misMarkering?.remove(); misMarkering = null; }, 12000);
+}
+
 // ✏ Tegn traktorvei eller sti (js/tegn-linje.js): klikk langs linjen; punkter nær en vei/sti festes til den.
 let linjeTegning = null; // { type, punkter, linje, festet: [] }
 function startLinjeTegning(type) {
@@ -1274,6 +1288,7 @@ function visDetalj() {
       </div>
     </div>
     <div class="bd-sammendrag">${bdSammendrag(b)}</div>
+    ${misHtml(misForBestand(S, b), { esc })}
     ${merker.length ? `<div class="bd-merker">${merker.map(([f, t, n]) => `<button type="button" class="bd-merke bd-${n}" data-bd-fane="${f}">${esc(t)}</button>`).join('')}</div>` : ''}
     <div class="bd-faner" role="tablist">${FANER.map(([id, navn, n]) => `<button type="button" role="tab" data-bd-fane="${id}" aria-selected="${id === fane}" class="${id === fane ? 'aktiv' : ''}">${esc(navn)}${n ? ` <span class="bd-antall">${n}</span>` : ''}</button>`).join('')}</div>
     <div class="bd-panel" data-bd-panel="oversikt" ${fane === 'oversikt' ? '' : 'hidden'}>
@@ -1366,6 +1381,7 @@ function visDetalj() {
     endret(); visDetalj();
   });
   boks.querySelector('[data-handling="zoom"]').onclick = () => velgBestand(b.id);
+  boks.querySelector('[data-mis="vis"]')?.addEventListener('click', () => visMisIKart(b));
   RKUI.kobleHurtig(boks, {
     b, melding,
     lagre: async (reg) => { const p = etikettPunkt(b.geometri) || [null, null]; S.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), ...reg, lat: p[1], lon: p[0], bestandId: b.id, kilde: 'bestandspanel' }); endret({ kart: false }); tegnRegistreringer(); },
