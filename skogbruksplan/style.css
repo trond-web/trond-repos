@@ -1927,3 +1927,50 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
   .rail-smal .rail-smal-knapp svg { transform: rotate(180deg); }
 }
 @media (max-width: 860px) { .rail-smal-knapp { display: none !important; } }
+
+/* ---------- ⚖ Hogstformkalkulator (js/hogstform-ui.js) ---------- */
+.hf-kort { margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.hf-kort p { margin: 6px 0 8px; font-size: 13px; line-height: 1.45; }
+.hf-kort-topp { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.hf-dialog { width: min(960px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; }
+.hf-hode { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.hf-hode .hint { margin: 4px 0 0; }
+.hf-form { margin: 12px 0; display: grid; gap: 10px; }
+.hf-rad { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 12px; align-items: end; }
+.hf-rad label { display: grid; gap: 3px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.hf-rad input, .hf-rad select { width: 100%; }
+.hf-rad label.avkryss { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; color: var(--text); }
+.hf-rad label.avkryss input { width: auto; }
+.hf-detaljer summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.hf-detaljer h5 { margin: 12px 0 6px; font-size: 13px; }
+.hf-oppsummering { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, transparent); border-left: 4px solid var(--accent); font-size: 14px; }
+.hf-varsel { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
+.hf-stolper { display: grid; gap: 8px; margin: 14px 0; }
+.hf-stolpe { display: grid; grid-template-columns: minmax(150px, 220px) 1fr minmax(120px, 170px); gap: 10px; align-items: center; font-size: 13px; }
+.hf-stolpe.beste .hf-navn { font-weight: 700; }
+.hf-bar { height: 16px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.hf-bar i { display: block; height: 100%; border-radius: 99px; }
+.hf-tall { text-align: right; font-variant-numeric: tabular-nums; }
+.hf-tall small { display: block; color: var(--text-2); }
+.hf-merke { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; margin-left: 4px; }
+.hf-graf { margin: 6px 0 12px; }
+.hf-graf svg { width: 100%; height: auto; font: 11px var(--font-body); color: var(--text-2); }
+.hf-graf svg text { fill: currentColor; }
+.hf-graf figcaption { font-size: 12px; color: var(--text-2); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.hf-leg { display: inline-flex; gap: 5px; align-items: center; }
+.hf-leg i, .hf-inngrep summary i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; }
+.hf-inngrep details { border-top: 1px solid var(--border); padding: 8px 0; }
+.hf-inngrep summary { cursor: pointer; font-weight: 600; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.hf-tabell { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0; }
+.hf-tabell th, .hf-tabell td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.hf-tabell .t { text-align: right; font-variant-numeric: tabular-nums; }
+.hf-tabell td.hf-best { font-weight: 700; color: var(--accent); }
+.hf-kilde { margin-top: 14px; font-size: 12px; }
+@media (max-width: 640px) {
+  .hf-stolpe { grid-template-columns: 1fr auto; }
+  .hf-stolpe .hf-bar { grid-column: 1 / -1; grid-row: 2; }
+  .hf-folsomhet { display: block; overflow-x: auto; }
+}
+.hf-forutsetninger { margin: 4px 0 10px; border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; }
+.hf-forutsetninger > summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.hf-forutsetninger .hf-form { margin-bottom: 4px; }
