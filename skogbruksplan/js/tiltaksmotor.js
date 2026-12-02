@@ -5,6 +5,7 @@ import { tetthet } from './tetthet.js';
 import { ungskogData, pleieDekning } from './ungskog.js';
 import { STANDARD_INNSTILLINGER, startTilstand, laavesteHogstalder, beregnetHogstklasse, hogstklasseFor, foryngelse, arligTilvekstDaa, hogstAndel, hogstNettoPerM3, tiltakKostnad, nyId, TILTAKSTYPER, hkGrenser } from './model.js';
 import { pefcAlder, avstand } from './pefc.js';
+import { misForBestand } from './mis-bestand.js';
 import { bestandsverdi, STANDARD_VERDI } from './verdi.js';
 import { risikoPerBestand } from './skade.js';
 
@@ -86,8 +87,11 @@ function vernet(S, b) {
   if (b.miljo) return 'Miljøfigur';
   for (const o of S.pefc?.objekter || []) {
     if (!o.geometri || !b.geometri) continue;
-    if (['noekkelbiotop', 'bvo', 'vern'].includes(o.type) && avstand(b.geometri, o.geometri, 0) === 0) return o.type === 'vern' ? 'Verneområde' : 'Nøkkelbiotop/BVO';
+    if (o.type === 'vern' && avstand(b.geometri, o.geometri, 0) === 0) return 'Verneområde';
   }
+  // Nøkkelbiotop/BVO: bare når det meste av bestandet ligger i figuren (js/mis-bestand.js). Er bare en del av
+  // bestandet nøkkelbiotop, kan resten hogges – figuren vises da tydelig i bestandspanelet.
+  if (misForBestand(S, b)?.status === 'nei') return 'Nøkkelbiotop/BVO';
   return null;
 }
 // Miljøhensyn som taler for lukket hogst: friluftsliv, naturtyper, vann/kantsone (PEFC).

@@ -354,3 +354,25 @@ body.flate-aktiv .fab, body.flate-aktiv .gpsstripe, body.flate-aktiv .sporstatus
 .rk-hurtig .rk-tall { min-width: 30px; }
 .rk-hurtig-rad label .hint { font-weight: 400; margin-left: 4px; }
 .rk-hurtig-rad label { grid-template-columns: auto; }
+
+/* ---------- 🌿 Nøkkelbiotop (MiS) i eller inntil bestandet (js/mis-bestand.js) ---------- */
+.mis-varsel { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border: 2px solid; }
+.mis-varsel p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; }
+.mis-topp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; }
+.mis-ikon { font-size: 18px; line-height: 1; }
+.mis-svar { margin-left: auto; font-size: 13px; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.7); white-space: nowrap; }
+.mis-nei { background: #fde7ea; border-color: #c62842; color: #5c0f1d; }
+.mis-delvis { background: #fff1dc; border-color: #d27a00; color: #573400; }
+.mis-hensyn { background: #f7e8f2; border-color: #c2187a; color: #4f0a32; }
+.mis-advar { font-weight: 700; }
+.mis-varsel .knapp { margin-top: 8px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mis-nei { background: #3a1219; color: #ffd6dd; }
+  :root:not([data-theme="light"]) .mis-delvis { background: #3a2608; color: #ffe2b8; }
+  :root:not([data-theme="light"]) .mis-hensyn { background: #351427; color: #ffd6ec; }
+  :root:not([data-theme="light"]) .mis-svar { background: rgba(0,0,0,.25); }
+}
+:root[data-theme="dark"] .mis-nei { background: #3a1219; color: #ffd6dd; }
+:root[data-theme="dark"] .mis-delvis { background: #3a2608; color: #ffe2b8; }
+:root[data-theme="dark"] .mis-hensyn { background: #351427; color: #ffd6ec; }
+:root[data-theme="dark"] .mis-svar { background: rgba(0,0,0,.25); }

@@ -5394,3 +5394,40 @@ test('Tegn traktorvei og sti: festing til eksisterende linjer og innlegging i ve
   slaaInnFkb(S.veier, { traktorveier: [], stier: [] }, nyId);
   assert.equal(S.veier.veier.length, 1); assert.equal(S.veier.stier.length, 2);
 });
+
+test('Nøkkelbiotop i eller inntil bestandet: andel, avstand og om bestandet kan hogges', async () => {
+  const M = await import('../js/mis-bestand.js');
+  const firkant = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+  const b = { id: 'b', nr: '1', areal: 20, geometri: firkant(10.5, 60.1, 10.502, 60.101), tiltak: [] };
+  const S = (o) => ({ pefc: { objekter: o } });
+  const nb = (g, type = 'noekkelbiotop') => ({ id: Math.random().toString(36), type, navn: 'Nøkkelbiotop (MiS 1)', geometri: g });
+  assert.equal(M.misForBestand(S([]), b), null);
+  assert.equal(M.misForBestand(S([nb(firkant(10.6, 60.2, 10.601, 60.201))]), b), null, 'langt unna');
+  // Hele bestandet i figuren
+  const hel = M.misForBestand(S([nb(firkant(10.4999, 60.0999, 10.5021, 60.1011))]), b);
+  assert.equal(hel.status, 'nei'); assert.equal(hel.kanHogges, 'Nei'); assert.ok(hel.andel > 0.99); assert.match(hel.tekst, /PEFC kravpunkt 22/);
+  // 30 % av bestandet
+  const del = M.misForBestand(S([nb(firkant(10.4999, 60.0999, 10.5006, 60.1011))]), b);
+  assert.equal(del.status, 'delvis'); assert.ok(Math.abs(del.andel - 0.3) < 0.05, `andel ${del.andel}`); assert.ok(Math.abs(del.daa - 6) < 1); assert.match(del.tekst, /kan hogges/);
+  // Inntil: ca. 15 m øst for bestandet
+  const inntil = M.misForBestand(S([nb(firkant(10.50227, 60.1, 10.503, 60.101))]), b);
+  assert.equal(inntil.status, 'hensyn'); assert.equal(inntil.kanHogges, 'Ja, med hensyn'); assert.ok(inntil.inntil[0].avstandM > 10 && inntil.inntil[0].avstandM < 20); assert.match(inntil.tekst, /\d+ m fra bestandet/);
+  assert.equal(M.misForBestand(S([nb(firkant(10.5025, 60.1, 10.503, 60.101))]), b), null, 'mer enn 25 m unna');
+  // BVO behandles som nøkkelbiotop; verneområder håndteres andre steder
+  assert.equal(M.misForBestand(S([nb(firkant(10.4999, 60.0999, 10.5021, 60.1011), 'bvo')]), b).status, 'nei');
+  assert.equal(M.misForBestand(S([nb(firkant(10.4999, 60.0999, 10.5021, 60.1011), 'vern')]), b), null);
+  // Miljøfigur uten MiS-data, og varsel om planlagt hogst
+  assert.equal(M.misForBestand(S([]), { ...b, miljo: true }).status, 'nei');
+  const medHogst = M.misForBestand(S([nb(firkant(10.4999, 60.0999, 10.5021, 60.1011))]), { ...b, tiltak: [{ type: 'sluttavvirkning', status: 'planlagt' }] });
+  assert.match(medHogst.advarselHogst, /planlagt sluttavvirkning/);
+  const h = M.misHtml(medHogst); assert.match(h, /mis-nei/); assert.match(h, /Kan hogges: <b>Nei<\/b>/); assert.match(h, /data-mis="vis"/);
+  assert.doesNotMatch(M.misHtml(del, { knapp: false }), /data-mis/); assert.equal(M.misHtml(null), '');
+});
+
+test('Nøkkelbiotop: liten overlapp i kanten regnes som hensyn, ikke delvis', async () => {
+  const M = await import('../js/mis-bestand.js');
+  const firkant = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+  const b = { id: 'b', nr: '1', areal: 20, geometri: firkant(10.5, 60.1, 10.502, 60.101), tiltak: [] };
+  const kant = M.misForBestand({ pefc: { objekter: [{ type: 'noekkelbiotop', geometri: firkant(10.50195, 60.1, 10.503, 60.101) }] } }, b);
+  assert.equal(kant.status, 'hensyn'); assert.match(kant.tittel, /kanten/); assert.ok(kant.andel > 0 && kant.andel < 0.05);
+});
