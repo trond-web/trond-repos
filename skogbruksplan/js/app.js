@@ -4,6 +4,7 @@ import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
 import { LINJETYPER, festPunkt, leggTilLinje } from './tegn-linje.js';
 import { misForBestand, misHtml } from './mis-bestand.js';
+import { objekterIPunkt, meterPerPiksel, listeHtml as kartinfoListe } from './kartinfo.js';
 import { initEgneLag } from './egne-lag-ui.js';
 import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
@@ -406,22 +407,31 @@ function hvaErHer(ll) {
   const h = kart.hasLayer(tiltaksflateLag) ? treffVed(S, ll.lat, ll.lng, { iAar: IAAR }) : { tiltak: [], bestand: b };
   const best = h.bestand || b;
   if (best && best.id !== valgtId) velgBestand(best.id, { zoom: false });
+  // 🔎 Alle andre objekter fra planen i punktet (js/kartinfo.js): natur og miljø, veier og stier, registreringer, skifter
+  const andre = objekterIPunkt(S, pt, { toleranse: 14 * meterPerPiksel(ll.lat, kart.getZoom()), utelat: new Set(['bestand', 'markslag']), iAar: IAAR });
+  const KI_KNAPP = { miljo: ['pefc', 'Åpne i PEFC'], vei: ['veier', 'Åpne i Veier'], jord: ['skifteplan', 'Åpne skifteplanen'] };
+  const andreHtml = () => (andre.length ? `<div class="hva-andre"><div class="hva-andre-tittel">${best || ms || h.tiltak.length ? 'Også her' : 'Her ligger'} (${andre.length})</div>${kartinfoListe(andre, { esc, knapper: (x) => `${KI_KNAPP[x.gruppe] ? `<button type="button" class="knapp liten" data-ki-fane="${KI_KNAPP[x.gruppe][0]}">${KI_KNAPP[x.gruppe][1]}</button>` : ''}${x.type === 'sti' && x.objekt.kilde === 'tegnet' ? `<button type="button" class="knapp liten fare" data-ki-slett-sti="${esc(x.id)}">Slett sti</button>` : ''}` })}</div>` : '');
   const div = document.createElement('div'); div.className = 'hva-her';
+  div.addEventListener('click', (e) => {
+    const f = e.target.closest('[data-ki-fane]')?.dataset.kiFane; if (f) { kart.closePopup(); visFane(f); return; }
+    const sid = e.target.closest('[data-ki-slett-sti]')?.dataset.kiSlettSti;
+    if (sid && confirm('Slette stien?')) { S.veier.stier = (S.veier.stier || []).filter((x) => x.id !== sid); kart.closePopup(); endret({ kart: false }); veiVisning?.oppdater(); melding('Stien er slettet.'); }
+  });
   // Innholdet byttes ut ved klikk. Leaflet ser da ikke lenger at klikket var i popupen og lukker den – stopp klikket her.
   L.DomEvent.disableClickPropagation(div); div.addEventListener('click', (e) => e.stopPropagation());
   const hoved = document.createElement('div'); const ekstra = document.createElement('div'); ekstra.className = 'hva-ekstra'; div.append(hoved, ekstra);
-  const bestandRad = (x) => { const k = hk(x); return `<div class="hva-rad"><i style="background:${fargeFor(x) || 'var(--surface-2)'}"></i><div><b>Bestand ${esc(x.nr)}</b>${x.miljo ? ' <span class="hva-merke">miljøfigur</span>' : ''}<small>${esc([TRESLAG[x.treslag], x.bonitet ? `bonitet ${x.bonitet}` : '', k ? `HK ${HK_ROMERTALL[k]}` : '', x.alder != null ? `${x.alder} år` : '', x.volumDaa != null ? `${fmt(x.volumDaa, 1)} m³/daa` : '', `${fmt(x.areal, 1)} daa`].filter(Boolean).join(' · '))}</small></div></div>`; };
+  const bestandRad = (x) => { const k = hk(x); return `<div class="hva-rad"><i style="background:${fargeFor(x) || 'var(--surface-2)'}"></i><div><b>Bestand ${esc(x.nr)}</b>${(() => { const m = misForBestand(S, x); return m ? ` <span class="ki-merke ki-mis-${m.status}">${m.status === 'nei' ? '🚫 Ikke hogst' : m.status === 'delvis' ? '⚠ Delvis nøkkelbiotop' : '🌿 Hensyn til nøkkelbiotop'}</span>` : x.miljo ? ' <span class="hva-merke">miljøfigur</span>' : ''; })()}<small>${esc([TRESLAG[x.treslag], x.bonitet ? `bonitet ${x.bonitet}` : '', k ? `HK ${HK_ROMERTALL[k]}` : '', x.alder != null ? `${x.alder} år` : '', x.volumDaa != null ? `${fmt(x.volumDaa, 1)} m³/daa` : '', `${fmt(x.areal, 1)} daa`].filter(Boolean).join(' · '))}</small></div></div>`; };
   const markRad = (f) => `<div class="hva-rad">${symbolRute(f.kategori)}<div><b>${esc(MARKSLAG[f.kategori].navn)}</b><small>${esc([f.nr ? `figur ${f.nr}` : '', `${fmt(f.areal, 1)} daa`, f.ar5?.treslag && f.ar5.treslag !== 'Ikke tresatt' ? f.ar5.treslag.toLowerCase() : '', f.ar5?.grunnforhold ? f.ar5.grunnforhold.toLowerCase() : ''].filter(Boolean).join(' · '))}</small></div></div>`;
   const standard = () => {
     valgtTiltakId = null; tegnTiltaksflater();
-    hoved.innerHTML = `${best ? bestandRad(best) : ''}${ms ? markRad(ms) : ''}${best ? '<div class="knapperad hva-knapper"><button type="button" class="knapp liten primar" data-hva="bestand">Åpne bestandet</button><button type="button" class="knapp liten" data-hva="zoom">Zoom</button></div>' : ''}`;
+    hoved.innerHTML = `${best ? bestandRad(best) : ''}${ms ? markRad(ms) : ''}${best ? '<div class="knapperad hva-knapper"><button type="button" class="knapp liten primar" data-hva="bestand">Åpne bestandet</button><button type="button" class="knapp liten" data-hva="zoom">Zoom</button></div>' : ''}${andreHtml()}`;
     hoved.onclick = (e) => { const k = e.target.closest('[data-hva]')?.dataset.hva; if (k === 'bestand') { kart.closePopup(); velgBestand(best.id, { zoom: false }); visFane('bestand'); if (erMobil()) settArk('halv'); } if (k === 'zoom') { kart.closePopup(); velgBestand(best.id); } };
   };
   // Tiltaksflater i punktet: liste med tiltakene og bestandet, og et kort per tiltak.
   const liste = () => {
     valgtTiltakId = null; tegnTiltaksflater();
     hoved.innerHTML = `<div class="treff-liste">${h.tiltak.map(({ b: tb, t }, i) => `<button type="button" data-treff="${i}"><span class="treff-ikon ${t.status === 'utfort' ? 'utfort' : 'planlagt'}"></span><span><b>${esc(tiltakNavn(t))}</b><small>${esc(tiltakLinje(tb, t))} · bestand ${esc(tb.nr)}</small></span></button>`).join('')}
-      ${best ? `<button type="button" data-treff="bestand"><span class="treff-ikon bestand"></span><span><b>Bestand ${esc(best.nr)}</b><small>${esc(TRESLAG[best.treslag] || '')}${best.bonitet ? ` · bonitet ${esc(best.bonitet)}` : ''} · ${fmt(best.areal, 1)} daa</small></span></button>` : ''}</div>${ms ? markRad(ms) : ''}`;
+      ${best ? `<button type="button" data-treff="bestand"><span class="treff-ikon bestand"></span><span><b>Bestand ${esc(best.nr)}</b><small>${esc(TRESLAG[best.treslag] || '')}${best.bonitet ? ` · bonitet ${esc(best.bonitet)}` : ''} · ${fmt(best.areal, 1)} daa</small></span></button>` : ''}</div>${ms ? markRad(ms) : ''}${andreHtml()}`;
     hoved.onclick = (e) => {
       const v = e.target.closest('[data-treff]')?.dataset.treff; if (v == null) return;
       if (v === 'bestand') { kart.closePopup(); velgBestand(best.id, { zoom: false }); visFane('bestand'); return; }
@@ -448,8 +458,11 @@ function hvaErHer(ll) {
   const hent = punktLagAktive();
   if (!harHoved && !hent) return;
   let popup = null;
-  const apne = () => { popup = L.popup({ maxWidth: 340, minWidth: 250, className: 'hva-pop', autoPanPaddingTopLeft: erMobil() ? [16, 180] : [60, 140], autoPanPaddingBottomRight: erMobil() ? [16, 24] : [40, 60] }).setLatLng(ll).setContent(div).openOn(kart).on('remove', () => { if (valgtTiltakId) { valgtTiltakId = null; tegnTiltaksflater(); } }); };
+  const apne = () => { popup = L.popup({ maxWidth: 340, minWidth: 250, maxHeight: Math.max(240, innerHeight - (erMobil() ? 260 : 240)), className: 'hva-pop', autoPanPaddingTopLeft: erMobil() ? [16, 180] : [60, 175], autoPanPaddingBottomRight: erMobil() ? [16, 24] : [40, 60] }).setLatLng(ll).setContent(div).openOn(kart).on('remove', () => { if (valgtTiltakId) { valgtTiltakId = null; tegnTiltaksflater(); } }); };
   if (harHoved || plan) apne();
+  // Boksen vokser når en rad åpnes eller ekstra data kommer – flytt kartet så hele boksen er synlig.
+  const juster = () => { if (!popup) return; popup.update(); popup._adjustPan?.(); };
+  div.addEventListener('toggle', juster, true);
   if (!hent) return;
   if (popup) ekstra.innerHTML = '<p class="hint hva-laster">Henter natur, kulturminner og planer …</p>';
   Promise.all([
@@ -462,7 +475,7 @@ function hvaErHer(ll) {
     const html = deler.filter(Boolean).map((x) => `<section class="hva-del">${x}</section>`).join('');
     if (!html) { if (popup) { if (harHoved) ekstra.remove(); else ekstra.innerHTML = '<p class="hint">Ingen registreringer i dette punktet.</p>'; popup.update(); } return; }
     ekstra.innerHTML = html;
-    if (!popup) apne(); else popup.update();
+    if (!popup) apne(); else juster();
   });
 }
 function stilFor(b) {
@@ -486,7 +499,7 @@ function tegnMis(bareVedEndring = false) {
   if (bareVedEndring && nokkel === misNokkel) return;
   misNokkel = nokkel;
   misLag.clearLayers();
-  const { flater, merker } = misKartlag(L, misFigurer(S), { pane: 'misPane' });
+  const { flater, merker } = misKartlag(L, misFigurer(S), { pane: 'misPane', klikk: (ll) => { if (kartKlikk) { kartKlikk(ll); return; } hvaErHer(ll); } });
   flater.addTo(misLag); misMerker = merker; visMisMerker();
 }
 function visMisMerker() {
@@ -3214,6 +3227,7 @@ function kobleHendelser() {
     kart, hentPlan: () => S, endret, melding, nyId,
     settKartKlikk: (fn) => { kartKlikk = fn; },
     hentKartKlikk: () => (linjeTegning ? kartKlikk : null),
+    erAktiv: () => aktivFaneNavn() === 'veier',
     visBestand: (id) => { velgBestand(id); visFane('bestand'); },
   });
   pefcVisning = initPefc({

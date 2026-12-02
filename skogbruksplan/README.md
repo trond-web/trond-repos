@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.43.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.44.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -536,6 +536,17 @@ Skogeieren tildeler oppdraget, lager det og gjør miljøsjekken på web. Entrepr
   - **Når de er hentet:** naturtyper, arter, kulturminner og arealplan. Tomme kilder vises ikke.
   - Bestandet markeres i kartet og i Bestand-fanen, men panelet bytter ikke fane av seg selv. «Åpne bestandet» gjør det.
   - Uproduktiv mark har ikke lenger et verktøytips som følger musen.
+  - **Alle objekter fra planen** (`js/kartinfo.js`, `objekterIPunkt`): under bestandet kommer «Også her (n)», eller «Her ligger (n)» utenfor bestand. Lista tar med:
+    - nøkkelbiotoper, BVO, naturtyper, arter, kulturminner, vann og vern fra PEFC-registeret
+    - veier, stier og veipunkter
+    - registreringer
+    - skifter
+  - Flater treffes når du klikker inni dem. Linjer og punkter treffes innenfor om lag 14 skjermpiksler, så de er lette å treffe på alle zoomnivåer.
+  - Trykk på en rad for detaljer (kilde, status, faktaark). Knappene «Åpne i PEFC», «Åpne i Veier» og «Åpne skifteplanen» går rett til riktig fane, og en tegnet sti kan slettes herfra.
+  - Bestandet får merket 🚫 / ⚠ / 🌿 når en nøkkelbiotop ligger i eller inntil det. Et klikk på «MiS»-merket gir også «Her ligger».
+  - Veier og stier kan klikkes utenfor Veier-fanen; da kommer de i «Her ligger» i stedet for å åpne veiredigeringen.
+  - **SkogIQ Felt:** et trykk der det ligger tiltak eller andre objekter gir arket «Her ligger» med nøkkelbiotopvarsel, bestandet og «Også her». Er det bare bestandet der, åpnes det direkte. Veier og stier fra planen vises nå også i Felt-kartet.
+  - **SkogIQ Entreprenør:** et trykk i kartet, også på bestand utenfor oppdraget, gir «Her ligger» med det samme varselet og lista. Veier og stier fra planen vises i kartet.
 - **Tegnforklaringen** er lukket som standard og viser antall deler. Valget huskes (`skogiq-tegnforklaring`). Seksjonene er skilt med linjer, og lista får rullefelt når den er lang. På mobil viker den lukkede tegnforklaringen mens en infoboks er åpen.
 - **Meldinger** vises én om gangen.
   - Varigheten følger lengden (3,5–9 s), og et trykk lukker meldingen.

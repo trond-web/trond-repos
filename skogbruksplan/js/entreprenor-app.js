@@ -9,6 +9,8 @@ import { TRESLAG, HK_ROMERTALL, TILTAKSTYPER } from './model.js';
 import { punktIGeometri, etikettPunkt } from './proj.js';
 import { typeFor, linjer } from './oppdrag.js';
 import { misFigurer, misKartlag } from './miljokart.js';
+import { objekterIPunkt, meterPerPiksel, listeHtml as kartinfoListe, veilag } from './kartinfo.js';
+import { misForBestand, misHtml } from './mis-bestand.js';
 import { flisUrler, FLIS_CACHE } from './offline-kart.js';
 import * as FO from './feltoppdrag.js';
 import { oppdragHensyn as markaOppdragHensyn } from './marka.js';
@@ -98,11 +100,12 @@ function tegnKart(zoom = false) {
     const lag = L.geoJSON(b.geometri, { style: l ? { color: '#10241c', weight: 2.5, fillColor: STATUS_FARGE[st], fillOpacity: st === 'ferdig' ? 0.45 : 0.35 } : { color: '#5b6b62', weight: 1, fillColor: '#ffffff', fillOpacity: 0.12 } });
     const p = etikettPunkt(b.geometri);
     if (p) L.marker([p[1], p[0]], { icon: L.divIcon({ className: `ent-etikett${l ? ' i-oppdrag' : ''}`, html: `<b>${esc(b.nr)}</b>${l ? `<span>${st === 'ferdig' ? '✓' : st === 'pagar' ? '…' : ''}</span>` : ''}`, iconSize: null }), interactive: false }).addTo(planLag);
-    lag.on('click', (e) => { L.DomEvent.stopPropagation(e); if (velgPunkt) { velgPunkt(e.latlng); return; } if (l) { apenLinje = l.tiltak.id; settVisning('bestand'); } else melding(`Bestand ${b.nr} er ikke med i oppdraget (${TRESLAG[b.treslag] || ''}${b.bonitet ? ` ${b.bonitet}` : ''}, ${fmt(b.areal, 1)} daa).`); });
+    lag.on('click', (e) => { L.DomEvent.stopPropagation(e); if (velgPunkt) { velgPunkt(e.latlng); return; } if (l) { apenLinje = l.tiltak.id; settVisning('bestand'); } else hvaErHer(e.latlng); /* ikke i oppdraget: vis hva som ligger her */ });
     lag.addTo(planLag); if (l) lagPerLinje.set(l.tiltak.id, lag);
   }
   // Hensyn: nøkkelbiotoper og miljøfigurer, kantsone mot vann, driftsveg og velteplasser.
-  try { const mf = misFigurer(plan); if (mf.length) { const ml = misKartlag(L, mf, { svg: false }); ml.flater.addTo(miljoLag); ml.merker.addTo(miljoLag); } } catch { /* uten miljødata */ }
+  try { const mf = misFigurer(plan); if (mf.length) { const ml = misKartlag(L, mf, { svg: false, klikk: (ll) => hvaErHer(ll) }); ml.flater.addTo(miljoLag); ml.merker.addTo(miljoLag); } } catch { /* uten miljødata */ }
+  veilag(L, plan).addTo(miljoLag);
   if (plan.kantsone?.geometri) L.geoJSON(plan.kantsone.geometri, { style: { color: '#3b8fe8', weight: 1, fillColor: '#3b8fe8', fillOpacity: 0.3 }, interactive: false }).addTo(miljoLag);
   if (o.driftsveg?.geometri) L.geoJSON(o.driftsveg.geometri, { style: { color: '#8a4b00', weight: 5, opacity: 0.9, dashArray: o.driftsveg.status === 'beholdt' ? null : '10 6' }, interactive: false }).addTo(miljoLag);
   for (const p of o.driftsveg?.velteplasser || []) L.circleMarker([p[1], p[0]], { radius: 8, color: '#fff', weight: 2.5, fillColor: '#2a78d6', fillOpacity: 1, interactive: false }).addTo(miljoLag);
@@ -114,7 +117,15 @@ function tegnAvvik() {
   avvikLag.clearLayers(); if (!aktiv) return;
   for (const a of aktiv.rapport.avvik) if (a.pos) L.marker([a.pos[1], a.pos[0]], { icon: L.divIcon({ className: 'ent-avvik-merke', html: `<span>${FO.AVVIK[a.type]?.ikon || '⚠️'}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }) }).on('click', () => { nyttAvvik = { ...a, bilder: [...(a.bilder || [])] }; settVisning('avvik'); }).addTo(avvikLag);
 }
-kart.on('click', (e) => { if (velgPunkt) velgPunkt(e.latlng); });
+// 🔎 «Her ligger»: alle objekter fra planen i punktet (js/kartinfo.js), med tydelig varsel om nøkkelbiotop.
+function hvaErHer(ll) {
+  const plan = S(); if (!plan) return;
+  const liste = objekterIPunkt(plan, [ll.lng, ll.lat], { toleranse: 18 * meterPerPiksel(ll.lat, kart.getZoom()), utelat: new Set(['markslag']) });
+  if (!liste.length) return;
+  const b = liste.find((x) => x.type === 'bestand')?.objekt; const m = b ? misForBestand(plan, b) : null;
+  aapneArk(`<h2>Her ligger</h2>${m ? misHtml(m, { esc, knapp: false }) : ''}<p class="hint">Trykk på en rad for detaljer.</p>${kartinfoListe(liste, { esc })}`);
+}
+kart.on('click', (e) => { if (velgPunkt) { velgPunkt(e.latlng); return; } hvaErHer(e.latlng); });
 $('#lagBtn').onclick = () => { const r = ['topo', 'flyfoto', 'graa']; kart.removeLayer(LAG[lagNavn]); lagNavn = r[(r.indexOf(lagNavn) + 1) % r.length]; LAG[lagNavn].addTo(kart); LAG[lagNavn].bringToBack(); melding({ topo: 'Topografisk kart', flyfoto: 'Flyfoto', graa: 'Gråtonekart' }[lagNavn], 1500); };
 $('#zoomBtn').onclick = () => zoomTilOppdrag();
 

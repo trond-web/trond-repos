@@ -26,7 +26,7 @@ export function misFigurer(S) {
 }
 
 // Leaflet-lag: { flater, merker }. svg = true gir skravur (krever misMonster i dokumentet); på canvas brukes halvgjennomsiktig fyll.
-export function misKartlag(L, figurer, { svg = true, prefiks = 'mis', pane = null, renderer = null, tooltip = true } = {}) {
+export function misKartlag(L, figurer, { svg = true, prefiks = 'mis', pane = null, renderer = null, tooltip = true, klikk = null } = {}) {
   const flater = L.featureGroup(); const merker = L.layerGroup();
   const felles = { interactive: false, ...(pane ? { pane } : {}), ...(renderer ? { renderer } : {}) };
   for (const f of figurer) {
@@ -40,6 +40,8 @@ export function misKartlag(L, figurer, { svg = true, prefiks = 'mis', pane = nul
     const c = etikettPunkt(f.geometri); if (!c) continue;
     const m = L.marker([c[1], c[0]], { icon: L.divIcon({ className: 'mis-merke', html: '<span>MiS</span>', iconSize: [36, 18], iconAnchor: [18, 9] }), keyboard: false });
     if (tooltip) m.bindTooltip(`<b>${f.navn.replace(/[<>&]/g, '')}</b><br>Nøkkelbiotop · ${f.areal.toFixed(1).replace('.', ',')} daa<br><span style="font-size:11px">Settes av urørt eller skjøttes etter plan (PEFC krav 22). Ikke kjør gjennom.</span>`, { direction: 'top', offset: [0, -8] });
+    // Klikk på merket skal gi «Her ligger» for punktet, ikke stoppe ved merket.
+    if (klikk) m.on('click', (e) => { if (e.originalEvent) e.originalEvent.stopPropagation(); m.closeTooltip(); klikk(e.latlng); });
     m.addTo(merker);
   }
   return { flater, merker };
