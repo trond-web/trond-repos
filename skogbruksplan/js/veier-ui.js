@@ -18,8 +18,17 @@ const STATUS = { eksisterende: 'Eksisterende', planlagt: 'Planlagt ny vei', bygg
 
 export { tomtVeiregister };
 
-export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand }) {
+export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand, hentKartKlikk = () => null }) {
+  // Når en annen modul tegner (f.eks. «Tegn › Traktorvei»), går klikk på veier og stier til den.
+  const eksternt = (e) => { const fn = !tegner && hentKartKlikk(); if (!fn) return false; L.DomEvent.stopPropagation(e); fn(e.latlng); return true; };
+  // Veier og stier i eget kartlag over bestandsflatene, så de kan klikkes. Usynlig, bred klikksone gjør dem lette å treffe.
+  if (!kart.getPane('veiPane')) { kart.createPane('veiPane'); kart.getPane('veiPane').style.zIndex = 445; }
   const lag = L.layerGroup().addTo(kart);
+  const linje = (geom, style, tooltip, klikk) => {
+    const synlig = L.geoJSON(geom, { pane: 'veiPane', interactive: false, style }).addTo(lag);
+    L.geoJSON(geom, { pane: 'veiPane', style: { color: '#000', opacity: 0, weight: 16, lineCap: 'round' } }).bindTooltip(tooltip, { sticky: true }).on('click', klikk).addTo(lag);
+    return synlig;
+  };
   let valgtVei = null; let valgtPunkt = null;
   let tegner = null; // { punkter: [], linje }
   let forslag = [];
@@ -44,18 +53,23 @@ export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk
       // Traktorvei: brun stiplet (tilstandsfarge når den er vurdert). Bilvei: tilstandsfarge, heltrukket.
       const farge = !k.bilvei && !vurdert ? VEISTIL.traktorvei.farge : TILSTAND[v.tilstand || 'ukjent'].farge;
       const valgt = v.id === valgtVei;
-      L.geoJSON(v.geometri, {
-        style: { color: valgt ? '#ffd400' : farge, weight: (k.bilvei ? 5 : 3) + (valgt ? 2 : 0), opacity: 0.95, dashArray: v.status === 'planlagt' ? '8 6' : k.bilvei ? null : VEISTIL.traktorvei.strek, lineCap: k.bilvei ? 'round' : 'butt' },
-      }).bindTooltip(`${esc(v.navn || 'Vei')} · ${k.kort} · ${fmt(v.lengde)} m`, { sticky: true })
-        .on('click', (e) => { L.DomEvent.stopPropagation(e); if (tegner) tegner.klikk(e.latlng); else velgVei(v.id); })
-        .addTo(lag);
+      linje(v.geometri, { color: valgt ? '#ffd400' : farge, weight: (k.bilvei ? 5 : 3) + (valgt ? 2 : 0), opacity: 0.95, dashArray: v.status === 'planlagt' ? '8 6' : k.bilvei ? null : VEISTIL.traktorvei.strek, lineCap: k.bilvei ? 'round' : 'butt' },
+        `${esc(v.navn || 'Vei')} · ${k.kort} · ${fmt(v.lengde)} m`,
+        (e) => { if (eksternt(e)) return; L.DomEvent.stopPropagation(e); if (tegner) tegner.klikk(e.latlng); else velgVei(v.id); });
     }
     for (const st of r.stier || []) {
       if (!st.geometri) continue;
-      L.geoJSON(st.geometri, { style: { color: VEISTIL.sti.farge, weight: 2.5, opacity: 0.95, dashArray: VEISTIL.sti.strek, lineCap: 'round' } })
-        .bindTooltip(`${esc(st.navn || 'Sti')} · ${fmt(st.lengde)} m`, { sticky: true })
-        .on('click', (e) => { if (tegner) { L.DomEvent.stopPropagation(e); tegner.klikk(e.latlng); } })
-        .addTo(lag);
+      linje(st.geometri, { color: VEISTIL.sti.farge, weight: 2.5, opacity: 0.95, dashArray: VEISTIL.sti.strek, lineCap: 'round' },
+        `${esc(st.navn || 'Sti')} · ${fmt(st.lengde)} m`,
+        (e) => {
+          if (eksternt(e)) return;
+          if (tegner) { L.DomEvent.stopPropagation(e); tegner.klikk(e.latlng); return; }
+          if (st.kilde !== 'tegnet') return; // stier fra Kartverket hentes på nytt og slettes ikke her
+          L.DomEvent.stopPropagation(e);
+          const el = document.createElement('div'); el.innerHTML = `<b>${esc(st.navn || 'Sti')}</b><br>${fmt(st.lengde)} m · tegnet ${esc(st.tegnet || '')}<br><button type="button" class="knapp liten fare" style="margin-top:6px">Slett sti</button>`;
+          el.querySelector('button').onclick = () => { if (!confirm(`Slette ${st.navn || 'stien'}?`)) return; const r = reg(); r.stier = (r.stier || []).filter((x) => x.id !== st.id); kart.closePopup(); lagre(); melding('Stien er slettet.'); };
+          L.popup().setLatLng(e.latlng).setContent(el).openOn(kart);
+        });
     }
     for (const p of r.punkter) {
       const t = PUNKTTYPER[p.type] || PUNKTTYPER.skade;

@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.41.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.42.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -1042,6 +1042,10 @@ Områdevelgeren ligger som faner øverst i panelet. Planer har fast plass øvers
 Første gang en plan åpnes, spør appen «Hva driver du med?». Den viser hva som faktisk finnes på eiendommen (antall bestand og daa skog, jordbruksareal fra kartet eller skifter, dyr eller driftsbygninger) og foreslår ut fra det. Fanene for områder som er slått av, skjules, også i hurtigmenyen (Ctrl K). Dataene blir liggende. Valget lagres i planen (`S.drift`), følger synkroniseringen og endres med «Tilpass» øverst i Gården › Oversikt. Demo-eiendommen spørres ikke.
 
 Rollen «Skogeier» heter nå «Skogeier/gårdbruker».
+
+## ✏ Tegn bestand, traktorvei eller sti (`js/tegn-linje.js`)
+
+Knappen «Tegn» i kartverktøyet åpner en meny med tre valg: **Bestand** (flate, som før), **Traktorvei** og **Sti**. En linje tegnes med klikk langs den, ↶ angrer siste punkt, og den fullføres med dobbeltklikk eller «Fullfør». Punkter nærmere enn 8 m fra en eksisterende vei eller sti festes til den. Traktorveier lagres i `S.veier.veier` (klasse 7, `kilde: 'tegnet'`) og redigeres i Veier-fanen. Stier lagres i `S.veier.stier` og slettes ved å klikke på dem. Tegnede linjer beholdes når traktorveier og stier hentes på nytt fra Kartverket (FKB). Veier og stier ligger i et eget kartlag over bestandsflatene, med en usynlig, bred klikksone.
 
 ## 📐 Relaskopmåling (`js/relaskop.js`, `js/relaskop-ui.js`)
 

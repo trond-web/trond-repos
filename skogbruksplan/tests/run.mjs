@@ -5372,3 +5372,25 @@ test('Relaskopmåling: grunnflate og volum fra tellingen, sammendrag per bestand
   assert.match(UI.skjemaHtml(mm, b), /data-rk-baf="2" aria-pressed="true"/);
   assert.match(UI.tekstFor({ baf: 2, telling: { G: 10, F: 0, L: 0 }, hoyde: 20, hoydeType: 'over' }, b), /^Relaskop 2: 10 trær/);
 });
+
+test('Tegn traktorvei og sti: festing til eksisterende linjer og innlegging i veiregisteret', async () => {
+  const T = await import('../js/tegn-linje.js'); const { lengdeM } = await import('../js/veier.js');
+  const S = {}; let n = 0; const nyId = (p) => `${p}${++n}`;
+  assert.equal(T.leggTilLinje(S, 'sti', [[10.5, 60.1]], { nyId }), null, 'minst to punkter');
+  assert.throws(() => T.leggTilLinje(S, 'motorvei', [[10.5, 60.1], [10.51, 60.1]], { nyId }));
+  const tv = T.leggTilLinje(S, 'traktorvei', [[10.5, 60.1], [10.5, 60.1], [10.505, 60.1]], { nyId, dato: '2026-12-02' });
+  assert.equal(tv.liste, 'veier'); assert.equal(S.veier.veier.length, 1); assert.equal(S.veier.veier[0].klasse, 7); assert.equal(S.veier.veier[0].kilde, 'tegnet');
+  assert.equal(S.veier.veier[0].geometri.coordinates.length, 2, 'like punkter etter hverandre fjernes'); assert.equal(tv.navn, 'Traktorvei 1');
+  assert.ok(Math.abs(tv.lengde - Math.round(lengdeM(tv.geometri))) < 1 && tv.lengde > 250 && tv.lengde < 300);
+  const st = T.leggTilLinje(S, 'sti', [[10.5, 60.1], [10.5, 60.102]], { nyId }); assert.equal(st.liste, 'stier'); assert.equal(S.veier.stier.length, 1); assert.equal(st.navn, 'Sti 1');
+  assert.equal(T.leggTilLinje(S, 'sti', [[10.6, 60.1], [10.6, 60.102]], { nyId }).navn, 'Sti 2');
+  // Festing: punkt 3 m fra traktorveien festes til den, punkt 50 m unna gjør ikke
+  const naer = T.festPunkt([10.5025, 60.10003], S.veier); assert.ok(naer.festet); assert.ok(Math.abs(naer.punkt[1] - 60.1) < 1e-6);
+  assert.equal(T.festPunkt([10.5025, 60.1005], S.veier).festet, false);
+  assert.ok(T.festPunkt([10.50002, 60.1015], S.veier).festet, 'festes også til stier');
+  assert.ok(T.festPunkt([10.7, 60.2], null).festet === false);
+  // Veiregisteret beholder tegnede linjer når FKB-data hentes på nytt
+  const { slaaInnFkb } = await import('../js/veier.js');
+  slaaInnFkb(S.veier, { traktorveier: [], stier: [] }, nyId);
+  assert.equal(S.veier.veier.length, 1); assert.equal(S.veier.stier.length, 2);
+});
