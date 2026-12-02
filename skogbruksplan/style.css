@@ -1999,3 +1999,26 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .rk-kort-topp { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .rk-dialog { width: min(560px, calc(100vw - 24px)); }
 .rk-mangler { color: var(--warn, #a05a00); font-weight: 600; }
+/* 📐 Hurtigregistrering av grunnflate og høyde i bestandspanelet */
+.rk-hurtig { margin: 10px 0 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); }
+.rk-hurtig > summary { list-style: none; cursor: pointer; padding: 9px 12px; font-weight: 600; font-size: 13.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rk-hurtig > summary::-webkit-details-marker { display: none; }
+.rk-hurtig > summary::after { content: '+'; font-size: 18px; line-height: 1; color: var(--accent); }
+.rk-hurtig[open] > summary::after { content: '−'; }
+.rk-hurtig-innhold { padding: 0 12px 12px; display: grid; gap: 8px; }
+.rk-hurtig-rad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rk-hurtig-rad label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; }
+.rk-hurtig-rad input { width: 100%; font-size: 16px; padding: 8px 10px; }
+.rk-hurtig .rk-skjema { margin: 0; background: transparent; border: 0; padding: 0; }
+.rk-hurtig-bunn { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+.rk-hurtig-knapper { display: inline-flex; gap: 10px; align-items: center; margin-left: auto; }
+.lenke-knapp { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+.rk-hurtig .chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.rk-hurtig .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rk-hurtig .rk-teller { flex-wrap: nowrap; gap: 6px; }
+.rk-hurtig .rk-etikett { min-width: 64px; }
+.rk-hurtig .rk-knapp { width: 40px; height: 40px; flex: none; }
+.rk-hurtig .rk-knapp.rk-pluss { width: 52px; }
+.rk-hurtig .rk-tall { min-width: 30px; }
+.rk-hurtig-rad label .hint { font-weight: 400; margin-left: 4px; }
+.rk-hurtig-rad label { grid-template-columns: auto; }

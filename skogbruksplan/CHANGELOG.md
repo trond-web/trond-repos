@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.41.0 – 📐 Grunnflate og høyde rett i bestandspanelet (2026-12-02)
+
+*Forbedret.* Under nøkkeltallene i bestandet ligger nå en kompakt linje: «Registrer grunnflate og høyde». Trykk på den, skriv inn grunnflate (m²/ha) og høyde, og se nytt volum mot planen med en gang. «Lagre» spør om volumet og tilveksten skal oppdateres. Vil du heller telle trær med relaskop, bytter du med ett trykk. Finnes både i fullversjonen og i SkogIQ Felt.
+
 ## 2.40.1 – 📐 Relaskopmåling: høyde kreves for nytt volum (2026-12-02)
 
 *Forbedret.* Volumet regnes nå bare ut fra målt høyde, ikke fra høyden i planen. Uten høyde gir målingen bare grunnflate, og du blir spurt om du vil lagre likevel. Bestandet oppdateres bare fra målinger med høyde, og kortet i bestandspanelet viser hvilke målinger som mangler høyde.

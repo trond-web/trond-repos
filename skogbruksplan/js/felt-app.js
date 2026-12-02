@@ -402,6 +402,7 @@ function visBestand(id, { zoom = false } = {}) {
       ${(() => { if (!erUngskog(b, inn()) || (!fraSr16(b) && b.ungskog?.treantallFor == null)) return `<div class="tall"><b>${fmt(b.treantall)}</b><span>trær/daa</span></div>`; const t = ungskogData(b, { inn: inn() }).treantallFor; return `<div class="tall"><b>${fmt(t.verdi)}</b><span>trær/daa${t.kilde === 'registrert' ? ' (målt)' : t.kilde === 'beregnet' ? ' (modell)' : ''}</span></div>`; })()}
       ${(() => { const mh = middelhoyde(b, { inn: inn() }); return `<div class="tall"><b>${fmt(mh.verdi, 1)}</b><span>m høyde${mh.kilde === 'registrert' ? ' (snitt bar/lauv)' : ''}</span></div>`; })()}
     </div>
+    ${RKUI.hurtigHtml(b)}
     ${treslagFelt(b)}
     ${kantsoneHtml(b)}
     ${naturHtml(b)}
@@ -416,6 +417,11 @@ function visBestand(id, { zoom = false } = {}) {
     ${utfortNylig(b).length ? `<h3>Utført siste år</h3><div class="liste">${utfortNylig(b).map((t) => tiltakRad(b, t)).join('')}</div>` : ''}
     ${regs.length ? `<h3>Registreringer (${regs.length})</h3><div class="liste">${regs.map(regRad).join('')}</div>` : ''}
     <div class="knapper"><button type="button" class="knapp primar" data-h="reg-her">+ Registrering i bestandet</button><button type="button" class="knapp" data-h="drone-bestand">✈ Droneoppdrag</button></div>`);
+  RKUI.kobleHurtig(document.querySelector('#ark'), {
+    b, melding,
+    lagre: async (reg) => { const p = etikettPunkt(b.geometri) || [null, null]; P.registreringer = P.registreringer || []; P.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), ...reg, lat: p[1], lon: p[0], bestandId: b.id, kilde: 'felt' }); await lagrePlanen(); tegnRegistreringer(); },
+    etterLagring: (x) => visRelaskopForslag(x.id),
+  });
 }
 
 // Naturverdier i bestandet (fra planens PEFC-datagrunnlag): nøkkelbiotoper, NiN-naturtyper og artsområder.

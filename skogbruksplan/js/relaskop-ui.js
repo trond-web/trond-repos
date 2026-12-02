@@ -3,7 +3,7 @@
 //   handterKlikk(e, m)      oppdaterer målingen ved klikk i skjemaet; gir true når klikket ble brukt
 //   forslagHtml(f)          «Oppdater bestandet?» med før/etter for volum, tilvekst, treslag og bonitet
 //   bestandKortHtml(S, b)   kort i bestandspanelet med målingene, oppdatering og angring
-import { beregn, sammendrag, forslag, meldingTekst, BAF_VALG, STANDARD_BAF, MIN_PUNKTER } from './relaskop.js';
+import { beregn, sammendrag, forslag, meldingTekst, planVolumNaa, BAF_VALG, STANDARD_BAF, MIN_PUNKTER } from './relaskop.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, d = 1) => (v == null || !Number.isFinite(Number(v)) ? '–' : Number(v).toLocaleString('nb-NO', { maximumFractionDigits: d, minimumFractionDigits: 0 }));
@@ -46,7 +46,7 @@ export function handterKlikk(e, m) {
   return false;
 }
 export function lesHoyde(rot, m) { const v = rot.querySelector('[data-rk-hoyde]')?.value; m.hoyde = v === '' || v == null ? '' : Number(String(v).replace(',', '.')); }
-export const tekstFor = (m, b) => { const r = beregn(m, b); return `Relaskop ${r.baf}: ${fmt(r.antall)} trær (gran ${fmt(r.telling.G)}, furu ${fmt(r.telling.F)}, lauv ${fmt(r.telling.L)}) → ${fmt(r.grunnflateHa)} m²/ha${r.volumDaa != null ? `, ${fmt(r.volumDaa)} m³/daa` : ''}${Number(m.hoyde) > 0 ? ` · ${m.hoydeType === 'middel' ? 'middelhøyde' : 'overhøyde'} ${fmt(m.hoyde)} m` : ''}`; };
+export const tekstFor = (m, b) => { const r = beregn(m, b); if (r.kilde === 'direkte') return `Grunnflate ${fmt(r.grunnflateHa)} m²/ha${r.volumDaa != null ? ` → ${fmt(r.volumDaa)} m³/daa` : ''}${Number(m.hoyde) > 0 ? ` · ${m.hoydeType === 'middel' ? 'middelhøyde' : 'overhøyde'} ${fmt(m.hoyde)} m` : ''}`; return `Relaskop ${r.baf}: ${fmt(r.antall)} trær (gran ${fmt(r.telling.G)}, furu ${fmt(r.telling.F)}, lauv ${fmt(r.telling.L)}) → ${fmt(r.grunnflateHa)} m²/ha${r.volumDaa != null ? `, ${fmt(r.volumDaa)} m³/daa` : ''}${Number(m.hoyde) > 0 ? ` · ${m.hoydeType === 'middel' ? 'middelhøyde' : 'overhøyde'} ${fmt(m.hoyde)} m` : ''}`; };
 
 const pst = (a, b) => { if (!a || !b) return ''; const p = Math.round(((b - a) / a) * 100); return ` (${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)} %)`; };
 const andelTekst = (a) => (a ? [['G', 'gran'], ['F', 'furu'], ['L', 'lauv']].filter(([k]) => a[k] > 0).map(([k, n]) => `${Math.round(a[k] * 100)} % ${n}`).join(', ') : '–');
@@ -88,3 +88,58 @@ export function bestandKortHtml(S, b) {
   </div>`;
 }
 export { forslag, sammendrag };
+
+// ---------- Hurtigregistrering i bestandspanelet ----------
+// Én lukket linje («📐 Registrer grunnflate og høyde»). Åpnet: grunnflate og høyde side om side, over-/middelhøyde,
+// forhåndsvisning av volumet mot planen og «Lagre». «Tell med relaskop i stedet» bytter til telleknappene.
+// Lagringen lager en vanlig relaskopmåling i bestandet (posisjon midt i bestandet), og kaller etterLagring(b).
+const hurtig = new Map(); // bestand-id → { apen, modus: 'grunnflate' | 'telling', m }
+const hTilstand = (id) => { if (!hurtig.has(id)) hurtig.set(id, { apen: false, modus: 'grunnflate', m: { ...nyMaaling(), grunnflate: '' } }); return hurtig.get(id); };
+
+function hurtigInnhold(b, h) {
+  const m = h.m; const r = beregn(m, b);
+  const planV = planVolumNaa(b);
+  const forh = r.grunnflateHa > 0 ? (r.volumDaa != null
+    ? `→ <b>${fmt(r.volumDaa)} m³/daa</b>${planV ? ` <span class="hint">· planen ${fmt(planV)} m³/daa${pst(planV, r.volumDaa).replace(/[()]/g, '').replace(' ', ', ')}</span>` : ''}`
+    : '<span class="rk-mangler">Høyde kreves for volum</span>') : '<span class="hint">Volumet regnes ut når grunnflate og høyde er fylt inn.</span>';
+  return `${h.modus === 'telling' ? skjemaHtml(m, b) : `<div class="rk-hurtig-rad">
+      <label><span>Grunnflate <span class="hint">m²/ha</span></span><input type="number" inputmode="decimal" min="0" max="80" step="1" data-rkh-felt="grunnflate" value="${esc(m.grunnflate ?? '')}" placeholder="f.eks. 28"></label>
+      <label><span>Høyde <span class="hint">m</span></span><input type="number" inputmode="decimal" min="1" max="45" step="0.5" data-rkh-felt="hoyde" value="${esc(m.hoyde ?? '')}" placeholder="f.eks. 22"></label>
+    </div>
+    <div class="rk-valg"><button type="button" class="chip" data-rkh-htype="over" aria-pressed="${m.hoydeType !== 'middel'}">Overhøyde</button><button type="button" class="chip" data-rkh-htype="middel" aria-pressed="${m.hoydeType === 'middel'}">Middelhøyde</button></div>`}
+    <div class="rk-hurtig-bunn"><span data-rkh-forh>${h.modus === 'telling' ? '' : forh}</span>
+      <span class="rk-hurtig-knapper"><button type="button" class="lenke-knapp" data-rkh="modus">${h.modus === 'telling' ? 'Skriv inn grunnflate i stedet' : 'Tell med relaskop i stedet'}</button><button type="button" class="knapp liten primar" data-rkh="lagre">Lagre</button></span></div>`;
+}
+
+export function hurtigHtml(b) {
+  const h = hTilstand(b.id);
+  return `<details class="rk-hurtig" data-rkh-rot="${esc(b.id)}" ${h.apen ? 'open' : ''}><summary>📐 Registrer grunnflate og høyde</summary><div class="rk-hurtig-innhold" data-rkh-innhold>${hurtigInnhold(b, h)}</div></details>`;
+}
+
+// Kobler hendelsene. lagre(reg) lagrer registreringen i planen; etterLagring(b) viser «Oppdater bestandet?».
+export function kobleHurtig(rot, { b, lagre, etterLagring = () => {}, melding = () => {} }) {
+  const el = rot?.querySelector?.(`[data-rkh-rot="${CSS.escape(b.id)}"]`) || (rot?.matches?.('[data-rkh-rot]') ? rot : null); if (!el || el.dataset.koblet) return;
+  el.dataset.koblet = '1'; const h = hTilstand(b.id);
+  const tegn = () => { el.querySelector('[data-rkh-innhold]').innerHTML = hurtigInnhold(b, h); };
+  const forh = () => { const f = el.querySelector('[data-rkh-forh]'); if (f && h.modus !== 'telling') { const tmp = document.createElement('div'); tmp.innerHTML = hurtigInnhold(b, h); f.innerHTML = tmp.querySelector('[data-rkh-forh]').innerHTML; } };
+  el.addEventListener('toggle', () => { h.apen = el.open; if (el.open) setTimeout(() => el.querySelector('[data-rkh-felt="grunnflate"]')?.focus(), 50); });
+  el.addEventListener('input', (e) => {
+    const f = e.target.dataset.rkhFelt; if (f) { h.m[f] = e.target.value === '' ? '' : Number(String(e.target.value).replace(',', '.')); forh(); return; }
+    if (e.target.dataset.rkHoyde !== undefined) { lesHoyde(el, h.m); oppdaterSkjema(el, h.m, b); }
+  });
+  el.addEventListener('click', async (e) => {
+    if (h.modus === 'telling' && handterKlikk(e, h.m)) { e.stopPropagation(); lesHoyde(el, h.m); oppdaterSkjema(el, h.m, b); return; }
+    const ht = e.target.closest('[data-rkh-htype]'); if (ht) { e.stopPropagation(); h.m.hoydeType = ht.dataset.rkhHtype; tegn(); return; }
+    const k = e.target.closest('[data-rkh]')?.dataset.rkh; if (!k) return; e.stopPropagation();
+    if (k === 'modus') { h.modus = h.modus === 'telling' ? 'grunnflate' : 'telling'; if (h.modus === 'telling') h.m.grunnflate = ''; else h.m.telling = { G: 0, F: 0, L: 0 }; tegn(); return; }
+    if (k === 'lagre') {
+      if (h.modus === 'telling') lesHoyde(el, h.m);
+      const r = beregn(h.m, b);
+      if (!(r.grunnflateHa > 0)) { melding(h.modus === 'telling' ? 'Tell minst ett tre før du lagrer.' : 'Skriv inn grunnflaten.'); el.querySelector('[data-rkh-felt="grunnflate"]')?.focus(); return; }
+      if (!(Number(h.m.hoyde) > 0)) { melding('Høyde kreves for å få nytt volum på bestandet.'); el.querySelector('[data-rkh-felt="hoyde"], [data-rk-hoyde]')?.focus(); return; }
+      const m = JSON.parse(JSON.stringify(h.m)); if (h.modus !== 'telling') { delete m.telling; m.grunnflate = Number(m.grunnflate); }
+      await lagre({ kategori: 'Relaskopmåling', tekst: tekstFor(m, b), relaskop: m });
+      hurtig.delete(b.id); etterLagring(b);
+    }
+  });
+}

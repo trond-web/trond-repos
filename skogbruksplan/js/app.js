@@ -1238,6 +1238,7 @@ function visDetalj() {
       <div><b>${fmt(s.volumDaa * (b.areal || 0) * rotnettoPerM3(b, inn()) / 1000)} k</b><span>kr rotnetto ved hogst nå</span></div>
       ${(() => { const a = veiVisning?.avstand(b.id); return a && Number.isFinite(a.meter) ? `<div><b>${fmt(a.meter)} m</b><span>til nærmeste bilvei${a.meter > veiVisning.maks() ? ' – lang terrengtransport' : ''}</span></div>` : ''; })()}
     </div>
+    ${RKUI.hurtigHtml(b)}
     ${snoHtml(b)}
     ${stolpe().kortHtml(b)}
     ${ungskogSeksjonHtml(b)}
@@ -1318,6 +1319,11 @@ function visDetalj() {
     endret(); visDetalj();
   });
   boks.querySelector('[data-handling="zoom"]').onclick = () => velgBestand(b.id);
+  RKUI.kobleHurtig(boks, {
+    b, melding,
+    lagre: async (reg) => { const p = etikettPunkt(b.geometri) || [null, null]; S.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), ...reg, lat: p[1], lon: p[0], bestandId: b.id, kilde: 'bestandspanel' }); endret({ kart: false }); tegnRegistreringer(); },
+    etterLagring: (x) => { visDetalj(); aapneRelaskopForslag(x); },
+  });
   boks.querySelector('[data-rk-bestand]')?.addEventListener('click', (e) => { const h = e.target.closest('[data-rk]')?.dataset.rk; if (h === 'vis-forslag') aapneRelaskopForslag(b); if (h === 'angre' && confirm('Angre oppdateringen fra relaskopmålingene?')) { RK.angre(b); endret({ kart: true }); visDetalj(); melding('Oppdateringen er angret.'); } });
   const hfKnapp = boks.querySelector('[data-handling="hogstform"]'); if (hfKnapp) hfKnapp.onclick = () => aapneHogstform({ S, b, inn: inn(), endret, nyId, melding, visDetalj });
   boks.querySelector('[data-handling="skog3d"]').onclick = async () => {

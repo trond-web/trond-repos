@@ -27,12 +27,15 @@ export function planHoyde(b) {
   return bhAlder > 0 ? r1(1.3 + 0.85 * bo * (bhAlder / 40) ** 0.75) : null;
 }
 
-// Én måling: { baf, telling: { G, F, L }, hoyde, hoydeType: 'over' | 'middel' } → beregnede verdier.
+// Én måling: { baf, telling: { G, F, L }, hoyde, hoydeType: 'over' | 'middel' } – eller { grunnflate (m²/ha), hoyde, hoydeType }
+// når grunnflaten er registrert direkte – → beregnede verdier.
 export function beregn(m, b = null) {
   const baf = BAF_VALG.includes(Number(m?.baf)) ? Number(m.baf) : STANDARD_BAF;
   const t = Object.fromEntries(TS.map((k) => [k, Math.max(0, Number(m?.telling?.[k]) || 0)]));
   const antall = TS.reduce((s, k) => s + t[k], 0);
-  const gHa = antall * baf; // m²/ha
+  // Grunnflate fra tellingen, eller registrert direkte (m²/ha, f.eks. målt med eget relaskop eller fra en annen app)
+  const direkte = !antall && Number(m?.grunnflate) > 0 ? Number(m.grunnflate) : null;
+  const gHa = direkte ?? antall * baf; // m²/ha
   const andel = antall ? Object.fromEntries(TS.map((k) => [k, t[k] / antall])) : null;
   const hoved = andel ? TS.reduce((a, k) => (andel[k] > andel[a] ? k : a), 'G') : (b?.treslag || 'G');
   let middel = null; let hoydeKilde = null;
@@ -41,7 +44,7 @@ export function beregn(m, b = null) {
   // Formtall og barkfaktor vektet med treslagsfordelingen i tellingen
   const vekt = (tab) => (andel ? TS.reduce((s, k) => s + andel[k] * tab[k], 0) : tab[hoved]);
   const vHa = middel ? gHa * middel * vekt(FORMTALL) * vekt(BARKFAKTOR) : null;
-  return { baf, telling: t, antall, grunnflateHa: r1(gHa), grunnflateDaa: r1(gHa / 10), middelhoyde: middel ? r1(middel) : null, hoydeKilde, volumHa: vHa == null ? null : r1(vHa), volumDaa: vHa == null ? null : r1(vHa / 10), treslagAndel: andel, hovedtreslag: hoved };
+  return { baf, telling: t, antall, kilde: direkte != null ? 'direkte' : antall ? 'telling' : null, grunnflateHa: r1(gHa), grunnflateDaa: r1(gHa / 10), middelhoyde: middel ? r1(middel) : null, hoydeKilde, volumHa: vHa == null ? null : r1(vHa), volumDaa: vHa == null ? null : r1(vHa / 10), treslagAndel: andel, hovedtreslag: hoved };
 }
 
 // Relaskopmålingene i bestandet (nyeste først), med beregnede verdier.
@@ -70,6 +73,9 @@ export function sammendrag(S, b, opt = {}) {
     sist: pkt.map((p) => p.r.dato).sort().at(-1), brukt: b.ekstra?.RELASKOP || null,
   };
 }
+
+// Planens volum (m³/daa) skrevet fram til i år – det målingene sammenlignes med.
+export function planVolumNaa(b, iAar = new Date().getFullYear()) { const k = JSON.parse(JSON.stringify(b)); framskrivTilAar(k, iAar); return r1(startTilstand(k).volumDaa || 0) || null; }
 
 // Bonitet (H40) som passer målt overhøyde og alder – nærmeste klasse. null uten målt overhøyde eller alder.
 export function bonitetFraHoyde(overhoyde, alder, treslag = 'G') {
