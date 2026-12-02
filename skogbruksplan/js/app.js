@@ -1,5 +1,7 @@
 import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from './innlogging.js'; // først: økten følger med alle kall til serveren
 import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
+import * as RK from './relaskop.js';
+import * as RKUI from './relaskop-ui.js';
 import { initEgneLag } from './egne-lag-ui.js';
 import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
@@ -1239,6 +1241,7 @@ function visDetalj() {
     ${snoHtml(b)}
     ${stolpe().kortHtml(b)}
     ${ungskogSeksjonHtml(b)}
+    <div data-rk-bestand="${esc(b.id)}">${RKUI.bestandKortHtml(S, b)}</div>
     ${hogstformKortHtml(S, b, inn())}
       <h4 class="undertittel">Tiltak for bestandet</h4>
     <div id="motorBanner">${motorBannerHtml(b)}</div>
@@ -1315,6 +1318,7 @@ function visDetalj() {
     endret(); visDetalj();
   });
   boks.querySelector('[data-handling="zoom"]').onclick = () => velgBestand(b.id);
+  boks.querySelector('[data-rk-bestand]')?.addEventListener('click', (e) => { const h = e.target.closest('[data-rk]')?.dataset.rk; if (h === 'vis-forslag') aapneRelaskopForslag(b); if (h === 'angre' && confirm('Angre oppdateringen fra relaskopmålingene?')) { RK.angre(b); endret({ kart: true }); visDetalj(); melding('Oppdateringen er angret.'); } });
   const hfKnapp = boks.querySelector('[data-handling="hogstform"]'); if (hfKnapp) hfKnapp.onclick = () => aapneHogstform({ S, b, inn: inn(), endret, nyId, melding, visDetalj });
   boks.querySelector('[data-handling="skog3d"]').onclick = async () => {
     if (!b.geometri) { melding('Bestandet har ingen kartgeometri.'); return; }
@@ -2306,10 +2310,37 @@ async function lagreRegistrering(e) {
   let bilde = null;
   if (fil && fil.size) { try { bilde = await skalerBilde(fil); } catch { melding('Kunne ikke lese bildet.'); } }
   const b = S.bestand.find((x) => punktIGeometri([pos[1], pos[0]], x.geometri));
-  S.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), kategori: d.get('kategori'), tekst: d.get('tekst'), lat: pos[0], lon: pos[1], bestandId: b?.id || null, bilde });
-  e.target.reset();
+  const relaskop = d.get('kategori') === RK.KATEGORI ? (RKUI.lesHoyde($('#regRelaskop'), rkMaaling), JSON.parse(JSON.stringify(rkMaaling))) : null;
+  if (relaskop && !RK.beregn(relaskop).antall) { melding('Tell minst ett tre før du lagrer målingen.'); return; }
+  const tekst = relaskop ? [RKUI.tekstFor(relaskop, b), d.get('tekst')].filter(Boolean).join(' · ') : d.get('tekst');
+  S.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), kategori: d.get('kategori'), tekst, ...(relaskop ? { relaskop } : {}), lat: pos[0], lon: pos[1], bestandId: b?.id || null, bilde });
+  e.target.reset(); visRelaskopSkjema();
   endret({ kart: false }); tegnRegistreringer();
-  melding('Registrering lagret.');
+  if (relaskop && b && RK.forslag(S, b)) { aapneRelaskopForslag(b); return; }
+  melding(relaskop && !b ? 'Målingen er lagret, men posisjonen er utenfor bestandene.' : 'Registrering lagret.');
+}
+// 📐 Relaskopmåling i registreringsskjemaet (js/relaskop-ui.js)
+let rkMaaling = RKUI.nyMaaling();
+function rkBestand() { const pos = sistePos ? [sistePos.lat, sistePos.lon] : valgtPunkt ? [valgtPunkt.getLatLng().lat, valgtPunkt.getLatLng().lng] : null; return pos ? S.bestand.find((x) => punktIGeometri([pos[1], pos[0]], x.geometri)) : null; }
+function visRelaskopSkjema() {
+  const el = $('#regRelaskop'); if (!el) return;
+  const paa = $('#regSkjema [name="kategori"]')?.value === RK.KATEGORI;
+  el.hidden = !paa; if (!paa) { el.innerHTML = ''; rkMaaling = RKUI.nyMaaling(); return; }
+  if (!el.innerHTML) el.innerHTML = RKUI.skjemaHtml(rkMaaling, rkBestand());
+}
+// Spør om bestandet skal oppdateres ut fra relaskopmålingene.
+function aapneRelaskopForslag(b) {
+  const f = RK.forslag(S, b); if (!f) return;
+  const d = document.createElement('dialog'); d.className = 'dialog rk-dialog';
+  d.innerHTML = `<h3>📐 Relaskopmåling – bestand ${esc(b.nr)}</h3>${RKUI.forslagHtml(f, b)}`;
+  document.body.append(d);
+  d.addEventListener('click', (e) => {
+    const h = e.target.closest('[data-rk]')?.dataset.rk; if (!h) return;
+    if (h === 'oppdater') { const ny = RK.oppdaterBestand(S, b, RKUI.lesValg(d)); endret({ kart: true }); melding(`Bestand ${b.nr} er oppdatert: ${fmt(ny.sm.volumDaa, 1)} m³/daa.`); }
+    d.close();
+  });
+  d.addEventListener('close', () => { d.remove(); if (valgtId === b.id) visDetalj(); });
+  d.showModal();
 }
 
 function tegnRegistreringer() {
@@ -3348,6 +3379,9 @@ function kobleHendelser() {
 
   $('#gpsBtn').addEventListener('click', startGps);
   $('#regSkjema').addEventListener('submit', lagreRegistrering);
+  $('#regSkjema [name="kategori"]')?.addEventListener('change', visRelaskopSkjema);
+  $('#regRelaskop')?.addEventListener('click', (e) => { if (RKUI.handterKlikk(e, rkMaaling)) { RKUI.lesHoyde($('#regRelaskop'), rkMaaling); RKUI.oppdaterSkjema($('#regRelaskop'), rkMaaling, rkBestand()); } });
+  $('#regRelaskop')?.addEventListener('input', (e) => { if (e.target.dataset.rkHoyde !== undefined) { RKUI.lesHoyde($('#regRelaskop'), rkMaaling); RKUI.oppdaterSkjema($('#regRelaskop'), rkMaaling, rkBestand()); } });
   $('#regListe').addEventListener('click', (e) => {
     const rad = e.target.closest('.reg'); const h = e.target.dataset.reg; if (!rad || !h) return;
     const r = S.registreringer.find((x) => x.id === rad.dataset.id);

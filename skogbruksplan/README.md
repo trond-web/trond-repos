@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.39.2** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.40.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -1042,6 +1042,15 @@ Områdevelgeren ligger som faner øverst i panelet. Planer har fast plass øvers
 Første gang en plan åpnes, spør appen «Hva driver du med?». Den viser hva som faktisk finnes på eiendommen (antall bestand og daa skog, jordbruksareal fra kartet eller skifter, dyr eller driftsbygninger) og foreslår ut fra det. Fanene for områder som er slått av, skjules, også i hurtigmenyen (Ctrl K). Dataene blir liggende. Valget lagres i planen (`S.drift`), følger synkroniseringen og endres med «Tilpass» øverst i Gården › Oversikt. Demo-eiendommen spørres ikke.
 
 Rollen «Skogeier» heter nå «Skogeier/gårdbruker».
+
+## 📐 Relaskopmåling (`js/relaskop.js`, `js/relaskop-ui.js`)
+
+Registreringstype i SkogIQ Felt og under Felt i fullversjonen. Brukeren teller trærne som er «inne» per treslag (grensetrær teller en halv), velger relaskopfaktor (1, 2 eller 4 m²/ha per tre) og legger inn overhøyde eller middelhøyde. Uten høyde brukes planens høyde.
+
+- **Grunnflate** (m²/ha) = antall × faktor.
+- **Volum under bark** ≈ grunnflate × middelhøyde × formtall (gran 0,50, furu 0,48, lauv 0,45) × barkfaktor (0,88–0,89). Middelhøyden er 0,88 × overhøyden når overhøyde er målt.
+- **Sammendrag per bestand:** middel av målingene de siste tre årene, med standardfeil og avvik mot planen. Under tre punkter, eller med stor spredning, merkes anslaget som usikkert.
+- **Oppdatering:** etter lagring spør appen om bestandet skal oppdateres. Da skrives bestandet først fram til i år, volumet settes til målt volum med takstår i år, og tilveksten beregnes på nytt fra det. Treslagsfordelingen og bonitet (fra overhøyde og alder) kan tas med. Forrige verdier lagres i `b.ekstra.RELASKOP`, og oppdateringen kan angres i bestandspanelet.
 
 ## ⚖ Hogstformkalkulator – flatehogst eller lukket hogst (`js/hogstform.js`, `js/hogstform-ui.js`)
 

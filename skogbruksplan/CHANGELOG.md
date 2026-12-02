@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.40.0 – 📐 Relaskopmåling i felt og på web (2026-12-02)
+
+*Nytt.* Ny registreringstype: relaskopmåling. Tell trærne per treslag med store knapper (grensetrær teller en halv), velg relaskopfaktor (1, 2 eller 4) og legg inn overhøyde eller middelhøyde. SkogIQ regner ut grunnflate og volum med en gang. Etter lagring får du se hva alle målingene i bestandet viser mot planen, og blir spurt om volumet og tilveksten skal oppdateres. Treslagsfordelingen og bonitet (fra overhøyde og alder) kan oppdateres samtidig. Fungerer både i SkogIQ Felt på mobilen og i fullversjonen, og målingene synkes mellom dem. Oppdateringen kan angres i bestandspanelet.
+
 ## 2.39.2 – 🛠 Mindre forbedringer (2026-12-02)
 
 *Forbedret.* Mindre rettelser og forbedringer i appen.
@@ -288,7 +292,7 @@ Nyeste først. Vises også i appen under «Hva er nytt».
 
 ## 1.75.0 – Rødlistede arter vurdert mot tiltak (2026-11-13)
 
-*Nytt.* Bestandsinfoen viser rødlistede artsfunn fra Artskart, og om de påvirkes av de planlagte tiltakene: S1 direkte relevant, S2 betinget eller S3 ikke påvirket, med forklaring og lenker til rødlistevurdering og forskning. Nytt kartlag med funnene. Takk til Frode Mohus for forslaget.
+*Nytt.* Bestandsinfoen viser rødlistede artsfunn fra Artskart, og om de påvirkes av de planlagte tiltakene: S1 direkte relevant, S2 betinget eller S3 ikke påvirket, med forklaring og lenker til rødlistevurdering og forskning. Nytt kartlag med funnene.
 
 ## 1.74.0 – Si det rett ut – tilbakemelding og forslag (2026-11-13)
 

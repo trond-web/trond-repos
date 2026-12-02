@@ -20,6 +20,8 @@ import { STATUSER, skjemaVerdier, endreTiltak, slettTiltak, slettTekst } from '.
 import { erUngskog, ungskogData, effektFor, settUngskog, fraSr16, middelhoyde } from './ungskog.js';
 import { ungskogHtml, effektHtml } from './effekt-html.js';
 import { apneTilbakemelding, oppdaterMerke as tbMerke } from './tilbakemelding-ui.js';
+import * as RK from './relaskop.js';
+import * as RKUI from './relaskop-ui.js';
 import { startSkogen, tegnSkogen } from './skogen-ui.js';
 import { kjorSok, beskrivSok } from './sok.js';
 import * as JUL from './juletre.js';
@@ -43,7 +45,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (v, d = 0) => (v == null || Number.isNaN(v) ? '–' : Number(v).toLocaleString('nb-NO', { maximumFractionDigits: d, minimumFractionDigits: d }));
 const IAAR = new Date().getFullYear();
 const HK_FARGER = ['#fcfdfe', '#f8f6a9', '#d9f6c7', '#9bd47f', '#ef9a7c'];
-const KATEGORIER = ['Observasjon', STP.STOLPE_KATEGORI, 'Skade (vind/snø/råte)', 'Barkbille', 'Viltskade', 'Miljøverdi', 'Grense/merke', 'Vei/grøft', 'Kontroll etter tiltak'];
+const KATEGORIER = ['Observasjon', RK.KATEGORI, STP.STOLPE_KATEGORI, 'Skade (vind/snø/råte)', 'Barkbille', 'Viltskade', 'Miljøverdi', 'Grense/merke', 'Vei/grøft', 'Kontroll etter tiltak'];
 const LS = { plan: 'skogiq-felt-plan', lag: 'skogiq-felt-lag', start: 'skogiq-start-felt', offline: 'skogiq-offline-', natur: 'skogiq-felt-natur' };
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* privat modus */ } } };
 const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('skogiq') : null;
@@ -406,6 +408,7 @@ function visBestand(id, { zoom = false } = {}) {
     ${b.vegetasjon?.kode ? `<p class="hint">Vegetasjonstype ${esc(b.vegetasjon.kode)} ${esc(b.vegetasjon.navn || '')}</p>` : ''}
     ${b.merknad ? `<p class="hint">${esc(b.merknad)}</p>` : ''}
     ${ungskogSeksjon(b)}
+    <div data-rk-bestand="${esc(b.id)}">${RKUI.bestandKortHtml(P, b)}</div>
     ${(() => { const x = STP.stolpeScore(b, { inn: inn() }); const f = STP.feltStolper(P.registreringer || [], b.id); return x.stjerner >= 2 || f.antall ? `<div class="st-felt"><b>🪵 Stolpepotensial</b> <span class="jt-stj">${'★'.repeat(x.stjerner)}${'☆'.repeat(5 - x.stjerner)}</span>${f.antall ? ` · ${f.antall} stolpetre${f.antall === 1 ? '' : 'r'} registrert` : ''}<div class="hint">${esc(x.grunner.slice(0, 3).join(' · '))}</div><button type="button" class="knapp" data-h="ny-stolpe">+ Registrer stolpetre</button></div>` : ''; })()}
     <h3>Planlagte tiltak</h3>
     ${motorBanner(b)}
@@ -651,7 +654,8 @@ function tegnRegSkjema() {
     <div class="pos">${pos.kilde === 'gps' ? `📍 GPS-posisjon (±${Math.round(pos.noyaktighet)} m)` : '✛ Flytt kartet slik at korset står på stedet'}${b ? ` · bestand <b>${esc(b.nr)}</b>` : ''}</div>
     <div class="chips">${KATEGORIER.map((k) => `<button type="button" class="chip" data-kat="${esc(k)}" aria-pressed="${r.kategori === k}">${esc(k)}</button>`).join('')}</div>
     ${r.kategori === STP.STOLPE_KATEGORI ? stolpeSjekkHtml(r) : ''}
-    <textarea id="regTekst" rows="3" placeholder="${r.kategori === STP.STOLPE_KATEGORI ? 'Merknad (f.eks. anslått lengde, merket med bånd)' : 'Beskrivelse'}">${esc(r.tekst || '')}</textarea>
+    ${r.kategori === RK.KATEGORI ? RKUI.skjemaHtml(r.relaskop || (r.relaskop = RKUI.nyMaaling()), b) : ''}
+    <textarea id="regTekst" rows="3" placeholder="${r.kategori === STP.STOLPE_KATEGORI ? 'Merknad (f.eks. anslått lengde, merket med bånd)' : r.kategori === RK.KATEGORI ? 'Merknad (valgfritt)' : 'Beskrivelse'}">${esc(r.tekst || '')}</textarea>
     <label class="foto">${r.bilde ? `<img src="${r.bilde}" alt="">` : ''}<span class="knapp">📷 ${r.bilde ? 'Bytt bilde' : 'Ta bilde'}</span><input type="file" accept="image/*" capture="environment" id="regBilde"></label>
     <div class="knapper"><button type="button" class="knapp" data-h="avbryt-reg">Avbryt</button><button type="button" class="knapp primar" data-h="lagre-reg">Lagre</button></div>`);
 }
@@ -673,9 +677,25 @@ async function lagreReg() {
   const b = bestandVed(pos.lat, pos.lon);
   P.registreringer = P.registreringer || [];
   const stolpe = regPagar.kategori === STP.STOLPE_KATEGORI ? { sjekk: { ...(regPagar.stolpe?.sjekk || {}) }, antall: Math.max(1, Math.min(200, Math.round(Number($('#regStolpeAntall')?.value) || 1))) } : null;
-  P.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), kategori: regPagar.kategori, tekst, lat: pos.lat, lon: pos.lon, bestandId: b?.id || regPagar.bestandId || null, bilde: regPagar.bilde, noyaktighet: pos.noyaktighet ?? null, kilde: 'felt', ...(stolpe ? { stolpe } : {}) });
+  const relaskop = regPagar.kategori === RK.KATEGORI && regPagar.relaskop ? (() => { const rot = document.querySelector('[data-rk-skjema]'); if (rot) RKUI.lesHoyde(rot, regPagar.relaskop); return JSON.parse(JSON.stringify(regPagar.relaskop)); })() : null;
+  if (relaskop && !RK.beregn(relaskop).antall) { melding('Tell minst ett tre før du lagrer målingen.'); return; }
+  P.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), kategori: regPagar.kategori, tekst: relaskop ? [RKUI.tekstFor(relaskop, b), tekst].filter(Boolean).join(' · ') : tekst, ...(relaskop ? { relaskop } : {}), lat: pos.lat, lon: pos.lon, bestandId: b?.id || regPagar.bestandId || null, bilde: regPagar.bilde, noyaktighet: pos.noyaktighet ?? null, kilde: 'felt', ...(stolpe ? { stolpe } : {}) });
   avbrytReg(); await lagrePlanen(); tegnRegistreringer();
-  melding('Registrering lagret.'); visRegListe(); settVisning('reg', false);
+  const rb = relaskop ? finn(P.registreringer[0].bestandId) : null;
+  if (rb && RK.forslag(P, rb)) { visRelaskopForslag(rb.id); melding('Målingen er lagret.'); return; }
+  melding(relaskop ? 'Målingen er lagret (utenfor bestandene).' : 'Registrering lagret.'); visRegListe(); settVisning('reg', false);
+}
+// 📐 Etter en relaskopmåling: spør om bestandets volum og tilvekst skal oppdateres.
+function visRelaskopForslag(id) {
+  const b = finn(id); const f = b && RK.forslag(P, b); if (!f) return;
+  aapneArk(`<h2>📐 Relaskopmåling – bestand ${esc(b.nr)}</h2><div data-rk-bestand="${esc(b.id)}">${RKUI.forslagHtml(f, b)}</div>`);
+}
+async function relaskopHandling(h, id) {
+  const b = finn(id || valgtId); if (!b) return;
+  if (h === 'vis-forslag') { visRelaskopForslag(b.id); return; }
+  if (h === 'ikke') { visBestand(b.id); return; }
+  if (h === 'oppdater') { const valg = RKUI.lesValg(document.querySelector('.rk-forslag') || document); const f = RK.oppdaterBestand(P, b, valg); await lagrePlanen(); oppdaterStiler(); visBestand(b.id); melding(`Bestand ${b.nr} er oppdatert: ${String(f.sm.volumDaa).replace('.', ',')} m³/daa.`); return; }
+  if (h === 'angre') { if (!confirm('Angre oppdateringen fra relaskopmålingene?')) return; RK.angre(b); await lagrePlanen(); oppdaterStiler(); visBestand(b.id); melding('Oppdateringen er angret.'); }
 }
 function skalerBilde(fil, maks = 1280) {
   return new Promise((res, rej) => {
@@ -873,7 +893,10 @@ function kobleHendelser() {
     const reg = e.target.closest('[data-reg]'); if (reg) { visRegistrering(reg.dataset.reg); return; }
     const slett = e.target.closest('[data-slett-reg]'); if (slett) { if (!confirm('Slette registreringen?')) return; merkSlettet(P, 'registreringer', slett.dataset.slettReg); P.registreringer = P.registreringer.filter((r) => r.id !== slett.dataset.slettReg); await lagrePlanen(); tegnRegistreringer(); visRegListe(); return; }
     const st = e.target.closest('[data-tf-status]'); if (st && endring) { endring.utkast = { ...lesEndring(), status: st.dataset.tfStatus }; visEndreTiltak(endring.bid, endring.tid); return; }
-    const kat = e.target.closest('[data-kat]'); if (kat && regPagar) { const byttet = (regPagar.kategori === STP.STOLPE_KATEGORI) !== (kat.dataset.kat === STP.STOLPE_KATEGORI); regPagar.kategori = kat.dataset.kat; regPagar.tekst = $('#regTekst').value; if (byttet) tegnRegSkjema(); else document.querySelectorAll('[data-kat]').forEach((c) => c.setAttribute('aria-pressed', String(c === kat))); return; }
+    const kat = e.target.closest('[data-kat]'); if (kat && regPagar) { const byttet = (regPagar.kategori === STP.STOLPE_KATEGORI) !== (kat.dataset.kat === STP.STOLPE_KATEGORI) || (regPagar.kategori === RK.KATEGORI) !== (kat.dataset.kat === RK.KATEGORI); regPagar.kategori = kat.dataset.kat; regPagar.tekst = $('#regTekst').value; if (byttet) tegnRegSkjema(); else document.querySelectorAll('[data-kat]').forEach((c) => c.setAttribute('aria-pressed', String(c === kat))); return; }
+    if (regPagar?.relaskop && regPagar.kategori === RK.KATEGORI && RKUI.handterKlikk(e, regPagar.relaskop)) { const rot = document.querySelector('[data-rk-skjema]'); if (rot) { RKUI.lesHoyde(rot, regPagar.relaskop); const pos = regPosisjon(); RKUI.oppdaterSkjema(rot, regPagar.relaskop, bestandVed(pos.lat, pos.lon)); } return; }
+    const rkH = e.target.closest('[data-rk]')?.dataset.rk;
+    if (rkH) { await relaskopHandling(rkH, e.target.closest('[data-rk-bestand]')?.dataset.rkBestand); return; }
     const sj = e.target.closest('[data-st-sjekk]'); if (sj && regPagar?.stolpe) { const id = sj.dataset.stSjekk; regPagar.stolpe.sjekk[id] = !regPagar.stolpe.sjekk[id]; regPagar.stolpe.antall = Number($('#regStolpeAntall')?.value) || 1; regPagar.tekst = $('#regTekst').value; tegnRegSkjema(); return; }
     const steg = e.target.closest('[data-ts-steg]');
     if (steg) { const [t, d] = steg.dataset.tsSteg.split('|'); const inp = document.querySelector(`[data-ts-andel="${t}"]`); inp.value = Math.max(0, Math.min(100, (Number(String(inp.value).replace(',', '.')) || 0) + Number(d))); tsSum(); return; }
@@ -943,7 +966,7 @@ function kobleHendelser() {
     if (e.target.dataset?.tf === 'helt' && endring) { endring.utkast = lesEndring(); visEndreTiltak(endring.bid, endring.tid); return; }
     if (e.target.id === 'startFelt') { ls.set(LS.start, e.target.checked ? '1' : null); melding(e.target.checked ? 'Appen åpner nå i mobilversjonen.' : 'Appen åpner i fullversjonen.'); }
   });
-  ark.addEventListener('input', (e) => { if (drone.input(e)) return; if (e.target.dataset?.tsAndel) { tsSum(); return; } if (e.target.id === 'regTekst' && regPagar) regPagar.tekst = e.target.value; });
+  ark.addEventListener('input', (e) => { if (drone.input(e)) return; if (e.target.dataset?.rkHoyde !== undefined && regPagar?.relaskop) { const rot = e.target.closest('[data-rk-skjema]'); RKUI.lesHoyde(rot, regPagar.relaskop); const pos = regPosisjon(); RKUI.oppdaterSkjema(rot, regPagar.relaskop, bestandVed(pos.lat, pos.lon)); return; } if (e.target.dataset?.tsAndel) { tsSum(); return; } if (e.target.id === 'regTekst' && regPagar) regPagar.tekst = e.target.value; });
   // Sveip ned for å lukke: fra håndtaket/toppen, eller fra innholdet når det er rullet helt til toppen.
   const arkEl = $('#ark'); let dra = null;
   arkEl.addEventListener('touchstart', (e) => {
