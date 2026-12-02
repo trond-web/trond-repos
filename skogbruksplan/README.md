@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.39.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.39.1** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -1045,7 +1045,7 @@ Rollen «Skogeier» heter nå «Skogeier/gårdbruker».
 
 ## ⚖ Hogstformkalkulator – flatehogst eller lukket hogst (`js/hogstform.js`, `js/hogstform-ui.js`)
 
-Sammenligner nåverdi etter skatt (kr/daa og for hele bestandet) for flatehogst og planting, skjermstillingshogst, gruppehogst og bledningshogst i ett bestand. Åpnes fra kortet «⚖ Hogstform» i bestandspanelet. Inspirert av kalkulatoren NORSKOG, Norges Skogeierforbund og Skogkurs presenterte på SKOGFORUM 2026. Den lanseres hos Skogkurs på nyåret og bygger på Blingsmos tilvekstfunksjon for gran og Hoens venteverditabell.
+Sammenligner nåverdi etter skatt (kr/daa og for hele bestandet) for flatehogst og planting, skjermstillingshogst, gruppehogst og bledningshogst i ett bestand. Åpnes fra kortet «⚖ Hogstform» i bestandspanelet.
 
 - **Modell:** bestandet simuleres år for år i 300 år med kohorter. Jevnaldret skog følger SkogIQs vekstkurve, skalert til dagens volum. Etter selektive inngrep vokser gjenstående trær etter volumet de står med, høyst tilveksten før inngrepet nedskalert, ganget med en vekstfaktor og fratrukket dødelighet. Flatehogst bruker beste omløpstid etter skatt (aldri under PEFCs nedre aldersgrense) og beste hogstår.
 - **Skatt:** inntekter × (1 − marginalskatt). Kapitalskogeier har 22 % som standard, næringsdrivende 40 %, og begge kan justeres. Skogkultur dekket av skogfond er 85 % skattefri, som ellers i SkogIQ.

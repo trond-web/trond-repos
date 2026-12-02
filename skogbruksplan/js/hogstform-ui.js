@@ -108,7 +108,7 @@ export function aapneHogstform({ S, b, inn, endret = () => {}, nyId = (p) => p +
       <h4>Inngrep de neste 100 årene</h4>${inngrepHtml(r)}
       <h4>Følsomhetsanalyse</h4>${folsomhetHtml(f, r)}
       <div class="knapperad"><button type="button" class="knapp primar" data-hf="tiltak">Legg inn første inngrep for ${esc(HOGSTFORMER[r.beste].kort.toLowerCase())} som tiltak</button><button type="button" class="knapp" data-hf="lukk">Lukk</button></div>
-      <p class="hint hf-kilde">Inspirert av kalkulatoren for lønnsomhet ved lukket hogst fra NORSKOG, Norges Skogeierforbund og Skogkurs (presentert på SKOGFORUM 2026, lanseres hos Skogkurs på nyåret). Den bruker Blingsmos tilvekstfunksjon for gran og Hoens venteverditabell. Her brukes SkogIQs egen vekstmodell og forenklede, justerbare forutsetninger. Nåverdien er summen av alle inntekter og kostnader de neste 300 årene, diskontert med kalkulasjonsrenten, i dagens kroner og etter skatt. Skogkultur dekket av skogfond er 85 % skattefri. Tallene er anslag. Lukket hogst krever stabil skog, god foryngelse og erfaren entreprenør – vurder bestandet i felt.</p>`;
+      <p class="hint hf-kilde">Beregningen bruker SkogIQs vekstmodell og forenklede, justerbare forutsetninger. Nåverdien er summen av alle inntekter og kostnader de neste 300 årene, diskontert med kalkulasjonsrenten, i dagens kroner og etter skatt. Skogkultur dekket av skogfond er 85 % skattefri. Tallene er anslag. Lukket hogst krever stabil skog, god foryngelse og erfaren entreprenør – vurder bestandet i felt.</p>`;
     d._r = r;
   };
   const les = () => {
