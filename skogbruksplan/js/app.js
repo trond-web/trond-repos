@@ -2,6 +2,7 @@ import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from 
 import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
+import { LINJETYPER, festPunkt, leggTilLinje } from './tegn-linje.js';
 import { initEgneLag } from './egne-lag-ui.js';
 import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
@@ -589,6 +590,52 @@ function leggTilTegnepunkt(ll) {
   const lls = tegnePunkter.map(([x, y]) => [y, x]);
   if (tegneLinje) tegneLinje.setLatLngs(lls); else tegneLinje = L.polygon(lls, { color: '#ffd400', weight: 2, dashArray: '4 4', fillOpacity: 0.1 }).addTo(kart);
 }
+// ✏ Tegn traktorvei eller sti (js/tegn-linje.js): klikk langs linjen; punkter nær en vei/sti festes til den.
+let linjeTegning = null; // { type, punkter, linje, festet: [] }
+function startLinjeTegning(type) {
+  avsluttGrenseRedigering(); if (tegning) stoppTegning(); stoppLinjeTegning();
+  linjeTegning = { type, punkter: [], linje: null, merker: [] };
+  kartKlikk = leggTilLinjepunkt; kart.doubleClickZoom.disable(); kart.getContainer().style.cursor = 'crosshair';
+  $('#linjeHjelp').hidden = false; oppdaterLinjeHjelp();
+}
+function oppdaterLinjeHjelp() {
+  const t = linjeTegning; if (!t) return; const n = t.punkter.length;
+  $('#linjeHjelp .tekst').textContent = n < 2 ? `${LINJETYPER[t.type].navn}: klikk langs ${t.type === 'sti' ? 'stien' : 'traktorveien'} i kartet. Punkter nær en vei eller sti festes til den.` : `${LINJETYPER[t.type].navn}: ${fmt(lengdeLinje(t.punkter))} m. Dobbeltklikk eller trykk «Fullfør».`;
+  $('#linjeAngre').disabled = !n; $('#linjeFerdig').disabled = n < 2;
+}
+const lengdeLinje = (p) => p.slice(1).reduce((s, q, i) => s + kart.distance([p[i][1], p[i][0]], [q[1], q[0]]), 0);
+function leggTilLinjepunkt(ll) {
+  const t = linjeTegning; if (!t) return;
+  const { punkt, festet } = festPunkt([ll.lng, ll.lat], S.veier, { ekstra: t.punkter.length > 2 ? [{ type: 'LineString', coordinates: t.punkter.slice(0, -1) }] : [] });
+  t.punkter.push(punkt);
+  const lls = t.punkter.map(([x, y]) => [y, x]);
+  const farge = t.type === 'sti' ? '#b8402e' : '#8a5a2b';
+  if (t.linje) t.linje.setLatLngs(lls); else t.linje = L.polyline(lls, { color: farge, weight: 4, dashArray: t.type === 'sti' ? '1 7' : '10 6', lineCap: 'round', interactive: false }).addTo(kart);
+  t.merker.push(L.circleMarker([punkt[1], punkt[0]], { radius: festet ? 6 : 4, color: '#fff', weight: 2, fillColor: festet ? '#ffd400' : farge, fillOpacity: 1, interactive: false }).addTo(kart));
+  if (festet && t.punkter.length > 1) melding('Festet til eksisterende vei/sti.', 1500);
+  oppdaterLinjeHjelp();
+}
+function angreLinjepunkt() {
+  const t = linjeTegning; if (!t?.punkter.length) return;
+  t.punkter.pop(); t.merker.pop()?.remove();
+  if (t.linje) t.linje.setLatLngs(t.punkter.map(([x, y]) => [y, x]));
+  oppdaterLinjeHjelp();
+}
+function stoppLinjeTegning() {
+  const t = linjeTegning; if (!t) return;
+  t.linje?.remove(); t.merker.forEach((m) => m.remove());
+  linjeTegning = null; if (kartKlikk === leggTilLinjepunkt) kartKlikk = null;
+  $('#linjeHjelp').hidden = true; kart.doubleClickZoom.enable(); kart.getContainer().style.cursor = '';
+}
+function fullforLinjeTegning() {
+  const t = linjeTegning; if (!t) return;
+  if (t.punkter.length < 2) { melding('Sett minst to punkter.'); return; }
+  const ny = leggTilLinje(S, t.type, t.punkter, { nyId });
+  stoppLinjeTegning();
+  endret({ kart: false }); veiVisning?.oppdater();
+  melding(t.type === 'sti' ? `${ny.navn} lagt inn (${fmt(ny.lengde)} m). Klikk på stien for å slette den.` : `${ny.navn} lagt inn (${fmt(ny.lengde)} m). Navn, klasse og tilstand endres i Veier-fanen.`, 4500);
+}
+
 function stoppTegning() {
   tegning = false; $('#tegnHjelp').hidden = true; kart.doubleClickZoom.enable(); kart.getContainer().style.cursor = '';
   if (tegneLinje) { tegneLinje.remove(); tegneLinje = null; }
@@ -633,7 +680,7 @@ let sisteDeling = null; // for «Angre deling»
 const DEL_FARGER = ['#ff8a3d', '#36e0ff'];
 function startDeling(b) {
   if (!b.geometri || !/Polygon/.test(b.geometri.type)) { melding('Bestandet har ingen flate i kartet som kan deles.'); return; }
-  avsluttGrenseRedigering(); if (tegning) stoppTegning();
+  avsluttGrenseRedigering(); if (tegning) stoppTegning(); stoppLinjeTegning();
   deling = { b, punkter: [], linje: null, forhandsvis: L.layerGroup().addTo(kart), res: null };
   kart.doubleClickZoom.disable();
   kart.getContainer().style.cursor = 'crosshair';
@@ -3150,6 +3197,7 @@ function kobleHendelser() {
   veiVisning = initVeier({
     kart, hentPlan: () => S, endret, melding, nyId,
     settKartKlikk: (fn) => { kartKlikk = fn; },
+    hentKartKlikk: () => (linjeTegning ? kartKlikk : null),
     visBestand: (id) => { velgBestand(id); visFane('bestand'); },
   });
   pefcVisning = initPefc({
@@ -3314,7 +3362,27 @@ function kobleHendelser() {
   L.DomEvent.disableClickPropagation($('#kartLegend'));
   L.DomEvent.disableClickPropagation($('.kartverktoy'));
   L.DomEvent.disableClickPropagation($('#tegnHjelp'));
-  $('#tegnBtn').addEventListener('click', () => { maaling?.stopp(); startTegning(); });
+  // ✏ Tegn-menyen: bestand, traktorvei eller sti. Menyen plasseres under knappen (verktøylinjen kan rulles på mobil).
+  const tegnMeny = $('#tegnMeny'); document.body.append(tegnMeny); // utenfor verktøylinjen (backdrop-filter og rulling klipper ellers menyen)
+  const lukkTegnMeny = () => { tegnMeny.hidden = true; $('#tegnBtn').setAttribute('aria-expanded', 'false'); };
+  $('#tegnBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!tegnMeny.hidden) { lukkTegnMeny(); return; }
+    const r = $('#tegnBtn').getBoundingClientRect();
+    tegnMeny.style.top = `${Math.round(r.bottom + 6)}px`; tegnMeny.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - 268)))}px`;
+    tegnMeny.hidden = false; $('#tegnBtn').setAttribute('aria-expanded', 'true'); tegnMeny.querySelector('button')?.focus();
+  });
+  tegnMeny.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tegn]')?.dataset.tegn; if (!t) return;
+    lukkTegnMeny(); maaling?.stopp();
+    if (t === 'bestand') { stoppLinjeTegning(); startTegning(); } else startLinjeTegning(t);
+  });
+  document.addEventListener('click', (e) => { if (!tegnMeny.hidden && !e.target.closest('.tegn-velger, #tegnMeny')) lukkTegnMeny(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!tegnMeny.hidden) lukkTegnMeny(); else if (linjeTegning) stoppLinjeTegning(); } });
+  $('#linjeFerdig').addEventListener('click', fullforLinjeTegning);
+  $('#linjeAvbryt').addEventListener('click', stoppLinjeTegning);
+  $('#linjeAngre').addEventListener('click', angreLinjepunkt);
+  kart.on('dblclick', () => { if (linjeTegning && linjeTegning.punkter.length >= 2) fullforLinjeTegning(); });
   // Måleverktøy (maaling-ui.js): lengde, areal og volum per treslag i kartet.
   maaling = lagMaaling({
     L, kart, rot: () => $('#maalePanel'), hentPlan: () => S, lastPC: lastKlipping, melding,

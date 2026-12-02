@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.42.0 – ✏ Tegn traktorveier og stier i kartet (2026-12-02)
+
+*Nytt.* Knappen «Tegn» i kartet har fått en meny: bestand, traktorvei eller sti. Klikk langs linjen i kartet, angre siste punkt med ↶, og fullfør med dobbeltklikk eller «Fullfør». Punkter nær en eksisterende vei eller sti festes til den, så en ny traktorvei kobles riktig på bilveien. Traktorveier legges i Veier-fanen, der navn, klasse og tilstand kan endres, og brukes til terrengtransport. Tegnede stier kan slettes ved å klikke på dem. Veier og stier ligger nå øverst i kartet og er lettere å treffe.
+
 ## 2.41.0 – 📐 Grunnflate og høyde rett i bestandspanelet (2026-12-02)
 
 *Forbedret.* Under nøkkeltallene i bestandet ligger nå en kompakt linje: «Registrer grunnflate og høyde». Trykk på den, skriv inn grunnflate (m²/ha) og høyde, og se nytt volum mot planen med en gang. «Lagre» spør om volumet og tilveksten skal oppdateres. Vil du heller telle trær med relaskop, bytter du med ett trykk. Finnes både i fullversjonen og i SkogIQ Felt.

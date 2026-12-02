@@ -104,13 +104,23 @@
           <option value="brannrisiko">Brannrisiko</option>
         </select>
       </label>
-      <button id="tegnBtn" class="knapp" type="button" title="Tegn nytt bestand i kartet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>Tegn bestand</button>
+      <span class="tegn-velger">
+        <button id="tegnBtn" class="knapp" type="button" title="Tegn bestand, traktorvei eller sti i kartet" aria-haspopup="menu" aria-expanded="false" aria-controls="tegnMeny"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>Tegn<svg class="ik pil" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+        <span id="tegnMeny" class="tegn-meny" role="menu" hidden>
+          <button type="button" role="menuitem" data-tegn="bestand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7 12 4l7 4-2 10H7Z"/></svg><span><b>Bestand</b><small>Flate med hjørnepunkter</small></span></button>
+          <button type="button" role="menuitem" data-tegn="traktorvei"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c4-1 5-9 9-9s5 6 9 4" stroke="#8a5a2b" stroke-width="2.4" stroke-dasharray="4 2.5" fill="none"/></svg><span><b>Traktorvei</b><small>Linje, festes til veier i nærheten</small></span></button>
+          <button type="button" role="menuitem" data-tegn="sti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c4-1 5-9 9-9s5 6 9 4" stroke="#b8402e" stroke-width="2.4" stroke-dasharray="0.5 3.5" stroke-linecap="round" fill="none"/></svg><span><b>Sti</b><small>Linje, festes til stier i nærheten</small></span></button>
+        </span>
+      </span>
       <button id="maalBtn" class="knapp" type="button" title="Mål lengde, areal og volum per treslag i kartet"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21Z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>Mål</button>
       <button id="posBtn" class="knapp" type="button" title="Vis min posisjon" aria-label="Vis min posisjon"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button>
     </div>
     <div id="maalePanel" class="maale-panel" hidden aria-live="polite"></div>
     <div id="tegnHjelp" class="tegn-hjelp" hidden>
       Klikk i kartet for å sette hjørnepunkter. <button id="tegnFerdig" class="knapp primar" type="button">Fullfør</button> <button id="tegnAvbryt" class="knapp" type="button">Avbryt</button>
+    </div>
+    <div id="linjeHjelp" class="tegn-hjelp" hidden>
+      <span class="tekst"></span> <button id="linjeAngre" class="knapp" type="button" title="Fjern siste punkt" aria-label="Fjern siste punkt">↶</button> <button id="linjeFerdig" class="knapp primar" type="button">Fullfør</button> <button id="linjeAvbryt" class="knapp" type="button">Avbryt</button>
     </div>
     <div id="delHjelp" class="tegn-hjelp" hidden>
       <span class="tekst">Tegn en linje tvers over bestandet. Dobbeltklikk eller trykk «Del» for å avslutte.</span> <button id="delAngrePunkt" class="knapp" type="button" title="Fjern siste punkt">↶</button> <button id="delFerdig" class="knapp primar" type="button" disabled>Del</button> <button id="delAvbryt" class="knapp" type="button">Avbryt</button>

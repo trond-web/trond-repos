@@ -2022,3 +2022,16 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .rk-hurtig .rk-tall { min-width: 30px; }
 .rk-hurtig-rad label .hint { font-weight: 400; margin-left: 4px; }
 .rk-hurtig-rad label { grid-template-columns: auto; }
+
+/* ---------- ✏ Tegn-menyen: bestand, traktorvei eller sti ---------- */
+.tegn-velger { display: inline-flex; }
+#tegnBtn .pil { width: 14px; height: 14px; margin: 0 -2px 0 2px; }
+.tegn-meny { position: fixed; z-index: 1500; width: 260px; padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-flyt, 0 12px 32px rgba(0,0,0,.18)); display: grid; gap: 2px; }
+.tegn-meny[hidden] { display: none; }
+.tegn-meny button { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; background: none; color: var(--text); padding: 8px 10px; border-radius: 10px; cursor: pointer; font: inherit; }
+.tegn-meny button:hover, .tegn-meny button:focus-visible { background: var(--surface-2); }
+.tegn-meny button svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.tegn-meny b { display: block; font-size: 14px; }
+.tegn-meny small { display: block; font-size: 12px; color: var(--text-2); }
+#linjeHjelp .tekst { max-width: 360px; }
+#linjeHjelp button:disabled { opacity: .45; }
