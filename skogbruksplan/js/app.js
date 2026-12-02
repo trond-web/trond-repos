@@ -2312,12 +2312,13 @@ async function lagreRegistrering(e) {
   const b = S.bestand.find((x) => punktIGeometri([pos[1], pos[0]], x.geometri));
   const relaskop = d.get('kategori') === RK.KATEGORI ? (RKUI.lesHoyde($('#regRelaskop'), rkMaaling), JSON.parse(JSON.stringify(rkMaaling))) : null;
   if (relaskop && !RK.beregn(relaskop).antall) { melding('Tell minst ett tre før du lagrer målingen.'); return; }
+  if (relaskop && !(Number(relaskop.hoyde) > 0) && !confirm('Uten høyde kan ikke volumet regnes ut, og bestandet kan ikke oppdateres. Lagre bare grunnflaten likevel?')) { $('#regRelaskop [data-rk-hoyde]')?.focus(); return; }
   const tekst = relaskop ? [RKUI.tekstFor(relaskop, b), d.get('tekst')].filter(Boolean).join(' · ') : d.get('tekst');
   S.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), kategori: d.get('kategori'), tekst, ...(relaskop ? { relaskop } : {}), lat: pos[0], lon: pos[1], bestandId: b?.id || null, bilde });
   e.target.reset(); visRelaskopSkjema();
   endret({ kart: false }); tegnRegistreringer();
   if (relaskop && b && RK.forslag(S, b)) { aapneRelaskopForslag(b); return; }
-  melding(relaskop && !b ? 'Målingen er lagret, men posisjonen er utenfor bestandene.' : 'Registrering lagret.');
+  melding(relaskop && !(Number(relaskop.hoyde) > 0) ? 'Målingen er lagret uten høyde – registrer høyde for å få nytt volum på bestandet.' : relaskop && !b ? 'Målingen er lagret, men posisjonen er utenfor bestandene.' : 'Registrering lagret.');
 }
 // 📐 Relaskopmåling i registreringsskjemaet (js/relaskop-ui.js)
 let rkMaaling = RKUI.nyMaaling();

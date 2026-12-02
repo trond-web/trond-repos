@@ -330,3 +330,4 @@ body.flate-aktiv .fab, body.flate-aktiv .gpsstripe, body.flate-aktiv .sporstatus
 .rk-kort p { margin: 6px 0; font-size: 13.5px; }
 .rk-kort-topp { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .rk-dialog { width: min(560px, calc(100vw - 24px)); }
+.rk-mangler { color: var(--warn, #a05a00); font-weight: 600; }

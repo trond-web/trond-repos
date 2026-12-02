@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.40.1 – 📐 Relaskopmåling: høyde kreves for nytt volum (2026-12-02)
+
+*Forbedret.* Volumet regnes nå bare ut fra målt høyde, ikke fra høyden i planen. Uten høyde gir målingen bare grunnflate, og du blir spurt om du vil lagre likevel. Bestandet oppdateres bare fra målinger med høyde, og kortet i bestandspanelet viser hvilke målinger som mangler høyde.
+
 ## 2.40.0 – 📐 Relaskopmåling i felt og på web (2026-12-02)
 
 *Nytt.* Ny registreringstype: relaskopmåling. Tell trærne per treslag med store knapper (grensetrær teller en halv), velg relaskopfaktor (1, 2 eller 4) og legg inn overhøyde eller middelhøyde. SkogIQ regner ut grunnflate og volum med en gang. Etter lagring får du se hva alle målingene i bestandet viser mot planen, og blir spurt om volumet og tilveksten skal oppdateres. Treslagsfordelingen og bonitet (fra overhøyde og alder) kan oppdateres samtidig. Fungerer både i SkogIQ Felt på mobilen og i fullversjonen, og målingene synkes mellom dem. Oppdateringen kan angres i bestandspanelet.

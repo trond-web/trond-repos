@@ -14,7 +14,7 @@ export const nyMaaling = () => ({ baf: STANDARD_BAF, telling: { G: 0, F: 0, L: 0
 export function resultatHtml(m, b) {
   const r = beregn(m, b);
   if (!r.antall) return '<span class="hint">Tell trærne som er bredere enn relaskopets åpning («inne»). Trær som er like brede, telles som en halv.</span>';
-  return `<b>${fmt(r.grunnflateHa)} m²/ha</b> grunnflate · ${r.volumDaa == null ? '<span class="hint">legg inn høyde for å få volum</span>' : `<b>${fmt(r.volumDaa)} m³/daa</b> <span class="hint">(${esc(r.hoydeKilde)}, middelhøyde ${fmt(r.middelhoyde)} m)</span>`}`;
+  return `<b>${fmt(r.grunnflateHa)} m²/ha</b> grunnflate · ${r.volumDaa == null ? '<span class="rk-mangler">Registrer høyde for å få volum og kunne oppdatere bestandet</span>' : `<b>${fmt(r.volumDaa)} m³/daa</b> <span class="hint">(${esc(r.hoydeKilde)}, middelhøyde ${fmt(r.middelhoyde)} m)</span>`}`;
 }
 
 export function skjemaHtml(m, b) {
@@ -25,7 +25,7 @@ export function skjemaHtml(m, b) {
       <output class="rk-tall" aria-live="polite">${fmt(m.telling[k])}</output>
       <button type="button" class="rk-knapp" data-rk-tell="${k}|0.5" aria-label="${navn}: grensetre (en halv)">½</button>
       <button type="button" class="rk-knapp rk-pluss" data-rk-tell="${k}|1" aria-label="${navn}: ett til">+</button></div>`).join('')}
-    <div class="rk-rad"><label class="rk-etikett" for="rkHoyde">Høyde (m)</label><input id="rkHoyde" data-rk-hoyde type="number" inputmode="decimal" min="1" max="45" step="0.5" value="${esc(m.hoyde)}" placeholder="${b ? 'valgfritt' : ''}">
+    <div class="rk-rad"><label class="rk-etikett" for="rkHoyde">Høyde (m)</label><input id="rkHoyde" data-rk-hoyde type="number" inputmode="decimal" min="1" max="45" step="0.5" value="${esc(m.hoyde)}" placeholder="kreves for volum">
       <span class="rk-valg"><button type="button" class="chip" data-rk-htype="over" aria-pressed="${m.hoydeType !== 'middel'}">Overhøyde</button><button type="button" class="chip" data-rk-htype="middel" aria-pressed="${m.hoydeType === 'middel'}">Middelhøyde</button></span></div>
     <div class="rk-resultat" data-rk-resultat>${resultatHtml(m, b)}</div>
   </div>`;
@@ -80,10 +80,11 @@ export function bestandKortHtml(S, b) {
   const sm = sammendrag(S, b); const brukt = b.ekstra?.RELASKOP;
   if (!sm && !brukt) return '';
   return `<div class="rk-kort">
-    <div class="rk-kort-topp"><b>📐 Relaskopmålinger</b>${sm ? `<span class="hint">${sm.n} punkt${sm.n === 1 ? '' : 'er'}, sist ${new Date(sm.sist).toLocaleDateString('nb-NO')}</span>` : ''}</div>
-    ${sm ? `<p>Grunnflate <b>${fmt(sm.grunnflateDaa)} m²/daa</b> · volum <b>${fmt(sm.volumDaa)} m³/daa</b>${sm.se != null ? ` ± ${fmt(sm.se)}` : ''}${sm.avvikPst != null && sm.avvikPst !== 0 ? ` · ${sm.avvikPst > 0 ? '+' : '−'}${Math.abs(sm.avvikPst)} % mot planen` : ''}</p>` : ''}
+    <div class="rk-kort-topp"><b>📐 Relaskopmålinger</b>${sm ? `<span class="hint">${sm.n + (sm.utenHoyde || 0)} punkt${sm.n + (sm.utenHoyde || 0) === 1 ? '' : 'er'}, sist ${new Date(sm.sist).toLocaleDateString('nb-NO')}</span>` : ''}</div>
+    ${sm?.utenHoyde ? `<p class="rk-mangler">${sm.utenHoyde} måling${sm.utenHoyde === 1 ? '' : 'er'} mangler høyde og gir ikke volum. Registrer høyde for å få nytt volum på bestandet.</p>` : ''}
+    ${sm?.n ? `<p>Grunnflate <b>${fmt(sm.grunnflateDaa)} m²/daa</b> · volum <b>${fmt(sm.volumDaa)} m³/daa</b>${sm.se != null ? ` ± ${fmt(sm.se)}` : ''}${sm.avvikPst != null && sm.avvikPst !== 0 ? ` · ${sm.avvikPst > 0 ? '+' : '−'}${Math.abs(sm.avvikPst)} % mot planen` : ''}</p>` : ''}
     ${brukt ? `<p class="hint">Bestandet ble oppdatert fra ${brukt.n} måling${brukt.n === 1 ? '' : 'er'} ${esc(new Date(`${brukt.dato}T12:00:00`).toLocaleDateString('nb-NO'))}: ${fmt(brukt.forrige.volumDaa)} → ${fmt(brukt.volumDaa)} m³/daa.</p>` : ''}
-    <div class="knapperad">${sm && (!brukt || brukt.n !== sm.n || brukt.volumDaa !== sm.volumDaa) ? '<button type="button" class="knapp liten primar" data-rk="vis-forslag">Oppdater bestandet …</button>' : ''}${brukt ? '<button type="button" class="knapp liten" data-rk="angre">Angre oppdateringen</button>' : ''}</div>
+    <div class="knapperad">${sm?.n && (!brukt || brukt.n !== sm.n || brukt.volumDaa !== sm.volumDaa) ? '<button type="button" class="knapp liten primar" data-rk="vis-forslag">Oppdater bestandet …</button>' : ''}${brukt ? '<button type="button" class="knapp liten" data-rk="angre">Angre oppdateringen</button>' : ''}</div>
   </div>`;
 }
 export { forslag, sammendrag };

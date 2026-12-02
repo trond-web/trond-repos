@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.40.0** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.40.1** (2026-12-02) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -1045,7 +1045,7 @@ Rollen «Skogeier» heter nå «Skogeier/gårdbruker».
 
 ## 📐 Relaskopmåling (`js/relaskop.js`, `js/relaskop-ui.js`)
 
-Registreringstype i SkogIQ Felt og under Felt i fullversjonen. Brukeren teller trærne som er «inne» per treslag (grensetrær teller en halv), velger relaskopfaktor (1, 2 eller 4 m²/ha per tre) og legger inn overhøyde eller middelhøyde. Uten høyde brukes planens høyde.
+Registreringstype i SkogIQ Felt og under Felt i fullversjonen. Brukeren teller trærne som er «inne» per treslag (grensetrær teller en halv), velger relaskopfaktor (1, 2 eller 4 m²/ha per tre) og legger inn overhøyde eller middelhøyde. Høyden må registreres for å få volum: uten høyde gir målingen bare grunnflate, og den brukes ikke til å oppdatere bestandet.
 
 - **Grunnflate** (m²/ha) = antall × faktor.
 - **Volum under bark** ≈ grunnflate × middelhøyde × formtall (gran 0,50, furu 0,48, lauv 0,45) × barkfaktor (0,88–0,89). Middelhøyden er 0,88 × overhøyden når overhøyde er målt.

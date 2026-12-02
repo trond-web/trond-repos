@@ -3,7 +3,8 @@
 // og eventuelt bonitet – med angring. Brukes både i fullversjonen og i SkogIQ Felt. Ingen DOM – kan testes i Node.
 //
 // Grunnflate (m²/ha) = antall trær som er «inne» × relaskopfaktoren (BAF). Grensetrær telles som en halv.
-// Volum under bark (m³/ha) ≈ grunnflate × middelhøyde (Lorey) × formtall × barkfaktor. Formtall og barkfaktor er
+// Volum under bark (m³/ha) ≈ grunnflate × middelhøyde (Lorey) × formtall × barkfaktor. Volum krever målt høyde:
+// uten høyde gir målingen bare grunnflate, og den brukes ikke til å oppdatere bestandets volum. Formtall og barkfaktor er
 // vanlige middelverdier for norsk skog; resultatet er et anslag og bør bygge på flere punkter i bestandet.
 import { startTilstand, arligTilvekstDaa, framskrivTilAar, BONITETER } from './model.js';
 
@@ -37,7 +38,6 @@ export function beregn(m, b = null) {
   let middel = null; let hoydeKilde = null;
   const h = Number(m?.hoyde);
   if (h > 0) { middel = m.hoydeType === 'middel' ? h : h * MIDDEL_AV_OVERHOYDE[hoved]; hoydeKilde = m.hoydeType === 'middel' ? 'målt middelhøyde' : 'målt overhøyde'; }
-  else if (b) { middel = planHoyde(b); hoydeKilde = middel ? 'høyde fra planen' : null; }
   // Formtall og barkfaktor vektet med treslagsfordelingen i tellingen
   const vekt = (tab) => (andel ? TS.reduce((s, k) => s + andel[k] * tab[k], 0) : tab[hoved]);
   const vHa = middel ? gHa * middel * vekt(FORMTALL) * vekt(BARKFAKTOR) : null;
@@ -52,8 +52,9 @@ export function maalingerForBestand(S, b, { naa = Date.now() } = {}) {
 
 // Sammendrag for bestandet: middel av punktene, standardfeil og avvik mot planen.
 export function sammendrag(S, b, opt = {}) {
-  const pkt = maalingerForBestand(S, b, opt).filter((p) => p.volumDaa != null);
-  if (!pkt.length) return null;
+  const alle = maalingerForBestand(S, b, opt); if (!alle.length) return null;
+  const pkt = alle.filter((p) => p.volumDaa != null); const utenHoyde = alle.length - pkt.length;
+  if (!pkt.length) return { n: 0, utenHoyde, punkter: [], sist: alle.map((p) => p.r.dato).sort().at(-1), brukt: b.ekstra?.RELASKOP || null, grunnflateDaa: r1(alle.reduce((s, p) => s + p.grunnflateDaa, 0) / alle.length) };
   const n = pkt.length; const snitt = (f) => pkt.reduce((s, p) => s + f(p), 0) / n;
   const v = snitt((p) => p.volumDaa); const g = snitt((p) => p.grunnflateDaa); const h = snitt((p) => p.middelhoyde || 0);
   const sd = n > 1 ? Math.sqrt(pkt.reduce((s, p) => s + (p.volumDaa - v) ** 2, 0) / (n - 1)) : null;
@@ -63,7 +64,7 @@ export function sammendrag(S, b, opt = {}) {
   const plan = startTilstand(b).volumDaa || null;
   const maalteHoyder = pkt.some((p) => p.hoydeKilde?.startsWith('målt'));
   return {
-    n, punkter: pkt, volumDaa: r1(v), grunnflateDaa: r1(g), middelhoyde: h ? r1(h) : null, maalteHoyder, sd: sd == null ? null : r1(sd), se: se == null ? null : r1(se),
+    n, utenHoyde, punkter: pkt, volumDaa: r1(v), grunnflateDaa: r1(g), middelhoyde: h ? r1(h) : null, maalteHoyder, sd: sd == null ? null : r1(sd), se: se == null ? null : r1(se),
     relSe: se != null && v ? se / v : null, treslagAndel: andel, planVolumDaa: plan == null ? null : r1(plan),
     avvikPst: plan ? Math.round(((v - plan) / plan) * 100) : null, sikker: n >= MIN_PUNKTER && (se == null || se / v <= 0.2),
     sist: pkt.map((p) => p.r.dato).sort().at(-1), brukt: b.ekstra?.RELASKOP || null,
@@ -84,7 +85,7 @@ export function bonitetFraHoyde(overhoyde, alder, treslag = 'G') {
 
 // Forslag: hva som endres om bestandet oppdateres fra målingene (før/etter for volum, tilvekst, treslag og bonitet).
 export function forslag(S, b, opt = {}) {
-  const sm = sammendrag(S, b, opt); if (!sm) return null;
+  const sm = sammendrag(S, b, opt); if (!sm || !sm.n) return null; // volum krever målt høyde
   const iAar = opt.iAar ?? new Date().getFullYear();
   const kopi = JSON.parse(JSON.stringify(b)); framskrivTilAar(kopi, iAar);
   const for_ = { volumDaa: r1(startTilstand(kopi).volumDaa), tilvekstDaa: arligTilvekstDaa(kopi), bonitet: kopi.bonitet, treslagAndel: kopi.treslagAndel || null };
