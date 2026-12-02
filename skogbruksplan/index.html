@@ -592,10 +592,11 @@
         <form id="regSkjema" class="skjema">
           <label>Kategori
             <select name="kategori">
-              <option>Observasjon</option><option>Skade (vind/snø/råte)</option><option>Barkbille</option><option>Viltskade</option>
+              <option>Observasjon</option><option>Relaskopmåling</option><option>Skade (vind/snø/råte)</option><option>Barkbille</option><option>Viltskade</option>
               <option>Miljøverdi</option><option>Grense/merke</option><option>Vei/grøft</option><option>Kontroll etter tiltak</option>
             </select>
           </label>
+          <div id="regRelaskop" hidden></div>
           <label>Beskrivelse <textarea name="tekst" rows="2"></textarea></label>
           <label>Bilde <input type="file" name="bilde" accept="image/*" capture="environment"></label>
           <p class="hint">Posisjon tas fra GPS, eller klikk i kartet før du lagrer.</p>

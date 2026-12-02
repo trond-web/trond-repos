@@ -1974,3 +1974,27 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .hf-forutsetninger { margin: 4px 0 10px; border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; }
 .hf-forutsetninger > summary { cursor: pointer; font-weight: 600; font-size: 13px; }
 .hf-forutsetninger .hf-form { margin-bottom: 4px; }
+
+/* ---------- 📐 Relaskopmåling (js/relaskop-ui.js) ---------- */
+.rk-skjema { display: grid; gap: 8px; margin: 10px 0; padding: 12px; border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); border: 1px solid var(--border); }
+.rk-rad { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rk-etikett { min-width: 92px; font-weight: 600; font-size: 13.5px; }
+.rk-valg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.rk-skjema .chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.rk-skjema .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rk-knapp { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 700 20px/1 inherit; font-family: inherit; cursor: pointer; touch-action: manipulation; }
+.rk-knapp.rk-pluss { background: var(--accent); border-color: var(--accent); color: #fff; width: 64px; }
+.rk-tall { min-width: 40px; text-align: center; font: 700 20px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; }
+.rk-skjema input[type="number"] { width: 90px; }
+.rk-resultat { font-size: 14px; padding-top: 4px; border-top: 1px solid var(--border); }
+.rk-forslag p { margin: 8px 0; font-size: 14px; line-height: 1.45; }
+.rk-tabell { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 8px 0; }
+.rk-tabell th, .rk-tabell td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); }
+.rk-valg-liste { display: grid; gap: 6px; margin: 8px 0; font-size: 14px; }
+.rk-valg-liste label { display: flex; gap: 8px; align-items: center; }
+.rk-valg-liste input { width: auto; }
+.rk-advarsel { color: var(--warn, #a05a00); font-weight: 600; }
+.rk-kort { margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); border: 1px solid var(--border); }
+.rk-kort p { margin: 6px 0; font-size: 13.5px; }
+.rk-kort-topp { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rk-dialog { width: min(560px, calc(100vw - 24px)); }

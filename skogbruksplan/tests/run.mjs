@@ -5315,3 +5315,45 @@ test('Hogstformkalkulator: nåverdi etter skatt for flatehogst, skjerm, gruppe o
   const f = H.folsomhet(gammel, inn); assert.equal(f.length, 9); assert.ok(f.every((x) => Object.keys(x.verdier).length === 4));
   const p = H.sikreForutsetninger({ gruppe: { grupper: 50, intervall: 0 }, skjerm: { aar: 0 } }); assert.equal(p.gruppe.grupper, 10); assert.equal(p.gruppe.intervall, 3); assert.equal(p.skjerm.aar, 2); assert.equal(p.bledning.uttak, 30);
 });
+
+test('Relaskopmåling: grunnflate og volum fra tellingen, sammendrag per bestand, oppdatering av volum og tilvekst, og angring', async () => {
+  const R = await import('../js/relaskop.js'); const UI = await import('../js/relaskop-ui.js'); const { arligTilvekstDaa } = await import('../js/model.js');
+  const b = { id: 'b1', nr: '1', treslag: 'G', bonitet: 17, alder: 92, volumDaa: 47.6, areal: 10, takstAar: new Date().getFullYear() };
+  // Grunnflate = antall × faktor; grensetrær telles som en halv
+  const m = R.beregn({ baf: 2, telling: { G: 14, F: 2, L: 0.5 }, hoyde: 22, hoydeType: 'over' }, b);
+  assert.equal(m.antall, 16.5); assert.equal(m.grunnflateHa, 33); assert.equal(m.grunnflateDaa, 3.3);
+  assert.equal(m.middelhoyde, Math.round(22 * 0.88 * 10) / 10); assert.equal(m.hoydeKilde, 'målt overhøyde');
+  assert.ok(m.volumDaa > 20 && m.volumDaa < 35, `volum ${m.volumDaa}`);
+  assert.equal(R.beregn({ baf: 2, telling: { G: 10 }, hoyde: 20, hoydeType: 'middel' }).middelhoyde, 20);
+  assert.equal(R.beregn({ baf: 7, telling: { G: 10 } }).baf, R.STANDARD_BAF, 'ukjent faktor gir standard');
+  assert.equal(R.beregn({ baf: 1, telling: { G: 10 } }, null).volumDaa, null, 'uten høyde og bestand: ikke volum');
+  assert.ok(R.beregn({ baf: 1, telling: { G: 30 } }, b).hoydeKilde === 'høyde fra planen', 'uten målt høyde brukes planens høyde');
+  // Sammendrag og forslag
+  const S = { bestand: [b], registreringer: [] }; const naa = new Date().toISOString();
+  assert.equal(R.sammendrag(S, b), null);
+  for (const [g, f] of [[14, 2], [12, 3], [16, 1]]) S.registreringer.push({ id: `r${g}`, dato: naa, kategori: R.KATEGORI, bestandId: 'b1', relaskop: { baf: 2, telling: { G: g, F: f, L: 0 }, hoyde: 22, hoydeType: 'over' } });
+  S.registreringer.push({ id: 'gml', dato: '2019-01-01T00:00:00Z', kategori: R.KATEGORI, bestandId: 'b1', relaskop: { baf: 2, telling: { G: 40 }, hoyde: 30 } });
+  S.registreringer.push({ id: 'annen', dato: naa, kategori: R.KATEGORI, bestandId: 'b2', relaskop: { baf: 2, telling: { G: 40 }, hoyde: 30 } });
+  const sm = R.sammendrag(S, b);
+  assert.equal(sm.n, 3, 'gamle målinger og andre bestand regnes ikke med'); assert.ok(sm.se > 0 && sm.sikker); assert.ok(sm.avvikPst < 0);
+  assert.equal(sm.treslagAndel.G + sm.treslagAndel.F + sm.treslagAndel.L >= 0.99, true);
+  const f = R.forslag(S, b); assert.equal(f.for.volumDaa, 47.6); assert.equal(f.etter.volumDaa, sm.volumDaa); assert.ok(f.etter.tilvekstDaa < f.for.tilvekstDaa, 'mindre volum gir mindre tilvekst');
+  assert.equal(f.nyBonitet, R.bonitetFraHoyde(22, 92, 'G')); assert.ok(f.nyBonitet < 17);
+  assert.match(R.meldingTekst(f), /3 relaskopmålinger i bestandet gir .* m³\/daa/);
+  const h = UI.forslagHtml(f, b); assert.match(h, /Skal volumet og tilveksten for bestand 1 oppdateres/); assert.match(h, /data-rk="oppdater"/); assert.match(h, /data-rk-med="bonitet"/);
+  // Oppdatering og angring
+  const kopi = JSON.stringify(b);
+  R.oppdaterBestand(S, b, { treslag: true, bonitet: false });
+  assert.equal(b.volumDaa, sm.volumDaa); assert.equal(b.bonitet, 17, 'bonitet endres bare når det er valgt'); assert.deepEqual(b.treslagAndel, sm.treslagAndel); assert.equal(b.hoyde, sm.middelhoyde);
+  assert.ok(Math.abs(arligTilvekstDaa(b) - f.etter.tilvekstDaa) < 1e-9); assert.match(b.merknad, /Oppdatert fra 3 relaskopmålinger/); assert.ok(b.ekstra.RELASKOP);
+  assert.match(UI.bestandKortHtml(S, b), /Angre oppdateringen/);
+  assert.ok(R.angre(b)); const etter = JSON.parse(JSON.stringify(b)); delete etter.endret; assert.deepEqual(etter, JSON.parse(kopi), 'angring gir bestandet tilbake');
+  assert.equal(R.angre(b), false);
+  R.oppdaterBestand(S, b, { bonitet: true }); assert.equal(b.bonitet, f.nyBonitet);
+  // Skjemaet: telling med knapper
+  const mm = UI.nyMaaling(); const klikk = (sel) => UI.handterKlikk({ target: { closest: (s) => (s === sel.split('=')[0] + ']' || sel.startsWith(s.slice(0, -1)) ? { dataset: Object.fromEntries([[sel.match(/data-([a-z-]+)/)[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase()), sel.match(/"([^"]+)"/)[1]]]) } : null) } }, mm);
+  assert.ok(klikk('[data-rk-tell="G|1"]')); assert.ok(klikk('[data-rk-tell="G|0.5"]')); assert.equal(mm.telling.G, 1.5);
+  assert.ok(klikk('[data-rk-tell="G|-1"]')); klikk('[data-rk-tell="G|-1"]'); assert.equal(mm.telling.G, 0, 'aldri under null');
+  assert.match(UI.skjemaHtml(mm, b), /data-rk-baf="2" aria-pressed="true"/);
+  assert.match(UI.tekstFor({ baf: 2, telling: { G: 10, F: 0, L: 0 }, hoyde: 20, hoydeType: 'over' }, b), /^Relaskop 2: 10 trær/);
+});
