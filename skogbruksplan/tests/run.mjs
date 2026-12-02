@@ -5431,3 +5431,37 @@ test('Nøkkelbiotop: liten overlapp i kanten regnes som hensyn, ikke delvis', as
   const kant = M.misForBestand({ pefc: { objekter: [{ type: 'noekkelbiotop', geometri: firkant(10.50195, 60.1, 10.503, 60.101) }] } }, b);
   assert.equal(kant.status, 'hensyn'); assert.match(kant.tittel, /kanten/); assert.ok(kant.andel > 0 && kant.andel < 0.05);
 });
+
+test('Hva er her: alle objekter fra planen i et punkt – flater, linjer og punkter med toleranse', async () => {
+  const K = await import('../js/kartinfo.js');
+  const firkant = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+  const p = [10.501, 60.1005];
+  const S = {
+    bestand: [{ id: 'b1', nr: '7', treslag: 'G', bonitet: 14, alder: 60, volumDaa: 20, areal: 20, geometri: firkant(10.5, 60.1, 10.502, 60.101) }],
+    pefc: { objekter: [
+      { type: 'noekkelbiotop', navn: 'Nøkkelbiotop (MiS 9)', kilde: 'offentlig', geometri: firkant(10.5008, 60.1003, 10.5012, 60.1007) },
+      { type: 'vann', navn: 'Bekk', geometri: { type: 'LineString', coordinates: [[10.50105, 60.0995], [10.50105, 60.1015]] } },
+      { type: 'rovfuglreir', navn: 'Hønsehaukreir', geometri: { type: 'Point', coordinates: [10.5011, 60.1005] } },
+      { type: 'kulturminne', navn: 'Langt unna', geometri: firkant(10.6, 60.2, 10.601, 60.201) },
+    ] },
+    veier: { veier: [{ id: 'v1', navn: 'Traktorvei 1', klasse: 7, lengde: 200, status: 'eksisterende', kilde: 'tegnet', geometri: { type: 'LineString', coordinates: [[10.5009, 60.1], [10.5009, 60.101]] } }],
+      stier: [{ id: 's1', navn: 'Sti 1', lengde: 100, kilde: 'tegnet', geometri: { type: 'LineString', coordinates: [[10.5, 60.10052], [10.502, 60.10052]] } }], punkter: [] },
+    registreringer: [{ id: 'r1', kategori: 'Relaskopmåling', tekst: 'Grunnflate 28', lat: 60.10051, lon: 10.50101, dato: '2026-12-02T10:00:00Z' }],
+    skifteplan: { skifter: [{ id: 'sk1', nr: '3', areal: 4, geometri: firkant(10.5005, 60.1002, 10.5015, 60.1008) }] },
+    markslag: [{ id: 'm1', kategori: 'produktiv', areal: 20, geometri: firkant(10.5, 60.1, 10.502, 60.101) }],
+  };
+  const alle = K.objekterIPunkt(S, p, { toleranse: 15 });
+  const typer = alle.map((x) => x.type);
+  for (const t of ['bestand', 'noekkelbiotop', 'vann', 'rovfuglreir', 'vei', 'sti', 'registrering', 'skifte', 'markslag']) assert.ok(typer.includes(t), `mangler ${t}: ${typer}`);
+  assert.ok(!alle.some((x) => x.tittel === 'Langt unna'));
+  const b = alle.find((x) => x.type === 'bestand'); assert.equal(b.tittel, 'Bestand 7'); assert.match(b.under, /Gran · G14/); assert.equal(b.mis.status, 'delvis'); assert.ok(b.detaljer.some(([k, v]) => k === 'Kan hogges' && v === 'Delvis'));
+  // Toleranse: med 1 m er linjer/punkter 5–7 m unna ikke med, flatene fortsatt
+  const smal = K.objekterIPunkt(S, p, { toleranse: 1 }).map((x) => x.type);
+  assert.ok(smal.includes('bestand') && smal.includes('noekkelbiotop') && !smal.includes('vei') && !smal.includes('rovfuglreir'));
+  assert.ok(K.objekterIPunkt(S, p, { utelat: new Set(['bestand', 'markslag', 'reg']) }).every((x) => !['bestand', 'markslag', 'registrering'].includes(x.type)));
+  assert.ok(Math.abs(K.avstandM([10.5, 60.1], { type: 'Point', coordinates: [10.5, 60.1009] }) - 99.5) < 1);
+  assert.ok(Math.abs(K.meterPerPiksel(60, 15) - 2.39) < 0.01);
+  const h = K.listeHtml(alle, { knapper: (x) => (x.type === 'vei' ? '<button data-x>Veier</button>' : '') });
+  assert.equal((h.match(/<details class="ki-rad/g) || []).length, alle.length); assert.match(h, /ki-mis-delvis/); assert.match(h, /<button data-x>Veier<\/button>/);
+  assert.equal(K.listeHtml([]), '');
+});

@@ -23,6 +23,8 @@ import { apneTilbakemelding, oppdaterMerke as tbMerke } from './tilbakemelding-u
 import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
 import { misForBestand, misHtml } from './mis-bestand.js';
+import { objekterIPunkt, meterPerPiksel, listeHtml as kartinfoListe, veilag } from './kartinfo.js';
+let veiLagFelt = null; // 🛣 veier og stier fra planen
 import { startSkogen, tegnSkogen } from './skogen-ui.js';
 import { kjorSok, beskrivSok } from './sok.js';
 import * as JUL from './juletre.js';
@@ -194,7 +196,7 @@ function initKart() {
   kart.on('zoomend', etiketter); etiketter();
   kart.on('dragstart', () => { if (gps.folg) { gps.folg = false; oppdaterGpsKnapp(); } });
   // Trykk i kartet utenfor arket lukker det – men ikke midt i et skjema (registrering, endring, sporlogg).
-  kart.on('click', (e) => { if (nyPlan?.klikk(e.latlng)) return; if (flate?.aktiv()) { flate.klikk(e.latlng); return; } if (!$('#ark').hidden && !regPagar && !endring && !spor?.harResultat() && !spor?.tegner() && !oppdrag?.velgerIKart() && !drone?.aktiv()) lukkArk(); });
+  kart.on('click', (e) => { if (nyPlan?.klikk(e.latlng)) return; if (flate?.aktiv()) { flate.klikk(e.latlng); return; } const fri = !regPagar && !endring && !spor?.harResultat() && !spor?.tegner() && !oppdrag?.velgerIKart() && !drone?.aktiv(); if (fri) { const andre = andreVed(e.latlng); if (andre.length) { visAndre(e.latlng, andre); return; } } if (!$('#ark').hidden && fri) lukkArk(); });
 }
 
 function stil(b) {
@@ -207,6 +209,7 @@ function tegnPlan(zoom = false) {
   if (grenseLag) { grenseLag.remove(); grenseLag = null; }
   if (!P) return;
   kantsoneLag?.clearLayers(); if (P.kantsone?.geometri && kantsoneLag) L.geoJSON(P.kantsone.geometri, { pane: 'naturPane', interactive: false, style: { color: '#1e6fd9', weight: 1, opacity: 0.9, dashArray: '3 3', fillColor: '#3b8fe8', fillOpacity: 0.32 } }).addTo(kantsoneLag);
+  veiLagFelt?.remove(); veiLagFelt = veilag(L, P, { pane: 'naturPane' }).addTo(kart);
   egneLag?.clearLayers(); for (const l of P.egneLag || []) if (l.synlig !== false && egneLag) egetKartlag(L, l, { pane: 'egneLagPane' }).addTo(egneLag);
   if (P.eiendom?.grense) grenseLag = L.geoJSON(P.eiendom.grense, { style: { color: '#d03b3b', weight: 2.5, dashArray: '8 5', fill: false }, interactive: false }).addTo(kart);
   for (const b of P.bestand) {
@@ -501,15 +504,23 @@ function tegnTiltaksflater() {
     L.geoJSON(t.dekning, { pane: 'tiltakPane', style: tiltakStil(t, valgtTiltak?.tid === t.id), interactive: false }).addTo(tiltaksflateLag);
   }
 }
+// 🔎 Andre objekter fra planen i punktet (js/kartinfo.js): natur og miljø, veier og stier, registreringer, skifter
+const andreVed = (ll) => (P ? objekterIPunkt(P, [ll.lng, ll.lat], { toleranse: 18 * meterPerPiksel(ll.lat, kart.getZoom()), utelat: new Set(['bestand', 'markslag', 'reg']), iAar: IAAR }) : []);
+function visAndre(ll, andre) {
+  treffMarkor?.remove();
+  treffMarkor = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#c93a55', fillOpacity: 1, interactive: false }).addTo(kart);
+  aapneArk(`<h2>Her ligger</h2><p class="hint">Trykk på en rad for detaljer.</p>${kartinfoListe(andre, { esc })}`);
+}
 function identifiser(ll, b) {
   const h = treffVed(P, ll.lat, ll.lng, { iAar: IAAR });
-  const best = h.bestand || b;
-  if (!h.tiltak.length) { visBestand(best.id); return; }
+  const best = h.bestand || b; const andre = andreVed(ll);
+  if (!h.tiltak.length && !andre.length) { visBestand(best.id); return; }
   treffMarkor?.remove();
   treffMarkor = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#c93a55', fillOpacity: 1, interactive: false }).addTo(kart);
   aapneArk(`<h2>Her ligger</h2><p class="hint">Velg hva du vil se.</p>
     <div class="liste">${h.tiltak.map(({ b: tb, t }) => `<button type="button" class="rad treff-rad" data-tiltakkort="${esc(tb.id)}|${esc(t.id)}"><div><div class="tittel"><span class="treff-ikon ${t.status === 'utfort' ? 'utfort' : 'planlagt'}" aria-hidden="true"></span>${esc(tiltakNavn(t))}</div><div class="under">${esc(tiltakLinje(tb, t))} · bestand ${esc(tb.nr)}</div></div><span>›</span></button>`).join('')}
-    ${best ? `<button type="button" class="rad treff-rad" data-bestand-kort="${esc(best.id)}"><div><div class="tittel"><span class="treff-ikon bestand" aria-hidden="true"></span>Bestand ${esc(best.nr)}</div><div class="under">${esc(TRESLAG[best.treslag] || '')}${best.bonitet ? ` · bonitet ${esc(best.bonitet)}` : ''}${hk(best) ? ` · HK ${hkTekst(best, { inn: inn(), hk: hk(best) })}` : ''} · ${fmt(best.areal, 1)} daa</div></div><span>›</span></button>` : ''}</div>`);
+    ${(() => { const m = best ? misForBestand(P, best) : null; return m ? misHtml(m, { esc, knapp: false }) : ''; })()}
+    ${best ? `<button type="button" class="rad treff-rad" data-bestand-kort="${esc(best.id)}"><div><div class="tittel"><span class="treff-ikon bestand" aria-hidden="true"></span>Bestand ${esc(best.nr)}</div><div class="under">${esc(TRESLAG[best.treslag] || '')}${best.bonitet ? ` · bonitet ${esc(best.bonitet)}` : ''}${hk(best) ? ` · HK ${hkTekst(best, { inn: inn(), hk: hk(best) })}` : ''} · ${fmt(best.areal, 1)} daa</div></div><span>›</span></button>` : ''}</div>${andre.length ? `<h3>Også her</h3>${kartinfoListe(andre, { esc })}` : ''}`);
 }
 function visTiltakKort(bid, tid, { zoom = false } = {}) {
   const b = finn(bid); const t = b?.tiltak?.find((x) => x.id === tid); if (!b || !t) return;

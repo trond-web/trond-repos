@@ -18,7 +18,7 @@ const STATUS = { eksisterende: 'Eksisterende', planlagt: 'Planlagt ny vei', bygg
 
 export { tomtVeiregister };
 
-export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand, hentKartKlikk = () => null }) {
+export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand, hentKartKlikk = () => null, erAktiv = () => true }) {
   // Når en annen modul tegner (f.eks. «Tegn › Traktorvei»), går klikk på veier og stier til den.
   const eksternt = (e) => { const fn = !tegner && hentKartKlikk(); if (!fn) return false; L.DomEvent.stopPropagation(e); fn(e.latlng); return true; };
   // Veier og stier i eget kartlag over bestandsflatene, så de kan klikkes. Usynlig, bred klikksone gjør dem lette å treffe.
@@ -55,7 +55,7 @@ export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk
       const valgt = v.id === valgtVei;
       linje(v.geometri, { color: valgt ? '#ffd400' : farge, weight: (k.bilvei ? 5 : 3) + (valgt ? 2 : 0), opacity: 0.95, dashArray: v.status === 'planlagt' ? '8 6' : k.bilvei ? null : VEISTIL.traktorvei.strek, lineCap: k.bilvei ? 'round' : 'butt' },
         `${esc(v.navn || 'Vei')} · ${k.kort} · ${fmt(v.lengde)} m`,
-        (e) => { if (eksternt(e)) return; L.DomEvent.stopPropagation(e); if (tegner) tegner.klikk(e.latlng); else velgVei(v.id); });
+        (e) => { if (eksternt(e)) return; if (!tegner && !erAktiv()) return; /* utenfor Veier-fanen: «Her ligger» */ L.DomEvent.stopPropagation(e); if (tegner) tegner.klikk(e.latlng); else velgVei(v.id); });
     }
     for (const st of r.stier || []) {
       if (!st.geometri) continue;
@@ -64,7 +64,7 @@ export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk
         (e) => {
           if (eksternt(e)) return;
           if (tegner) { L.DomEvent.stopPropagation(e); tegner.klikk(e.latlng); return; }
-          if (st.kilde !== 'tegnet') return; // stier fra Kartverket hentes på nytt og slettes ikke her
+          if (st.kilde !== 'tegnet' || !erAktiv()) return; // utenfor Veier-fanen vises stien i «Her ligger»
           L.DomEvent.stopPropagation(e);
           const el = document.createElement('div'); el.innerHTML = `<b>${esc(st.navn || 'Sti')}</b><br>${fmt(st.lengde)} m · tegnet ${esc(st.tegnet || '')}<br><button type="button" class="knapp liten fare" style="margin-top:6px">Slett sti</button>`;
           el.querySelector('button').onclick = () => { if (!confirm(`Slette ${st.navn || 'stien'}?`)) return; const r = reg(); r.stier = (r.stier || []).filter((x) => x.id !== st.id); kart.closePopup(); lagre(); melding('Stien er slettet.'); };

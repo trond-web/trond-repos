@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.44.0 – 🔎 Se alt som ligger i kartet med ett trykk (2026-12-02)
+
+*Nytt.* Et klikk eller trykk i kartet viser nå alt planen har i punktet, ikke bare bestandet. Under bestandet kommer «Også her»: nøkkelbiotoper, naturtyper, arter, kulturminner, vann og vern, veier, stier og veipunkter, registreringer og skifter. Linjer og punkter er lette å treffe, også når kartet er zoomet ut. Trykk på en rad for detaljer, eller gå rett til PEFC, Veier eller skifteplanen. Bestand med nøkkelbiotop i eller inntil seg får et tydelig merke, og et klikk på «MiS»-merket virker også. Det samme gjelder i SkogIQ Felt og SkogIQ Entreprenør, der veier og stier fra planen også vises i kartet.
+
 ## 2.43.0 – 🌿 Nøkkelbiotoper vises tydelig i bestandet (2026-12-02)
 
 *Nytt.* Ligger det en nøkkelbiotop (MiS) eller et biologisk viktig område i eller inntil bestandet, vises et tydelig varsel øverst i bestandspanelet, både på web og i SkogIQ Felt. Varselet sier om bestandet kan hogges: «Nei» når det meste av bestandet er nøkkelbiotop (PEFC kravpunkt 22), «Delvis» når en del av det er det – med hvor mange dekar som må stå igjen – og «Ja, med hensyn» når figuren grenser til bestandet. Planlagt hogst i et bestand som ikke skal hogges, gir et eget varsel, og knappen «Vis nøkkelbiotopen i kartet» viser figuren. Tiltaksmotoren foreslår nå hogst i resten av et bestand der bare en liten del er nøkkelbiotop.
