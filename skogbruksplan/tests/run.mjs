@@ -5327,15 +5327,22 @@ test('Relaskopmåling: grunnflate og volum fra tellingen, sammendrag per bestand
   assert.equal(R.beregn({ baf: 2, telling: { G: 10 }, hoyde: 20, hoydeType: 'middel' }).middelhoyde, 20);
   assert.equal(R.beregn({ baf: 7, telling: { G: 10 } }).baf, R.STANDARD_BAF, 'ukjent faktor gir standard');
   assert.equal(R.beregn({ baf: 1, telling: { G: 10 } }, null).volumDaa, null, 'uten høyde og bestand: ikke volum');
-  assert.ok(R.beregn({ baf: 1, telling: { G: 30 } }, b).hoydeKilde === 'høyde fra planen', 'uten målt høyde brukes planens høyde');
+  const uten = R.beregn({ baf: 1, telling: { G: 30 } }, b); assert.equal(uten.volumDaa, null, 'uten målt høyde: ikke volum, heller ikke fra planen'); assert.equal(uten.grunnflateHa, 30);
+  assert.match(UI.resultatHtml({ baf: 1, telling: { G: 30, F: 0, L: 0 }, hoyde: '' }, b), /Registrer høyde for å få volum/);
+  { // Bare målinger uten høyde: ingen volumforslag, kortet ber om høyde
+    const S0 = { bestand: [b], registreringer: [{ id: 'u1', dato: new Date().toISOString(), kategori: R.KATEGORI, bestandId: 'b1', relaskop: { baf: 2, telling: { G: 12 }, hoyde: '' } }] };
+    const s0 = R.sammendrag(S0, b); assert.equal(s0.n, 0); assert.equal(s0.utenHoyde, 1); assert.equal(R.forslag(S0, b), null);
+    assert.match(UI.bestandKortHtml(S0, b), /mangler høyde og gir ikke volum/); assert.doesNotMatch(UI.bestandKortHtml(S0, b), /data-rk="vis-forslag"/);
+  }
   // Sammendrag og forslag
   const S = { bestand: [b], registreringer: [] }; const naa = new Date().toISOString();
   assert.equal(R.sammendrag(S, b), null);
   for (const [g, f] of [[14, 2], [12, 3], [16, 1]]) S.registreringer.push({ id: `r${g}`, dato: naa, kategori: R.KATEGORI, bestandId: 'b1', relaskop: { baf: 2, telling: { G: g, F: f, L: 0 }, hoyde: 22, hoydeType: 'over' } });
   S.registreringer.push({ id: 'gml', dato: '2019-01-01T00:00:00Z', kategori: R.KATEGORI, bestandId: 'b1', relaskop: { baf: 2, telling: { G: 40 }, hoyde: 30 } });
   S.registreringer.push({ id: 'annen', dato: naa, kategori: R.KATEGORI, bestandId: 'b2', relaskop: { baf: 2, telling: { G: 40 }, hoyde: 30 } });
+  S.registreringer.push({ id: 'utenH', dato: naa, kategori: R.KATEGORI, bestandId: 'b1', relaskop: { baf: 2, telling: { G: 30 }, hoyde: '' } });
   const sm = R.sammendrag(S, b);
-  assert.equal(sm.n, 3, 'gamle målinger og andre bestand regnes ikke med'); assert.ok(sm.se > 0 && sm.sikker); assert.ok(sm.avvikPst < 0);
+  assert.equal(sm.n, 3, 'gamle målinger, andre bestand og målinger uten høyde regnes ikke med i volumet'); assert.equal(sm.utenHoyde, 1); assert.ok(sm.se > 0 && sm.sikker); assert.ok(sm.avvikPst < 0);
   assert.equal(sm.treslagAndel.G + sm.treslagAndel.F + sm.treslagAndel.L >= 0.99, true);
   const f = R.forslag(S, b); assert.equal(f.for.volumDaa, 47.6); assert.equal(f.etter.volumDaa, sm.volumDaa); assert.ok(f.etter.tilvekstDaa < f.for.tilvekstDaa, 'mindre volum gir mindre tilvekst');
   assert.equal(f.nyBonitet, R.bonitetFraHoyde(22, 92, 'G')); assert.ok(f.nyBonitet < 17);

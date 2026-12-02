@@ -679,11 +679,12 @@ async function lagreReg() {
   const stolpe = regPagar.kategori === STP.STOLPE_KATEGORI ? { sjekk: { ...(regPagar.stolpe?.sjekk || {}) }, antall: Math.max(1, Math.min(200, Math.round(Number($('#regStolpeAntall')?.value) || 1))) } : null;
   const relaskop = regPagar.kategori === RK.KATEGORI && regPagar.relaskop ? (() => { const rot = document.querySelector('[data-rk-skjema]'); if (rot) RKUI.lesHoyde(rot, regPagar.relaskop); return JSON.parse(JSON.stringify(regPagar.relaskop)); })() : null;
   if (relaskop && !RK.beregn(relaskop).antall) { melding('Tell minst ett tre før du lagrer målingen.'); return; }
+  if (relaskop && !(Number(relaskop.hoyde) > 0) && !confirm('Uten høyde kan ikke volumet regnes ut, og bestandet kan ikke oppdateres. Lagre bare grunnflaten likevel?')) { document.querySelector('[data-rk-hoyde]')?.focus(); return; }
   P.registreringer.unshift({ id: nyId('r'), dato: new Date().toISOString(), kategori: regPagar.kategori, tekst: relaskop ? [RKUI.tekstFor(relaskop, b), tekst].filter(Boolean).join(' · ') : tekst, ...(relaskop ? { relaskop } : {}), lat: pos.lat, lon: pos.lon, bestandId: b?.id || regPagar.bestandId || null, bilde: regPagar.bilde, noyaktighet: pos.noyaktighet ?? null, kilde: 'felt', ...(stolpe ? { stolpe } : {}) });
   avbrytReg(); await lagrePlanen(); tegnRegistreringer();
   const rb = relaskop ? finn(P.registreringer[0].bestandId) : null;
   if (rb && RK.forslag(P, rb)) { visRelaskopForslag(rb.id); melding('Målingen er lagret.'); return; }
-  melding(relaskop ? 'Målingen er lagret (utenfor bestandene).' : 'Registrering lagret.'); visRegListe(); settVisning('reg', false);
+  melding(relaskop && !(Number(relaskop.hoyde) > 0) ? 'Målingen er lagret uten høyde – registrer høyde for å få nytt volum på bestandet.' : relaskop ? 'Målingen er lagret (utenfor bestandene).' : 'Registrering lagret.'); visRegListe(); settVisning('reg', false);
 }
 // 📐 Etter en relaskopmåling: spør om bestandets volum og tilvekst skal oppdateres.
 function visRelaskopForslag(id) {
