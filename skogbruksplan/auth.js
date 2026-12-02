@@ -25,9 +25,6 @@ const lik = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).dig
 export const GYLDIG_BRUKERNAVN = /^[a-z0-9][a-z0-9._-]{2,31}$/; // eldre brukernavn (f.eks. administratoren fra APP_BRUKER)
 export const GYLDIG_EPOST = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const RESET_MS = 60 * 60 * 1000; const RESET_ADMIN_MS = 24 * 3600 * 1000;
-// E-postbekreftelse ved registrering: lenken gjelder i 48 timer, og ubekreftede kontoer slettes etter 7 dager.
-export const BEKREFT_MS = 48 * 3600000;
-export const UBEKREFTET_SLETTES_MS = 7 * 24 * 3600000;
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 export const MIN_PASSORD = 8;
 // Profilfelt og maks lengde. Rollen brukes til å tilpasse løsningen (skogeier, bonde, rådgiver, entreprenør).
@@ -93,7 +90,7 @@ export function lagBrukerlager({ fil = null, naa = () => Date.now() } = {}) {
 }
 
 // sendEpost({ til, emne, tekst }) → Promise: sender e-post (glemt passord). Uten den går forespørselen til administrator.
-export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', registrering = false, fil = null, admin = '', kode = '', dager = 30, naa = () => Date.now(), lager = null, sendEpost = null, ekstraBruker = null, vedSlett = null, eksport = null, bekreftEpost = !!sendEpost } = {}) {
+export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', registrering = false, fil = null, admin = '', kode = '', dager = 30, naa = () => Date.now(), lager = null, sendEpost = null, ekstraBruker = null, vedSlett = null, eksport = null } = {}) {
   const enkel = !!(bruker && passord);
   const aktiv = enkel || !!registrering;
   const store = registrering ? (lager || lagBrukerlager({ fil, naa })) : null;
@@ -112,15 +109,8 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
   // Godkjenning av vilkår og personvernerklæring: siste godkjenning, og en logg over alle (dokumentasjon).
   const godkjenning = (b, versjon, kilde) => { const v = { versjon, tid: naa(), kilde }; return { vilkar: v, vilkarLogg: [...(b.vilkarLogg || []), v].slice(-20) }; };
   const finn = (u) => store?.finn(u) || null;
-  // E-postbekreftelse: krever at e-post kan sendes. Kontoer fra før funksjonen kom (uten «ubekreftet») er gyldige.
-  const bekreft = !!(bekreftEpost && sendEpost && store);
-  const bekreftIp = new Map(); // ip → [tidspunkter for «send ny lenke»]
-  const nyBekreftKode = (b) => { const token = randomBytes(24).toString('base64url'); store.lagre({ ...b, ubekreftet: { hash: sha(token), exp: naa() + BEKREFT_MS, sendt: naa() } }); return token; };
-  const sendBekreftelse = (b, token, lagLenke) => sendEpost({ til: b.epost, emne: 'Bekreft e-postadressen din – SkogIQ.ai', tekst: `Hei ${b.visning || ''}!\n\nTakk for at du registrerte deg i SkogIQ.ai. Åpne lenken for å bekrefte e-postadressen din og ta i bruk kontoen. Lenken gjelder i 48 timer:\n\n${lagLenke(token)}\n\nHar du ikke registrert deg, kan du se bort fra e-posten. Kontoen slettes da automatisk etter 7 dager.\n\nHilsen SkogIQ.ai` });
-  // Ubekreftede kontoer slettes etter 7 dager (personvern: lagres ikke lenger enn nødvendig).
-  const ryddUbekreftede = () => { if (!store) return; const t = naa(); for (const b of store.alle()) if (b.ubekreftet && t - (b.opprettet || 0) > UBEKREFTET_SLETTES_MS) store.slett(b.navn); };
   return {
-    aktiv, registrering: !!store, permanent: store ? store.permanent : true, kodeKreves: !!(store && kode), epostAktiv: !!sendEpost, bekreftEpost: bekreft, dager, lager: store,
+    aktiv, registrering: !!store, permanent: store ? store.permanent : true, kodeKreves: !!(store && kode), epostAktiv: !!sendEpost, dager, lager: store,
     erAdmin,
     lagToken(u = bruker) { const b = store?.hent(u); const data = b64(JSON.stringify({ u: b ? b.navn : u, pv: b?.pv || 0, exp: naa() + dager * DAG, n: randomBytes(6).toString('hex') })); return `${data}.${signer(data)}`; },
     lesToken(t) {
@@ -130,19 +120,19 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       let o; try { o = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')); } catch { return null; }
       if (!(o.exp > naa())) return null;
       if (!store) return o.u === bruker ? o : null;
-      const b = store.hent(o.u); return b && !b.sperret && !b.ubekreftet && (b.pv || 0) === (o.pv || 0) ? o : null;
+      const b = store.hent(o.u); return b && !b.sperret && (b.pv || 0) === (o.pv || 0) ? o : null;
     },
     // Høyst 10 feil passord per IP-adresse på 15 minutter.
     sperret(ip) { const t = naa(); const l = (feil.get(ip) || []).filter((x) => t - x < 15 * 60000); feil.set(ip, l); return l.length >= 10; },
     sjekk(ip, b, p) {
       if (this.sperret(ip)) return { ok: false, sperret: true };
       const navn = String(b || '').trim().toLowerCase();
-      let ok = false; let blokkert = false; let ubekreftet = false;
+      let ok = false; let blokkert = false;
       let funnet = null;
-      if (store) { const x = finn(navn); ok = !!x && riktigPassord(String(p || ''), x); if (ok && x.sperret) { ok = false; blokkert = true; } if (ok && x.ubekreftet) { ok = false; blokkert = true; ubekreftet = true; } if (ok) { funnet = x.navn; store.lagre({ ...x, sistInnlogget: naa(), innlogginger: (x.innlogginger || 0) + 1 }); } }
+      if (store) { const x = finn(navn); ok = !!x && riktigPassord(String(p || ''), x); if (ok && x.sperret) { ok = false; blokkert = true; } if (ok) { funnet = x.navn; store.lagre({ ...x, sistInnlogget: naa(), innlogginger: (x.innlogginger || 0) + 1 }); } }
       else ok = aktiv && lik(navn, bruker.toLowerCase()) && lik(String(p || ''), passord);
       if (!ok && !blokkert) { feil.get(ip).push(naa()); if (feil.size > 10000) feil.delete(feil.keys().next().value); }
-      return { ok, blokkert, ubekreftet, bruker: ok ? (store ? funnet : bruker) : null };
+      return { ok, blokkert, bruker: ok ? (store ? funnet : bruker) : null };
     },
     registrer(ip, { bruker: b, passord: p, navn, kode: k, roller, vilkar } = {}) {
       if (!store) return { feil: 'Registrering er ikke slått på', status: 403 };
@@ -153,43 +143,14 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       if (u.length > 120 || !GYLDIG_EPOST.test(u)) return { feil: 'Brukernavnet er e-postadressen din – skriv en gyldig e-postadresse', status: 400 };
       if (String(p || '').length < MIN_PASSORD) return { feil: `Passordet må ha minst ${MIN_PASSORD} tegn`, status: 400 };
       if (String(p).toLowerCase().includes(u.split('@')[0])) return { feil: 'Passordet kan ikke inneholde e-postnavnet ditt', status: 400 };
-      ryddUbekreftede();
-      // Ubekreftet konto med utløpt lenke: registreringen kan gjøres på nytt (noen kan ha skrevet feil adresse).
-      { const x = finn(u); if (x?.ubekreftet && !(x.ubekreftet.exp > t)) store.slett(x.navn); }
-      if (finn(u)?.ubekreftet) return { feil: 'E-postadressen venter på bekreftelse – sjekk innboksen (også søppelpost), eller be om en ny lenke', status: 409, ubekreftet: true };
       if (finn(u)) return { feil: 'E-postadressen er allerede registrert – bruk «Glemt passord» hvis du ikke husker passordet', status: 409 };
       // Administratornavnene (APP_ADMIN) er reservert: ellers kunne hvem som helst registrere dem først og bli admin.
       if (admins.has(u)) return { feil: 'Brukernavnet er reservert', status: 403 };
       const rr = rensRoller(roller); if (!rr.length) return { feil: 'Velg minst én rolle (skogeier, entreprenør, innkjøper, rådgiver/regnskapsfører eller offentlig)', status: 400 };
       if (!gyldigVilkarVersjon(vilkar)) return { feil: 'Du må godta brukervilkårene og personvernerklæringen for å registrere deg', status: 400 };
       l.push(t);
-      const ny = store.lagre({ navn: u, visning: tekst(navn, 80) || u.split('@')[0], epost: u, ...hashPassord(p), pv: 0, rolle: 'bruker', sperret: false, opprettet: t, sistInnlogget: bekreft ? null : t, innlogginger: bekreft ? 0 : 1, profil: { roller: rr }, ...godkjenning({}, vilkar, 'registrering') });
-      if (bekreft) return { ok: true, bruker: ny.navn, bekreft: true, kode: nyBekreftKode(ny) };
+      const ny = store.lagre({ navn: u, visning: tekst(navn, 80) || u.split('@')[0], epost: u, ...hashPassord(p), pv: 0, rolle: 'bruker', sperret: false, opprettet: t, sistInnlogget: t, innlogginger: 1, profil: { roller: rr }, ...godkjenning({}, vilkar, 'registrering') });
       return { ok: true, bruker: ny.navn };
-    },
-    // Sender bekreftelsen etter registrering. Feiler sendingen, slettes kontoen igjen, så brukeren kan prøve på nytt.
-    async sendRegistreringsbekreftelse(u, kode, lagLenke) {
-      const b = store?.hent(u); if (!b) return { feil: 'Finner ikke brukeren', status: 404 };
-      try { await sendBekreftelse(b, kode, lagLenke); return { ok: true, bekreft: true, epost: b.epost }; } catch (e) { console.error('E-post feilet:', e.message); store.slett(b.navn); return { feil: 'Klarte ikke å sende e-post til adressen – sjekk at den er riktig, og prøv igjen om litt', status: 502 }; }
-    },
-    // Lenken fra e-posten: kontoen blir gyldig, og brukeren logges inn.
-    bekreft(token) {
-      if (!store) return { feil: 'Registrering er ikke slått på', status: 400 };
-      const h = token ? sha(String(token)) : ''; const b = h ? store.alle().find((x) => x.ubekreftet?.hash && lik(x.ubekreftet.hash, h)) : null;
-      if (!b) return { feil: 'Lenken er ugyldig eller allerede brukt. Prøv å logge inn.', status: 400 };
-      if (!(b.ubekreftet.exp > naa())) return { feil: 'Lenken er utløpt – be om en ny lenke', status: 400, utlopt: true };
-      const { ubekreftet, ...rest } = b; const t = naa();
-      store.lagre({ ...rest, bekreftet: t, sistInnlogget: t, innlogginger: (b.innlogginger || 0) + 1 });
-      return { ok: true, bruker: b.navn };
-    },
-    // Ny bekreftelseslenke. Svarer likt uansett om adressen finnes, så ingen kan finne ut hvem som er registrert.
-    async nyBekreftelse(ip, adresse, lagLenke) {
-      if (!bekreft) return { feil: 'E-postbekreftelse er ikke slått på', status: 400 };
-      const t = naa(); const l = (bekreftIp.get(ip) || []).filter((x) => t - x < 3600000); bekreftIp.set(ip, l);
-      if (l.length >= 5) return { feil: 'For mange forsøk – prøv igjen om en time', status: 429 }; l.push(t);
-      const b = finn(adresse);
-      if (b?.ubekreftet && !b.sperret && !(t - (b.ubekreftet.sendt || 0) < 60000)) { try { await sendBekreftelse(b, nyBekreftKode(b), lagLenke); } catch (e) { console.error('E-post feilet:', e.message); } }
-      return { ok: true };
     },
     // Bytt passord og/eller e-post (e-posten brukes til «glemt passord»). Krever nåværende passord.
     byttPassord(u, gammelt, nytt, epost) {
@@ -227,7 +188,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       const b = token ? store.finnReset(sha(token)) : null;
       if (!b || !(b.reset.exp > naa())) return { feil: 'Lenken er ugyldig eller utløpt – be om en ny', status: 400 };
       if (String(nytt || '').length < MIN_PASSORD) return { feil: `Passordet må ha minst ${MIN_PASSORD} tegn`, status: 400 };
-      const { reset, glemt, ubekreftet, ...rest } = b; if (ubekreftet) rest.bekreftet = naa(); if (b.sperret) return { feil: 'Brukeren er sperret. Kontakt administrator.', status: 403 };
+      const { reset, glemt, ...rest } = b; if (b.sperret) return { feil: 'Brukeren er sperret. Kontakt administrator.', status: 403 };
       store.lagre({ ...rest, ...hashPassord(nytt), pv: (b.pv || 0) + 1 });
       return { ok: true, bruker: b.navn };
     },
@@ -248,7 +209,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
     // Innsyn og dataportabilitet (GDPR art. 15 og 20): alt som er lagret om brukeren, uten passord-hash.
     mineData(u) {
       const b = store?.hent(u); if (!b) return null;
-      const { hash, salt, reset, pv, ubekreftet, ...konto } = b;
+      const { hash, salt, reset, pv, ...konto } = b;
       const bruk = Object.fromEntries(Object.entries(store.data.bruk).filter(([, d]) => d[b.navn]).map(([dag, d]) => [dag, d[b.navn]]));
       let ekstra = {}; try { ekstra = eksport ? eksport(b.navn) || {} : {}; } catch (e) { console.error('Eksport feilet:', e.message); }
       return { eksportert: new Date(naa()).toISOString(), tjeneste: 'SkogIQ.ai', vilkarGjeldende: VILKAR.versjon, konto, bruksstatistikk: bruk, ...ekstra };
@@ -296,7 +257,6 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
     },
     oversikt({ antallDager = 30 } = {}) {
       if (!store) return { brukere: [], dager: [], faner: {}, permanent: true };
-      ryddUbekreftede();
       const dagliste = []; for (let i = antallDager - 1; i >= 0; i--) dagliste.push(dagNokkel(naa() - i * DAG));
       const perBruker = {}; const faner = {};
       const dagRader = dagliste.map((d) => {
@@ -308,7 +268,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       return {
         permanent: store.permanent, totalt: store.alle().length, aktiveIdag: (store.data.bruk[iDag] && Object.keys(store.data.bruk[iDag]).length) || 0, aktive7: aktiveSiden(7), aktive30: aktiveSiden(30),
         dager: dagRader, faner,
-        brukere: store.alle().map((b) => ({ ...offentlig(b), ...(ekstraBruker ? ekstraBruker(b.navn) : {}), profil: b.profil || null, rolle: b.rolle, sperret: !!b.sperret, ubekreftet: !!b.ubekreftet, glemt: b.glemt || null, opprettet: b.opprettet, sistInnlogget: b.sistInnlogget || null, sistAktiv: b.sistAktiv || null, innlogginger: b.innlogginger || 0, ...(perBruker[b.navn] ? { aktiveDager: perBruker[b.navn].dager, sider: perBruker[b.navn].s, kall: perBruker[b.navn].k, minutter: perBruker[b.navn].m, faner: perBruker[b.navn].f } : { aktiveDager: 0, sider: 0, kall: 0, minutter: 0, faner: {} }) })).sort((a, b) => (b.sistAktiv || 0) - (a.sistAktiv || 0)),
+        brukere: store.alle().map((b) => ({ ...offentlig(b), ...(ekstraBruker ? ekstraBruker(b.navn) : {}), profil: b.profil || null, rolle: b.rolle, sperret: !!b.sperret, glemt: b.glemt || null, opprettet: b.opprettet, sistInnlogget: b.sistInnlogget || null, sistAktiv: b.sistAktiv || null, innlogginger: b.innlogginger || 0, ...(perBruker[b.navn] ? { aktiveDager: perBruker[b.navn].dager, sider: perBruker[b.navn].s, kall: perBruker[b.navn].k, minutter: perBruker[b.navn].m, faner: perBruker[b.navn].f } : { aktiveDager: 0, sider: 0, kall: 0, minutter: 0, faner: {} }) })).sort((a, b) => (b.sistAktiv || 0) - (a.sistAktiv || 0)),
       };
     },
     endreBruker(adminU, u, handling) {
@@ -316,7 +276,6 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       if (b.navn === String(adminU).toLowerCase() && ['sperr', 'slett', 'fjern-admin'].includes(handling)) return { feil: 'Du kan ikke sperre, slette eller fjerne admin for deg selv', status: 400 };
       if (handling === 'sperr') store.lagre({ ...b, sperret: true, pv: (b.pv || 0) + 1 });
       else if (handling === 'aapne') store.lagre({ ...b, sperret: false });
-      else if (handling === 'bekreft') { if (!b.ubekreftet) return { feil: 'Brukeren er allerede bekreftet', status: 400 }; const { ubekreftet, ...rest } = b; store.lagre({ ...rest, bekreftet: naa(), bekreftetAv: String(adminU).toLowerCase() }); }
       else if (handling === 'admin') store.lagre({ ...b, rolle: 'admin' });
       else if (handling === 'fjern-admin') { if (admins.has(b.navn)) return { feil: 'Brukeren er admin via APP_ADMIN på serveren', status: 400 }; store.lagre({ ...b, rolle: 'bruker' }); }
       else if (handling === 'slett') { store.slett(b.navn); try { vedSlett?.(b.navn, b); } catch (e) { console.error('Sletting av brukerdata feilet:', e.message); } }
@@ -333,14 +292,13 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
 
 // Det som kan hentes uten innlogging: innloggingssiden, helsesjekken, ikoner og manifester (lastes uten
 // informasjonskapsel når appen installeres).
-const APENT = /^\/(logginn\.html|personvern\.html|js\/personvern\.js|js\/epost\.js|js\/profilbilde-ui\.js|js\/kommunevelger\.js|js\/versjon\.js|js\/sprak\.js|js\/sprak-en\.js|tilbud\.html|js\/tilbud-svar\.js|tommer\.html|js\/tommer-svar\.js|js\/tommer-felles\.js|js\/innlogging\.js|healthz|api\/logginn|api\/registrer|api\/bekreft|api\/bekreft\/ny|api\/glemt|api\/tilbakestill|api\/meg|icon\.svg|ikon-[\w-]+\.png|manifest\.webmanifest|felt\.webmanifest|favicon\.ico)$/;
+const APENT = /^\/(logginn\.html|personvern\.html|js\/personvern\.js|js\/epost\.js|js\/profilbilde-ui\.js|js\/kommunevelger\.js|js\/versjon\.js|js\/sprak\.js|js\/sprak-en\.js|tilbud\.html|js\/tilbud-svar\.js|tommer\.html|js\/tommer-svar\.js|js\/tommer-felles\.js|js\/innlogging\.js|healthz|api\/logginn|api\/registrer|api\/glemt|api\/tilbakestill|api\/meg|icon\.svg|ikon-[\w-]+\.png|manifest\.webmanifest|felt\.webmanifest|favicon\.ico)$/;
 const TILLATT_OPPHAV = /^(https:\/\/(skogiq-production\.up\.railway\.app|trond-web\.github\.io)|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 export const corsFor = (req) => { const o = req.headers.origin; return o && TILLATT_OPPHAV.test(o) ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin' } : {}; };
 const ip = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || '?';
 const kapsel = (req, verdi, maxAlder) => `${OKT_NAVN}=${encodeURIComponent(verdi)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAlder}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
-const API_STIER = ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/bekreft', '/api/bekreft/ny', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/bruk', '/api/admin/oversikt', '/api/admin/bruker', '/api/samtykke', '/api/konto/eksport', '/api/konto/slett', '/api/konto/innstillinger', '/api/skogen'];
+const API_STIER = ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/bruk', '/api/admin/oversikt', '/api/admin/bruker', '/api/samtykke', '/api/konto/eksport', '/api/konto/slett', '/api/konto/innstillinger', '/api/skogen'];
 // Lenke for nytt passord på samme adresse som forespørselen kom til (Railway), ikke en adresse klienten oppgir.
-const bekreftLenke = (req, token) => resetLenke(req, token).replace('#tilbakestill=', '#bekreft=');
 const resetLenke = (req, token) => `${req.headers['x-forwarded-proto'] === 'https' || /railway\.app$/.test(req.headers.host || '') ? 'https' : 'http'}://${req.headers.host || 'localhost'}/logginn.html#tilbakestill=${token}`;
 
 // Innlogging, registrering, passord, bruk og admin. Gir true når forespørselen er håndtert.
@@ -348,7 +306,7 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
   if (!API_STIER.includes(sti)) return false;
   const json = (status, obj, hoder = {}) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...corsFor(req), ...ekstraHoder, ...hoder }); res.end(JSON.stringify(obj)); };
   const okt = inn.fraForesporsel(req);
-  if (sti === '/api/meg') { return json(inn.aktiv && !okt ? 401 : 200, { aktiv: inn.aktiv, registrering: inn.registrering, kodeKreves: inn.kodeKreves, epost: inn.epostAktiv, bekreftEpost: inn.bekreftEpost, ...(okt ? inn.meg(okt.u) : { bruker: null }), utloper: okt?.exp || null }), true; }
+  if (sti === '/api/meg') { return json(inn.aktiv && !okt ? 401 : 200, { aktiv: inn.aktiv, registrering: inn.registrering, kodeKreves: inn.kodeKreves, epost: inn.epostAktiv, ...(okt ? inn.meg(okt.u) : { bruker: null }), utloper: okt?.exp || null }), true; }
   if (sti === '/api/skogen') return json(okt ? 200 : 401, okt ? inn.skogen() : { feil: 'Logg inn i SkogIQ.ai', innlogging: true }), true;
   if (sti === '/api/admin/oversikt') {
     if (!okt || !inn.erAdmin(okt.u)) return json(okt ? 403 : 401, { feil: 'Bare for administrator', innlogging: !okt }), true;
@@ -371,19 +329,11 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
       if (!inn.aktiv) return json(200, { aktiv: false, token: null });
       const r = inn.sjekk(ip(req), b.bruker, b.passord);
       if (r.sperret) return json(429, { feil: 'For mange forsøk – vent 15 minutter' });
-      if (r.ubekreftet) return json(403, { feil: 'Bekreft e-postadressen din først. Vi har sendt deg en e-post med en lenke – sjekk også søppelpost.', ubekreftet: true });
       if (r.blokkert) return json(403, { feil: 'Brukeren er sperret. Kontakt administrator.' });
       if (!r.ok) return json(401, { feil: 'Feil brukernavn eller passord' });
       inn.bruk(r.bruker, 'side'); return loggInn(r.bruker);
     }
-    if (sti === '/api/registrer') {
-      const r = inn.registrer(ip(req), b); if (r.feil) return json(r.status || 400, { feil: r.feil, ...(r.ubekreftet ? { ubekreftet: true } : {}) });
-      if (!r.bekreft) return loggInn(r.bruker, 201);
-      const s = await inn.sendRegistreringsbekreftelse(r.bruker, r.kode, (t) => bekreftLenke(req, t));
-      return s.feil ? json(s.status || 400, { feil: s.feil }) : json(201, { ok: true, bekreft: true, epost: s.epost });
-    }
-    if (sti === '/api/bekreft') { const r = inn.bekreft(b.token); if (r.feil) return json(r.status || 400, { feil: r.feil, ...(r.utlopt ? { utlopt: true } : {}) }); inn.bruk(r.bruker, 'side'); return loggInn(r.bruker); }
-    if (sti === '/api/bekreft/ny') { const r = await inn.nyBekreftelse(ip(req), b.epost, (t) => bekreftLenke(req, t)); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
+    if (sti === '/api/registrer') { const r = inn.registrer(ip(req), b); if (r.feil) return json(r.status || 400, { feil: r.feil }); return loggInn(r.bruker, 201); }
     if (sti === '/api/glemt') { const r = await inn.glemt(ip(req), b.epost, (t) => resetLenke(req, t)); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
     if (sti === '/api/tilbakestill') { const r = inn.tilbakestill(b.token, b.passord); if (r.feil) return json(r.status || 400, { feil: r.feil }); inn.bruk(r.bruker, 'side'); return loggInn(r.bruker); }
     if (!okt) return json(401, { feil: 'Logg inn i SkogIQ.ai', innlogging: true });

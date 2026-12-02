@@ -2,9 +2,9 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
-## 2.45.0 – 📧 Nye brukere bekrefter e-postadressen (2026-12-02)
+## 2.45.1 – 🛠 Mindre forbedringer (2026-12-02)
 
-*Nytt.* Når e-post er slått på, får nye brukere en e-post med en lenke ved registrering. Kontoen blir gyldig først når lenken er klikket, så ingen kan registrere seg med en annens e-postadresse. Lenken gjelder i 48 timer, og «Send ny lenke» sender en ny. Kontoer som ikke blir bekreftet, slettes automatisk etter 7 dager. Eksisterende brukere merker ingen endring. Personvernerklæringen er oppdatert (versjon 1.23).
+*Forbedret.* Mindre rettelser og forbedringer i appen.
 
 ## 2.44.0 – 🔎 Se alt som ligger i kartet med ett trykk (2026-12-02)
 
