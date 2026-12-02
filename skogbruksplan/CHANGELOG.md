@@ -2,9 +2,13 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.39.1 – ⚖ Hogstformkalkulatoren: kortere forklaring (2026-12-02)
+
+*Forbedret.* Forklaringen nederst i hogstformkalkulatoren er kortere og sier hvordan nåverdien regnes ut.
+
 ## 2.39.0 – ⚖ Sammenlign hogstformer – flatehogst eller lukket hogst (2026-12-02)
 
-*Nytt.* Bestandspanelet har fått en kalkulator som sammenligner nåverdi etter skatt for flatehogst og planting med skjermstillingshogst, gruppehogst og bledningshogst i det konkrete bestandet. Velg kapitalskogeier eller næringsdrivende og sett marginalskatt, rente, påslag i pris og kostnad ved lukket hogst, tilskudd til planting og om skogkultur dekkes av skogfond. Hver hogstform har egne forutsetninger for uttak, intervaller og foryngelse. Du ser forskjellen i kroner og prosent, stående volum de neste 100 årene, alle inngrepene og en følsomhetsanalyse. Det beste alternativet kan legges inn som tiltak. Inspirert av kalkulatoren NORSKOG, Norges Skogeierforbund og Skogkurs presenterte på SKOGFORUM 2026, men med SkogIQs egen vekstmodell.
+*Nytt.* Bestandspanelet har fått en kalkulator som sammenligner nåverdi etter skatt for flatehogst og planting med skjermstillingshogst, gruppehogst og bledningshogst i det konkrete bestandet. Velg kapitalskogeier eller næringsdrivende og sett marginalskatt, rente, påslag i pris og kostnad ved lukket hogst, tilskudd til planting og om skogkultur dekkes av skogfond. Hver hogstform har egne forutsetninger for uttak, intervaller og foryngelse. Du ser forskjellen i kroner og prosent, stående volum de neste 100 årene, alle inngrepene og en følsomhetsanalyse. Det beste alternativet kan legges inn som tiltak.
 
 ## 2.38.2 – 🛡 Datavakt, og naturtyper (DN-håndbok 13) virker igjen (2026-12-01)
 

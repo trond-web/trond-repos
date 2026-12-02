@@ -1,8 +1,5 @@
 // Hogstformkalkulator: nåverdi etter skatt for ett bestand ved flatehogst med planting, sammenlignet med lukket hogst
-// (skjermstillingshogst, gruppehogst og bledningshogst). Inspirert av kalkulatoren NORSKOG, Norges Skogeierforbund og
-// Skogkurs presenterte på SKOGFORUM 2026 (lanseres på Skogkurs sine sider på nyåret). Den bruker Blingsmos
-// tilvekstfunksjon for gran og Hoens venteverditabell; de er ikke publisert, så her brukes SkogIQs egen vekstmodell
-// (samme som i resten av planen) og standardiserte, justerbare forutsetninger for dødelighet, svinn, hogstintervaller,
+// (skjermstillingshogst, gruppehogst og bledningshogst). Bruker SkogIQs egen vekstmodell (samme som i resten av planen) og standardiserte, justerbare forutsetninger for dødelighet, svinn, hogstintervaller,
 // foryngelse og påslag ved lukket hogst.
 //
 // Modellen simulerer bestandet år for år i HORISONT år (tilnærmet uendelig ved vanlige renter), med kohorter:
