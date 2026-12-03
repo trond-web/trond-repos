@@ -85,6 +85,7 @@ export function veiledningHtml() {
       <ul>
         <li>Gi 1–5 for hvert moment (3 er en gjennomsnittlig prestasjon), eller G. Vekttallene regnes inn automatisk.</li>
         <li>Momenter som ikke skal bedømmes etter lostiden, er grået ut (ingen los, under 30 minutter eller over 30 minutter hørt los).</li>
+        <li>Er prøven avsluttet før hunden har arbeidet løs i 5 timer, kan egenskapene ikke bedømmes, og det gis ingen poeng. Velg T, eller U eller A hvis prøven ble avsluttet på grunn av vær og føre eller skade.</li>
         <li>Under et moment kan det komme varsel når poenget ikke holder etter reglene, for eksempel jaktlyst 5 under 6 timer.</li>
         <li>Merk av mål: enstonig (E) eller to-/flertonig (T/F).</li>
         <li><strong>Avslutning uten premiering:</strong> G, T, U eller A. Grunnen skal stå i tilleggsopplysninger.</li>

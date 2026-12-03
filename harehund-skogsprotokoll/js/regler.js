@@ -432,8 +432,13 @@ export function velgPremielos(prove, grupper, egenskapspoeng = 0) {
 }
 
 // Hvilke momenter skal bedømmes (kap. 15.5)?
-export function aktiveMomenter(premielos, harVaertIFot) {
+export function aktiveMomenter(premielos, harVaertIFot, logg = null) {
   const alle = [...MOMENTER, ...TILLEGG].map((m) => m.id);
+  // Avsluttes prøven før hunden har arbeidet løs i 5 timer, gis ingen egenskapspoeng: hunden skal ha T,
+  // eller U/A ved vær og føre eller skade (kap. 14.1 og 15.4).
+  if (logg && logg.avsluttet && logg.losTid < 5 * 60 * MIN) {
+    return { ids: [], sperret: true, grunn: `Hunden har arbeidet løs ${fmtTid(logg.losTid)} – under 5 timer. Egenskaper bedømmes ikke. Tildel T, eller U eller A hvis prøven ble avsluttet på grunn av vær og føre eller skade.` };
+  }
   if (!premielos || premielos.losdyr === 'ukjent' || premielos.hortMin <= 0) {
     return { ids: ['jaktlyst', 'samarbeid', ...(harVaertIFot ? ['malbrukFot'] : []), 'lydighet'], grunn: 'Ingen los på konstatert losdyr: bare moment 1, 2, 4a (hvis hunden har vært i fot) og 8 bedømmes.' };
   }
@@ -469,7 +474,7 @@ export function beregn(prove, naa = null) {
   const sumFor = (ids) => MOMENTER.filter((m) => ids.includes(m.id)).reduce((s, m) => s + (verdi(m.id) || 0) * m.vekt, 0);
   const forelopig = sumFor(MOMENTER.map((m) => m.id));
   const premielos = velgPremielos(prove, grupper, forelopig);
-  const aktive = aktiveMomenter(premielos, logg.harVaertIFot);
+  const aktive = aktiveMomenter(premielos, logg.harVaertIFot, logg);
   const egenskapspoeng = sumFor(aktive.ids);
   const tilleggspoeng = TILLEGG.filter((m) => aktive.ids.includes(m.id)).reduce((s, m) => s + (verdi(m.id) || 0) * m.vekt, 0);
   const harGIMoment = [...MOMENTER, ...TILLEGG].some((m) => p[m.id] === 'G');
@@ -479,7 +484,8 @@ export function beregn(prove, naa = null) {
   let premiepoeng = egenskapspoeng + lospoeng;
   let konkurransepoeng = premiepoeng + tilleggspoeng;
   let premiegrad = premielos ? premiegradFor(gruppe, premielos.losdyr, lospoeng, egenskapspoeng) : 0;
-  const nullstilt = !!utfall || prove.ikkeStartet;
+  // Under 5 timer løs (sperret) gir heller ingen poeng: hunden skal ha T, U eller A.
+  const nullstilt = !!utfall || prove.ikkeStartet || aktive.sperret;
   if (nullstilt) { premiepoeng = 0; konkurransepoeng = 0; premiegrad = 0; }
 
   const regelsjekk = sjekkRegler(prove, logg, grupper, premielos, aktive, { egenskapspoeng, lospoeng });
