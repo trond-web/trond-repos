@@ -208,6 +208,7 @@ textarea { resize: vertical; }
 .valg-liste { display: grid; gap: 6px; }
 .los-valg { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .6rem; border: 1px solid var(--linje); border-radius: 10px; cursor: pointer; }
 .los-valg.valgt { border-color: var(--gronn); background: var(--gronn-lys); }
+.hk.liten-valg { min-height: 44px; font-size: .9rem; }
 .kobling-valg { display: flex; flex-direction: column; gap: .15rem; text-align: center; }
 .kobling-valg small { font-weight: 400; font-size: .78rem; opacity: .85; }
 .merke-premielos { display: inline-block; margin-top: .25rem; padding: .05rem .5rem; border-radius: 999px; background: var(--gronn); color: #fff; font-size: .8rem; font-weight: 600; }
