@@ -369,17 +369,6 @@ export function krevInnlogging(inn, req, res, sti, ekstraHoder = {}) {
   res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...corsFor(req), ...ekstraHoder }); res.end(JSON.stringify({ feil: 'Logg inn i SkogIQ.ai', innlogging: true })); return true;
 }
 
-// Nødlenke for nytt passord til en administrator som er låst ute (ADMIN_TILBAKESTILL på serveren). Lenken skrives
-// bare i serverloggen, som bare eieren av serveren ser. Gjelder 24 timer og kan brukes én gang. Bare for administratorer.
-export function nodLenkeForAdmin(inn, bruker, base) {
-  const u = String(bruker || '').trim().toLowerCase();
-  if (!inn?.registrering) return { feil: 'Krever APP_REGISTRERING=1' };
-  const b = inn.lager.finn(u); if (!b) return { feil: `Finner ikke brukeren ${u}` };
-  if (!inn.erAdmin(b.navn)) return { feil: `${b.navn} er ikke administrator – lenken lages bare for administratorer` };
-  const r = inn.adminLenke(b.navn); if (r.feil) return r;
-  return { ok: true, bruker: b.navn, lenke: `${String(base).replace(/\/$/, '')}/logginn.html#tilbakestill=${r.token}` };
-}
-
 // E-post via Resend (https://resend.com) når EPOST_NOKKEL og EPOST_FRA er satt. Gir null ellers.
 export function lagEpostSender({ nokkel = '', fra = '', hent = fetch } = {}) {
   if (!nokkel || !fra) return null;

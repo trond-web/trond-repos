@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.45.2** (2026-12-03) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.45.3** (2026-12-03) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -2300,7 +2300,6 @@ brukernavn og passord. Økten varer i 30 dager.
 | `APP_BRUKER` + `APP_PASSORD` | oppretter administratoren første gang serveren starter. Bytt passordet i appen etterpå. |
 | `APP_ADMIN` | flere administratornavn, kommaseparert. Navnene er reservert og kan ikke registreres av andre. |
 | `APP_REGISTRERINGSKODE` | valgfri kode som må oppgis for å registrere seg |
-| `ADMIN_TILBAKESTILL` | nødløsning når en administrator er låst ute: sett den til administratorens e-post/brukernavn. Ved oppstart skriver serveren en lenke for nytt passord i loggen (Railway › Deployments › View logs). Lenken gjelder 24 timer og kan brukes én gang, og den lages bare for administratorer. Fjern variabelen når passordet er byttet. |
 | `APP_HEMMELIGHET` | valgfri nøkkel for øktene. Uten den lages en tilfeldig nøkkel som lagres i `BRUKER_FIL`. |
 | `EPOST_NOKKEL` + `EPOST_FRA` | valgfritt: API-nøkkel til Resend og avsender (f.eks. `SkogIQ <noreply@ditt-domene.no>`). Da sendes lenken for glemt passord på e-post. |
 
