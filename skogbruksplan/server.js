@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { lagRelay, kontrollerApi } from './kontroller-relay.js';
 import { lagPlanRelay, planApi } from './plan-relay.js';
 import { lagJdRelay, jdApi, JD_SANDKASSE } from './jd-relay.js';
-import { lagInnlogging, innloggingApi, krevInnlogging, corsFor, lagEpostSender } from './auth.js';
+import { lagInnlogging, innloggingApi, krevInnlogging, corsFor, lagEpostSender, nodLenkeForAdmin } from './auth.js';
 import { lagTilbudRelay, tilbudApi, erMottakerKall } from './tilbud-relay.js';
 import { rensSvar as rensTommerSvar, sjekkSvar as sjekkTommerSvar } from './js/tommer-felles.js';
 import { lagSkyLager, skyApi } from './sky-lager.js';
@@ -120,6 +120,13 @@ const innlogging = lagInnlogging({
   // Innsyn/dataportabilitet: planlisten i skyen (planene eksporteres fra appen) og nettverket med chat.
   eksport: (u) => ({ apiNokler: apiNokler.forBruker(u), skylagring: { ...sky.bruk(u), planer: [...sky.liste(u), ...sky.liste(u, { slettede: true })] }, nettverk: nettverk?.eksport(u) || null, feltoppdrag: feltoppdrag?.eksport(u) || [], tilbakemeldinger: tilbakemelding?.eksport(u) || [], produksjonsplan: produksjonsplan?.eksport(u) || null, profilbilde: (() => { const id = innlogging.lager?.hent(u)?.profil?.bilde; return id ? profilbilder.dataUrl(id) : null; })() }),
 });
+// Låst ute som administrator? Sett ADMIN_TILBAKESTILL=<e-post/brukernavn> på Railway. Ved oppstart skrives en lenke for
+// nytt passord (24 timer, én gang) i loggen. Fjern variabelen etterpå – hver omstart lager en ny lenke.
+if (process.env.ADMIN_TILBAKESTILL) {
+  const base = process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${PORT}`;
+  const r = nodLenkeForAdmin(innlogging, process.env.ADMIN_TILBAKESTILL, base);
+  console.log(r.feil ? `ADMIN_TILBAKESTILL: ${r.feil}` : `ADMIN_TILBAKESTILL: lenke for nytt passord til ${r.bruker} (gjelder 24 timer, kan brukes én gang):\n${r.lenke}\nFjern ADMIN_TILBAKESTILL i Railway når passordet er byttet.`);
+}
 // Uten innlogging (lokal utvikling) brukes én lokal bruker med profil i minnet.
 const lokalProfil = { navn: 'Lokal bruker', epost: '' };
 const skyOppsett = {

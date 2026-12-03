@@ -5465,3 +5465,17 @@ test('Hva er her: alle objekter fra planen i et punkt – flater, linjer og punk
   assert.equal((h.match(/<details class="ki-rad/g) || []).length, alle.length); assert.match(h, /ki-mis-delvis/); assert.match(h, /<button data-x>Veier<\/button>/);
   assert.equal(K.listeHtml([]), '');
 });
+
+test('Nødlenke for nytt passord til administrator (ADMIN_TILBAKESTILL)', async () => {
+  const { lagInnlogging, nodLenkeForAdmin } = await import('../auth.js');
+  const inn = lagInnlogging({ registrering: true, bruker: 'Sjef@Example.no', passord: 'gammelt-pw-1', admin: 'annen@example.no' });
+  const { VILKAR } = await import('../js/personvern.js');
+  inn.registrer('1', { bruker: 'vanlig@example.no', passord: 'bjork-og-gran-3', navn: 'V', vilkar: VILKAR.versjon, roller: ['skogeier'] });
+  const r = nodLenkeForAdmin(inn, ' SJEF@example.no ', 'https://skogiq.test/');
+  assert.ok(r.ok); assert.equal(r.bruker, 'sjef@example.no'); const m = r.lenke.match(/^https:\/\/skogiq\.test\/logginn\.html#tilbakestill=([\w-]{20,})$/); assert.ok(m, r.lenke);
+  assert.ok(inn.tilbakestill(m[1], 'helt-nytt-pw-9').ok); assert.ok(inn.sjekk('1', 'sjef@example.no', 'helt-nytt-pw-9').ok);
+  assert.match(inn.tilbakestill(m[1], 'enda-nyere-pw-9').feil, /ugyldig|utløpt/, 'kan brukes én gang');
+  assert.match(nodLenkeForAdmin(inn, 'vanlig@example.no', 'https://x').feil, /ikke administrator/);
+  assert.match(nodLenkeForAdmin(inn, 'ukjent@example.no', 'https://x').feil, /Finner ikke/);
+  assert.match(nodLenkeForAdmin(lagInnlogging({ bruker: 'a', passord: 'b' }), 'a', 'https://x').feil, /APP_REGISTRERING/);
+});
