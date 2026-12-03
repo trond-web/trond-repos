@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.45.2 – 🛠 Mindre forbedringer (2026-12-03)
+
+*Forbedret.* Mindre rettelser og forbedringer i appen.
+
 ## 2.45.1 – 🛠 Mindre forbedringer (2026-12-02)
 
 *Forbedret.* Mindre rettelser og forbedringer i appen.
