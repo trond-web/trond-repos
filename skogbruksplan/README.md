@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.46.0** (2026-12-03) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.47.0** (2026-12-03) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -293,7 +293,7 @@ En egen mobilversjon der kartet fyller skjermen og bare det du trenger i skogen 
 
 ## Virtuell skog – gå rundt i skogen, også med VR-briller (beta, fullversjonen)
 
-Åpne et bestand og trykk **🥽 Gå inn i skogen**. Du står da i bestandet og kan gå rundt i skogen rundt deg, inn i nabobestandene. Dataene ligger i `js/skog3d-data.js` og visningen i `js/skog3d.js`. Visningen bruker Three.js 0.160 og WebXR.
+Åpne et bestand og trykk **🥽 Gå inn i skogen**. Du står da i bestandet og kan gå rundt i skogen rundt deg, inn i nabobestandene. Dataene ligger i `js/skog3d-data.js` og visningen i `js/skog3d.js`. Visningen bruker Three.js 0.187 og WebXR.
 
 **Minikart (`js/skog3d-kart.js`)** viser hvor du står og hvilken vei du ser og går. Det ligger nede til høyre i
 nettleseren og som en liten flate nede til venstre i synsfeltet i VR-brillene. Kartet viser:
@@ -1104,7 +1104,7 @@ Kildesjekken under ser om tjenestene svarer. Datavakten ser om dataene faktisk k
 En sjekk som feiler, prøves én gang til etter et minutt. Eieren får varsel på ntfy (`NTFY_TOPIC`, `NTFY_TOKEN`, samme som Snøvill) når noe slutter å virke, én påminnelse i døgnet så lenge det feiler, og beskjed når det virker igjen. Kjøringen blir også rød i GitHub Actions, med en tabell over alle sjekkene. Testvarsel: kjør jobben for hånd med «Send et testvarsel».
 
 ```bash
-npm install --prefix /tmp/dv @turf/turf@7.2.0 polygon-clipping@0.15.7
+npm install --prefix /tmp/dv @turf/turf@7.5.1 polygon-clipping@0.15.7
 DATAVAKT_PREFIX=/tmp/dv node verktoy/datavakt.mjs            # kjør sjekkene
 NTFY_TOPIC=... node verktoy/datavakt.mjs --test-varsel        # testvarsel
 ```

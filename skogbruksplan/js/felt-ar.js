@@ -7,7 +7,7 @@
 import { arInnhold, hvorEr, naermeste, varsler, glattVinkel, AR_LAG, tilLokal } from './ar-data.js';
 import { geoTilUtm, utmTilGeo } from './proj.js';
 
-const THREE_URL = 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const THREE_URL = 'https://unpkg.com/three@0.187.0/build/three.module.js';
 const OYE = 1.6; const R = 500; const DEKLINASJON = 4; // misvisning i Norge (grader øst), finjusteres med ◀ ▶
 const STIL = `
 .ar { position: fixed; inset: 0; z-index: 4000; background: #000; color: #fff; font: 14px/1.35 'Schibsted Grotesk', system-ui, sans-serif; touch-action: none; overflow: hidden; }

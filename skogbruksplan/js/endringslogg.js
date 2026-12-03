@@ -2,6 +2,7 @@
 // Nyeste først. Første oppføring skal ha samme versjon som js/versjon.js (sjekkes i testene).
 // type: ny = ny funksjon, forbedret = bedre eller utvidet funksjon, rettet = feilretting.
 export const ENDRINGER = [
+  { versjon: '2.47.0', dato: '2026-12-03', type: 'forbedret', tittel: '⬆ Oppdaterte biblioteker og Node 26', tekst: 'Serveren kjører nå på Node.js 26, som er gjeldende LTS-versjon. «Spør AI» og SkogIQ-lederen i den virtuelle skogen bruker Anthropic sitt SDK versjon 1 med den nye API-versjonen. Den virtuelle skogen og AR bruker Three.js 0.187, kartberegningene Turf 7.5 og QR-koden for å sende planen til mobilen qrcode-generator 2. Feilmeldingene på innloggingssiden vises nå også på engelsk.' },
   { versjon: '2.46.0', dato: '2026-12-03', type: 'ny', tittel: '🛡 Hovedadministrator og administrator', tekst: 'Adminsiden har fått to nivåer. Hovedadministratoren kan gjøre andre brukere til administrator og fjerne rettigheten igjen. Administratorer som blir utnevnt, kan administrere vanlige brukere, men kan ikke gi admin videre og kan ikke sperre, slette eller lage passordlenke for andre administratorer. Brukerlista viser hvem som er «hovedadmin» og «admin».' },
   { versjon: '2.45.4', dato: '2026-12-03', type: 'forbedret', tittel: '🛠 Mindre forbedringer', tekst: 'Mindre rettelser og forbedringer i appen.' },
   { versjon: '2.45.2', dato: '2026-12-03', type: 'forbedret', tittel: '🛠 Mindre forbedringer', tekst: 'Mindre rettelser og forbedringer i appen.' },

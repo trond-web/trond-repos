@@ -26,7 +26,7 @@ import { lagKontekst } from './ai-kontekst.js';
 import { hent as hentFukt, dekodPng as dekodFukt, klasseI as fuktI, klasse as fuktKlasse, tekst as fuktTekst, KLASSER as FUKT_KLASSER } from './markfukt.js';
 import { helning as helningGrid, klasseFor as bratthetKlasse, tekst as bratthetTekst, KLASSER as BRATT_KLASSER } from './bratthet.js';
 
-const THREE_URL = 'https://unpkg.com/three@0.160.0/build/three.module.js';
+const THREE_URL = 'https://unpkg.com/three@0.187.0/build/three.module.js';
 const OYEHOYDE = 1.7;
 const STIL = `
 .skog3d { position: fixed; inset: 0; z-index: 3000; background: #9cc3e6; font: 14px/1.4 'Schibsted Grotesk', system-ui, sans-serif; color: #10241c; touch-action: none; }
