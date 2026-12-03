@@ -12,7 +12,7 @@ function lastSkript(src, navn) {
   if (window[navn]) return Promise.resolve(window[navn]);
   return new Promise((ok, feil) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(window[navn]); s.onerror = () => feil(new Error('Kunne ikke laste geometribiblioteket. Sjekk nettforbindelsen.')); document.head.appendChild(s); });
 }
-export const lastTurf = () => lastSkript('https://unpkg.com/@turf/turf@7.2.0/turf.min.js', 'turf');
+export const lastTurf = () => lastSkript('https://unpkg.com/@turf/turf@7.5.1/turf.min.js', 'turf');
 export const lastKlipping = () => lastSkript('https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js', 'polygonClipping').catch(() => null);
 
 export function initNyPlanFelt({ kart, L, aapneArk, lukkArk, melding, gpsPos, sikte, velgPlan, lagrePlan, hentPlan, aktivPlan, nyId, iAar = new Date().getFullYear() }) {

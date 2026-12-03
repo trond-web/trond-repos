@@ -2854,7 +2854,7 @@ const planSynk = lagPlanSynk({ enhet: 'pc' });
 let synker = false; let synkTimer = null; let qrLover = null; let synkInfo = null;
 const lastQr = () => (qrLover ||= new Promise((ok, nei) => {
   if (window.qrcode) { ok(window.qrcode); return; }
-  const sk = document.createElement('script'); sk.src = 'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';
+  const sk = document.createElement('script'); sk.src = 'https://unpkg.com/qrcode-generator@2.0.4/dist/qrcode.js';
   sk.onload = () => ok(window.qrcode); sk.onerror = () => { qrLover = null; nei(new Error('QR-biblioteket kunne ikke lastes')); }; document.head.appendChild(sk);
 }));
 const feltAdresse = () => new URL('felt.html', location.href.split(/[?#]/)[0]).href;
@@ -2989,7 +2989,7 @@ function lastSkript(src, globalNavn) {
     document.head.appendChild(sk);
   });
 }
-const lastTurf = () => lastSkript('https://unpkg.com/@turf/turf@7.2.0/turf.min.js', 'turf');
+const lastTurf = () => lastSkript('https://unpkg.com/@turf/turf@7.5.1/turf.min.js', 'turf');
 // Rask polygonklipping (brukes av genereringen); Turf er reserve hvis den ikke lastes.
 const lastKlipping = () => lastSkript('https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js', 'polygonClipping').catch(() => null);
 

@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.47.0 – ⬆ Oppdaterte biblioteker og Node 26 (2026-12-03)
+
+*Forbedret.* Serveren kjører nå på Node.js 26, som er gjeldende LTS-versjon. «Spør AI» og SkogIQ-lederen i den virtuelle skogen bruker Anthropic sitt SDK versjon 1 med den nye API-versjonen. Den virtuelle skogen og AR bruker Three.js 0.187, kartberegningene Turf 7.5 og QR-koden for å sende planen til mobilen qrcode-generator 2. Feilmeldingene på innloggingssiden vises nå også på engelsk.
+
 ## 2.46.0 – 🛡 Hovedadministrator og administrator (2026-12-03)
 
 *Nytt.* Adminsiden har fått to nivåer. Hovedadministratoren kan gjøre andre brukere til administrator og fjerne rettigheten igjen. Administratorer som blir utnevnt, kan administrere vanlige brukere, men kan ikke gi admin videre og kan ikke sperre, slette eller lage passordlenke for andre administratorer. Brukerlista viser hvem som er «hovedadmin» og «admin».
