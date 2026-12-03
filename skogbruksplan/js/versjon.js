@@ -1,5 +1,5 @@
 // Versjon og opphav for SkogIQ.ai – én kilde for appen, rapportene og package.json (sjekkes i testene).
-export const VERSJON = '2.45.3';
+export const VERSJON = '2.45.4';
 export const UTGITT = '2026-12-03';
 export const UTVIKLER = 'Trond Harald Sand';
 export const APPNAVN = 'SkogIQ.ai';
