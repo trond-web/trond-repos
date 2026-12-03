@@ -5479,3 +5479,32 @@ test('Nødlenke for nytt passord til administrator (ADMIN_TILBAKESTILL)', async 
   assert.match(nodLenkeForAdmin(inn, 'ukjent@example.no', 'https://x').feil, /Finner ikke/);
   assert.match(nodLenkeForAdmin(lagInnlogging({ bruker: 'a', passord: 'b' }), 'a', 'https://x').feil, /APP_REGISTRERING/);
 });
+
+test('Administratornivåer: bare hovedadministrator kan gi og fjerne admin, utnevnte admin kan ikke gi det videre', async () => {
+  const { lagInnlogging } = await import('../auth.js');
+  const { VILKAR } = await import('../js/personvern.js');
+  const inn = lagInnlogging({ registrering: true, bruker: 'trond', passord: 'hoved-passord-1', admin: 'eier2@example.no' });
+  for (const [u, pw] of [['kari@example.no', 'gran-og-bjork-1'], ['ola@example.no', 'furu-og-osp-22'], ['per@example.no', 'lerk-og-hegg-3']]) inn.registrer('1', { bruker: u, passord: pw, navn: u, vilkar: VILKAR.versjon, roller: ['skogeier'] });
+  inn.lager.lagre({ navn: 'eier2@example.no', epost: 'eier2@example.no', rolle: 'bruker', opprettet: 1 }); // APP_ADMIN-navn er reservert ved registrering
+  assert.equal(inn.erHovedadmin('trond'), true); assert.equal(inn.erHovedadmin('eier2@example.no'), true); assert.equal(inn.erHovedadmin('kari@example.no'), false);
+  // Hovedadmin utnevner Kari
+  assert.ok(inn.endreBruker('trond', 'kari@example.no', 'admin').ok); assert.equal(inn.erAdmin('kari@example.no'), true); assert.equal(inn.erHovedadmin('kari@example.no'), false);
+  const kari = inn.meg('kari@example.no'); assert.equal(kari.admin, true); assert.equal(kari.hovedadmin, false);
+  // Kari kan ikke gi admin videre, ikke fjerne admin, og ikke røre andre administratorer
+  assert.match(inn.endreBruker('kari@example.no', 'ola@example.no', 'admin').feil, /hovedadministrator/); assert.equal(inn.erAdmin('ola@example.no'), false);
+  assert.ok(inn.endreBruker('trond', 'per@example.no', 'admin').ok);
+  assert.match(inn.endreBruker('kari@example.no', 'per@example.no', 'fjern-admin').feil, /hovedadministrator/);
+  for (const h of ['sperr', 'slett', 'lenke']) assert.equal(inn.kanEndre('kari@example.no', 'per@example.no', h).status, 403, h);
+  for (const h of ['sperr', 'slett', 'lenke', 'fjern-admin']) assert.equal(inn.kanEndre('kari@example.no', 'trond', h).status, 403, `hovedadmin ${h}`);
+  // …men kan fortsatt administrere vanlige brukere
+  assert.ok(inn.kanEndre('kari@example.no', 'ola@example.no', 'lenke').ok); assert.ok(inn.endreBruker('kari@example.no', 'ola@example.no', 'sperr').ok); assert.ok(inn.endreBruker('kari@example.no', 'ola@example.no', 'aapne').ok);
+  // Hovedadmin kan fjerne admin og administrere utnevnte admin, men ikke en annen hovedadmin
+  assert.ok(inn.kanEndre('trond', 'kari@example.no', 'lenke').ok); assert.ok(inn.endreBruker('trond', 'per@example.no', 'fjern-admin').ok); assert.equal(inn.erAdmin('per@example.no'), false);
+  assert.equal(inn.kanEndre('trond', 'eier2@example.no', 'slett').status, 403);
+  // Vanlige brukere kan ingenting
+  assert.equal(inn.kanEndre('ola@example.no', 'per@example.no', 'sperr').status, 403);
+  // Uten APP_BRUKER/APP_ADMIN er den eldste administratoren hovedadministrator
+  let t = 1000; const uten = lagInnlogging({ registrering: true, naa: () => t });
+  for (const u of ['ane@example.no', 'bjarne@example.no']) { t += 1000; uten.registrer('2', { bruker: u, passord: 'gran-tre-1234', navn: u, vilkar: VILKAR.versjon, roller: ['skogeier'] }); uten.lager.lagre({ ...uten.lager.hent(u), rolle: 'admin' }); }
+  assert.equal(uten.erHovedadmin('ane@example.no'), true); assert.equal(uten.erHovedadmin('bjarne@example.no'), false);
+});

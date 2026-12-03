@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.46.0 – 🛡 Hovedadministrator og administrator (2026-12-03)
+
+*Nytt.* Adminsiden har fått to nivåer. Hovedadministratoren kan gjøre andre brukere til administrator og fjerne rettigheten igjen. Administratorer som blir utnevnt, kan administrere vanlige brukere, men kan ikke gi admin videre og kan ikke sperre, slette eller lage passordlenke for andre administratorer. Brukerlista viser hvem som er «hovedadmin» og «admin».
+
 ## 2.45.4 – 🛠 Mindre forbedringer (2026-12-03)
 
 *Forbedret.* Mindre rettelser og forbedringer i appen.
