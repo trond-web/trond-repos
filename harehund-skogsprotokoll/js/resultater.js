@@ -16,7 +16,7 @@ const vekt = Object.fromEntries([...MOMENTER, ...TILLEGG].map((m) => [m.id, m.ve
 
 // G, T, U, A og IS gir verken los-, egenskaps- eller tilleggspoeng (kap. 15.5).
 export function nullstilt(p, r = beregn(p)) {
-  return !!r.utfall || !!p.ikkeStartet;
+  return !!r.utfall || !!p.ikkeStartet || !!r.aktive?.sperret;
 }
 
 export function ferdig(p, r = beregn(p)) {
@@ -38,7 +38,7 @@ export function dogwebResultat(p, r = beregn(p)) {
   }
   if (p.mal) felter.push(['Mål', forkort(p.mal, 1)]);
   felter.push(['Premie', r.premiegrad]);
-  if (nullstilt(p, r)) felter.push(['Utfall', r.utfall || 'IS']);
+  if (nullstilt(p, r)) felter.push(['Utfall', r.utfall || (p.ikkeStartet ? 'IS' : 'T/U/A mangler')]);
   return {
     dato: p.dato,
     sted: p.terreng || '',

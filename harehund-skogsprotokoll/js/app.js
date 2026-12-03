@@ -662,7 +662,8 @@ function poengFane(p, r) {
     </section>
     <section class="kort">
       <h2>Egenskaper</h2>
-      <p class="dempet">${esc(r.aktive.grunn)} En gjennomsnittlig prestasjon gis 3 (godt). 1 dårlig · 2 mindre godt · 3 godt · 4 meget godt · 5 særdeles godt.</p>
+      ${r.aktive.sperret ? `<p class="varsel feil">${esc(r.aktive.grunn)} Velg under «Avslutning uten premiering» nedenfor.</p>`
+    : `<p class="dempet">${esc(r.aktive.grunn)} En gjennomsnittlig prestasjon gis 3 (godt). 1 dårlig · 2 mindre godt · 3 godt · 4 meget godt · 5 særdeles godt.</p>`}
       ${MOMENTER.map(rad).join('')}
       <div class="moment">
         <div class="moment-navn">Mål (avmerkes i protokollen)</div>

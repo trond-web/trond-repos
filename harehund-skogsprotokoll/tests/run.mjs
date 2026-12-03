@@ -158,7 +158,7 @@ test('aktive momenter etter lostid', () => {
 });
 
 test('komplett protokoll gir 1. premie, konkurransepoeng og regelsjekk', () => {
-  const p = prove([h(0, 'slipp'), h(15, 'fot'), h(40, 'uttak', { losdyr: 'hare' }), h(161, 'slutt'), h(165, 'kobling', { grunn: 'fulltid' }), h(380, 'avslutt')], {
+  const p = prove([h(0, 'slipp'), h(15, 'fot'), h(40, 'uttak', { losdyr: 'hare' }), h(161, 'slutt'), h(165, 'kobling', { grunn: 'fulltid' }), h(175, 'slipp'), h(365, 'avslutt')], {
     poeng: { jaktlyst: 4, samarbeid: 3, fotarbeid: 4, malbrukFot: 4, malbrukTap: 5, arbeidLos: 4, arbeidTap: 3, nyansering: 3, horbarhet: 4, kondisjon: 5, lydighet: 4 },
     mal: 'T/F',
   });
@@ -254,6 +254,18 @@ test('kobling etter dødtap gir egen los; bare LIB, samjag, fare og forulykket s
     h(65, 'kobling', { grunn }), h(80, 'slipp'), h(90, 'uttak', { losdyr: 'hare' }), h(130, 'slutt'), h(400, 'avslutt')])).grupper.length;
   for (const g of ['pause', 'fulltid', 'flytting']) assert.equal(med(g), 2, g);
   for (const g of ['lib', 'samjag', 'fare', 'forulykket']) assert.equal(med(g), 1, g);
+});
+
+test('avsluttet under 5 timer løs: egenskaper kan ikke bedømmes', () => {
+  const kort = beregn(prove([h(0, 'slipp'), h(1, 'fot'), h(2, 'uttak', { losdyr: 'hare' }), h(3, 'avslutt')], { poeng: { jaktlyst: 4, samarbeid: 3 } }));
+  assert.equal(kort.aktive.sperret, true);
+  assert.deepEqual(kort.aktive.ids, []);
+  assert.equal(kort.egenskapspoeng, 0);
+  assert.equal(kort.tilleggspoeng, 0);
+  assert.deepEqual([kort.lospoeng, kort.premiepoeng, kort.konkurransepoeng, kort.premiegrad], [0, 0, 0, 0]);
+  // Pågående prøve under 5 timer kan fortsatt bedømmes underveis, og en hel prøve likeså.
+  assert.ok(!beregn(prove([h(0, 'slipp'), h(1, 'fot')], { poeng: { jaktlyst: 4 } }), kl(60)).aktive.sperret);
+  assert.ok(!beregn(prove([h(0, 'slipp'), h(300, 'avslutt')], { poeng: { jaktlyst: 4 } })).aktive.sperret);
 });
 
 console.log(`\n${ok} tester OK`);
