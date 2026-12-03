@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.45.4** (2026-12-03) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.46.0** (2026-12-03) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -2288,8 +2288,17 @@ brukernavn og passord. Økten varer i 30 dager.
   * en tabell over brukerne med registreringsdato, sist aktiv, innlogginger, aktive dager, aktiv tid, sider og mest
     brukte moduler
 
-  Administratoren kan sperre og åpne brukere, gi og fjerne admin, og slette brukere. En sperret bruker logges ut
+  Administratoren kan sperre og åpne brukere, lage lenke for nytt passord og slette brukere. En sperret bruker logges ut
   med en gang.
+
+  **To administratornivåer:**
+  * **Hovedadministrator** (merket «hovedadmin»): brukeren i `APP_BRUKER` og navnene i `APP_ADMIN`. De settes på serveren, så bare eieren av Railway-prosjektet kan endre dem. Er ingen satt, er den eldste administratoren hovedadministrator.
+    * Bare hovedadministratorer kan gi og fjerne administratorrettigheter («Gjør til admin» / «Fjern admin»).
+    * En hovedadministrator kan ikke sperres, slettes, få passordlenke eller miste admin fra adminsiden.
+  * **Administrator** (merket «admin»): utnevnt av en hovedadministrator.
+    * Har samme tilgang til adminsiden og kan administrere vanlige brukere.
+    * Kan ikke gi admin videre, og kan ikke sperre, slette eller lage passordlenke for andre administratorer. De radene viser 🔒.
+  * Reglene sjekkes på serveren (`kanEndre` i `auth.js`), ikke bare i adminsiden.
 
 **Oppsett på Railway (miljøvariabler, aldri i koden):**
 

@@ -104,14 +104,21 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
   const reg = new Map(); // ip → [tidspunkter for registreringer]
   const glemtIp = new Map(); // ip → [tidspunkter for «glemt passord»]
   const nyReset = (b, ms) => { const token = randomBytes(24).toString('base64url'); store.lagre({ ...b, reset: { hash: sha(token), exp: naa() + ms } }); return token; };
+  // To nivåer: hovedadministrator (APP_BRUKER og APP_ADMIN på serveren – bare eieren av serveren kan endre dem) og
+  // administrator (utnevnt i adminsiden). Bare hovedadministratorer kan gi eller ta fra andre administratorrettigheter,
+  // og en administrator kan ikke sperre, slette eller lage passordlenke for en annen administrator.
+  const hovedNavn = new Set([...admins, ...(enkel ? [bruker.toLowerCase()] : [])]);
+  // Er ingen hovedadministrator satt på serveren, er den eldste administratoren hovedadministrator.
+  const hovedSett = () => { if (hovedNavn.size || !store) return hovedNavn; const eldst = store.alle().filter((x) => x.rolle === 'admin').sort((x, y) => (x.opprettet || 0) - (y.opprettet || 0))[0]; return new Set(eldst ? [eldst.navn] : []); };
+  const erHovedadmin = (u) => { const b = store?.hent(u); return store ? !!b && hovedSett().has(b.navn) : enkel && u === bruker; };
   const erAdmin = (u) => { const b = store?.hent(u); return !!(store ? b && (b.rolle === 'admin' || admins.has(b.navn)) : enkel && u === bruker); };
-  const offentlig = (b) => ({ bruker: b.navn, navn: b.visning || b.navn, epost: b.epost || '', admin: erAdmin(b.navn), roller: b.profil?.roller || [], ...(b.profil ? { profil: b.profil } : {}), radgiverMangler: radgiverMangler(b.profil), vilkar: { godtatt: b.vilkar?.versjon || null, tid: b.vilkar?.tid || null, gjeldende: VILKAR.versjon, kreves: maaGodta(b) }, statistikk: !b.ingenStatistikk });
+  const offentlig = (b) => ({ bruker: b.navn, navn: b.visning || b.navn, epost: b.epost || '', admin: erAdmin(b.navn), hovedadmin: erHovedadmin(b.navn), roller: b.profil?.roller || [], ...(b.profil ? { profil: b.profil } : {}), radgiverMangler: radgiverMangler(b.profil), vilkar: { godtatt: b.vilkar?.versjon || null, tid: b.vilkar?.tid || null, gjeldende: VILKAR.versjon, kreves: maaGodta(b) }, statistikk: !b.ingenStatistikk });
   // Godkjenning av vilkår og personvernerklæring: siste godkjenning, og en logg over alle (dokumentasjon).
   const godkjenning = (b, versjon, kilde) => { const v = { versjon, tid: naa(), kilde }; return { vilkar: v, vilkarLogg: [...(b.vilkarLogg || []), v].slice(-20) }; };
   const finn = (u) => store?.finn(u) || null;
   return {
     aktiv, registrering: !!store, permanent: store ? store.permanent : true, kodeKreves: !!(store && kode), epostAktiv: !!sendEpost, dager, lager: store,
-    erAdmin,
+    erAdmin, erHovedadmin,
     lagToken(u = bruker) { const b = store?.hent(u); const data = b64(JSON.stringify({ u: b ? b.navn : u, pv: b?.pv || 0, exp: naa() + dager * DAG, n: randomBytes(6).toString('hex') })); return `${data}.${signer(data)}`; },
     lesToken(t) {
       if (typeof t !== 'string' || !t.includes('.')) return null;
@@ -271,9 +278,20 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
         brukere: store.alle().map((b) => ({ ...offentlig(b), ...(ekstraBruker ? ekstraBruker(b.navn) : {}), profil: b.profil || null, rolle: b.rolle, sperret: !!b.sperret, glemt: b.glemt || null, opprettet: b.opprettet, sistInnlogget: b.sistInnlogget || null, sistAktiv: b.sistAktiv || null, innlogginger: b.innlogginger || 0, ...(perBruker[b.navn] ? { aktiveDager: perBruker[b.navn].dager, sider: perBruker[b.navn].s, kall: perBruker[b.navn].k, minutter: perBruker[b.navn].m, faner: perBruker[b.navn].f } : { aktiveDager: 0, sider: 0, kall: 0, minutter: 0, faner: {} }) })).sort((a, b) => (b.sistAktiv || 0) - (a.sistAktiv || 0)),
       };
     },
+    // Hvem kan gjøre hva med hvem (adminsiden). Gjelder også «lenke» (passordlenke), som ellers kunne gitt tilgang til
+    // en annen administrators konto.
+    kanEndre(adminU, u, handling) {
+      if (!erAdmin(adminU)) return { feil: 'Bare for administrator', status: 403 };
+      const hoved = erHovedadmin(adminU); const b = store?.hent(u);
+      if (['admin', 'fjern-admin'].includes(handling) && !hoved) return { feil: 'Bare hovedadministrator kan gi eller fjerne administratorrettigheter', status: 403 };
+      if (b && hovedSett().has(b.navn) && b.navn !== String(adminU).toLowerCase() && ['sperr', 'slett', 'lenke', 'fjern-admin'].includes(handling)) return { feil: 'Hovedadministratorer styres fra serveren (APP_BRUKER/APP_ADMIN) og kan ikke endres her', status: 403 };
+      if (b && !hoved && erAdmin(b.navn) && b.navn !== String(adminU).toLowerCase() && ['sperr', 'slett', 'lenke'].includes(handling)) return { feil: 'Bare hovedadministrator kan sperre, slette eller lage passordlenke for en annen administrator', status: 403 };
+      return { ok: true };
+    },
     endreBruker(adminU, u, handling) {
       const b = store?.hent(u); if (!b) return { feil: 'Finner ikke brukeren', status: 404 };
       if (b.navn === String(adminU).toLowerCase() && ['sperr', 'slett', 'fjern-admin'].includes(handling)) return { feil: 'Du kan ikke sperre, slette eller fjerne admin for deg selv', status: 400 };
+      const tilgang = this.kanEndre(adminU, b.navn, handling); if (tilgang.feil) return tilgang;
       if (handling === 'sperr') store.lagre({ ...b, sperret: true, pv: (b.pv || 0) + 1 });
       else if (handling === 'aapne') store.lagre({ ...b, sperret: false });
       else if (handling === 'admin') store.lagre({ ...b, rolle: 'admin' });
@@ -311,7 +329,7 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
   if (sti === '/api/admin/oversikt') {
     if (!okt || !inn.erAdmin(okt.u)) return json(okt ? 403 : 401, { feil: 'Bare for administrator', innlogging: !okt }), true;
     const n = Math.min(400, Math.max(7, Number(new URL(req.url, 'http://x').searchParams.get('dager')) || 30));
-    return json(200, inn.oversikt({ antallDager: n })), true;
+    return json(200, { ...inn.oversikt({ antallDager: n }), deg: { bruker: okt.u, hovedadmin: inn.erHovedadmin(okt.u) } }), true;
   }
   if (sti === '/api/konto/eksport') {
     if (!okt) return json(401, { feil: 'Logg inn i SkogIQ.ai', innlogging: true }), true;
@@ -344,7 +362,7 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
     if (sti === '/api/bruk') { if (['aktiv', 'fane'].includes(b.type)) inn.bruk(okt.u, b.type, b.detalj); return json(200, { ok: true }); }
     if (sti === '/api/admin/bruker') {
       if (!inn.erAdmin(okt.u)) return json(403, { feil: 'Bare for administrator' });
-      if (b.handling === 'lenke') { const r = inn.adminLenke(b.bruker); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, { ok: true, lenke: resetLenke(req, r.token), epost: r.epost, navn: r.navn }); }
+      if (b.handling === 'lenke') { const t = inn.lager?.hent(b.bruker) ? inn.kanEndre(okt.u, inn.lager.hent(b.bruker).navn, 'lenke') : { ok: true }; if (t.feil) return json(t.status || 403, { feil: t.feil }); const r = inn.adminLenke(b.bruker); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, { ok: true, lenke: resetLenke(req, r.token), epost: r.epost, navn: r.navn }); }
       const r = inn.endreBruker(okt.u, b.bruker, b.handling); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, { ok: true });
     }
     return json(404, { feil: 'Finnes ikke' });
