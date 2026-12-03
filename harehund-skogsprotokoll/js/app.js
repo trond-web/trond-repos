@@ -660,10 +660,9 @@ function poengFane(p, r) {
         ${p.premielos ? '<button class="knapp liten" data-handling="auto-premielos">La appen velge beste los</button>' : ''}</div>`
     : '<p class="dempet">Ingen los registrert.</p>'}
     </section>
-    <section class="kort">
+    ${r.aktive.sperret ? kortProveHtml(p, r) : `<section class="kort">
       <h2>Egenskaper</h2>
-      ${r.aktive.sperret ? `<p class="varsel feil">${esc(r.aktive.grunn)} Velg under «Avslutning uten premiering» nedenfor.</p>`
-    : `<p class="dempet">${esc(r.aktive.grunn)} En gjennomsnittlig prestasjon gis 3 (godt). 1 dårlig · 2 mindre godt · 3 godt · 4 meget godt · 5 særdeles godt.</p>`}
+      <p class="dempet">${esc(r.aktive.grunn)} En gjennomsnittlig prestasjon gis 3 (godt). 1 dårlig · 2 mindre godt · 3 godt · 4 meget godt · 5 særdeles godt.</p>
       ${MOMENTER.map(rad).join('')}
       <div class="moment">
         <div class="moment-navn">Mål (avmerkes i protokollen)</div>
@@ -677,7 +676,7 @@ function poengFane(p, r) {
       <div class="skala bred">${[['', 'Ingen'], ...Object.keys(UTFALL).map((k) => [k, k])].map(([k, t]) => `<button class="${(p.utfall || '') === k ? 'valgt' : ''}" data-utfall="${k}" title="${esc(UTFALL[k] || '')}">${t}</button>`).join('')}</div>
       <p class="dempet">${p.utfall ? esc(UTFALL[p.utfall]) + '. Alle rubrikker føres med 0 i protokoll, premieliste og Arra – karakterene du har satt, tas vare på hvis du fjerner ' + p.utfall + '. Grunnen skal stå i tilleggsopplysninger.' : 'G: graverende feil · T: trukket · U: uforsvarlig vær/føre · A: alvorlig, akutt skade. G må tildeles i skogen.'}</p>
       ${p.type === 'EP' && p.dag === 2 ? `<label class="felt hake"><input type="checkbox" data-ikke-startet ${p.ikkeStartet ? 'checked' : ''}> Ikke startet dag 2 (IS)</label>` : ''}
-    </section>
+    </section>`}
     <section class="kort">
       <h2>Tilleggsopplysninger</h2>
       <textarea class="fullbredde" rows="5" data-tilleggsopplysninger placeholder="Korte og presise opplysninger som utfyller poengsettingen">${esc(p.tilleggsopplysninger)}</textarea>
@@ -685,6 +684,22 @@ function poengFane(p, r) {
       <label class="felt"><span>RR-prøve</span><select data-rr>${[['', '–'], ['Bestått', 'Bestått'], ['Ikke godkjent', 'Ikke godkjent'], ['Omprøve', 'Omprøve']].map(([k, t]) => `<option value="${k}" ${p.rr === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     </section>
     <div class="knapperad"><a class="knapp primar" href="#/prove/${p.id}/protokoll">Se protokollen →</a></div>`;
+}
+
+// Prøven er avsluttet før 5 timer løs: da skal dommeren bare velge T, U eller A (IS på EP dag 2).
+// G står for seg, fordi G tildeles i skogen og selv avslutter prøven før tiden.
+function kortProveHtml(p, r) {
+  const valg = [['T', 'T – trukket', 'Avsluttet før 5 timer uten gyldig grunn'], ['U', 'U – vær og føre', 'Uforsvarlig vær eller føre'], ['A', 'A – skade', 'Alvorlig, akutt skade på hunden']];
+  if (p.type === 'EP' && p.dag === 2) valg.push(['IS', 'IS – ikke startet', 'Startet ikke dag 2']);
+  const valgt = p.ikkeStartet ? 'IS' : p.utfall || '';
+  const knapp = ([k, navn, hjelp], klasse = 'hk') => `<button class="${klasse} kobling-valg ${valgt === k ? 'primar' : ''}" data-utfall="${k}">${navn}<small>${hjelp}</small></button>`;
+  return `<section class="kort">
+      <h2>Avslutning – under 5 timer</h2>
+      <p class="varsel ${valgt ? 'info' : 'feil'}">${esc(r.aktive.grunn)}</p>
+      <div class="valg">${valg.map((v) => knapp(v)).join('')}</div>
+      <p class="dempet">Egenskaper bedømmes ikke, og alle rubrikker føres med 0. Grunnen skal stå i tilleggsopplysninger.</p>
+      <div class="valg">${knapp(['G', 'G – graverende feil', 'Tildelt i skogen, avsluttet prøven'], 'hk liten-valg')}</div>
+    </section>`;
 }
 
 // Viser om en los holder til premielos (minst lospoeng til 3. premie for gruppe og losdyr).
@@ -870,7 +885,11 @@ app.addEventListener('click', (ev) => {
     return oppdater(p);
   }
   if (b.dataset.mal != null) { p.mal = p.mal === b.dataset.mal ? '' : b.dataset.mal; return oppdater(p); }
-  if (b.dataset.utfall != null) { p.utfall = b.dataset.utfall || null; return oppdater(p); }
+  if (b.dataset.utfall != null) {
+    const v = b.dataset.utfall;
+    if (v === 'IS') { p.ikkeStartet = !p.ikkeStartet; p.utfall = null; } else { p.utfall = p.utfall === v && v ? null : v || null; p.ikkeStartet = false; }
+    return oppdater(p);
+  }
   if (b.dataset.tomSignatur) { p[b.dataset.tomSignatur] = ''; return oppdater(p); }
   switch (handling) {
     case 'fortegn': {
