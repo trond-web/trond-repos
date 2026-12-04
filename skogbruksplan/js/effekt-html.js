@@ -39,6 +39,9 @@ export function effektHtml(e, { kompakt = false } = {}) {
   if (e.delvis && e.behov) {
     // Delvis utført: motiver til å fullføre resten.
     hoved = `<b>Fullfør ungskogpleien</b> – bare ${tall(e.delvis.daa, 1)} av ${tall(e.delvis.daa + e.delvis.rest, 1)} daa er pleiet. De resterende ${rest} er fortsatt tette (${tall(d?.treantallFor?.verdi)} trær/daa mot mål ${tall(d?.maal)})${g > 0 ? ` og gir ca. <b>${kr(g)}</b> mer i nåverdi når de pleies` : ''}.${utsett}${ir}`; klasse = 'noytral';
+  } else if (e.type === 'ungskogpleie' && !e.behov && !e.lauvOver && !d?.pleid && !e.delvis) {
+    // Ingenting å rydde: treantallet er nær eller under målet. Ikke vis en «gevinst» av å gjøre tiltaket nå.
+    hoved = `<b>Ikke behov for ungskogpleie nå</b> – treantallet (${tall(d?.treantallFor?.verdi)} trær/daa) er ${d?.treantallFor?.verdi < d?.maal ? 'under' : 'nær'} målet etter pleie (${tall(d?.maal)}). Ungskogpleie passer når skogen er 1–5 m høy og tett.`; klasse = 'noytral';
   } else if (g > 0) {
     hoved = `<b>${esc(e.alt.naa.navn)}</b> gir ca. <b>${kr(g)}</b> mer i nåverdi enn «${esc(e.alt.uten.navn.toLowerCase())}» (${kr(e.gevinst)}/daa).${utsett}${ir}`; klasse = 'pluss';
   } else if (e.type === 'ungskogpleie' && e.behov) {

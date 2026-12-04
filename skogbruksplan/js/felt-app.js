@@ -17,7 +17,7 @@ import { initDroneFelt } from './drone-felt.js';
 import { ledig as oppdragLedig } from './oppdrag.js';
 import { synligeTiltaksflater, treffVed, tiltakStil, tiltakNavn, tiltakLinje, tiltakDetaljer } from './treff.js';
 import { STATUSER, skjemaVerdier, endreTiltak, slettTiltak, slettTekst } from './tiltak-endring.js';
-import { erUngskog, ungskogData, effektFor, settUngskog, fraSr16, middelhoyde } from './ungskog.js';
+import { erUngskog, ungskogData, effektFor, settUngskog, fraSr16, middelhoyde, ikkeForynget } from './ungskog.js';
 import { ungskogHtml, effektHtml } from './effekt-html.js';
 import { apneTilbakemelding, oppdaterMerke as tbMerke } from './tilbakemelding-ui.js';
 import * as RK from './relaskop.js';
@@ -367,7 +367,7 @@ function ungskogSeksjon(b) {
   if (!erUngskog(b, inn())) return '';
   const red = ungskogRed === b.id; const e = effekt(b);
   const planlagt = e && (b.tiltak || []).some((t) => t.type === e.type && t.status !== 'utfort');
-  return `<h3>Ungskog</h3>${ungskogHtml(ungskogData(b, { inn: inn() }), { inputs: red })}
+  return `<h3>${ikkeForynget(b, inn()) ? 'Foryngelse' : 'Ungskog'}</h3>${ungskogHtml(ungskogData(b, { inn: inn() }), { inputs: red })}
     ${treantallTreslag(b, red)}
     <div class="knapper">${red ? '<button type="button" class="knapp primar" data-h="ungskog-ferdig">Ferdig</button>' : '<button type="button" class="knapp" data-h="ungskog-reg">✎ Registrer målte verdier</button>'}</div>
     ${e ? `<h3>Effekt av ${e.type === 'ungskogpleie' ? 'ungskogpleie' : 'planting'}</h3>${effektHtml(e, { kompakt: true })}

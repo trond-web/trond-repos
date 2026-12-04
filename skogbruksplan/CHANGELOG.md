@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.48.1 – 🌱 Hogstflater viser foryngelse, ikke ungskogpleie (2026-12-04)
+
+*Rettet.* En hogstflate som ikke var plantet, kunne vise effekten av ungskogpleie, med en gevinst for å rydde skog som ikke fantes ennå. Det skjedde når en senere ungskogpleie allerede lå i planen. Nå viser slike flater «Foryngelse» og effekten av planting, både på web og i SkogIQ Felt. Ungskogpleie viser ingen gevinst når treantallet er under eller nær målet: kortet sier at det ikke er behov for ungskogpleie nå. Treantall etter regulering forklares som mål når flaten er forynget.
+
 ## 2.48.0 – 🌍 Karbon per bestand – med tiltak og hogstform (2026-12-04)
 
 *Nytt.* Bestandspanelet har fått et karbonkort. Det viser hvor mye CO₂ bestandet har lagret, hvor mye det binder per år, og netto endring de neste 10 årene med tiltakene i planen. Under «Karbon med tiltak og hogstform» ser du lageret år for år de neste 30 årene, med og uten tiltakene, og hvor mye hvert hogsttiltak tar ut. Der sammenlignes også flatehogst, skjermstilling, gruppehogst og bledning med fri utvikling over 100 år: gjennomsnittlig karbonlager, hogd tømmer og nåverdi side om side, så du ser hva karbonet koster. Tall med tusenskille blir nå også oversatt riktig i den engelske versjonen.

@@ -78,7 +78,7 @@ import { KRAVPUNKTER, overlapper } from './pefc.js';
 import { tetthet, hkTekst, tetthetNavn } from './tetthet.js';
 import { nyttUtvalg, kanLageTiltak, kandidater as utvalgKandidater, bestandStatus, trykkBestand, brukFlate, settValgt, angre as angreUtvalg, harEndringer, rullTilbake, bekreft as bekreftUtvalg, oppsummer as oppsummerUtvalg } from './oppdrag-utvalg.js';
 import { mpTilUtm, mpTilGeo, fordelPaaBestand } from './sporlogg.js';
-import { erUngskog, ungskogData, effektFor, settUngskog, fraSr16, middelhoyde } from './ungskog.js';
+import { erUngskog, ungskogData, effektFor, settUngskog, fraSr16, middelhoyde, ikkeForynget } from './ungskog.js';
 import { ungskogHtml, effektHtml } from './effekt-html.js';
 import { eiendomGrenseLag as eiendomGrenseLagRod } from './eiendomslag.js';
 import { apneTilbakemelding, oppdaterMerke as tbMerke, ulesteSvar as tbUleste } from './tilbakemelding-ui.js';
@@ -1538,7 +1538,7 @@ function ungskogSeksjonHtml(b) {
   const e = effektFor(b, { inn: inn(), vInn: { ...STANDARD_VERDI, ...S.verdi }, iAar: IAAR });
   const planlagt = e && (b.tiltak || []).some((t) => t.type === e.type && t.status !== 'utfort');
   return `<div id="ungskogSeksjon" class="ungskog-seksjon">
-    <h3 style="margin-top:14px">Ungskog (hogstklasse ${HK_ROMERTALL[hk(b)]})</h3>
+    <h3 style="margin-top:14px">${ikkeForynget(b, inn()) ? 'Foryngelse' : 'Ungskog'} (hogstklasse ${HK_ROMERTALL[hk(b)]})</h3>
     <p class="hint" style="margin:0">Tomme felt viser beregnet verdi. Skriv inn målte verdier for å overstyre – de brukes av tiltaksmotoren og effektberegningen.</p>
     ${ungskogHtml(ungskogData(b, { inn: inn() }), { inputs: true })}
     ${treantallTreslagHtml(b)}
