@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.48.0 – 🌍 Karbon per bestand – med tiltak og hogstform (2026-12-04)
+
+*Nytt.* Bestandspanelet har fått et karbonkort. Det viser hvor mye CO₂ bestandet har lagret, hvor mye det binder per år, og netto endring de neste 10 årene med tiltakene i planen. Under «Karbon med tiltak og hogstform» ser du lageret år for år de neste 30 årene, med og uten tiltakene, og hvor mye hvert hogsttiltak tar ut. Der sammenlignes også flatehogst, skjermstilling, gruppehogst og bledning med fri utvikling over 100 år: gjennomsnittlig karbonlager, hogd tømmer og nåverdi side om side, så du ser hva karbonet koster. Tall med tusenskille blir nå også oversatt riktig i den engelske versjonen.
+
 ## 2.47.0 – ⬆ Oppdaterte biblioteker og Node 26 (2026-12-03)
 
 *Forbedret.* Serveren kjører nå på Node.js 26, som er gjeldende LTS-versjon. «Spør AI» og SkogIQ-lederen i den virtuelle skogen bruker Anthropic sitt SDK versjon 1 med den nye API-versjonen. Den virtuelle skogen og AR bruker Three.js 0.187, kartberegningene Turf 7.5 og QR-koden for å sende planen til mobilen qrcode-generator 2. Feilmeldingene på innloggingssiden vises nå også på engelsk.
