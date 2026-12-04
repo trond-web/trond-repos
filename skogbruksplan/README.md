@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.47.0** (2026-12-03) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.48.0** (2026-12-04) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -584,6 +584,21 @@ Andre skogbruksplaner kan vises i kartet sammen med planen som er åpen (`js/fle
 - **Begrunnelse:** hvert tiltak har en begrunnelse og kilder («Hvorfor?») og er merket som automatisk. Manuelle tiltak endres aldri.
 - **Endringer:** når et bestand endres (alder, volum, høyde, treantall, treslag, bonitet, areal eller utførte tiltak), varsler appen i bestandsdetaljen, i Tiltak-fanen og under Innsikt. Du kan oppdatere tiltakene med ett klikk eller beholde dem som de er.
 - **Lukket hogst** er en egen tiltakstype. Den er med i framskriving, økonomi, hogstprognose, verdiberegning og PEFC-klarering.
+
+## Karbon per bestand (bestandspanelet)
+
+`js/karbon-bestand.js` og `js/karbon-bestand-ui.js` viser karbonet i hvert bestand. Faktorene er de samme som i karbonfanen: levende biomasse over og under bakken, regnet fra stående volum. Vekstmodellen er den samme som i tiltaksplanen og hogstformkalkulatoren.
+
+- **Kortet «🌍 Karbon»** viser:
+  - lageret nå (t CO₂ og t/daa)
+  - bindingen per år nå (tilvekst × faktor)
+  - netto endring per år de neste 10 årene med tiltakene i planen (binding minus uttak ved hogst)
+- **Planlagte tiltak:** dialogen «Karbon med tiltak og hogstform» viser lageret år for år de neste 30 årene, med og uten tiltakene i planen. For hvert hogsttiltak vises uttaket i m³ og t CO₂, og andelen av lageret det tar ut.
+- **Hogstformer:** flatehogst, skjermstilling, gruppehogst og bledning sammenlignes over 100 år med forutsetningene fra hogstformkalkulatoren. Fri utvikling uten hogst er med som referanse.
+  - Målet er gjennomsnittlig lager, fordi karbonet går ut og inn av skogen i hvert omløp.
+  - Tabellen viser også laveste lager, lageret om 30 år, hogd tømmer, CO₂ i tømmeret og nåverdi etter skatt, så det går fram hva karbonet koster.
+  - Bare gran og furu sammenlignes, fordi modellen er laget for barskog.
+- **Avgrensning:** dødt trevirke, jord og treprodukter er holdt utenfor. Hogst vises som uttak, ikke som utslipp. Fri utvikling har ingen naturlig avgang i modellen, og overvurderer derfor lageret i gammel skog.
 
 ## Karbon – karbonkreditter fra skogen (fanen «Karbon»)
 

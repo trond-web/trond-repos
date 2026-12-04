@@ -5508,3 +5508,45 @@ test('Administratornivåer: bare hovedadministrator kan gi og fjerne admin, utne
   for (const u of ['ane@example.no', 'bjarne@example.no']) { t += 1000; uten.registrer('2', { bruker: u, passord: 'gran-tre-1234', navn: u, vilkar: VILKAR.versjon, roller: ['skogeier'] }); uten.lager.lagre({ ...uten.lager.hent(u), rolle: 'admin' }); }
   assert.equal(uten.erHovedadmin('ane@example.no'), true); assert.equal(uten.erHovedadmin('bjarne@example.no'), false);
 });
+
+test('Karbon per bestand: lager, binding, effekt av planlagte tiltak og hogstformer', async () => {
+  const K = await import('../js/karbon-bestand.js'); const { co2PerM3 } = await import('../js/karbon.js'); const { lagDemo } = await import('../js/demo.js');
+  const S = lagDemo(2026);
+  const b = { id: 'kb1', nr: '1', treslag: 'G', bonitet: 17, alder: 92, volumDaa: 47.6, areal: 10, tiltak: [] };
+  S.bestand.push(b);
+  const u = K.karbonBestand(S, b, { iAar: 2026 });
+  assert.ok(Math.abs(u.lagerNaa - 47.6 * 10 * co2PerM3('G')) < 1e-6, 'lager = volum × areal × faktor');
+  assert.ok(u.bindingNaa > 0 && u.tiltak.length === 0);
+  assert.equal(u.slutt.plan, u.slutt.uten); assert.equal(u.tiltakEffekt, 0);
+  assert.equal(u.plan.lager.length, 31);
+  // Flatehogst om to år: uttaket er hele lageret det året, og lageret om 30 år er mye lavere enn uten hogst
+  b.tiltak = [{ id: 'h', type: 'sluttavvirkning', aar: 2028, status: 'planlagt' }, { id: 'p', type: 'planting', aar: 2029, status: 'planlagt' }];
+  const m = K.karbonBestand(S, b, { iAar: 2026 });
+  assert.equal(m.tiltak.length, 1); assert.equal(m.tiltak[0].aar, 2028);
+  assert.ok(Math.abs(m.tiltak[0].uttakT - m.tiltak[0].lagerFor) < 1e-6, 'flatehogst tar hele lageret');
+  assert.ok(m.plan.lager[3] < 1, 'nesten tomt året etter flatehogst');
+  assert.ok(m.tiltakEffekt < -0.5 * m.lagerNaa && m.netto10 < 0);
+  assert.ok(Math.abs(m.sumUttak - m.sumUttakM3 * co2PerM3('G')) < 1e-6);
+  // Tynning tar ut en del og gir mindre lager enn uten tiltak; utførte tiltak telles ikke
+  b.tiltak = [{ id: 't', type: 'tynning', aar: 2027, status: 'planlagt' }, { id: 'x', type: 'sluttavvirkning', aar: 2030, status: 'utfort' }];
+  const ty = K.karbonBestand(S, b, { iAar: 2026 });
+  assert.equal(ty.tiltak.length, 1); assert.ok(ty.tiltak[0].uttakT > 0 && ty.tiltak[0].uttakT < ty.tiltak[0].lagerFor && ty.tiltakEffekt < 0);
+  // Hogstformer: lukket hogst holder mer karbon i snitt enn flatehogst, og ingen hogst mest
+  const h = K.karbonHogstformer(S, b, { iAar: 2026 });
+  assert.deepEqual(Object.keys(h.former), ['flate', 'skjerm', 'gruppe', 'bledning', 'fri']);
+  assert.equal(h.former.flate.lager.length, 101);
+  assert.ok(h.former.bledning.snitt > h.former.flate.snitt && h.former.fri.snitt > h.former.bledning.snitt);
+  assert.ok(h.former.flate.hogdT > 0 && h.former.fri.hogdT === 0 && h.former.flate.diff === 0);
+  assert.notEqual(h.mestKarbon, 'fri');
+  // Lauv og bestand uten areal
+  assert.equal(K.karbonHogstformer(S, { ...b, treslag: 'L' }), null);
+  assert.equal(K.karbonBestand(S, { ...b, areal: 0 }), null);
+});
+
+test('Språk: tall med hardt mellomrom som tusenskille normaliseres, og eldre ordboknøkler virker fortsatt', async () => {
+  const { normaliser, lagOversetter } = await import('../js/sprak.js');
+  assert.equal(normaliser('Tar ut 1 642 t og 12 000 m³').k, 'Tar ut {0} t og {1} m³');
+  const o = lagOversetter({ 'Tar ut {0} t': 'Removes {0} t', 'Gammel {0} {1} kr': 'Old {0} {1} NOK' });
+  assert.equal(o.oversett('Tar ut 1 642 t'), 'Removes 1 642 t');
+  assert.equal(o.oversett('Gammel 12 345 kr'), 'Old 12 345 NOK');
+});

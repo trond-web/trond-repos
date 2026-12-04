@@ -15,8 +15,10 @@ export const sprak = () => (ls.get(LS_SPRAK) === 'en' ? 'en' : 'nb');
 export function settSprak(s) { ls.set(LS_SPRAK, s === 'en' ? 'en' : 'nb'); if (typeof location !== 'undefined') location.reload(); }
 
 // Tall (med mellomrom/hardt mellomrom som tusenskille og komma/punktum som desimaltegn) → {0}, {1} …
-const TALL = /\d+(?:[   ]\d{3})*(?:[.,]\d+)?/g;
-export function normaliser(tekst) { const tall = []; const k = String(tekst).replace(TALL, (m) => { tall.push(m); return `{${tall.length - 1}}`; }); return { k, tall }; }
+const TALL = /\d+(?:[   ]\d{3})*(?:[.,]\d+)?/g;
+export function normaliser(tekst, re = TALL) { const tall = []; const k = String(tekst).replace(re, (m) => { tall.push(m); return `{${tall.length - 1}}`; }); return { k, tall }; }
+// Eldre ordboknøkler ble laget uten hardt mellomrom (U+00A0) som tusenskille, så «1 642» ble {0} {1}. De slås opp som reserve.
+const TALL_GAMMEL = /\d+(?:[ \u202F]\d{3})*(?:[.,]\d+)?/g;
 const fyll = (mal, tall) => mal.replace(/\{(\d+)\}/g, (m, i) => (tall[Number(i)] ?? m));
 const SKILLE = /(\s+[·–|]\s+|:\s+|\s+—\s+|\n)/;
 const BOKSTAV = /\p{L}/u;
@@ -29,6 +31,7 @@ export function lagOversetter(ordbok = {}, { mangler = null } = {}) {
     if (Object.prototype.hasOwnProperty.call(ordbok, t)) return ordbok[t];
     const { k, tall } = normaliser(t);
     if (k !== t && Object.prototype.hasOwnProperty.call(ordbok, k)) return fyll(ordbok[k], tall);
+    if (k !== t) { const g = normaliser(t, TALL_GAMMEL); if (g.k !== k && Object.prototype.hasOwnProperty.call(ordbok, g.k)) return fyll(ordbok[g.k], g.tall); }
     for (const m of monstre) { const r = t.match(m.re); if (r) { let i = 1; return m.en.replace(/\*/g, () => { const d = r[i++] ?? ''; return BOKSTAV.test(d) ? oversettDel(d) : d; }); } }
     return null;
   }
