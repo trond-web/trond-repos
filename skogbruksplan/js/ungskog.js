@@ -55,6 +55,9 @@ export function treantallModell(b, { plantet = undefined } = {}) {
   return { verdi, bar: Math.round(bar * tynn), lauv: Math.round(lauv * tynn), forklaring: `Modell: ${deler.join(' + ')}${tynn < 1 ? `, minus selvtynning ved ${String(Math.round(H * 10) / 10).replace('.', ',')} m (${Math.round((1 - tynn) * 100)} %)` : ''}` };
 }
 
+// Hogstflate uten foryngelse: hogstklasse I, ikke plantet, ikke registrert treantall og under 3 år (eller tom for volum).
+export const ikkeForynget = (b, inn = STANDARD_INNSTILLINGER) => hk(b, inn) === 1 && !utfort(b, 'planting') && b.ungskog?.treantallFor == null && b.treantall == null && (b.treslag || 'G') !== 'L' && !(b.ungskog?.hoydeBar > 0);
+
 // Hvor mye av bestandet er ungskogpleiet (utførte ungskogpleier etter siste sluttavvirkning)?
 // Gir { daa, andel, rest, dato, helt } eller null. Under 90 % regnes som delvis – resten bør fullføres.
 export const PLEIE_HELT = 0.9;
@@ -104,6 +107,7 @@ export function ungskogData(b, { inn = STANDARD_INNSTILLINGER } = {}) {
   let te;
   if (u.treantallEtter != null) te = v('treantallEtter', u.treantallEtter, 'registrert', reg);
   else if (pleid) te = v('treantallEtter', b.treantall && b.treantall <= maal * 1.4 ? b.treantall : maal, 'beregnet', `Ungskogpleie utført ${pleid.utfortDato || pleid.aar} – målet er ${maal} trær/daa`);
+  else if (ikkeForynget(b, inn)) te = v('treantallEtter', maal, 'beregnet', `Mål etter ungskogpleie for ${ts}${bo} når flaten er forynget – plant først`);
   else te = v('treantallEtter', maal, 'beregnet', `Anbefalt etter regulering for ${ts}${bo} (150–250 trær/daa, høyere på høy bonitet) – ikke regulert ennå`);
   // Høyder
   const hModell = hoydeOm(b, 0);
@@ -148,8 +152,11 @@ export function effektUngskogpleie(b, { inn = STANDARD_INNSTILLINGER, vInn = STA
   // Uten pleie (kalibrert mot Bergseng 2016 i Skogtiltaksfondets rapport om ungskogpleie: rotnettoen blir om lag
   // halvert når lauvet ikke ryddes, både på G17 og G11): 10–40 % lavere barvolum, 8–12 % lavere pris (mindre
   // sagtømmer, mer lauv/massevirke) og hogst 5–8 år senere.
-  const tapUten = Math.min(0.4, 0.1 + Math.max(0, ratio - 1.3) * 0.08 + (lauvOver ? 0.12 : lauvHoyere ? 0.06 : 0));
-  const kvalitet = lauvHoyere || ratio > 2 ? 0.12 : 0.08; const forsinkelse = lauvOver ? 8 : 5;
+  // Uten behov (treantallet er nær eller under målet, og lauvet skygger ikke over baret) er det ingenting å rydde,
+  // og «ikke gjennomfør» gir samme produksjon uten kostnaden.
+  const ingenGevinst = !behov && !lauvOver && !d.pleid;
+  const tapUten = ingenGevinst ? 0 : Math.min(0.4, 0.1 + Math.max(0, ratio - 1.3) * 0.08 + (lauvOver ? 0.12 : lauvHoyere ? 0.06 : 0));
+  const kvalitet = ingenGevinst ? 0 : lauvHoyere || ratio > 2 ? 0.12 : 0.08; const forsinkelse = ingenGevinst ? 0 : lauvOver ? 8 : 5;
   const tapUtsatt = tapUten * 0.4; // utsatt 5 år: deler av effekten tapt, mer når trærne er høye
   const alder = Math.max(0, d.alder);
   // Kostnad etter tilskudd (NMSK, varierer per kommune) og skattefordel ved bruk av skogfond (85 % skattefritt).
@@ -227,8 +234,12 @@ export function effektPlanting(b, { inn = STANDARD_INNSTILLINGER, vInn = STANDAR
 
 // Hvilken effektberegning passer for bestandet (eller et bestemt tiltak)? Ungskogpleie prioriteres.
 export function effektFor(b, { inn = STANDARD_INNSTILLINGER, vInn = STANDARD_VERDI, iAar = new Date().getFullYear(), tiltak = null } = {}) {
-  const type = tiltak?.type || ((b.tiltak || []).find((t) => t.status !== 'utfort' && t.type === 'ungskogpleie') ? 'ungskogpleie'
-    : (b.tiltak || []).find((t) => t.status !== 'utfort' && t.type === 'planting') ? 'planting'
+  // En hogstflate som ikke er forynget, skal plantes før det er aktuelt med ungskogpleie – også når en senere
+  // ungskogpleie allerede ligger i planen.
+  const venter = (ty) => (b.tiltak || []).some((t) => t.status !== 'utfort' && t.type === ty);
+  const type = tiltak?.type || (ikkeForynget(b, inn) && (b.treslag || 'G') !== 'L' ? 'planting'
+    : venter('ungskogpleie') ? 'ungskogpleie'
+    : venter('planting') ? 'planting'
       : erUngskog(b, inn) && hk(b, inn) === 2 ? 'ungskogpleie'
         : erUngskog(b, inn) && hk(b, inn) === 1 && !utfort(b, 'planting') && (b.treslag || 'G') !== 'L' ? 'planting' : null);
   const arealDaa = tiltak?.arealDaa ?? null;

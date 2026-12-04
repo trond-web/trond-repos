@@ -1578,8 +1578,20 @@ test('Ungskog: økonomisk effekt av å gjennomføre, utsette eller ikke gjennomf
   const s = { id: 'u3', nr: '8', treslag: 'G', bonitet: 20, alder: 0, areal: 5, hogstklasse: 1, tiltak: [] };
   const p = US.effektFor(s, { iAar: 2026 });
   assert.equal(p.type, 'planting'); assert.ok(p.alt.naa.nv > p.alt.uten.nv);
-  // Ungskogpleie prioriteres når den er planlagt
-  assert.equal(US.effektFor({ ...s, tiltak: [{ id: 'x', type: 'ungskogpleie', status: 'planlagt', aar: 2028 }] }, { iAar: 2026 }).type, 'ungskogpleie');
+  // Hogstflate som ikke er forynget: planting først, selv om en senere ungskogpleie ligger i planen
+  const pl = { id: 'x', type: 'ungskogpleie', status: 'planlagt', aar: 2038 };
+  assert.equal(US.effektFor({ ...s, tiltak: [pl] }, { iAar: 2026 }).type, 'planting');
+  assert.equal(US.effektFor({ ...s, tiltak: [{ id: 'p', type: 'planting', status: 'planlagt', aar: 2027 }, pl] }, { iAar: 2026 }).type, 'planting');
+  assert.match(US.ungskogData(s).treantallEtter.forklaring, /plant først/);
+  // Er flaten plantet, er det ungskogpleien som vurderes
+  const plantet = { ...s, tiltak: [{ id: 'p', type: 'planting', status: 'utfort', aar: 2024, plantetall: 220 }, pl] };
+  assert.equal(US.effektFor(plantet, { iAar: 2026 }).type, 'ungskogpleie');
+  // Ungskogpleie prioriteres når den er planlagt i etablert ungskog
+  assert.equal(US.effektFor({ ...b, tiltak: [{ id: 'y', type: 'ungskogpleie', status: 'planlagt', aar: 2028 }] }, { iAar: 2026 }).type, 'ungskogpleie');
+  // Uten behov (treantallet under målet) gir ungskogpleie ingen gevinst, og kortet sier det
+  const glissen = US.effektUngskogpleie({ ...b, treantall: 120 }, { iAar: 2026 });
+  assert.equal(glissen.behov, false); assert.ok(glissen.gevinstTotal <= 0);
+  assert.match(effektHtml(glissen), /Ikke behov for ungskogpleie nå/); assert.doesNotMatch(effektHtml(glissen), /gir ca\./);
   assert.equal(US.effektFor({ ...b, hogstklasse: 4 }, { iAar: 2026 }), null);
   const html = effektHtml(e);
   assert.match(html, /Gjennomfør nå/); assert.match(html, /effekt-best/); assert.match(html, /Utsetter du 5 år/);
