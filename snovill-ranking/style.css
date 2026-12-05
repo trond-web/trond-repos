@@ -205,3 +205,22 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
   .funfacts-rad { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px; padding-bottom: 4px; }
   .fakta { flex: 0 0 72%; scroll-snap-align: start; }
 }
+
+.seeding { background: var(--flate2); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+.seeding > summary { cursor: pointer; font-weight: 700; }
+.seed-skjema { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 10px 0 4px; }
+.seed-skjema label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dempet); }
+.seed-skjema input[type="number"] { font: inherit; color: inherit; background: var(--flate); border: 1px solid var(--linje); border-radius: 8px; padding: 7px 10px; min-height: 38px; width: 120px; }
+.knapp { font: inherit; font-weight: 600; padding: 8px 16px; min-height: 38px; border-radius: 10px; border: 0; background: var(--aksent); color: #fff; cursor: pointer; }
+.lenkeknapp { font: inherit; background: none; border: 0; padding: 0; color: var(--aksent); text-decoration: underline; cursor: pointer; }
+.pulje { background: var(--flate); border: 1px solid var(--linje); border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+.pulje > summary { cursor: pointer; }
+.pulje .tabellramme { margin-top: 8px; box-shadow: none; }
+.seed-varsel { background: var(--pro-bg); color: var(--pro); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+.seed-valg { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; cursor: pointer; }
+.seed-valg input { width: 18px; height: 18px; }
+.seed-rader { display: grid; gap: 6px; margin: 6px 0; max-width: 520px; }
+.seed-rad { display: grid; grid-template-columns: 28px 1fr 110px; gap: 8px; align-items: center; }
+.seed-rad input { font: inherit; color: inherit; background: var(--flate); border: 1px solid var(--linje); border-radius: 8px; padding: 7px 10px; min-height: 38px; min-width: 0; width: 100%; }
+.seed-rad .tall { text-align: right; color: var(--dempet); }
+.seed-skjema label[hidden] { display: none; }

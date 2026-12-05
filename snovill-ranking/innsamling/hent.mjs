@@ -217,7 +217,11 @@ async function lagKommendeRenn() {
       // Ski Classics: ingen startlister før rennene. Registrerte Pro Team-løpere brukes som antatt
       // startliste i kommende Pro Tour-renn (renn som har ekte påmeldingsliste fra før hoppes over).
       try {
-        const proRenn = (await skiclassics.finnKommende({ fra: I_DAG, til })).filter(
+        const rennFil = path.join(DATA, "kommende", "sc-renn.json");
+        let scRenn = await skiclassics.finnKommende({ fra: I_DAG, til });
+        if (scRenn.length) await skrivJson(rennFil, scRenn);
+        else if (skiclassics.erBlokkert()) scRenn = (await lesJson(rennFil, [])).filter((r) => r.dato >= I_DAG);
+        const proRenn = scRenn.filter(
           (r) => !nye.some((n) => sammeNavn(n.navn, r.navn) && Math.abs(Date.parse(n.dato) - Date.parse(r.dato)) <= 86_400_000),
         );
         if (proRenn.length) {
@@ -226,9 +230,15 @@ async function lagKommendeRenn() {
           const kjonn = await lesJson(kjonnFil, {});
           // Kjønn er kjent fra rankingen når løperen har FIS-kode der
           for (const r of rankinger.values()) for (const kj of ["M", "K"]) for (const p of r[kj]) for (const f of p.intern?.fis ?? []) kjonn[f] ??= kj;
-          let lopere = await skiclassics.hentProTeamLopere(kjonn);
-          if (lopere.M.length + lopere.K.length > 0) await skrivJson(loperFil, lopere);
-          else lopere = await lesJson(loperFil, { M: [], K: [], lag: [] }); // Ski Classics svarte ikke: bruk forrige liste
+          // Pro Team-listen endres sjelden og hentes bare én gang i døgnet
+          let lopere = await lesJson(loperFil, { M: [], K: [], lag: [] });
+          if (lopere.hentet !== I_DAG) {
+            const ferske = await skiclassics.hentProTeamLopere(kjonn);
+            if (ferske.M.length + ferske.K.length > 0) {
+              lopere = { ...ferske, hentet: I_DAG };
+              await skrivJson(loperFil, lopere);
+            } // ellers svarte ikke Ski Classics: bruk forrige liste
+          }
           await skrivJson(kjonnFil, kjonn);
           for (const r of proRenn) if (lopere.M.length + lopere.K.length > 0) nye.push({ ...r, antattListe: true, res: { M: lopere.M, K: lopere.K } });
           // Fjorårets offisielle lagstilling, til sammenligning i lagrankingen
