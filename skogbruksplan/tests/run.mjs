@@ -4291,7 +4291,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5622,6 +5622,46 @@ test('Tømmersalg: felles læring med samtykke, dataminimering, terskler og råd
   assert.equal(a.best.avvik, 30, 'uten egne oppgjør: kjøperens forskjell fra snittet'); assert.match(a.raad, /sammenstilte oppgjør fra andre skogeiere/);
   assert.ok(!a.rader.find((x) => x.navn === 'Moelven').relevant, 'landsdekkende tall med få skogeiere er for svakt alene');
   assert.equal(T.anbefaling(S2, b, { iAar: 2026 }).type, 'ingen', 'uten felles data: som før');
+});
+
+test('Tømmersalg: maskinell lesing av virkesoppgjør og tilbud fra PDF-tekst', async () => {
+  const L = await import('../js/oppgjor-les.js'); const P = await import('../js/pdf-tekst.js');
+  assert.equal(L.tallNo('1 234,56'), 1234.56); assert.equal(L.tallNo('1.234,5'), 1234.5); assert.equal(L.tallNo('612'), 612); assert.equal(L.tallNo('88.5'), 88.5);
+  // Mellomrom som tusenskille og som kolonneskille («kl 1   145,32»)
+  assert.deepEqual(L.volumPris('Gran sagtømmer kl 1    145,32       690,00     100 270,80'), { m3: 145.32, pris: 690, sum: 100270.8 });
+  assert.deepEqual(L.volumPris('Furu sagtømmer 88,5 m3 612 kr/m3 54 162,00'), { m3: 88.5, pris: 612, sum: 54162 });
+  assert.equal(L.sortimentFra('Gran sagtømmer kl 2'), 'gs'); assert.equal(L.sortimentFra('Gran massevirke'), 'gm'); assert.equal(L.sortimentFra('Furu slip'), 'fm'); assert.equal(L.sortimentFra('Bjørk massevirke'), 'lm'); assert.equal(L.sortimentFra('Brutto virkesverdi'), null);
+  assert.equal(L.finnKjoper('GLOMMEN MJØSEN SKOG SA, Postboks'), 'Glommen Mjøsen Skog'); assert.equal(L.finnKjoper('Kjøper: AT Skog SA'), 'AT Skog'); assert.equal(L.finnKjoper('Ola Hansen'), '');
+  const opp = L.tolkTekst(`Glommen Mjøsen Skog SA
+VIRKESOPPGJØR
+Oppgjørsnr 123456   Oppgjørsdato: 14.03.2026
+Selger: Ola Nordmann   Konto 1234.56.78901
+Sortiment   Volum fm3   Pris kr/fm3   Beløp kr
+Gran sagtømmer kl 1    145,32   690,00   100 270,80
+Gran sagtømmer kl 2     20,10   540,00    10 854,00
+Gran massevirke         98,40   425,00    41 820,00
+Brutto virkesverdi                       152 944,80
+Hogst og framkjøring   263,82   185,00    48 806,70
+Skogfond 15 %                             22 941,72
+Sum å betale                             81 196,38`);
+  assert.equal(opp.kjoper, 'Glommen Mjøsen Skog'); assert.equal(opp.dato, '2026-03-14'); assert.equal(opp.kilde, 'oppgjor'); assert.equal(opp.salgsform, 'leveranse');
+  assert.deepEqual(opp.sortiment, { gs: { m3: 165.42, pris: 672 }, gm: { m3: 98.4, pris: 425 } }, 'kvalitetsklasser slås sammen volumvektet');
+  assert.equal(opp.drift, 185); assert.ok(opp.sikker && !opp.merknader.length);
+  // Tilbud med bare priser på rot: volum må legges inn
+  const t = L.tolkTekst('Pristilbud fra Viken Skog\nDato 2026-11-02\nGran sagtømmer   720 kr/m3\nGran massevirke   430 kr/m3\nPris på rot.');
+  assert.equal(t.kilde, 'tilbud'); assert.equal(t.salgsform, 'rot'); assert.deepEqual(t.sortiment, { gs: { m3: null, pris: 720 }, gm: { m3: null, pris: 430 } }); assert.ok(!t.sikker && /uten volum/.test(t.merknader[0]));
+  // Ukjent dokument: ingenting funnet, ikke sikkert
+  const u = L.tolkTekst('Faktura for brøyting 1 500 kr'); assert.ok(!u.sikker && !Object.keys(u.sortiment).length && u.merknader.length >= 2);
+  // KI-svar til samme form
+  const k = L.fraKi({ kjoper: 'Allskog SA', dato: '2026-05-05', type: 'oppgjor', salgsform: 'leveranse', sortiment: { gs: { m3: 120, prisKrPerM3: 700.4 }, gm: { m3: 0, prisKrPerM3: 0 }, fs: { m3: 0, prisKrPerM3: 0 }, fm: { m3: 0, prisKrPerM3: 0 }, lm: { m3: 0, prisKrPerM3: 0 } }, driftKrPerM3: 190 });
+  assert.equal(k.kjoper, 'Allskog'); assert.deepEqual(k.sortiment, { gs: { m3: 120, pris: 700 } }); assert.equal(k.drift, 190); assert.ok(k.sikker && k.ki);
+  assert.deepEqual(L.KI_SKJEMA.required, ['kjoper', 'dato', 'type', 'salgsform', 'sortiment', 'driftKrPerM3']); assert.equal(L.KI_SKJEMA.additionalProperties, false);
+  // Duplikat: samme kjøper, dato og volum
+  assert.ok(L.erDuplikat([{ kjoper: 'Allskog', dato: '2026-05-05', sortiment: { gs: { m3: 120.4, pris: 1 } } }], { kjoper: 'Allskog', dato: '2026-05-05', sortiment: { gs: { m3: 120, pris: 700 } } }));
+  assert.ok(!L.erDuplikat([], { kjoper: 'Allskog', dato: '2026-05-05', sortiment: {} }));
+  // PDF-tekstbiter blir linjer: samme høyde → én linje, sortert etter x, med kolonneavstand
+  assert.deepEqual(P.biterTilLinjer([{ tekst: '690,00', x: 300, y: 700, w: 30, h: 10 }, { tekst: 'Gran sagtømmer', x: 50, y: 700.5, w: 80, h: 10 }, { tekst: 'Oppgjør', x: 50, y: 760, w: 40, h: 12 }]), ['Oppgjør', 'Gran sagtømmer   690,00']);
+  assert.match(P.PDFJS_URL, /^https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@\d+\.\d+\.\d+\//, 'PDF.js fra jsDelivr (allerede oppført som tredjepart), med fast versjon');
 });
 
 test('Karbon per bestand: lager, binding, effekt av planlagte tiltak og hogstformer', async () => {

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.24 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.25 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -67,7 +67,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | Produksjonsplan for tømmer (`produksjon`) | Innkjøperens eller entreprenørens produksjonsplan: drifter, maskinlag, mottak og ordre med navn på leverandør eller skogeier, kunde og entreprenør | Avtale | Til planen tømmes eller kontoen slettes |
 | John Deere (`jd`) | Tilgangsnøkler til Operations Center | Brukerens initiativ | Til brukeren kobler fra |
 | Kart og offentlige data (`offentlig`) | Koordinater og eiendomsnummer i oppslag; IP-adressen hos leverandørene | Avtale | Lagres ikke av SkogIQ.ai |
-| Spør AI (`ai`) | Spørsmål og plansammendrag til Anthropic, med brukerens egen nøkkel | Brukerens initiativ | Lagres ikke på serveren |
+| Spør AI og lesing av PDF med KI (`ai`) | Spørsmål og plansammendrag til Anthropic, med brukerens egen nøkkel. Fra versjon 1.25 også hele PDF-en (virkesoppgjør, kontrakt eller tilbud) når brukeren selv velger «Les med KI» for filer som ikke kan leses i nettleseren | Brukerens initiativ | Lagres ikke på serveren. PDF-er leses i nettleseren og forkastes når dataene er hentet ut |
 | Talegjenkjenning (`tale`) | Lyd fra mikrofonen til nettleserleverandørens talegjenkjenning (Google, Apple, Meta), bare etter ja i appen og når brukeren trykker 🎙 | Brukerens initiativ | Lagres ikke av SkogIQ.ai; leverandørens vilkår gjelder |
 | Integrasjons-API (`api`) | Planer i skylagringen via API-nøkkel; nøkkelmetadata og logg over kall (uten innhold) | Avtale | Til nøkkelen trekkes tilbake / kontoen slettes; logg 1000 kall |
 | SkogIQ Skogkarakter (`skogkarakter`) | Karakter A–E og poeng per område, beregnet i nettleseren fra planens data; ett øyeblikksbilde per år i planen | Avtale | Sammen med planen |
@@ -119,7 +119,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | R5 | Trakassering eller spam i chat (`nettverk`) | Den andre parten må godta koblingen; høyst 30 meldinger/min og 2000 tegn; koblingen kan avsluttes; administrator kan sperre kontoer | L | M | **Lav**. Mangler «Rapporter»-knapp (T5). |
 | R6 | Tap av data eller manglende tilgjengelighet (`sky`) | Versjonshistorikk (10), papirkurv (30 dager), lokal kopi på enhetene, eksport av planer; daglig kryptert sikkerhetskopi på volumet og utenfor Railway (`backup.js`), gjenoppretting testet med `verktoy/gjenopprett-backup.mjs`; alle mellomlagre lagres på volumet (ikke bare i minnet) | L | M | **Lav** når lagring utenfor Railway og `BACKUP_NOKKEL` er satt. **Middels** til da (T2). Mistes nøkkelen, kan kopiene ikke leses, så den må oppbevares sikkert utenfor Railway. |
 | R7 | Overføring til tredjeland og leverandørtilgang (alle) | Lagring i EU (Amsterdam); Anthropic bare med brukerens egen nøkkel; e-post bare når slått på | L | M | **Lav–middels** til databehandleravtaler er inngått (T3). Google Fonts og CDN-er ser IP-adressen (T7). Valhalla (FOSSGIS, EU) får bare koordinatene til velteplass og terminal når brukeren beregner en tømmerrute. |
-| R8 | Plandata til KI-leverandør (`ai`) | Skjer bare når brukeren stiller et spørsmål, med egen nøkkel og etter Anthropics vilkår; opplyst i erklæringen | L | L | **Lav** |
+| R8 | Plandata og PDF-er til KI-leverandør (`ai`) | Skjer bare når brukeren stiller et spørsmål eller velger «Les med KI», med egen nøkkel og etter Anthropics vilkår; opplyst i erklæringen. Før en PDF sendes, får brukeren beskjed om at den kan inneholde navn, adresse og kontonummer, og må bekrefte. PDF-er med tekst leses i nettleseren og sendes ikke noe sted; filene lastes aldri opp til SkogIQ-serveren | L | L | **Lav** |
 | R9 | Overvåking av ansatte via GPS og sporlogg i Felt (`sky`, `lokal`) | Sporlogg startes og stoppes av brukeren, knyttes til ett tiltak, og er ingen kontinuerlig sporing | L | M | **Lav**. Arbeidsgivere som bruker Felt på ansatte, er selv ansvarlige og må informere (T8). |
 | R10 | Kobling av maskindata (HPR, John Deere) til fører (`jd`) | Importen bruker ikke førerfeltene; John Deere-nøkler bare på serveren | L | M | **Lav**. Endres dette, kreves ny DPIA (8.1). |
 | R11 | Injeksjon eller XSS som lekker data (alle) | Escaping av all brukertekst; `nosniff`, `X-Frame-Options`, `Referrer-Policy`; CORS begrenset til egne adresser | L | H | **Lav–middels**. Mangler Content-Security-Policy (T9). |

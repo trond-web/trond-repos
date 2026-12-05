@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.24', dato: '2026-12-05', kreverGodkjenning: '1.24' };
+export const VILKAR = { versjon: '1.25', dato: '2026-12-05', kreverGodkjenning: '1.25' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -75,10 +75,10 @@ export const BEHANDLINGER = [
     opplysninger: 'Kartutsnitt, koordinater og eiendomsnummer som slås opp. Nettleseren sender IP-adressen din til leverandørene, slik den gjør for alle nettsider.',
     grunnlag: 'avtale', lagring: 'SkogIQ.ai lagrer ikke oppslagene. Leverandørene har egne regler for logger.',
     mottakere: 'Offentlige kilder som Kartverket, NIBIO, Meteorologisk institutt, NVE, Miljødirektoratet, Artsdatabanken (artsfunn og rødliste), Statens vegvesen og Riksantikvaren. Vær- og flomdata fra NVE hentes via SkogIQ-serveren. Skadevarselet for skog (alle kommuner, de neste 5 døgnene) lages på SkogIQ-serveren fra NIBIO, Meteorologisk institutt og Kartverket, uten opplysninger om deg.', api: ['/api/nve', '/api/skadevarsel'] },
-  { id: 'ai', navn: 'Spør AI og SkogIQ-lederen', formaal: 'Svare på spørsmål om skogbruksplanen din – i «Spør AI» og fra SkogIQ-lederen i den virtuelle skogen.',
-    opplysninger: 'Spørsmålet ditt og et sammendrag av planen (eiendom, bestand, tiltak, økonomi og profilteksten om gården). Fra SkogIQ-lederen også hvilket bestand du står i, helning og markfuktighet der. Uten AI-nøkkel svarer lederen fra planens data i nettleseren, og ingenting sendes.',
+  { id: 'ai', navn: 'Spør AI, SkogIQ-lederen og lesing av PDF med KI', formaal: 'Svare på spørsmål om skogbruksplanen din – i «Spør AI» og fra SkogIQ-lederen i den virtuelle skogen – og lese virkesoppgjør, kontrakter og tilbud (PDF) som ikke kan leses i nettleseren, når du selv velger det under Tømmersalg.',
+    opplysninger: 'Spørsmålet ditt og et sammendrag av planen (eiendom, bestand, tiltak, økonomi og profilteksten om gården). Fra SkogIQ-lederen også hvilket bestand du står i, helning og markfuktighet der. Uten AI-nøkkel svarer lederen fra planens data i nettleseren, og ingenting sendes. Ved lesing av PDF med KI: hele dokumentet du velger, som kan inneholde navn, adresse og kontonummer. PDF-er som kan leses i nettleseren, sendes ikke noe sted, og SkogIQ.ai lagrer ingen av filene.',
     grunnlag: 'initiativ', lagring: 'SkogIQ.ai lagrer ikke samtalen på serveren. Nøkkelen din lagres bare i nettleseren.',
-    mottakere: 'Anthropic (USA), direkte fra nettleseren med din egen API-nøkkel, etter Anthropics vilkår. Brukes bare når du selv stiller et spørsmål.', api: [] },
+    mottakere: 'Anthropic (USA), direkte fra nettleseren med din egen API-nøkkel, etter Anthropics vilkår. Brukes bare når du selv stiller et spørsmål eller velger «Les med KI».', api: [] },
   { id: 'tale', navn: 'Talegjenkjenning hos SkogIQ-lederen', formaal: 'Gjøre om spørsmål du sier til SkogIQ-lederen i den virtuelle skogen (også med VR-briller) til tekst.',
     opplysninger: 'Lyden fra mikrofonen mens du holder inne eller har trykket 🎙. Teksten behandles videre som et vanlig spørsmål (se «Spør AI og SkogIQ-lederen»).',
     grunnlag: 'initiativ', lagring: 'SkogIQ.ai lagrer verken lyd eller tekst. Nettleserleverandøren behandler lyden etter sine egne vilkår.',
@@ -109,7 +109,7 @@ export const TREDJEPARTER = [
   { navn: 'GitHub (Microsoft)', rolle: 'Leverer selve appen (filene) fra github.io', land: 'USA/EU. Ser IP-adressen din. Data om skogen din sendes ikke dit.' },
   { navn: 'Resend', rolle: 'Sender e-post for glemt passord, når e-post er slått på (databehandler)', land: 'USA, EUs standardavtaler (SCC).' },
   { navn: 'jsDelivr, unpkg og Google Fonts', rolle: 'Programbiblioteker og skrifttyper som nettleseren henter', land: 'Globale nettverk. Ser IP-adressen din.' },
-  { navn: 'Anthropic', rolle: 'Spør AI, bare med din egen API-nøkkel', land: 'USA.' },
+  { navn: 'Anthropic', rolle: 'Spør AI og lesing av PDF med KI, bare med din egen API-nøkkel', land: 'USA.' },
   { navn: 'FOSSGIS e.V. (Valhalla, OpenStreetMap)', rolle: 'Beregner kjøreruten for tømmerbilen fra velteplassen til terminalen (Veier › Tømmertransport), bare når du trykker «Beregn». Får koordinatene til velteplassen og terminalen og bilens mål – ikke navn eller annen informasjon om deg.', land: 'Tyskland (EU). Ser IP-adressen din.' },
   { navn: 'Nettleserens talegjenkjenning (Google, Apple, Meta)', rolle: 'Gjør tale til tekst hos SkogIQ-lederen, bare når du har sagt ja og trykker 🎙', land: 'USA. Etter nettleserleverandørens vilkår.' },
   { navn: 'Deere & Company', rolle: 'John Deere Operations Center, bare når du kobler til', land: 'USA.' },
