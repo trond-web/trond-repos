@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.52.0 – 📄 Tømmersalg: les virkesoppgjør og tilbud fra PDF (2026-12-05)
+
+*Nytt.* Under Tømmersalg kan du nå slippe virkesoppgjør, kontrakter og tilbud som PDF, mange filer samtidig. SkogIQ leser kjøper, dato, volum og pris per sortiment og driftskostnad maskinelt. Filene leses i nettleseren og lastes ikke opp til SkogIQ-serveren, og innholdet forkastes når dataene er hentet ut. Du ser over og retter tallene før du lagrer, og registreringer som ser ut til å finnes fra før, blir markert. Skannede eller uklare filer kan leses med KI med din egen Anthropic-nøkkel. Da blir du spurt først, fordi filen sendes til Anthropic i USA. Personvernerklæringen er oppdatert (versjon 1.25) og må godtas på nytt.
+
 ## 2.51.0 – 🤝 Tømmersalg: felles læring om tømmerkjøpere (2026-12-05)
 
 *Nytt.* Skogeiere kan nå dele virkesoppgjør og kontrakter anonymt, slik at alle får et tydeligere råd om hvilken kjøper som gir best netto. Delingen er frivillig og krever samtykke, som kan trekkes når som helst. Da slettes alt du har delt. Prisene, eiendommen og bestandene deles ikke, bare hvor mye bedre eller dårligere enn referansen oppgjøret var, med kjøper, kvartal og landsdel. Andre ser bare forskjellen mellom kjøpere, med minst 5 skogeiere bak hvert tall og bare fra avsluttede kvartaler, og tømmerkjøperne får ikke tallene. Statistikken vises når nok skogeiere har delt. Personvernerklæringen er oppdatert (versjon 1.24) og må godtas på nytt.

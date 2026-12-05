@@ -4,6 +4,7 @@
 // anonymt i felles læring (tommerpriser.js på serveren), og rådet bruker den sammenstilte statistikken.
 import { anbefaling, kjoperProfil, registreringer, rensOppgjor, sjekkOppgjor, nyttOppgjor, terrengTekst, bidragFra, landsdelFor, fellesIndeks, KILDER, SALGSFORMER, SIKKERHET, GRUPPER, LANDSDELER } from './tommerraad.js';
 import { API } from './plan-synk.js';
+import { lagLeser, lesHtml, kobleLes } from './oppgjor-les-ui.js';
 import { KJOPERE } from './tommerkjoper.js';
 import { SORTIMENT } from './tommer-felles.js';
 import { TILTAKSTYPER, HOGSTTYPER } from './model.js';
@@ -123,7 +124,7 @@ function fellesHtml(S, status) {
   return `<section class="tr-felles"><h4>🤝 Felles læring <span class="hint">(valgfritt)</span></h4>${inn}<p class="hint">${esc(stat)}${ld ? ` Din landsdel: ${esc(ld)}.` : ''}</p></section>`;
 }
 
-function innhold(S, b, inn, iAar, status) {
+function innhold(S, b, inn, iAar, status, leser) {
   const a = anbefaling(S, b, { inn, iAar, felles: fellesIdx });
   const s = a?.salg;
   return `<div class="hf-hode"><div><h3>💰 Tømmersalg – bestand <span data-ikke-oversett>${esc(b.nr)}</span> <span class="tr-beta">beta</span></h3>
@@ -134,6 +135,7 @@ function innhold(S, b, inn, iAar, status) {
       ${rangeringHtml(a)}` : ''}
     ${profilHtml(S, inn, iAar)}
     ${listeHtml(S, inn, iAar)}
+    ${leser ? lesHtml(leser, S) : ''}
     ${skjemaHtml(S, b)}
     ${fellesHtml(S, status)}
     <p class="hint hf-kilde">Beta. Rådet bygger på oppgjørene, kontraktene og tilbudene i denne planen, og på felles data fra andre skogeiere når den finnes. Hver registrering sammenlignes med det planen ville regnet for samme sortiment, hogstform og terreng. Like og ferske registreringer teller mest (et oppgjør teller halvparten etter to år, et tilbud halvparten av et oppgjør), og kjøpere med lite data trekkes mot snittet. Rådet erstatter ikke tilbud: priser endrer seg, og kvalitet, tillegg og avtalevilkår betyr mye. Registreringene lagres i planen og deles bare hvis du samtykker til felles læring.</p>
@@ -145,7 +147,14 @@ const tallFra = (f, n) => { const v = f.get(n); return v === '' || v == null ? n
 export function aapneTommerraad({ S, b, inn, iAar = new Date().getFullYear(), endret = () => {}, melding = () => {} }) {
   const d = document.createElement('dialog'); d.className = 'dialog hf-dialog tr-dialog';
   let status = null;
-  const tegn = () => { const apen = d.querySelector('.tr-ny')?.open; const rull = d.scrollTop; d.innerHTML = innhold(S, b, inn, iAar, status); if (apen != null) d.querySelector('.tr-ny').open = apen; d.scrollTop = rull; };
+  // PDF-lesing: tegnes på nytt etter hver fil. Fokus og markør i feltet brukeren skriver i, beholdes.
+  const leser = lagLeser({ S: () => S, varsle: () => { if (d.isConnected) tegn(); } });
+  const tegn = () => {
+    const apen = d.querySelector('.tr-ny')?.open; const rull = d.scrollTop;
+    const a = document.activeElement; const fokus = a && d.contains(a) && a.dataset?.felt && a.closest('[data-pdf]') ? { kort: a.closest('[data-pdf]').dataset.pdf, felt: a.dataset.felt, pos: (() => { try { return a.selectionStart; } catch { return null; } })() } : null;
+    d.innerHTML = innhold(S, b, inn, iAar, status, leser); if (apen != null) d.querySelector('.tr-ny').open = apen; d.scrollTop = rull;
+    if (fokus) { const el = d.querySelector(`[data-pdf="${fokus.kort}"] [data-felt="${fokus.felt}"]`); if (el) { el.focus(); try { if (fokus.pos != null) el.setSelectionRange(fokus.pos, fokus.pos); } catch { /* ikke tekstfelt */ } } }
+  };
   tegn(); document.body.append(d);
   // Samtykkestatus og fersk statistikk fra serveren.
   kall('/api/tommerpriser/mine').then((x) => { status = x; }, (e) => { status = { feil: e.message }; }).then(async () => { await lastFelles(); if (d.isConnected) tegn(); });
@@ -177,6 +186,7 @@ export function aapneTommerraad({ S, b, inn, iAar = new Date().getFullYear(), en
     S.tommeroppgjor.push(o); endret(); melding(`${KILDER[o.kilde].navn} fra ${o.kjoper} er lagret.`);
     tegn(); synk(); const ny = d.querySelector('.tr-ny'); if (ny) ny.open = false;
   });
-  d.addEventListener('close', () => d.remove());
+  kobleLes(d, leser, { S: () => S, tegn, melding, lagre: (liste) => { if (!Array.isArray(S.tommeroppgjor)) S.tommeroppgjor = []; S.tommeroppgjor.push(...liste); endret(); synk(); } });
+  d.addEventListener('close', () => { leser.tom(); d.remove(); }); // filinnholdet forkastes
   d.showModal();
 }
