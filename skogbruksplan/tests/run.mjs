@@ -4291,7 +4291,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5774,6 +5774,104 @@ test('Avvik fra satellitt: områder som avviker (også halve bestand), min. 4 da
   SA.anvend(S3, f85[0], { iAar: 2026 }); assert.equal(S3.bestand.length, 1); assert.ok(S3.bestand[0].hoyde < 10 && S3.bestand[0].hoydeFor === 18);
   // Stemmer med planen: ingen funn.
   assert.equal((await SA.finnAvvik({ bestand: [{ ...orig, geometri: geo0 }] }, lagFlis(0), PC)).funn.length, 0);
+});
+
+test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår, nytt bestand og begge grunnlag', async () => {
+  let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
+  const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
+  const lon0 = 10.5; const lat0 = 60.5; const dLon = 200 / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = 100 / 110540;
+  const geo = { type: 'Polygon', coordinates: [[[lon0, lat0], [lon0 + dLon, lat0], [lon0 + dLon, lat0 + dLat], [lon0, lat0 + dLat], [lon0, lat0]]] };
+  const b = { id: 'b1', nr: '7', treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 20, geometri: geo, tiltak: [] };
+  // Sentinel-2 (zoom 14): vestre halvdel åpen (NBR 0,2) fra 2023, ellers skog (NBR 0,7).
+  const midt14 = TH.tilPiksel([lon0 + dLon / 2, lat0], 14)[0]; let kall = 0;
+  const hentS2 = (aar, fx, fy) => { kall++; const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) d[py * 256 + px] = aar >= 2023 && fx * 256 + px + 0.5 < midt14 ? 120 : 170; return Promise.resolve(d); };
+  const S = { bestand: [b], ajourforinger: [] };
+  const r = await SA.finnAvvik(S, null, PC, { kilde: 's2', hentS2, aar: 2026, datoer: ['2026-06-28', '2026-07-23'] });
+  assert.equal(r.funn.length, 1); const f = r.funn[0];
+  assert.equal(f.kilde, 's2'); assert.equal(f.type, 'hogd'); assert.equal(f.hogstAar, 2023); assert.equal(f.aar, 2026); assert.equal(f.dato, '2026-07-23');
+  assert.ok(f.kanDele && f.valg === 'del' && f.areal > 8 && f.areal < 12, `areal ${f.areal}`);
+  assert.match(SA.tekst(f), /Sentinel-2, sommeren 2026.*hogd mellom sommeren 2022 og sommeren 2023/);
+  assert.equal(SA.endringer(b, f, { iAar: 2026 }).alder, 3);
+  S.satAvvik = r; const post = SA.anvend(S, f, { iAar: 2026 });
+  const nb = S.bestand.find((x) => x.id !== 'b1'); assert.equal(nb.hogstklasse, 1); assert.equal(nb.alder, 3); assert.match(nb.merknad, /Sentinel-2.*2023/); assert.equal(post.kilde, 'Satellitt (Sentinel-2)');
+  // Begge: trehøyden (fra før hogsten) viser hogd i samme halvdel → bare funnet fra de nye bildene vises.
+  const midt16 = TH.tilPiksel([lon0 + dLon / 2, lat0])[0];
+  const hentH = (fx) => { const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) d[py * 256 + px] = fx * 256 + px + 0.5 < midt16 ? 0 : 20; return Promise.resolve(d); };
+  const b2 = () => ({ ...b, id: 'b2', geometri: geo, areal: 20 });
+  const rb = await SA.finnAvvik({ bestand: [b2()] }, hentH, PC, { kilde: 'begge', hentS2, aar: 2026 });
+  assert.deepEqual(rb.funn.map((x) => x.kilde), ['s2']);
+  // Trehøyden viser hogd, men de nye bildene viser grønt igjen (hogd før 2017 og vokst til): funnet beholdes med merknad.
+  const gront = (aar, fx, fy) => hentS2(2000, fx, fy);
+  const rg = await SA.finnAvvik({ bestand: [b2()] }, hentH, PC, { kilde: 'begge', hentS2: gront, aar: 2026 });
+  assert.equal(rg.funn.length, 1); assert.equal(rg.funn[0].kilde, 'hoyde'); assert.equal(rg.funn[0].gront, 2026); assert.match(SA.tekst(rg.funn[0]), /ungskog/);
+  // Bare trehøyde: som før.
+  assert.deepEqual((await SA.finnAvvik({ bestand: [b2()] }, hentH, PC, { kilde: 'hoyde', hentS2 })).funn.map((x) => x.kilde), ['hoyde']);
+  // Åpen allerede i 2017.
+  const alltid = (aar, fx, fy) => hentS2(2030, fx, fy);
+  const ra = await SA.finnAvvik({ bestand: [b2()] }, null, PC, { kilde: 's2', hentS2: alltid, aar: 2026 });
+  assert.equal(ra.funn[0].aapenFra, 2017); assert.equal(ra.funn[0].hogstAar, undefined); assert.match(SA.tekst(ra.funn[0]), /allerede sommeren 2017/);
+  assert.equal(SA.s2Aar(new Date(2026, 11, 5)), 2026); assert.equal(SA.s2Aar(new Date(2026, 2, 1)), 2025);
+});
+
+test('Nyeste satellittbilder (Sentinel-2): MGRS-ruter, scenevalg, skyfri NBR, fargebilde og API', async () => {
+  const S2 = await import('../sentinel2.js'); const { deflateSync, gunzipSync } = await import('node:zlib');
+  assert.equal(S2.mgrs(11.37, 60.8).rute, '32VPN'); assert.equal(S2.mgrs(10.75, 59.91).rute, '32VNM'); assert.equal(S2.mgrs(5.32, 60.39).rute, '32VKN'); assert.equal(S2.mgrs(18.95, 69.65).rute, '34WDC');
+  // Kunstig COG med ett nivå: alle fliser peker på samme data (konstant verdi).
+  const lagTiff = ({ w, flis, bits = 16, spp = 1, verdi }) => {
+    const raa = Buffer.alloc(flis * flis * spp * (bits / 8));
+    for (let i = 0; i < flis * flis; i++) for (let s = 0; s < spp; s++) { const v = Array.isArray(verdi) ? verdi[s] : verdi; if (bits === 16) raa.writeUInt16LE(v, (i * spp + s) * 2); else raa[i * spp + s] = v; }
+    const data = deflateSync(raa); const n = Math.ceil(w / flis) ** 2; const dataPos = 8; const offPos = dataPos + data.length; const lenPos = offPos + n * 4; const ifd = lenPos + n * 4;
+    const tagger = [[254, 4, 1, 0], [256, 4, 1, w], [257, 4, 1, w], [258, 3, 1, bits], [259, 3, 1, 8], [277, 3, 1, spp], [317, 3, 1, 1], [322, 3, 1, flis], [323, 3, 1, flis], [324, 4, n, offPos], [325, 4, n, lenPos]];
+    const fil = Buffer.alloc(ifd + 2 + tagger.length * 12 + 4); fil.write('II', 0); fil.writeUInt16LE(42, 2); fil.writeUInt32LE(ifd, 4); data.copy(fil, dataPos);
+    for (let t = 0; t < n; t++) { fil.writeUInt32LE(dataPos, offPos + t * 4); fil.writeUInt32LE(data.length, lenPos + t * 4); }
+    let o = ifd; fil.writeUInt16LE(tagger.length, o); o += 2;
+    for (const [tag, type, antall, v] of tagger) { fil.writeUInt16LE(tag, o); fil.writeUInt16LE(type, o + 2); fil.writeUInt32LE(antall, o + 4); if (type === 3 && antall === 1) fil.writeUInt16LE(v, o + 8); else fil.writeUInt32LE(v, o + 8); o += 12; }
+    return fil;
+  };
+  const filer = {
+    A: { 'B08.tif': lagTiff({ w: 10980, flis: 1024, verdi: 3000 }), 'B12.tif': lagTiff({ w: 5490, flis: 512, verdi: 500 }), 'SCL.tif': lagTiff({ w: 5490, flis: 512, bits: 8, verdi: 4 }), 'TCI.tif': lagTiff({ w: 10980, flis: 1024, bits: 8, spp: 3, verdi: [10, 20, 30] }) },
+    B: { 'B08.tif': lagTiff({ w: 10980, flis: 1024, verdi: 900 }), 'B12.tif': lagTiff({ w: 5490, flis: 512, verdi: 800 }), 'SCL.tif': lagTiff({ w: 5490, flis: 512, bits: 8, verdi: 9 }), 'TCI.tif': lagTiff({ w: 10980, flis: 1024, bits: 8, spp: 3, verdi: [250, 250, 250] }) },
+  };
+  const item = (id, sky) => ({ properties: { datetime: id === 'A' ? '2026-07-20T10:00:00Z' : '2026-07-10T10:00:00Z', 'eo:cloud_cover': sky, 's2:nodata_pixel_percentage': 0, 'earthsearch:boa_offset_applied': true }, assets: { nir: { 'proj:transform': [10, 0, 600000, 0, -10, 6800040], 'raster:bands': [{ scale: 0.0001, offset: -0.1 }] }, swir22: { 'raster:bands': [{ scale: 0.0001, offset: -0.1 }] } } });
+  const kall = [];
+  const hent = async (url, o = {}) => {
+    kall.push(url);
+    if (url.includes('list-type=2')) {
+      const p = decodeURIComponent(url.split('prefix=')[1]); const mnd = p.split('/').at(-2);
+      const xml = mnd === '7' && p.includes('/32/V/PN/2026/') ? `<ListBucketResult><Prefix>${p}</Prefix><CommonPrefixes><Prefix>${p}S2A_32VPN_A_L2A/</Prefix></CommonPrefixes><CommonPrefixes><Prefix>${p}S2B_32VPN_B_L2A/</Prefix></CommonPrefixes><CommonPrefixes><Prefix>${p}S2B_32VPN_C_L2A/</Prefix></CommonPrefixes></ListBucketResult>` : `<ListBucketResult><Prefix>${p}</Prefix></ListBucketResult>`;
+      return { ok: true, status: 200, text: async () => xml };
+    }
+    const m = url.match(/S2._32VPN_(\w)_L2A\/(.+)$/); if (!m) return { ok: false, status: 404 };
+    if (m[2].endsWith('.json')) return m[1] === 'C' ? { ok: true, status: 200, json: async () => item('C', 95) } : { ok: true, status: 200, json: async () => item(m[1], m[1] === 'A' ? 5 : 20) };
+    const fil = filer[m[1]]?.[m[2]]; if (!fil) return { ok: false, status: 404 };
+    const [, a, b] = o.headers.Range.match(/bytes=(\d+)-(\d+)/); const del = fil.subarray(Number(a), Math.min(fil.length, Number(b) + 1));
+    return { ok: true, status: 206, arrayBuffer: async () => del.buffer.slice(del.byteOffset, del.byteOffset + del.length) };
+  };
+  const s2 = S2.lagSentinel2({ hent, iAar: () => 2026 });
+  const n = 2 ** 14; const x = Math.floor(((11.37 + 180) / 360) * n); const s = Math.sin((60.8 * Math.PI) / 180); const y = Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n);
+  const sc = await s2.scener(S2.mgrs(11.37, 60.8), 2026);
+  assert.deepEqual(sc.map((x) => x.id), ['S2A_32VPN_A_L2A', 'S2B_32VPN_B_L2A'], 'skyete scene (95 %) tas ikke med, minst skyer først');
+  assert.equal(sc[0].offset, 0, 'BOA-forskyvningen er allerede brukt');
+  const r = await s2.ra(2026, 14, x, y);
+  // Scene B er sky (SCL 9) overalt, så bare A brukes: NBR = (0,30 − 0,05) / (0,30 + 0,05) = 0,714 → 171.
+  assert.ok(r.data.every((v) => v === 171), `NBR ${r.data[0]}`); assert.deepEqual(r.datoer, ['2026-07-20']);
+  const antall = kall.length; await s2.ra(2026, 14, x, y); assert.equal(kall.length, antall, 'scener, hoder og fliser bufres');
+  assert.equal(await s2.ra(2026, 13, x >> 1, y >> 1), null, 'bare zoom 14'); assert.equal(await s2.ra(2016, 14, x, y), null, 'før 2017'); assert.equal(await s2.ra(2027, 14, x, y), null, 'framtiden');
+  assert.equal(await s2.ra(2026, 14, 0, 0), null, 'utenfor Norge');
+  const png = await s2.bilde(2026, 14, x, y); assert.equal(png.subarray(1, 4).toString(), 'PNG'); assert.ok(png.length > 100);
+  assert.equal(await s2.bilde(2026, 12, x >> 2, y >> 2), s2.tomPng, 'bilde bare zoom 13–16');
+  const info = await s2.info(2026, 14, x, y); assert.equal(info.rute, '32VPN'); assert.deepEqual(info.scener.map((x) => x.dato), ['2026-07-20', '2026-07-10']);
+  // API
+  const svar = (sti) => new Promise((ok) => { const res = { hode: null, writeHead(st, h) { this.st = st; this.hode = h; }, end(b) { ok({ st: this.st, hode: this.hode, b }); } }; if (!S2.sentinel2Api(s2, { method: 'GET', headers: {}, socket: {} }, res, sti)) ok(null); });
+  assert.equal(await svar('/api/trehoyde/ra/14/1/1'), null);
+  const a = await svar(`/api/sentinel2/ra/2026/14/${x}/${y}`); assert.equal(a.st, 200); assert.equal(a.hode['X-Datoer'], '2026-07-20'); assert.equal(gunzipSync(a.b).length, 65536);
+  assert.equal((await svar(`/api/sentinel2/ra/2026/14/0/0`)).st, 204);
+  assert.equal((await svar(`/api/sentinel2/bilde/2026/14/${x}/${y}.png`)).hode['Content-Type'], 'image/png');
+  assert.equal((await svar(`/api/sentinel2/bilde/2026/14/${x}/${y}`)).st, 404);
+  assert.equal(JSON.parse((await svar(`/api/sentinel2/info/2026/14/${x}/${y}`)).b).rute, '32VPN');
+  assert.equal((await svar('/api/sentinel2/ra/2026/14/1')).st, 404);
+  assert.equal((await new Promise((ok) => { const res = { writeHead(st) { this.st = st; }, end() { ok(this.st); } }; S2.sentinel2Api(null, { method: 'GET', headers: {}, socket: {} }, res, `/api/sentinel2/ra/2026/14/${x}/${y}`); })), 503);
+  assert.equal((await new Promise((ok) => { const res = { writeHead(st) { this.st = st; }, end() { ok(this.st); } }; S2.sentinel2Api(s2, { method: 'POST', headers: {}, socket: {} }, res, `/api/sentinel2/ra/2026/14/${x}/${y}`); })), 405);
 });
 
 test('Trehøyde fra satellitt (Meta/WRI): COG-leser, kartfliser, Norge-grense og vurdering per bestand', async () => {

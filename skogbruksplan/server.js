@@ -24,6 +24,7 @@ import { lagProfilbilder, profilbildeApi } from './profilbilde.js';
 import { lagSkadevarsel, skadevarselApi } from './skadevarsel.js';
 import { lagTommerpriser, tommerpriserApi } from './tommerpriser.js';
 import { lagTrehoyde, trehoydeApi, lagBegrensning } from './trehoyde.js';
+import { lagSentinel2, sentinel2Api } from './sentinel2.js';
 
 const ROT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8080;
@@ -43,7 +44,7 @@ const TYPER = {
   '.sos': 'text/plain; charset=utf-8',
 };
 // Mapper og filer som ikke skal publiseres.
-const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|profilbilde\.js|package(-lock)?\.json|railway\.json)$|\/\./;
+const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|package(-lock)?\.json|railway\.json)$|\/\./;
 const KOMPRIMER = /^(text\/|application\/(json|geo\+json|manifest\+json)|image\/svg)/;
 
 const SIKKERHET = {
@@ -166,6 +167,9 @@ const tommerpriser = lagTommerpriser({ fil: process.env.TOMMERPRISER_FIL || iDat
 // Åpent (kartfliser lastes som bilder uten innlogging), bare Norge og med grense per IP. TREHOYDE=0 slår det av.
 const trehoyde = process.env.TREHOYDE === '0' ? null : lagTrehoyde();
 const trehoydeGrense = lagBegrensning();
+// Nyeste satellittbilder (sentinel2.js): Sentinel-2-scener fra AWS Open Data, skyfri sammenstilling per sommer.
+const sentinel2 = process.env.SENTINEL2 === '0' ? null : lagSentinel2();
+const sentinel2Grense = lagBegrensning({ perMinutt: 600 });
 if (innlogging.registrering && !innlogging.permanent) console.warn('BRUKER_FIL er ikke satt – registrerte brukere forsvinner når serveren startes på nytt.');
 // John Deere Operations Center (se jd-relay.js). Uten JD_CLIENT_ID/JD_CLIENT_SECRET svarer /api/jd/status at det ikke er satt opp.
 const jdRelay = lagJdRelay({ klientId: process.env.JD_CLIENT_ID || '', hemmelighet: process.env.JD_CLIENT_SECRET || '', tilbakeUrl: process.env.JD_REDIRECT || '', api: process.env.JD_API || JD_SANDKASSE, fil: process.env.JD_FIL || iData('jd.json') });
@@ -202,6 +206,7 @@ const server = http.createServer(async (req, res) => {
   if (erMottakerKall(req.method, sti) && tilbudApi(tilbudRelay, req, res, sti, SIKKERHET, '/api/tilbud', null, tilbudSvarVarsel)) return;
   if (erMottakerKall(req.method, sti, '/api/tommer') && tilbudApi(tommerRelay, req, res, sti, SIKKERHET, '/api/tommer')) return;
   if (trehoydeApi(trehoyde, req, res, sti, SIKKERHET, corsFor, trehoydeGrense)) return;
+  if (sentinel2Api(sentinel2, req, res, sti, SIKKERHET, corsFor, sentinel2Grense)) return;
   if (krevInnlogging(innlogging, req, res, sti, SIKKERHET)) return;
   // Tilbudsforespørsler kan gå til innkjøpere/entreprenører i nettverket: de får dem i innboksen og som melding i chatten.
   if (tilbudApi(tilbudRelay, req, res, sti, SIKKERHET, '/api/tilbud', {

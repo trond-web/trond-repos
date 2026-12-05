@@ -81,7 +81,7 @@ export async function lesHode(start, lesBytes) {
     const type = tagger[254]?.[0] || 0;
     if (!(type & 4)) {
       if ((tagger[259]?.[0] ?? 1) !== 8 && (tagger[259]?.[0] ?? 1) !== 32946) throw new Error('Ukjent komprimering');
-      nivaer.push({ bredde: tagger[256][0], hoyde: tagger[257][0], flisB: tagger[322][0], flisH: tagger[323][0], offset: tagger[324], lengde: tagger[325], prediktor: tagger[317]?.[0] || 1 });
+      nivaer.push({ bredde: tagger[256][0], hoyde: tagger[257][0], flisB: tagger[322][0], flisH: tagger[323][0], offset: tagger[324], lengde: tagger[325], prediktor: tagger[317]?.[0] || 1, bits: tagger[258]?.[0] || 8, spp: tagger[277]?.[0] || 1 });
     }
     off = lesTall(dv(), 4, off + 2 + n * 12, le);
   }
