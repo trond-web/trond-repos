@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.49.0 – 🌱 Verdens jorddag – ansvarlig skogbruk begynner i jorda (2026-12-05)
+
+*Nytt.* På merkedager vises et tydelig banner i appen og i SkogIQ Felt. Det første er Verdens jorddag 5. desember. «Les mer» forklarer hvorfor skogsjorda er viktig, og gir råd om kjøring, kjørespor, kantsoner, grøfting, markberedning og død ved. Under «I din plan» ser du hvilke av dine bestand som står på myr, sumpskog eller fuktskog, hvilke som har mye våt mark i markfuktighetskartet, og hvor du har planlagt hogst. Med ett trykk slår du på markfuktighetskartet eller viser bestandene i kartet. Banneret kan lukkes for resten av dagen.
+
 ## 2.48.1 – 🌱 Hogstflater viser foryngelse, ikke ungskogpleie (2026-12-04)
 
 *Rettet.* En hogstflate som ikke var plantet, kunne vise effekten av ungskogpleie, med en gevinst for å rydde skog som ikke fantes ennå. Det skjedde når en senere ungskogpleie allerede lå i planen. Nå viser slike flater «Foryngelse» og effekten av planting, både på web og i SkogIQ Felt. Ungskogpleie viser ingen gevinst når treantallet er under eller nær målet: kortet sier at det ikke er behov for ungskogpleie nå. Treantall etter regulering forklares som mål når flaten er forynget.

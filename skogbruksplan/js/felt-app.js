@@ -18,6 +18,7 @@ import { ledig as oppdragLedig } from './oppdrag.js';
 import { synligeTiltaksflater, treffVed, tiltakStil, tiltakNavn, tiltakLinje, tiltakDetaljer } from './treff.js';
 import { STATUSER, skjemaVerdier, endreTiltak, slettTiltak, slettTekst } from './tiltak-endring.js';
 import { erUngskog, ungskogData, effektFor, settUngskog, fraSr16, middelhoyde, ikkeForynget } from './ungskog.js';
+import { visTema } from './merkedager-ui.js';
 import { ungskogHtml, effektHtml } from './effekt-html.js';
 import { apneTilbakemelding, oppdaterMerke as tbMerke } from './tilbakemelding-ui.js';
 import * as RK from './relaskop.js';
@@ -1013,6 +1014,9 @@ function kobleHendelser() {
 
 async function start() {
   initKart();
+  // Merkedager (merkedager.js): tydelig banner på dagen, med råd og det som gjelder planen i arket.
+  visTema({ hentPlan: () => P, aapne: (html) => { aapneArk(`<div class="tema-ark">${html}</div>`, { hoy: true }); return $('#arkInnhold'); },
+    handlinger: { lukk: () => lukkArk(), visBestander: (ider) => { lukkArk(); visBestand(ider[0], { zoom: true }); } } });
   // 🪵 Stolpepotensial (js/stolpe.js) – hele året
   document.querySelector('.kartknapper')?.insertAdjacentHTML('afterbegin', '<button type="button" class="rund stolpe-rund" id="stolpeBtn" title="Stolpepotensial – hvor står det stolpetrær av furu?" aria-label="Stolpepotensial">🪵</button>');
   $('#stolpeBtn')?.addEventListener('click', visStolper);

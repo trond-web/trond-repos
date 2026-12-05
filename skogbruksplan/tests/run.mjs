@@ -5562,3 +5562,32 @@ test('Språk: tall med hardt mellomrom som tusenskille normaliseres, og eldre or
   assert.equal(o.oversett('Tar ut 1 642 t'), 'Removes 1 642 t');
   assert.equal(o.oversett('Gammel 12 345 kr'), 'Old 12 345 NOK');
 });
+
+test('Merkedager: Verdens jorddag 5. desember, med råd og det som gjelder planen', async () => {
+  const M = await import('../js/merkedager.js'); const { temaDialogHtml } = await import('../js/merkedager-ui.js'); const { lagDemo } = await import('../js/demo.js');
+  assert.equal(M.dagensTema(new Date(2026, 11, 4)), null);
+  assert.equal(M.dagensTema(new Date(2026, 11, 6)), null);
+  const S = lagDemo(2026);
+  // Ingen bestand på torv: positiv melding
+  for (const b of S.bestand) b.vegetasjon = { kode: '4a' };
+  let t = M.dagensTema(new Date(2026, 11, 5, 9), S);
+  assert.equal(t.id, 'jorddag'); assert.equal(t.aar, 2026); assert.equal(M.lukketNokkel(t), 'skogiq-tema-jorddag-2026');
+  assert.ok(t.raad.length >= 5 && t.kilder.every((k) => /^https:\/\//.test(k.url)));
+  assert.deepEqual(t.planpunkter.map((p) => p.type), ['god']);
+  // Myrskog, fuktskog og planlagt hogst gir egne punkter med bestandene
+  S.bestand[0].vegetasjon = { kode: '8c' }; S.bestand[1].vegetasjon = { kode: '8a' };
+  S.bestand[2].tiltak = [{ id: 'h', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }];
+  t = M.dagensTema(new Date(2026, 11, 5), S);
+  assert.deepEqual(t.planpunkter.map((p) => p.type), ['advarsel', 'info', 'info', 'info']);
+  assert.deepEqual(t.planpunkter[0].bestand, [S.bestand[0].id]); assert.match(t.planpunkter[0].tekst, /organisk jord/);
+  assert.match(t.planpunkter[2].tekst, /hogst planlagt i 1 bestand/); assert.match(t.planpunkter[3].tekst, /Slå på markfuktighet/);
+  // Når markfuktighetskartet er beregnet, vises bestandene med mye våt mark
+  S.bestand[3].markfukt = { andeler: { d0: 0.3 }, vat: 0.4 }; S.bestand[4].markfukt = { andeler: {}, vat: 0 };
+  t = M.dagensTema(new Date(2026, 11, 5), S);
+  const vat = t.planpunkter.find((p) => /Markfuktighetskartet viser/.test(p.tekst));
+  assert.deepEqual(vat.bestand, [S.bestand[3].id]); assert.ok(!t.planpunkter.some((p) => /Slå på markfuktighet/.test(p.tekst)));
+  // Gjelder hvert år, og uten plan er det ingen planpunkter
+  assert.equal(M.dagensTema(new Date(2030, 11, 5)).planpunkter.length, 0);
+  const html = temaDialogHtml(t);
+  assert.match(html, /Verdens jorddag 2026/); assert.match(html, /I din plan/); assert.match(html, /data-tema="markfukt"/); assert.match(html, /rel="noopener"/);
+});
