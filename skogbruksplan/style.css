@@ -2104,3 +2104,21 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .effekt-andre.tema-plan li > span + span { color: inherit; font-weight: 400; }
 .tema-nr { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-2, #5b6b63); }
 .effekt-andre.tema-plan li span.tema-nr, .effekt-andre.tema-plan li span.tema-nr span { color: var(--text-2, #5b6b63); font-weight: 400; } .effekt-andre.tema-plan li span.tema-nr b { font-weight: 600; }
+/* Tømmersalg (beta): tommerraad-ui.js */
+.tr-beta { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; vertical-align: middle; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); }
+.tr-raad { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); }
+.tr-raad p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.tr-raad.tr-tydelig { border-color: #2e7d4f; }
+.tr-tabell tr.tr-best td { font-weight: 600; }
+.tr-tabell tr.tr-best td:first-child::before { content: '★ '; color: #c48a00; }
+.tr-liste { list-style: none; margin: 6px 0; padding: 0; }
+.tr-liste li { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.tr-ny { margin: 12px 0; }
+.tr-ny summary { cursor: pointer; padding: 6px 0; }
+.tr-rad { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 8px 0; }
+.tr-rad label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--text-2); }
+.tr-rad input, .tr-rad select, .tr-sort input { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); min-width: 0; }
+.tr-sort input { width: 100%; max-width: 120px; }
+.tr-bred { grid-column: span 2; }
+.tr-feil { color: #b3261e; font-size: 13px; margin: 6px 0; }
+@media (max-width: 520px) { .tr-bred { grid-column: auto; } }

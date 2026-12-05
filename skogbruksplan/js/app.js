@@ -1,6 +1,7 @@
 import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from './innlogging.js'; // først: økten følger med alle kall til serveren
 import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import { karbonKortHtml, aapneKarbonBestand } from './karbon-bestand-ui.js';
+import { tommerraadKortHtml, aapneTommerraad } from './tommerraad-ui.js';
 import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
 import { LINJETYPER, festPunkt, leggTilLinje } from './tegn-linje.js';
@@ -1322,6 +1323,7 @@ function visDetalj() {
     <div data-rk-bestand="${esc(b.id)}">${RKUI.bestandKortHtml(S, b)}</div>
     ${hogstformKortHtml(S, b, inn())}
     ${karbonKortHtml(S, b, { iAar: IAAR })}
+    ${tommerraadKortHtml(S, b, { inn: inn(), iAar: IAAR })}
       <h4 class="undertittel">Tiltak for bestandet</h4>
     <div id="motorBanner">${motorBannerHtml(b)}</div>
     <div>${(b.tiltak || []).sort((x, y) => x.aar - y.aar).map((t) => tiltakRadHtml({ ...t, bestand: b })).join('') || '<div class="tom">Ingen tiltak registrert.</div>'}</div>
@@ -1406,6 +1408,7 @@ function visDetalj() {
   boks.querySelector('[data-rk-bestand]')?.addEventListener('click', (e) => { const h = e.target.closest('[data-rk]')?.dataset.rk; if (h === 'vis-forslag') aapneRelaskopForslag(b); if (h === 'angre' && confirm('Angre oppdateringen fra relaskopmålingene?')) { RK.angre(b); endret({ kart: true }); visDetalj(); melding('Oppdateringen er angret.'); } });
   const hfKnapp = boks.querySelector('[data-handling="hogstform"]'); if (hfKnapp) hfKnapp.onclick = () => aapneHogstform({ S, b, inn: inn(), endret, nyId, melding, visDetalj });
   const kbKnapp = boks.querySelector('[data-handling="karbon-bestand"]'); if (kbKnapp) kbKnapp.onclick = () => aapneKarbonBestand({ S, b, iAar: IAAR });
+  const trKnapp = boks.querySelector('[data-handling="tommerraad"]'); if (trKnapp) trKnapp.onclick = () => aapneTommerraad({ S, b, inn: inn(), iAar: IAAR, melding, endret: () => { lagreSnart(); visDetalj(); } });
   boks.querySelector('[data-handling="skog3d"]').onclick = async () => {
     if (!b.geometri) { melding('Bestandet har ingen kartgeometri.'); return; }
     const { aapneVirtuellSkog } = await import('./skog3d.js');

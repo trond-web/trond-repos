@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.22 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.23 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -56,7 +56,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | Profil (`profil`) | Kontakt, foretak, adresse, kommune, fritekst, valgfritt profilbilde (vises i Nettverk, bare for innloggede). Rådgivere: rådgivertype, beskrivelse og valg om synlighet i katalogen | Avtale | Til endret eller slettet |
 | Bruksstatistikk (`bruk`) | Sidevisninger, kall, aktive minutter og faner per dag | Berettiget interesse (kan slås av) | 400 dager |
 | Tilbakemeldinger og forslag (`tilbakemelding`) | Stjerner, type, fritekst, fane, versjon, navn og e-post; status og svar fra administrator | Brukerens initiativ | Til kontoen slettes, eller administrator sletter |
-| Skylagring (`sky`) | Skogbruksplaner med eiendom, notater, bilder og sporlogger, og husdyrjournalene (besøksloggen har navn og firma på besøkende) og samrådsskjema ved skogbrannfare (navn og telefon til deltakerne) | Avtale | Til brukeren sletter; 10 versjoner og 30 dager i papirkurv |
+| Skylagring (`sky`) | Skogbruksplaner med eiendom, notater, bilder og sporlogger, og husdyrjournalene (besøksloggen har navn og firma på besøkende) samrådsskjema ved skogbrannfare (navn og telefon til deltakerne), og virkesoppgjør, tømmerkontrakter og tilbud brukeren registrerer under Tømmersalg (kjøperfirma, volum og priser). Rådet om tømmerkjøper regnes lokalt fra brukerens egne registreringer; det rangerer kjøperfirmaer, ikke skogeiere, og ingen data deles mellom brukere | Avtale | Til brukeren sletter; 10 versjoner og 30 dager i papirkurv |
 | Overføring til ArcGIS (`arcgis`) | Skogbruksplanen (eiendom, bestand, tiltak, veier, miljø, skader) til brukerens egen ArcGIS Online- eller Enterprise-organisasjon, på brukerens eget initiativ. Tilgangsnøkkel bare lokalt på enheten | Avtale | I ArcGIS til brukeren sletter; nøkkel til brukeren kobler fra |
 | Overføring mellom enheter (`synk`) | Plan eller drone-rute med tilfeldig id | Brukerens initiativ | 90 dager (planer) og 14 dager (droneoppdrag) |
 | Tilbudsforespørsler (`tilbud`) | Oppdrag, kontakt, mottakere, svar | Brukerens initiativ | 180 dager uten bruk |
