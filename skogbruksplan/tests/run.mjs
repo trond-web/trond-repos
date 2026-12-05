@@ -5813,6 +5813,54 @@ test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand
   assert.equal(SA.s2Aar(new Date(2026, 11, 5)), 2026); assert.equal(SA.s2Aar(new Date(2026, 2, 1)), 2025);
 });
 
+test('Avvik fra satellitt: automatisk ajourføring som én ajourføring, eldre bilder hoppes over, og varsel om nyere bilder', async () => {
+  let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
+  const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js'); const { angre } = await import('../js/ajourforing.js');
+  const lat0 = 60.5; const dLon = 200 / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = 100 / 110540;
+  const rekt = (lon0) => ({ type: 'Polygon', coordinates: [[[lon0, lat0], [lon0 + dLon, lat0], [lon0 + dLon, lat0 + dLat], [lon0, lat0 + dLat], [lon0, lat0]]] });
+  const best = (id, lon0, takstAar) => ({ id, nr: id.slice(1), treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 20, takstAar, geometri: rekt(lon0), tiltak: [] });
+  // b1: halve bestandet hogd. b2: hele hogd. b3: hele hogd, men taksten (2027) er nyere enn bildet.
+  const S = { bestand: [best('b1', 10.5, 2020), best('b2', 10.51, 2020), best('b3', 10.52, 2027)], ajourforinger: [] };
+  const grense1 = TH.tilPiksel([10.5 + dLon / 2, lat0], 14)[0]; const fra2 = TH.tilPiksel([10.51 - dLon * 0.1, lat0], 14)[0];
+  const hentS2 = (aar, fx, fy) => { const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) { const x = fx * 256 + px + 0.5; d[py * 256 + px] = aar >= 2024 && (x < grense1 || x > fra2) ? 115 : 170; } return Promise.resolve(d); };
+  const res = await SA.finnAvvik(S, null, PC, { kilde: 's2', hentS2, aar: 2026, datoer: ['2026-07-23'] });
+  S.satAvvik = { ...res, kilde: 's2', aar: 2026, datoer: ['2026-07-20', '2026-07-23'] };
+  assert.equal(SA.ventende(S).length, 3);
+  assert.ok(SA.eldreEnnTakst(S, res.funn.find((f) => f.bestandId === 'b3')));
+  const pl = SA.automatiskPlan(S); assert.equal(pl.bruk.length, 2); assert.equal(pl.eldre.length, 1); assert.equal(pl.nye, 1);
+  const r = SA.anvendAlle(S, { iAar: 2026 });
+  assert.equal(S.ajourforinger.length, 1, 'én ajourføring'); assert.ok(r.post.automatisk); assert.equal(r.brukt.length, 2); assert.equal(r.eldre.length, 1);
+  assert.equal(S.bestand.length, 4, 'b1 er delt'); assert.equal(S.bestand.find((b) => b.id === 'b2').hogstklasse, 1); assert.equal(S.bestand.find((b) => b.id === 'b3').hogstklasse, 4, 'b3 er urørt');
+  assert.equal(S.bestand.find((b) => b.id === 'b2').alder, 2, 'hogd 2024');
+  assert.deepEqual(SA.ventende(S).map((f) => f.bestandId), ['b3'], 'b3 gjenstår for manuell gjennomgang');
+  assert.ok(res.funn.filter((f) => f.status === 'brukt').every((f) => f.brukt.ajourforing === r.post.id));
+  assert.ok(angre(S, r.post.id)); assert.equal(S.bestand.length, 3); assert.ok(S.bestand.every((b) => b.hogstklasse === 4 && b.areal === 20));
+  // Nyere bilder
+  assert.equal(SA.nyereBilder(S, { aar: 2026, sisteDato: '2026-07-23' }), null);
+  assert.deepEqual(SA.nyereBilder(S, { aar: 2026, sisteDato: '2026-08-14' }), { grunn: 'dato', aar: 2026, dato: '2026-08-14' });
+  assert.deepEqual(SA.nyereBilder(S, { aar: 2027, sisteDato: '2027-06-30' }), { grunn: 'aar', aar: 2027 });
+  assert.equal(SA.nyereBilder({ satAvvik: { kilde: 'hoyde', aar: 2026 } }, { aar: 2027 }), null, 'bare trehøyde: ingen varsel');
+});
+
+test('Kildesjekk: varsler om nyere data for ajourføring (Kartverket-mosaikk, ny sommer, nytt trehøydekart, endret SR16)', async () => {
+  const K = await import('../verktoy/kildesjekk.mjs');
+  const kilder = (o = {}) => ({
+    'data:kartverket-sentinel2': { id: 'data:kartverket-sentinel2', gruppe: 'Data for ajourføring', navn: 'Kartverket', ok: true, siste: 2025, iKoden: 2025, fingeravtrykk: 'a', ...o.kv },
+    'data:sentinel2-aws': { id: 'data:sentinel2-aws', gruppe: 'Data for ajourføring', navn: 'S2', ok: true, sommer: 2026, scener: 80, fingeravtrykk: 'b', ...o.s2 },
+    'data:meta-chm': { id: 'data:meta-chm', gruppe: 'Data for ajourføring', navn: 'CHM', ok: true, versjoner: ['forests/v1/', 'forests/v2/'], modeller: ['forests/v2/global/dinov3_global_chm_v2_ml3/'], iKoden: 'v2/global/dinov3_global_chm_v2_ml3', fingeravtrykk: 'c', ...o.chm },
+    'data:sr16': { id: 'data:sr16', gruppe: 'Data for ajourføring', navn: 'SR16', ok: true, lag: ['SRRHOYDEM', 'SRRVOLMB'], fingeravtrykk: 'd', ...o.sr },
+  });
+  const naa = (o) => ({ tid: '2027-08-02T06:00:00Z', kilder: kilder(o), kode: {} });
+  assert.deepEqual(K.vurder(naa(), naa()), [], 'ingenting nytt');
+  assert.deepEqual(K.vurder(naa(), null), [], 'første kjøring uten nyheter');
+  const f = K.vurder(naa({ kv: { siste: 2026, fingeravtrykk: 'a2' }, s2: { sommer: 2027, fingeravtrykk: 'b2' }, chm: { versjoner: ['forests/v1/', 'forests/v2/', 'forests/v3/'], fingeravtrykk: 'c2' }, sr: { lag: ['SRRHOYDEM', 'SRRVOLMB', 'SRRALDER'], fingeravtrykk: 'd2' } }), naa());
+  assert.equal(f.length, 4);
+  assert.match(f.find((x) => x.navn === 'Kartverket').tekst, /2026.*til 2025/); assert.match(f.find((x) => x.navn === 'Kartverket').tiltak, /SATELLITT_AAR/);
+  assert.match(f.find((x) => x.navn === 'CHM').tekst, /forests\/v3\//); assert.match(f.find((x) => x.navn === 'SR16').tekst, /Nye: SRRALDER/);
+  assert.equal(f.find((x) => x.navn === 'S2').nivaa, 'info');
+  assert.match(K.vurder(naa({ sr: { ok: false, status: 503 } }), naa())[0].tekst, /Kunne ikke sjekkes/);
+});
+
 test('Nyeste satellittbilder (Sentinel-2): MGRS-ruter, scenevalg, skyfri NBR, fargebilde og API', async () => {
   const S2 = await import('../sentinel2.js'); const { deflateSync, gunzipSync } = await import('node:zlib');
   assert.equal(S2.mgrs(11.37, 60.8).rute, '32VPN'); assert.equal(S2.mgrs(10.75, 59.91).rute, '32VNM'); assert.equal(S2.mgrs(5.32, 60.39).rute, '32VKN'); assert.equal(S2.mgrs(18.95, 69.65).rute, '34WDC');

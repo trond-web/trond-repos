@@ -2162,7 +2162,7 @@ async function beregnTrehoyde({ tving = false } = {}) {
 const saKilde = () => S.satAvvikKilde || 'begge';
 const SA_KILDER = { begge: `Nyeste bilder (${S2AAR}) og trehøyde`, s2: `Nyeste satellittbilder (sommeren ${S2AAR})`, hoyde: 'Trehøyde (Meta/WRI, ca. 2018–2020)' };
 let saHenter = false;
-async function kjorAvvik() {
+async function kjorAvvik({ auto = false } = {}) {
   if (saHenter || !S.bestand.some((b) => b.geometri)) return;
   saHenter = true; const kilde = saKilde();
   try {
@@ -2178,9 +2178,42 @@ async function kjorAvvik() {
     if (n && satAvvikLag && !kart.hasLayer(satAvvikLag)) kart.addLayer(satAvvikLag);
     tegnSatAvvik();
     const bilder = kilde !== 'hoyde' && datoer.length ? ` Satellittbilder fra ${datoer.length === 1 ? datoer[0].split('-').reverse().join('.') : `${datoer[0].split('-').reverse().join('.')} til ${datoer.at(-1).split('-').reverse().join('.')}`}.` : '';
-    melding(`${n ? `Fant ${n} ${n === 1 ? 'område' : 'områder'} som avviker vesentlig fra planen. De er markert i kartet – trykk «Gå gjennom avvik».` : 'Ingen områder avviker vesentlig fra planen.'}${bilder}`, 9000);
+    saNyere = null;
+    if (auto && n) { saHenter = false; saAuto({ sporr: false }); return; }
+    melding(`${n ? `Fant ${n} ${n === 1 ? 'område' : 'områder'} som avviker vesentlig fra planen. De er markert i kartet – gå gjennom dem manuelt, eller la SkogIQ ajourføre automatisk.` : 'Ingen områder avviker vesentlig fra planen.'}${bilder}`, 9000);
   } catch (e) { melding(e.message || 'Klarte ikke å lete etter avvik.'); }
   saHenter = false;
+}
+// Automatisk ajourføring: alle ventende funn med SkogIQ sitt forslag, som én ajourføring som kan angres.
+function saAuto({ sporr = true } = {}) {
+  const pl = SA.automatiskPlan(S);
+  if (!pl.bruk.length) { melding(pl.eldre.length ? `Ingen avvik å ajourføre automatisk. ${pl.eldre.length} ${pl.eldre.length === 1 ? 'avvik bygger' : 'avvik bygger'} på bilder som er eldre enn taksten, og må gås gjennom manuelt.` : 'Ingen avvik å ajourføre.'); return; }
+  if (sporr && !confirm(`SkogIQ ajourfører ${pl.bestand} bestand automatisk${pl.nye ? ` og lager opptil ${pl.nye} nye bestand der bare en del av bestandet avviker` : ''}.${pl.eldre.length ? ` ${pl.eldre.length} avvik der satellittbildet er eldre enn taksten, hoppes over.` : ''}\n\nAlt lagres som én ajourføring og kan angres. Fortsette?`)) return;
+  const res = SA.anvendAlle(S, { iAar: IAAR });
+  if (!res.post) { melding('Ingen endringer ble gjort.'); return; }
+  saSiste = res.post.id; saAapen = null; endret({ kart: true }); if (valgtId) visDetalj();
+  const berort = S.bestand.filter((b) => res.post.for.some((x) => x.id === b.id) || res.post.nye.includes(b.id));
+  TH.perBestand(berort, { hentRa: thRa, hentDato: thDato }).then((st) => { for (const b of berort) { const x = st.get(b.id); if (x) b.trehoyde = x; } endret({ kart: false }); }).catch(() => {});
+  tegnSatAvvik();
+  const nye = res.post.nye.length; const igjen = SA.ventende(S).length;
+  melding(`SkogIQ har ajourført ${res.brukt.length} ${res.brukt.length === 1 ? 'avvik' : 'avvik'} i planen${nye ? `, med ${nye} nye bestand` : ''}.${igjen ? ` ${igjen} gjenstår å gå gjennom manuelt.` : ''} Trykk «↶ Angre siste» for å angre alt.`, 10000);
+}
+// Nyere satellittbilder enn de som ble brukt sist? Sjekkes når planen åpnes. Med automatisk ajourføring slått på,
+// kjøres søket og ajourføringen med en gang; ellers vises en knapp for å oppdatere.
+let saNyere = null;
+async function sjekkNyeBilder() {
+  try {
+    if (!S.satAvvik || S.satAvvik.kilde === 'hoyde') return;
+    const b = S.bestand.find((x) => x.geometri); const m = b && TH.midtpunkt(b.geometri); if (!m) return;
+    const [px, py] = TH.tilPiksel(m, 14);
+    const r = await fetch(`${SYNK_API}/api/sentinel2/info/${S2AAR}/14/${Math.floor(px / 256)}/${Math.floor(py / 256)}`); if (!r.ok) return;
+    const info = await r.json(); const siste = (info.scener || []).map((x) => x.dato).sort().at(-1) || null;
+    const ny = SA.nyereBilder(S, { aar: S2AAR, sisteDato: siste }); if (!ny) return;
+    saNyere = ny;
+    if (S.satAvvikAuto) { melding(`Nyere satellittbilder (${ny.dato ? ny.dato.split('-').reverse().join('.') : `sommeren ${ny.aar}`}). SkogIQ ajourfører planen automatisk …`, 6000); await kjorAvvik({ auto: true }); return; }
+    melding(`Det finnes nyere satellittbilder (${ny.dato ? ny.dato.split('-').reverse().join('.') : `sommeren ${ny.aar}`}) enn de som ble brukt sist. Slå på «🛰 Avvik fra satellitt» og trykk «Oppdater med nye bilder».`, 9000);
+    oppdaterSaKontroll();
+  } catch { /* stille – prøves igjen neste gang planen åpnes */ }
 }
 // Rådata fra de nyeste satellittbildene (Sentinel-2, NBR på zoom 14) med hurtigbuffer. Datoene for scenene samles opp.
 const s2Fliser = new Map(); const s2Datoer = new Set();
@@ -2239,7 +2272,9 @@ function oppdaterSaKontroll() {
     const K = L.Control.extend({ options: { position: erMobil() ? 'topleft' : 'bottomleft' }, onAdd() { const d = L.DomUtil.create('div', 'sa-kontroll'); L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); d.addEventListener('click', saKlikk); d.addEventListener('change', saEndre); return d; } });
     saKontroll = new K().addTo(kart);
   }
-  saKontroll.getContainer().innerHTML = saAapen ? saKortHtml() : `<div class="sa-start-boks">${n ? `<button type="button" class="knapp primar sa-start" data-sa="start">🛰 Gå gjennom avvik (${n})</button>` : `<span class="hint">Ingen avvik å gå gjennom.</span>`}${saSiste ? ' <button type="button" class="knapp liten" data-sa="angre">↶ Angre siste</button>' : ''}
+  saKontroll.getContainer().innerHTML = saAapen ? saKortHtml() : `<div class="sa-start-boks">${saNyere ? `<div class="sa-nyere">🆕 Nyere satellittbilder${saNyere.dato ? ` (${esc(saNyere.dato.split('-').reverse().join('.'))})` : ` (sommeren ${saNyere.aar})`} <button type="button" class="knapp liten" data-sa="oppdater">Oppdater med nye bilder</button></div>` : ''}
+    ${n ? `<b>🛰 ${n} ${n === 1 ? 'avvik' : 'avvik'} fra satellitt</b><div class="sa-to-valg"><button type="button" class="knapp primar sa-start" data-sa="start" title="Se hvert avvik og velg selv">🔍 Gå gjennom manuelt</button><button type="button" class="knapp sa-auto" data-sa="auto" title="SkogIQ bruker forslagene sine – kan angres">⚡ Ajourfør automatisk</button></div>` : `<span class="hint">Ingen avvik å gå gjennom.</span>`}${saSiste ? '<button type="button" class="knapp liten" data-sa="angre">↶ Angre siste</button>' : ''}
+    <label class="sa-autovalg"><input type="checkbox" data-sa-autovalg ${S.satAvvikAuto ? 'checked' : ''}> Ajourfør automatisk når det kommer nye satellittbilder</label>
     <label class="sa-kilde">Grunnlag <select data-sa-kilde aria-label="Grunnlag for avvikene">${Object.entries(SA_KILDER).map(([k, t]) => `<option value="${k}" ${k === saKilde() ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`;
 }
 function saKortHtml() {
@@ -2273,6 +2308,7 @@ function visSatAvvik(id) {
   if (f) { const g = L.geoJSON(f.geo).getBounds(); const bl = L.geoJSON(S.bestand.find((b) => b.id === f.bestandId)?.geometri || f.geo).getBounds().extend(g); kart.fitBounds(bl, { ...synligPadding(kart, 50), maxZoom: 17 }); }
 }
 function saEndre(e) {
+  if (e.target.matches('[data-sa-autovalg]')) { S.satAvvikAuto = e.target.checked; endret({ kart: false }); melding(e.target.checked ? 'SkogIQ ser etter nyere satellittbilder når planen åpnes, og ajourfører automatisk. Endringene kan angres.' : 'Nye satellittbilder varsles, men planen endres ikke automatisk.', 6000); return; }
   if (e.target.matches('[data-sa-kilde]')) { S.satAvvikKilde = e.target.value; saAapen = null; if (e.target.value === 'hoyde' && !S.trehoydeHentet) beregnTrehoyde(); else kjorAvvik(); return; }
   if (e.target.name !== 'saValg') return;
   const f = SA.ventende(S).find((x) => x.id === saAapen); if (f) { f.valg = e.target.value; oppdaterSaKontroll(); }
@@ -2281,6 +2317,8 @@ async function saKlikk(e) {
   const k = e.target.closest('[data-sa]')?.dataset.sa; if (!k) return;
   const liste = SA.ventende(S); const i = liste.findIndex((x) => x.id === saAapen); const f = liste[i];
   if (k === 'start') { visSatAvvik(liste[0]?.id); return; }
+  if (k === 'auto') { saAuto(); return; }
+  if (k === 'oppdater') { kjorAvvik({ auto: !!S.satAvvikAuto }); return; }
   if (k === 'lukk') { saAapen = null; tegnSatAvvik(); return; }
   if (k === 'bilde') { if (kart.hasLayer(s2Lag)) kart.removeLayer(s2Lag); else s2Lag.addTo(kart); oppdaterSaKontroll(); return; }
   if (k === 'forrige' && i > 0) { visSatAvvik(liste[i - 1].id); return; }
@@ -3139,6 +3177,7 @@ async function aapnePlan(id) {
   if (naboLag && kart.hasLayer(naboLag)) visNaboer();
   synkAktiv(); // hent endringer fra mobilen
   setTimeout(() => sporDriftOmNodvendig(), 800);
+  saNyere = null; setTimeout(() => sjekkNyeBilder(), 2500);
 }
 
 // Planene på denne enheten som tilhører den innloggede brukeren (eller ikke har eier ennå).
@@ -3750,6 +3789,7 @@ async function start() {
   if (!S.bestand.length) visFane('planer');
   sikreKantsone(); // 💧 kantsone mot vann for planer som mangler den
   setTimeout(() => sporDriftOmNodvendig(), 4000);
+  setTimeout(() => sjekkNyeBilder(), 5000); // 🛰 nyere satellittbilder enn sist?
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   // Endringer fra SkogIQ Felt (registreringer, utførte tiltak) i planen som er åpen her: last planen inn på nytt.
   kanal?.addEventListener('message', async (m) => {

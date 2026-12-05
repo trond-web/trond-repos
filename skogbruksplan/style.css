@@ -2169,3 +2169,7 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .sa-kildelinje { font-size: 12.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sa-kildemerke { border: 1px solid var(--border-sterk); border-radius: 6px; padding: 0 6px; color: var(--text-2); }
 .sa-kildemerke.ny { border-color: #2a78d6; color: #2a78d6; font-weight: 600; }
+.sa-to-valg { display: flex; gap: 6px; flex-wrap: wrap; }
+.sa-to-valg .knapp { flex: 1; white-space: nowrap; }
+.sa-nyere { background: color-mix(in srgb, #2a78d6 12%, transparent); border-radius: 8px; padding: 6px 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sa-autovalg { display: flex; gap: 6px; align-items: flex-start; color: var(--text-2); font-size: 12.5px; cursor: pointer; }

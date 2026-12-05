@@ -265,3 +265,47 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
 }
 
 export const ventende = (S) => (S.satAvvik?.funn || []).filter((f) => f.status === 'ny');
+
+// Er satellittbildet eldre enn taksten? Da kan planen være riktigere, og funnet brukes ikke automatisk.
+export function eldreEnnTakst(S, f) { const b = S.bestand.find((x) => x.id === f.bestandId); const ba = bildeAar(f); return !!(ba && b?.takstAar && ba < b.takstAar); }
+
+// Hva automatisk ajourføring vil gjøre (uten å endre noe).
+export function automatiskPlan(S) {
+  const liste = ventende(S); const eldre = liste.filter((f) => eldreEnnTakst(S, f)); const bruk = liste.filter((f) => !eldreEnnTakst(S, f));
+  const bestand = new Set(bruk.map((f) => f.bestandId));
+  return { bruk, eldre, bestand: bestand.size, nye: bruk.filter((f) => f.valg === 'del' && f.kanDele).length };
+}
+
+// Automatisk ajourføring: bruker alle ventende funn med SkogIQ sitt forslag (nytt bestand der bare en del avviker,
+// ellers hele bestandet). Hogst først. Funn der bildet er eldre enn taksten hoppes over. Alt lagres som ÉN ajourføring,
+// så alt kan angres med ett trykk.
+export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date().toISOString().slice(0, 10), nyId = lagId } = {}) {
+  const { bruk, eldre } = automatiskPlan(S);
+  const rekke = bruk.slice().sort((a, b) => (a.type === 'hogd' ? 0 : 1) - (b.type === 'hogd' ? 0 : 1));
+  const forFor = new Map(); const nye = []; const logg = []; const brukt = []; let utgatt = 0; const forPoster = new Set((S.ajourforinger || []).map((x) => x.id));
+  for (const f of rekke) {
+    if (f.status !== 'ny') { utgatt++; continue; } // bestandet ble delt av et tidligere funn
+    const b = S.bestand.find((x) => x.id === f.bestandId); if (!b) continue;
+    if (!forFor.has(b.id) && !nye.includes(b.id)) forFor.set(b.id, kopi(b));
+    const p = anvend(S, f, { valg: f.valg === 'del' && f.kanDele ? 'del' : 'hele', iAar, idag, nyId });
+    if (!p) continue;
+    nye.push(...p.nye); logg.push(...p.logg); brukt.push(f);
+  }
+  // Slå sammen til én post.
+  const egne = (S.ajourforinger || []).filter((x) => !forPoster.has(x.id));
+  if (!egne.length) return { post: null, brukt, eldre, utgatt };
+  const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: 'Satellitt – automatisk ajourføring', oppdragId: null, logg, for: [...forFor.values()], nye, m3: null, automatisk: true };
+  S.ajourforinger = [...(S.ajourforinger || []).filter((x) => forPoster.has(x.id)), post].slice(-10);
+  for (const f of brukt) f.brukt.ajourforing = post.id;
+  for (const g of S.satAvvik?.funn || []) if (g.utgattAv && egne.some((x) => x.id === g.utgattAv)) g.utgattAv = post.id;
+  return { post, brukt, eldre, utgatt };
+}
+
+// Har det kommet nyere bilder enn de som ble brukt sist? sisteDato: nyeste scene som finnes nå (ÅÅÅÅ-MM-DD).
+export function nyereBilder(S, { aar, sisteDato = null } = {}) {
+  const sa = S.satAvvik; if (!sa || sa.kilde === 'hoyde') return null;
+  if (aar > (sa.aar || 0)) return { grunn: 'aar', aar };
+  const brukt = sa.datoer?.at(-1);
+  if (sisteDato && brukt && sisteDato > brukt) return { grunn: 'dato', aar, dato: sisteDato };
+  return null;
+}
