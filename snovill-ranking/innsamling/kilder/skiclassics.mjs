@@ -85,12 +85,20 @@ export async function hentResultater(lop) {
 const vent = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Siden har en botsjekk ("Please wait while your request is being verified") ved mange kall
+// Svarer siden fortsatt med botsjekk etter et nytt forsøk, gis det opp for resten av kjøringen
+// (da brukes siste lagrede liste), i stedet for å vente lenge på hver side.
+let blokkert = false;
+export const erBlokkert = () => blokkert;
+
 async function sideRolig(url) {
-  for (let i = 0; i < 5; i++) {
+  if (blokkert) return null;
+  for (let i = 0; i < 2; i++) {
     const html = await hent(url, { tekst: true });
     if (html && !/request is being verified/i.test(html)) return html;
-    await vent(15_000 * (i + 1));
+    if (i === 0) await vent(20_000);
   }
+  blokkert = true;
+  logg("Ski Classics svarer med botsjekk – bruker siste lagrede data");
   return null;
 }
 
@@ -147,6 +155,8 @@ export async function hentProTeamLopere(kjonnLager = {}) {
     }
     await vent(1500);
   }
+  // Mangler noen lag fordi Ski Classics stengte underveis, er listen ufullstendig: bruk forrige liste
+  if (blokkert || lopere.size === 0) return { M: [], K: [], lag: [] };
   // Kjønn står på løpersiden (lenke til rankingen for M eller W). Hentes én gang per løper.
   for (const l of lopere.values()) {
     if (!kjonnLager[l.fis]) {
