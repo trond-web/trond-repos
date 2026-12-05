@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.56.0 – 🛰 Avvik fra satellitt markert i kartet – gå gjennom og oppdater planen (2026-12-05)
+
+*Nytt.* Når trehøyden fra satellitt er beregnet, finner SkogIQ områder som avviker vesentlig fra planen: flater som ser hogd ut, og skog som er tydelig lavere eller høyere enn planen sier. Det gjelder også når bare deler av et bestand avviker, for eksempel halve bestandet. Områdene markeres i kartet med farge, og med «🛰 Gå gjennom avvik» tar du dem ett og ett. Du ser hva som endres i hogstklasse, alder, volum, treantall og middelhøyde før du velger. Avviker bare en del av bestandet, kan du lage et nytt bestand av området, og resten beholder det gamle nummeret. Du kan også oppdatere hele bestandet eller ignorere funnet. Ingen bestand blir mindre enn 4 daa: mindre områder foreslås ikke, og en deling som gir en mindre rest, blir et forslag om å oppdatere hele bestandet. Er satellittbildet eldre enn taksten, får du en advarsel. Endringene lagres som en ajourføring og kan angres. Avvikene finner du også under Satellitt i bestandet og i kartlaget «🛰 Avvik fra satellitt – gå gjennom».
+
 ## 2.55.0 – 🛰 Trehøyde fra satellitt i SkogIQ Entreprenør (2026-12-05)
 
 *Forbedret.* Trehøyden fra Meta og World Resources Institute vises nå også i SkogIQ Entreprenør. Med 🛰-knappen i kartet slår du trehøydekartet av og på. Under Framdrift ser du overhøyden og hvor mye av flaten som har trær for hvert bestand i oppdraget, og om bestandet ser hogd ut eller avviker fra planen. Har skogeieren beregnet høyden, følger den med oppdraget. Ellers kan du hente den selv, og da lagres den bare på telefonen.

@@ -5735,6 +5735,47 @@ test('Merkedager: Verdens jorddag 5. desember, med råd og det som gjelder plane
   assert.match(html, /Verdens jorddag 2026/); assert.match(html, /I din plan/); assert.match(html, /data-tema="markfukt"/); assert.match(html, /rel="noopener"/);
 });
 
+test('Avvik fra satellitt: områder som avviker (også halve bestand), min. 4 daa, deling til nytt bestand og angre', async () => {
+  let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; } // geometrien krever polygon-clipping
+  const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
+  const { angre } = await import('../js/ajourforing.js');
+  // Bestand ca. 200 × 100 m ved 60° N. Satellitten: vestre halvdel uten trær, østre 20 m.
+  const lon0 = 10.5; const lat0 = 60.5; const dLon = 200 / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = 100 / 110540;
+  const rekt = (a, b, c, d) => ({ type: 'Polygon', coordinates: [[[a, b], [c, b], [c, d], [a, d], [a, b]]] });
+  const midtX = TH.tilPiksel([lon0 + dLon / 2, lat0])[0];
+  const lagFlis = (grense, lav = 0, hoy = 20) => (fx, fy) => { const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) d[py * 256 + px] = fx * 256 + px + 0.5 < grense ? lav : hoy; return Promise.resolve(d); };
+  const b = { id: 'b1', nr: '7', treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 20, geometri: rekt(lon0, lat0, lon0 + dLon, lat0 + dLat), tiltak: [] };
+  const geo0 = JSON.parse(JSON.stringify(b.geometri)); const orig = JSON.parse(JSON.stringify(b));
+  const S = { bestand: [b], ajourforinger: [] };
+  const res = await SA.finnAvvik(S, lagFlis(midtX), PC);
+  S.satAvvik = res;
+  assert.equal(res.funn.length, 1, 'ett funn');
+  const f = res.funn[0];
+  assert.equal(f.type, 'hogd'); assert.ok(f.kanDele && f.valg === 'del', 'halve bestandet → del');
+  assert.ok(f.areal > 8 && f.areal < 12, `areal ${f.areal}`); assert.ok(f.arealRest > 8 && f.arealRest < 12, `rest ${f.arealRest}`);
+  assert.ok(f.andel > 0.4 && f.andel < 0.6);
+  assert.match(SA.tekst(f), /ser hogd/);
+  assert.deepEqual(SA.endringsliste(b, f, { iAar: 2026 }).map((e) => e.felt).sort(), ['alder', 'hogstklasse', 'hoyde', 'treantall' in b ? 'treantall' : 'volumDaa'].filter((x, i, a) => a.indexOf(x) === i).sort());
+  const post = SA.anvend(S, f, { iAar: 2026 });
+  assert.equal(S.bestand.length, 2); const nb = S.bestand.find((x) => x.id !== 'b1');
+  assert.equal(nb.hogstklasse, 1); assert.equal(nb.volumDaa, 0); assert.equal(b.hogstklasse, 4); assert.equal(b.hoyde, 18);
+  assert.ok(Math.abs(b.areal - f.arealRest) < 0.01 && Math.abs(nb.areal - f.areal) < 0.01);
+  assert.equal(f.status, 'brukt'); assert.equal(SA.ventende(S).length, 0);
+  assert.ok(angre(S, post.id)); assert.equal(S.bestand.length, 1); assert.equal(S.bestand[0].areal, 20); assert.deepEqual(S.bestand[0].geometri, geo0);
+  // Under 4 daa: et smalt felt på ca. 30 m (3 daa) gir ingen funn.
+  const x3 = TH.tilPiksel([lon0 + dLon * 0.15, lat0])[0];
+  const S2 = { bestand: [{ ...orig, geometri: geo0 }] };
+  assert.equal((await SA.finnAvvik(S2, lagFlis(x3), PC)).funn.length, 0, 'under 4 daa');
+  // Avvik som gir for liten rest: 85 % av bestandet → hele bestandet.
+  const x85 = TH.tilPiksel([lon0 + dLon * 0.85, lat0])[0];
+  const f85 = (await SA.finnAvvik(S2, lagFlis(x85, 9, 20), PC)).funn;
+  assert.equal(f85.length, 1); assert.equal(f85[0].type, 'lavere'); assert.ok(f85[0].hele && f85[0].valg === 'hele', 'hele');
+  const S3 = { bestand: [S2.bestand[0]], ajourforinger: [], satAvvik: { funn: f85 } };
+  SA.anvend(S3, f85[0], { iAar: 2026 }); assert.equal(S3.bestand.length, 1); assert.ok(S3.bestand[0].hoyde < 10 && S3.bestand[0].hoydeFor === 18);
+  // Stemmer med planen: ingen funn.
+  assert.equal((await SA.finnAvvik({ bestand: [{ ...orig, geometri: geo0 }] }, lagFlis(0), PC)).funn.length, 0);
+});
+
 test('Trehøyde fra satellitt (Meta/WRI): COG-leser, kartfliser, Norge-grense og vurdering per bestand', async () => {
   const S = await import('../trehoyde.js'); const TH = await import('../js/trehoyde.js');
   const { deflateSync, gunzipSync } = await import('node:zlib');
