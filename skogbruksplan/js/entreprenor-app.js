@@ -16,6 +16,7 @@ import * as FO from './feltoppdrag.js';
 import { oppdragHensyn as markaOppdragHensyn } from './marka.js';
 import * as SR from './samrad.js';
 import { VERSJON } from './versjon.js';
+import * as TH from './trehoyde.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,6 +90,33 @@ const LAG = { topo: kv('topo'), graa: kv('topograatone'), flyfoto: L.tileLayer('
 let lagNavn = 'topo'; LAG.topo.addTo(kart);
 const planLag = L.featureGroup().addTo(kart); const miljoLag = L.featureGroup().addTo(kart); const avvikLag = L.featureGroup().addTo(kart);
 const lagPerLinje = new Map();
+// Trehøyde fra satellitt (Meta/WRI) via SkogIQ-serveren: kartlag (av/på med 🛰-knappen) og høyde per bestand i oppdraget.
+// Har skogeieren beregnet den, følger den med planen. Ellers kan den hentes her; den lagres da bare på telefonen.
+kart.createPane('thPane'); kart.getPane('thPane').style.zIndex = 350; kart.getPane('thPane').style.pointerEvents = 'none';
+const trehoydeLag = L.tileLayer(TH.flisUrl(API), { minZoom: 11, maxNativeZoom: 17, maxZoom: 20, opacity: 0.85, pane: 'thPane', attribution: TH.ATTRIBUSJON });
+const LS_TH = 'skogiq-ent-trehoyde';
+try { if (localStorage.getItem(LS_TH) === '1') trehoydeLag.addTo(kart); } catch { /* privat modus */ }
+let thHenter = false;
+const thFor = (b) => b.trehoyde || aktiv?.trehoyde?.[b.id] || null;
+function trehoydeLinje(b) {
+  if (!b.geometri) return '';
+  const t = thFor(b);
+  if (!t) return navigator.onLine ? `<button type="button" class="lenkeknapp ent-th-hent" data-th-hent>🛰 Hent trehøyde fra satellitt</button>` : '';
+  const v = TH.vurdering(b, t);
+  return `<div class="ent-th th-${v?.niva || 'ok'}"><span><b>🛰 Overhøyde ≈ ${fmt(t.topp)} m</b> · trær over 2 m på ${Math.round((t.dekning || 0) * 100)} % av flaten${t.dato ? ` · bilde ${esc(t.dato.slice(0, 4))}` : ''}</span>${v?.niva === 'hogd' || v?.niva === 'avvik' ? `<span>${esc(v.tekst)}</span>` : ''}<small>Meta/WRI, beregnet med KI fra satellittbilder – mindre nøyaktig enn laser.</small></div>`;
+}
+async function hentTrehoyde() {
+  if (thHenter || !aktiv || !navigator.onLine) return; thHenter = true;
+  try {
+    const ider = new Set(linjer(S(), O()).map((l) => l.bestand.id));
+    const hentRa = async (z, x, y) => { const r = await fetch(TH.raUrl(API, z, x, y)); if (r.status === 204) return null; if (!r.ok) throw new Error(r.status === 429 ? 'For mange forespørsler. Prøv igjen om litt.' : 'Fikk ikke hentet trehøyde.'); return new Uint8Array(await r.arrayBuffer()); };
+    const hentDato = async (z, x, y) => { const r = await fetch(TH.datoUrl(API, z, x, y)); return r.ok ? (await r.json()).dato || null : null; };
+    const st = await TH.perBestand(S().bestand.filter((b) => ider.has(b.id) && !b.trehoyde), { hentRa, hentDato, framdrift: (t) => melding(t, 5000) });
+    aktiv.trehoyde = { ...(aktiv.trehoyde || {}), ...Object.fromEntries(st) }; await lagreLokalt();
+    melding(st.size ? `Trehøyde fra satellitt hentet for ${st.size} bestand.` : 'Fant ingen trehøyde fra satellitt for bestandene.');
+    if (visning === 'bestand') visBestand();
+  } catch (e) { melding(e.message || 'Klarte ikke å hente trehøyde fra satellitt.'); } finally { thHenter = false; }
+}
 const STATUS_FARGE = { ikke: '#ff8a00', pagar: '#fab219', ferdig: '#0ca30c' };
 function tegnKart(zoom = false) {
   planLag.clearLayers(); miljoLag.clearLayers(); lagPerLinje.clear(); if (!aktiv) return;
@@ -128,6 +156,12 @@ function hvaErHer(ll) {
 kart.on('click', (e) => { if (velgPunkt) { velgPunkt(e.latlng); return; } hvaErHer(e.latlng); });
 $('#lagBtn').onclick = () => { const r = ['topo', 'flyfoto', 'graa']; kart.removeLayer(LAG[lagNavn]); lagNavn = r[(r.indexOf(lagNavn) + 1) % r.length]; LAG[lagNavn].addTo(kart); LAG[lagNavn].bringToBack(); melding({ topo: 'Topografisk kart', flyfoto: 'Flyfoto', graa: 'Gråtonekart' }[lagNavn], 1500); };
 $('#zoomBtn').onclick = () => zoomTilOppdrag();
+$('#thBtn').onclick = () => {
+  const paa = !kart.hasLayer(trehoydeLag); if (paa) trehoydeLag.addTo(kart); else trehoydeLag.remove();
+  $('#thBtn').setAttribute('aria-pressed', String(paa)); try { localStorage.setItem(LS_TH, paa ? '1' : '0'); } catch { /* privat modus */ }
+  melding(paa ? `Trehøyde fra satellitt (Meta/WRI): ${TH.SKALA.filter((k) => [2, 10, 20, 30, 40].includes(k.h)).map((k) => `${k.h} m`).join(' · ')}, fra gult via grønt og blått til lilla.${kart.getZoom() < 11 ? ' Zoom inn for å se den.' : ''}` : 'Trehøyde fra satellitt er slått av.', 4500);
+};
+$('#thBtn').setAttribute('aria-pressed', String(kart.hasLayer(trehoydeLag)));
 
 // GPS: posisjon i kartet og til avvik.
 let gpsWatch = null; let gpsPos = null; let gpsMerke = null; let folg = false;
@@ -208,6 +242,7 @@ function visBestand() {
         <div class="ent-felt2"><label>Startet<input type="date" data-l="start" value="${esc(l.start)}" ${kan ? '' : 'disabled'}></label><label>Ferdig<input type="date" data-l="ferdig" value="${esc(l.ferdig)}" ${kan ? '' : 'disabled'}></label></div>
         <div class="ent-felt2"><label>Utført areal (daa)<input type="number" inputmode="decimal" step="0.1" min="0" data-l="areal" value="${l.areal ?? ''}" placeholder="${fmt(t.arealDaa ?? b.areal, 1)}" ${kan ? '' : 'disabled'}></label>${m ? `<label>${esc(m.navn)} (${esc(m.enhet)})<input type="number" inputmode="decimal" step="any" min="0" data-l="mengde" value="${l.mengde ?? ''}" ${kan ? '' : 'disabled'}></label>` : ''}</div>
         <label class="ent-full">Merknad<textarea data-l="merknad" rows="2" ${kan ? '' : 'disabled'}>${esc(l.merknad)}</textarea></label>
+        ${trehoydeLinje(b)}
         <div class="knapper"><button type="button" class="knapp liten" data-vis-bestand="${esc(t.id)}">Vis i kartet</button>${kan ? `<button type="button" class="knapp liten" data-avvik-bestand="${esc(b.id)}">+ Avvik her</button>` : ''}</div>
       </div>` : ''}</div>`;
   };
@@ -320,6 +355,7 @@ $('#arkInnhold').addEventListener('click', async (e) => {
   const lv = t.closest('[data-lv]'); if (lv) { apenLinje = apenLinje === lv.dataset.lv ? null : lv.dataset.lv; visBestand(); if (apenLinje) { const lag = lagPerLinje.get(apenLinje); if (lag) kart.fitBounds(lag.getBounds(), { maxZoom: 17, paddingBottomRight: [0, Math.round(innerHeight * 0.55)] }); } return; }
   const st = t.closest('[data-st]'); if (st && !st.disabled) { settStatus(st.closest('[data-linje]').dataset.linje, st.dataset.st); return; }
   const vb = t.closest('[data-vis-bestand]'); if (vb) { const lag = lagPerLinje.get(vb.dataset.visBestand); if (lag) { lukkArk(); kart.fitBounds(lag.getBounds(), { maxZoom: 17 }); } return; }
+  if (t.closest('[data-th-hent]')) { hentTrehoyde(); return; }
   const ab = t.closest('[data-avvik-bestand]'); if (ab) { nyttAvvik = nyAvvikUtkast(ab.dataset.avvikBestand); settVisning('avvik'); return; }
   const mp = t.closest('[data-mp]'); if (mp && !mp.disabled) { aktiv.rapport.miljo[mp.dataset.mp] = { ...(aktiv.rapport.miljo[mp.dataset.mp] || {}), svar: mp.dataset.svar, tid: new Date().toISOString().slice(0, 16) }; endret(); visMiljo(); return; }
   const av = t.closest('[data-avvik]'); if (av) { const a = aktiv.rapport.avvik.find((x) => x.id === av.dataset.avvik); if (a) { nyttAvvik = { ...a, bilder: [...(a.bilder || [])] }; visAvvik(); } return; }

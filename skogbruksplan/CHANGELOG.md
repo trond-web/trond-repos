@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.55.0 – 🛰 Trehøyde fra satellitt i SkogIQ Entreprenør (2026-12-05)
+
+*Forbedret.* Trehøyden fra Meta og World Resources Institute vises nå også i SkogIQ Entreprenør. Med 🛰-knappen i kartet slår du trehøydekartet av og på. Under Framdrift ser du overhøyden og hvor mye av flaten som har trær for hvert bestand i oppdraget, og om bestandet ser hogd ut eller avviker fra planen. Har skogeieren beregnet høyden, følger den med oppdraget. Ellers kan du hente den selv, og da lagres den bare på telefonen.
+
 ## 2.54.0 – 🛰 Trehøyde fra satellitt i SkogIQ Felt (2026-12-05)
 
 *Forbedret.* Trehøyden fra Meta og World Resources Institute finnes nå også i SkogIQ Felt. Under Mer › Kartlag slår du på «🛰 Trehøyde fra satellitt», med fargeskala for høyden. I bestandet ser du om høyden stemmer med planen, om bestandet ser hogd ut, og du kan sette ny middelhøyde med ett trykk. Er høyden ikke beregnet ennå, trykker du «Sammenlign høyden med satellitt». Resultatet følger med planen mellom mobilen og PC-en.
