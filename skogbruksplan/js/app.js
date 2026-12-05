@@ -9,6 +9,7 @@ import { objekterIPunkt, meterPerPiksel, listeHtml as kartinfoListe } from './ka
 import { initEgneLag } from './egne-lag-ui.js';
 import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
+import { visTema } from './merkedager-ui.js';
 import * as MARKA from './marka.js';
 import { lagArcgisUi } from './arcgis-ui.js';
 import { arealM2, punktIGeometri, bbox, fraWgs84, etikettPunkt, utmTilGeo, geoTilUtm } from './proj.js';
@@ -3580,6 +3581,11 @@ async function start() {
   window.addEventListener('online', () => skyAlle());
   setInterval(() => { if (document.visibilityState === 'visible') skyAktiv(); }, 60000);
   setInterval(() => { if (document.visibilityState === 'visible') skyAlle(); }, 5 * 60000);
+  // Merkedager (merkedager.js): tydelig banner på dagen, også uten innlogging. Kommer etter velkomsten.
+  visTema({ hentPlan: () => S, handlinger: {
+    markfukt: () => { if (fuktLag && !kart.hasLayer(fuktLag)) { kart.addLayer(fuktLag); kart.fire('overlayadd', { layer: fuktLag, name: 'Markfuktighet' }); } if (erMobil()) settArk('lav'); melding('Markfuktighet (NIBIO) er slått på i kartet. Blått er vått.', 5000); },
+    visBestander: (ider) => { const lag = ider.map((id) => lagPerBestand.get(id)).filter(Boolean); if (!lag.length) return; uthevet = new Set(ider); oppdaterStiler(); kart.fitBounds(L.featureGroup(lag).getBounds(), { maxZoom: 16, ...synligPadding(kart, 40) }); if (erMobil()) settArk('halv'); },
+  } });
   // Velkomst etter innlogging (velkommen.js): én gang per dag per bruker.
   if (innloggetBruker()) visVelkomst(innloggetBruker()); else window.addEventListener('skogiq-innlogget', (e) => visVelkomst(e.detail), { once: true });
 }

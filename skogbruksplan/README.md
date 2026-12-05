@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.48.1** (2026-12-04) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.49.0** (2026-12-05) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -584,6 +584,17 @@ Andre skogbruksplaner kan vises i kartet sammen med planen som er åpen (`js/fle
 - **Begrunnelse:** hvert tiltak har en begrunnelse og kilder («Hvorfor?») og er merket som automatisk. Manuelle tiltak endres aldri.
 - **Endringer:** når et bestand endres (alder, volum, høyde, treantall, treslag, bonitet, areal eller utførte tiltak), varsler appen i bestandsdetaljen, i Tiltak-fanen og under Innsikt. Du kan oppdatere tiltakene med ett klikk eller beholde dem som de er.
 - **Lukket hogst** er en egen tiltakstype. Den er med i framskriving, økonomi, hogstprognose, verdiberegning og PEFC-klarering.
+
+## Merkedager (banner på dagen)
+
+`js/merkedager.js` og `js/merkedager-ui.js` viser et tydelig banner i appen og i SkogIQ Felt på merkedager. Banneret kan lukkes for resten av dagen, og det kommer etter velkomsten. Nye dager legges inn i `MERKEDAGER`.
+
+- **Verdens jorddag (5. desember):** forklarer hvorfor skogsjorda er viktig, og gir råd om kjøring, kjørespor, kantsoner, grøfting, markberedning og død ved. Kildene er FAO og NIBIO.
+- **I din plan:** viser
+  - bestand på myr og sumpskog (8b–d) og på fuktskog (8a)
+  - bestand med mye våt mark i markfuktighetskartet, når det er beregnet
+  - bestand med planlagt hogst i år og neste år
+- **Knapper:** «Vis markfuktighet i kartet» og «Vis i kartet» for bestandene.
 
 ## Karbon per bestand (bestandspanelet)
 
