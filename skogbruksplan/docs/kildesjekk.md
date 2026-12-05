@@ -14,6 +14,7 @@ forslag til endring (pull request). Ingenting flettes inn uten at eieren godkjen
 | Veiledere | Mattilsynet (storfe, hest), NIBIO Gjødslingshåndbok (korn, eng) | Endringer i relevante linjer |
 | Priser og kostnader | SSB 03794/03895 (tømmerpris), 06108 (skogkultur), 05543 (gjødsling), 09066 (skogfond) | Nye tall, og SSB-snittprisen mot standardprisene i `js/model.js` (varsel ved over 10 % avvik) |
 | Datakilder | NIBIO (AR5, SR16, beite, jordsmonn, markfuktighet), Miljødirektoratet, Kartverket, Geonorge, NVDB (også bruksklasse for tømmertransport, type 900), MET, SSB, Valhalla (lastebilruting) | Svarer tjenesten? |
+| Data for ajourføring | Kartverkets skyfrie Sentinel-2-mosaikk (nytt år), Sentinel-2-scenene på AWS (ny sommer), Meta/WRI trehøydekart (ny versjon eller modell), NIBIO SR16 (nye eller endrede lag) | Nye år, versjoner og lag sammenlignes med koden og forrige uke |
 | Lenker i appen | Alle lenker i `js/*.js` og `*.html` | Døde lenker (404/410/5xx) |
 | For hånd | Tømmerterminalene i `js/transport.js` (Lierstranda avvikles etter planen innen utgangen av 2027 – fjern eller bytt terminal når den stenger), rundskriv om konsesjon (regjeringen.no blokkerer roboter), jordbruksavtalen, Statsforvalterens NMSK-satser, prislister og driftspriser fra skogeierandelslagene | Står i rapporten; den ukentlige oppgaven søker etter dem på nettet |
 
@@ -35,6 +36,7 @@ node verktoy/kildesjekk.mjs --lenker --oppdater                               # 
    - Jordbruksoppgjøret (mai–juni): nye foreløpige satser for produksjonstilskudd. Endelige satser kommer i januar og oppdages av skriptet.
    - Kostnader for skogkultur (planting, ungskogpleie, markberedning) mot `kostPerDaa`.
    - Tilskuddskatalogen (`js/tilskudd.js`): nye eller endrede ordninger, satser, krav og frister. Legg inn nye ordninger, oppdater satsene og sett `KONTROLLERT` til dagens dato.
+   - Nyere eller bedre data for ajourføring av skogbruksplaner: søk på nettet etter nytt trehøydekart (Meta/WRI, ESA, NIBIO), ny versjon av SR16, ny laserskanning eller nye skogdata fra Kartverket (Høydedata, Norge i bilder) og åpne satellittdata med bedre oppløsning eller hyppigere bilder. Sammenlign med det appen bruker i dag (`trehoyde.js`, `sentinel2.js`, `js/satellitt.js`, SR16 i `js/nibio-vektor.js`). Nye tredjeparter tas ikke i bruk uten at eieren godkjenner det: beskriv kilden, lisensen og hva den vil gi, og foreslå hvordan den kan brukes.
 5. Er det klare endringer fra en offisiell kilde (ny sats, nytt krav, ny KSL-versjon, ny lenke): gjør endringen på grenen, kjør `node tests/run.mjs`, oppdater referansen (`--oppdater`), følg utgivelsesrutinen i `CLAUDE.md` (versjon, endringslogg, cachenavn), push grenen og opprett en pull request. **Ikke flett inn** – eieren godkjenner.
 6. Er endringen usikker eller et faglig valg (f.eks. nye standardpriser): ikke endre koden, men beskriv funnet, kilden og et konkret forslag.
 7. Har bare referansen endret seg (nye SSB-tall, endret side uten betydning for appen): legg den oppdaterte `docs/kildestatus.json` i en liten pull request.

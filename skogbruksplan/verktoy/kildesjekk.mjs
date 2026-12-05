@@ -110,6 +110,45 @@ export function lovdataMeta(html) {
 }
 const kslVersjon = (html) => { const m = String(html).match(/\/([A-Za-z-]+?)-(\d{4}\.\d+[a-z]?)-nb-no[^"]*\.pdf/); return m ? { versjon: m[2], pdf: m[0].slice(1) } : null; };
 
+// ---------- data for ajourføring: nyere eller bedre satellittbilder, trehøydekart og skogressurskart ----------
+const AJOUR = 'Data for ajourføring';
+const s3Prefikser = async (base, prefiks) => { const r = await hent(`${base}/?list-type=2&delimiter=/&prefix=${encodeURIComponent(prefiks)}`); return r.ok ? [...r.body.matchAll(/<Prefix>([^<]+)<\/Prefix>/g)].map((m) => m[1]).filter((x) => x !== prefiks) : null; };
+export async function sjekkAjourData(ut = {}, { naa = new Date() } = {}) {
+  // Kartverkets skyfrie mosaikk (kartlaget og bildestripa i appen): kommer det et nytt år?
+  const { SATELLITT_AAR } = await import(path.join(ROT, 'js/satellitt.js'));
+  let r = await hent('https://wms.geonorge.no/skwms1/wms.sentinel2?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0');
+  const aar = r.ok ? [...new Set([...r.body.matchAll(/<Name>(\d{4})<\/Name>/g)].map((m) => Number(m[1])))].sort() : [];
+  ut['data:kartverket-sentinel2'] = { id: 'data:kartverket-sentinel2', gruppe: AJOUR, navn: 'Kartverket: skyfri Sentinel-2-mosaikk per sommer', url: 'https://data.norge.no/datasets/06d12e44-c399-3a5c-a8a9-5124ce5c6534', ok: aar.length > 0, status: r.status, aar, siste: aar.at(-1) || null, iKoden: Math.max(...SATELLITT_AAR), fingeravtrykk: sha(aar.join(',')) };
+  // Sentinel-2-scenene på AWS (grunnlaget for avvikssøket): finnes bildene fra siste sommer?
+  const { s2Aar } = await import(path.join(ROT, 'js/satellitt-avvik.js'));
+  const sommer = s2Aar(naa); let scener = 0; let svar = true;
+  for (const m of [6, 7, 8]) { const l = await s3Prefikser('https://sentinel-cogs.s3.us-west-2.amazonaws.com', `sentinel-s2-l2a-cogs/32/V/PN/${sommer}/${m}/`); if (!l) svar = false; else scener += l.length; }
+  ut['data:sentinel2-aws'] = { id: 'data:sentinel2-aws', gruppe: AJOUR, navn: 'Sentinel-2-scener på AWS Open Data (avvik fra satellitt)', url: 'https://registry.opendata.aws/sentinel-2-l2a-cogs/', ok: svar && scener > 0, sommer, scener, fingeravtrykk: sha(`${sommer}|${scener >= 10}`) };
+  // Meta/WRI trehøydekart: ny versjon eller ny modell?
+  const { KILDE } = await import(path.join(ROT, 'trehoyde.js'));
+  const versjoner = await s3Prefikser('https://dataforgood-fb-data.s3.amazonaws.com', 'forests/');
+  const modeller = versjoner ? (await Promise.all(versjoner.map((v) => s3Prefikser('https://dataforgood-fb-data.s3.amazonaws.com', `${v}global/`)))).flat().filter(Boolean) : [];
+  ut['data:meta-chm'] = { id: 'data:meta-chm', gruppe: AJOUR, navn: 'Meta/WRI trehøydekart (Canopy Height Maps)', url: 'https://registry.opendata.aws/dataforgood-fb-forestsv2/', ok: !!versjoner, versjoner: versjoner || [], modeller, iKoden: KILDE.split('/forests/')[1], fingeravtrykk: sha([...(versjoner || []), ...modeller].join('|')) };
+  // NIBIO SR16: nye eller endrede lag (ny versjon av skogressurskartet)?
+  r = await hent('https://wms.nibio.no/cgi-bin/sr16?SERVICE=WMS&REQUEST=GetCapabilities');
+  const lag = r.ok ? [...new Set([...r.body.matchAll(/<Name>([^<]+)<\/Name>/g)].map((m) => m[1]).filter((n) => !/^(WMS|default)$/.test(n)))].sort() : [];
+  ut['data:sr16'] = { id: 'data:sr16', gruppe: AJOUR, navn: 'NIBIO SR16 – lagene i skogressurskartet', url: 'https://www.nibio.no/tema/skog/kart-over-skogressurser/skogressurskart-sr16', ok: lag.length > 0, status: r.status, lag, fingeravtrykk: sha(lag.join(',')) };
+  return ut;
+}
+
+// Funn for dataene til ajourføring (brukes av vurder).
+export function vurderAjourData(k, f, legg) {
+  if (!k.ok) return;
+  if (k.id === 'data:kartverket-sentinel2' && k.siste > k.iKoden) legg('viktig', k, `Ny skyfri mosaikk for ${k.siste} fra Kartverket (appen har til ${k.iKoden}).`, `Legg ${k.siste} til i SATELLITT_AAR i js/satellitt.js (kartlaget og bildestripa), og oppdater teksten i lagvelgeren i js/app.js.`);
+  if (k.id === 'data:sentinel2-aws' && f && f.sommer !== k.sommer && k.scener >= 10) legg('info', k, `Satellittbildene fra sommeren ${k.sommer} er tilgjengelige (${k.scener} scener i testruta).`, 'Appen bruker dem automatisk. Planer med automatisk ajourføring oppdateres når de åpnes – ingen kodeendring.');
+  if (k.id === 'data:meta-chm') {
+    const kjente = new Set([...(f?.versjoner || ['forests/v1/', 'forests/v2/']), ...(f?.modeller || [])]);
+    const nye = [...k.versjoner, ...k.modeller].filter((x) => !kjente.has(x) && !(f ? false : /forests\/v[12]\//.test(x)));
+    if (nye.length) legg('viktig', k, `Nytt i trehøydekartet: ${nye.join(', ')} (appen bruker ${k.iKoden}).`, 'Les om den nye versjonen (oppløsning, bildedatoer, lisens). Er den bedre, bytt KILDE i trehoyde.js og test avvikene på nytt.');
+  }
+  if (k.id === 'data:sr16' && f?.fingeravtrykk && f.fingeravtrykk !== k.fingeravtrykk) { const nye = k.lag.filter((x) => !(f.lag || []).includes(x)); const borte = (f.lag || []).filter((x) => !k.lag.includes(x)); legg('viktig', k, `Lagene i SR16 er endret.${nye.length ? ` Nye: ${nye.join(', ')}.` : ''}${borte.length ? ` Borte: ${borte.join(', ')}.` : ''}`, 'Sjekk hos NIBIO om det er en ny versjon av SR16, og om lagnavnene i appen (js/nibio-vektor.js, js/skade.js m.fl.) må endres.'); }
+}
+
 // ---------- sjekkene ----------
 async function sjekkAlt({ lenker = false } = {}) {
   const ut = {}; const kode = {};
@@ -150,6 +189,7 @@ async function sjekkAlt({ lenker = false } = {}) {
     const vol = d.land.perTreslag; const snitt = (vol.G * kode.pris.G + vol.F * kode.pris.F + vol.L * kode.pris.L) / (vol.G + vol.F + vol.L);
     ut['pris:tommer'] = { id: 'pris:tommer', gruppe: 'Priser og kostnader', navn: `Tømmerpris, landsgjennomsnitt ${d.aar} (SSB)`, url: 'https://www.ssb.no/statbank/table/03794', ok: true, aar: d.aar, ssbPris: Math.round(d.land.pris), appSnitt: Math.round(snitt), avvik: d.land.pris / snitt - 1, forslag: k ? { G: k.G, F: k.F, L: k.L } : null, fingeravtrykk: sha(`${d.aar}|${Math.round(d.land.pris)}`) };
   } catch (e) { ut['pris:tommer'] = { id: 'pris:tommer', gruppe: 'Priser og kostnader', navn: 'Tømmerpris (SSB)', ok: false, feil: e.message }; }
+  try { await sjekkAjourData(ut); } catch (e) { ut['data:feil'] = { id: 'data:feil', gruppe: AJOUR, navn: 'Data for ajourføring', ok: false, feil: e.message }; }
   for (const [navn, url] of ENDEPUNKTER) {
     const r = await hent(url, { tid: 20000 });
     ut[`api:${navn}`] = { id: `api:${navn}`, gruppe: 'Datakilder', navn, url, ok: r.ok, status: r.status, feil: r.feil, fingeravtrykk: r.ok ? 'ok' : `feil ${r.status}` };
@@ -170,6 +210,7 @@ export function vurder(naa, forrige) {
   const legg = (nivaa, kilde, tekst, tiltak = '') => funn.push({ nivaa, gruppe: kilde.gruppe, navn: kilde.navn, url: kilde.url, tekst, tiltak });
   for (const k of Object.values(naa.kilder)) {
     const f = forrige?.kilder?.[k.id];
+    if (k.gruppe === AJOUR) { if (!k.ok) legg('varsel', k, `Kunne ikke sjekkes (${k.status || k.feil || 'ukjent feil'}).`, 'Følg med – virker den ikke neste uke, må appen tilpasses.'); else vurderAjourData(k, f, legg); continue; }
     if (!k.ok && k.gruppe !== 'Datakilder' && k.id !== 'lenker') { legg('varsel', k, `Kunne ikke hentes (${k.status || k.feil || 'ukjent feil'}).`, 'Sjekk om siden er flyttet, og oppdater lenken i koden og i verktoy/kildesjekk.mjs.'); continue; }
     if (k.gruppe === 'Datakilder' && !k.ok) { legg('varsel', k, `Datakilden svarer ikke (${k.status || k.feil}).`, 'Følg med – virker den ikke neste uke, må appen tilpasses.'); continue; }
     if (k.lovdata && k.opphevet && !k.kjentOpphevet) legg('viktig', k, `Forskriften/loven er opphevet (${k.opphevetDato}).`, 'Finn den nye forskriften og oppdater krav og lenker i appen.');
