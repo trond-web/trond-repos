@@ -61,6 +61,17 @@ Feltstyrke = formpoengene til de 10 beste påmeldte, i prosent av de 10 beste i 
 De påmeldte sorteres etter formpoeng (forventet resultatliste), og rennene kan sorteres etter feltstyrke.
 Resultatet skrives til `data/kommende.json`. Siste nedlastede påmeldingslister lagres i `data/kommende/pameldte.json`.
 
+## Seeding i puljer
+
+I påmeldingslisten for hvert kommende renn kan brukeren seede løperne i startpuljer (`seeding.js`, kjøres i
+nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (felles eller bare menn/kvinner):
+
+- Løperne sorteres etter formpoeng, og de sterkeste havner i pulje 1.
+- Puljene blir like store (forskjellen er høyst én løper), og ingen pulje får flere enn maks.
+- Får ikke alle plass, vises de som er uten plass, og hvor mange puljer som trengs.
+- Påmeldte uten resultater i fjor og i år kan ikke seedes, og kommer sist (sortert på navn).
+- Puljene kan lastes ned som CSV (semikolon, åpnes direkte i Excel).
+
 ## Lagranking for Ski Classics
 
 Fanen «Ski Classics-lag» rangerer Pro Teamene før sesongen etter Ski Classics' egen modell for Pro Team-
@@ -101,7 +112,7 @@ gang den besøker siden (merket i `localStorage`), og bare den publiserte siden 
 - `innsamling/funfacts.mjs` – «Visste du at …»-fakta
 - `data/lop/<sesong>/*.json` – resultatene per løp (sesongen 2025/26 ligger i repoet)
 - `data/ranking-<sesong>.json`, `data/sesonger.json` – det siden viser
-- `index.html`, `app.js`, `style.css` – siden
+- `index.html`, `app.js`, `seeding.js`, `style.css` – siden (`seeding.js` er seedingmotoren)
 
 ## Kjøre lokalt
 
