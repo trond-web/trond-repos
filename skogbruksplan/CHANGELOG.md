@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.60.0 – 🍂 Svekket skog fra satellitt – tørre trær, barkbiller og vindfall (2026-12-05)
+
+*Nytt.* Avvikene fra satellitt viser nå også svekket skog: områder der skogen fortsatt står, men der vegetasjonsindeksen fra Sentinel-2 har falt tydelig de to siste somrene. Det kan være tørre eller døende trær, barkbiller, vindfall i bestandet eller en tynning. Områder fra 2 daa markeres i lilla i kartet. Når du bruker funnet, legges tiltaket «Kontroller skogskade» inn i bestandet med høy prioritet – du kan også skille området ut som eget bestand. Råte ses ikke fra satellitt; den registreres best fra hogstmaskinens HPR-filer.
+
 ## 2.59.0 – 🛰 Ny plan sjekkes mot satellittbildene – velg gjennomgang eller automatisk ajourføring (2026-12-05)
 
 *Nytt.* Når du importerer en plan, lager en ny skogbruksplan eller åpner demo-eiendommen, sjekker SkogIQ den med en gang mot de nyeste satellittbildene og trehøyden fra satellitt. Finner SkogIQ områder som avviker vesentlig fra planen, får du et valg: «🔍 Gå gjennom ett og ett», der du ser hvert avvik i kartet og bestemmer selv, eller «⚡ La SkogIQ gjøre det automatisk», der alle avvikene ajourføres som én ajourføring som kan angres. Velger du «Senere», ligger avvikene i kartlaget «🛰 Avvik fra satellitt».

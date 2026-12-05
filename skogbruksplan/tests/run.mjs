@@ -5813,6 +5813,31 @@ test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand
   assert.equal(SA.s2Aar(new Date(2026, 11, 5)), 2026); assert.equal(SA.s2Aar(new Date(2026, 2, 1)), 2025);
 });
 
+test('Avvik fra satellitt: svekket skog (NBR har falt, men skogen står) gir kontrolltiltak', async () => {
+  let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
+  const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js'); const { angre } = await import('../js/ajourforing.js');
+  const lon0 = 10.5; const lat0 = 60.5; const dLon = 200 / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = 100 / 110540;
+  const geo = { type: 'Polygon', coordinates: [[[lon0, lat0], [lon0 + dLon, lat0], [lon0 + dLon, lat0 + dLat], [lon0, lat0 + dLat], [lon0, lat0]]] };
+  const b = () => ({ id: 'b1', nr: '3', treslag: 'G', hogstklasse: 5, alder: 90, hoyde: 20, volumDaa: 30, areal: 20, geometri: geo, tiltak: [] });
+  const midt = TH.tilPiksel([lon0 + dLon / 2, lat0], 14)[0];
+  // Østre halvdel: NBR 0,7 fram til 2024, 0,5 i 2026 (tørrere, men fortsatt skog). Vestre halvdel: uendret.
+  const lag = (fall) => (aar, fx, fy) => { const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) d[py * 256 + px] = aar >= 2026 && fx * 256 + px + 0.5 > midt ? 170 - fall : 170; return Promise.resolve(d); };
+  const S = { bestand: [b()], ajourforinger: [] };
+  const r = await SA.finnAvvik(S, null, PC, { kilde: 's2', hentS2: lag(20), aar: 2026 });
+  assert.equal(r.funn.length, 1); const f = r.funn[0];
+  assert.equal(f.type, 'svekket'); assert.equal(f.nbr, 0.5); assert.equal(f.nbrFor, 0.7); assert.equal(f.refAar, 2024); assert.equal(f.hogstAar, undefined);
+  assert.ok(f.kanDele && f.areal > 8 && f.areal < 12, `areal ${f.areal}`);
+  assert.match(SA.tekst(f), /svekket.*falt fra 0,7 til 0,5 siden sommeren 2024.*barkbiller/);
+  assert.deepEqual(SA.endringsliste(S.bestand[0], f), []);
+  S.satAvvik = r; const post = SA.anvend(S, f, { valg: 'hele', iAar: 2026 });
+  const bb = S.bestand[0]; assert.equal(bb.hogstklasse, 5); assert.equal(bb.tiltak.length, 1); assert.equal(bb.tiltak[0].kilde, 'satellitt'); assert.match(bb.tiltak[0].kommentar, /Kontroller skogskade/); assert.match(bb.merknad, /Svekket skog/);
+  assert.match(post.logg.join(' '), /svekket skog/);
+  assert.ok(angre(S, post.id)); assert.equal(S.bestand[0].tiltak.length, 0);
+  // Lite fall (0,05): ikke svekket. Fall til åpen flate (NBR 0,3): hogd, ikke svekket.
+  assert.equal((await SA.finnAvvik({ bestand: [b()] }, null, PC, { kilde: 's2', hentS2: lag(5), aar: 2026 })).funn.length, 0);
+  assert.deepEqual((await SA.finnAvvik({ bestand: [b()] }, null, PC, { kilde: 's2', hentS2: lag(40), aar: 2026 })).funn.map((x) => x.type), ['hogd']);
+});
+
 test('Avvik fra satellitt: automatisk ajourføring som én ajourføring, eldre bilder hoppes over, og varsel om nyere bilder', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js'); const { angre } = await import('../js/ajourforing.js');

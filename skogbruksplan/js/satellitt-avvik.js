@@ -24,6 +24,10 @@ export const STANDARD = {
   s2Celle: 2,        // piksler på zoom 14 per rute (ca. 10 m, satellittens oppløsning)
   aapenNbr: 0.45,    // NBR under dette på sommerbildet: hogd eller åpen flate (skog ligger vanligvis på 0,6–0,8)
   minPlanS2: 6,      // bare bestand med minst denne middelhøyden i planen kan «se hogd ut» på de nye bildene
+  svekketFall: 0.12, // NBR har falt minst så mye siden referansesommeren, men skogen står fortsatt: svekket skog
+  svekketFor: 0.55,  // … og var frisk skog (NBR minst dette) i referansesommeren
+  svekketAarFor: 2,  // referansesommeren: så mange år før de nyeste bildene
+  minSvekketDaa: 2,  // svekket skog markeres fra 2 daa (tørre trær og barkbilleangrep kommer ofte i små flekker)
 };
 export const KILDER = {
   s2: { navn: 'Nyeste satellittbilder (Sentinel-2)', zoom: 14, kilde: 'Satellitt (Sentinel-2)' },
@@ -38,6 +42,7 @@ export const TYPER = {
   hogd: { navn: 'Ser hogd ut', ikon: '🪓', farge: '#d0543c' },
   lavere: { navn: 'Lavere skog enn i planen', ikon: '⬇', farge: '#e08a1c' },
   hoyere: { navn: 'Høyere skog enn i planen', ikon: '⬆', farge: '#2a78d6' },
+  svekket: { navn: 'Svekket skog', ikon: '🍂', farge: '#9b5fc0' },
 };
 export const KILDE = 'Satellitt (Meta/WRI)';
 
@@ -67,14 +72,20 @@ export function klasse({ topp, dekning }, plan, o = STANDARD) {
 // Klassifisering av én rute (liste med pikselverdier) for hvert grunnlag.
 const RUTE = {
   hoyde: (l, plan, o) => { const topp = p90(l); const dekning = l.filter((v) => v >= MIN_KRONE).length / l.length; return { info: { topp, dekning }, klasse: klasse({ topp, dekning }, plan, o) }; },
-  s2: (l, plan, o) => {
+  // Sentinel-2: hogd/åpen flate (NBR lav nå), eller svekket skog (står fortsatt, men NBR har falt tydelig siden
+  // referansesommeren – tørre eller døende trær, barkbiller, vindfall i bestandet eller tynning). ref: verdiene samme sted før.
+  s2: (l, plan, o, ref) => {
     const v = l.filter((x) => x !== S2_INGEN); if (v.length < l.length / 2) return { info: null, klasse: null };
-    const nbr = nbrFra(median(v)); return { info: { nbr }, klasse: plan >= o.minPlanS2 && nbr < o.aapenNbr ? 'hogd' : 'ok' };
+    const nbr = nbrFra(median(v)); if (plan >= o.minPlanS2 && nbr < o.aapenNbr) return { info: { nbr }, klasse: 'hogd' };
+    const rv = (ref || []).filter((x) => x != null && x !== S2_INGEN); const nbrFor = rv.length >= l.length / 2 ? nbrFra(median(rv)) : null;
+    const svekket = plan >= o.minPlanS2 && nbrFor != null && nbrFor >= o.svekketFor && nbrFor - nbr >= o.svekketFall;
+    return { info: { nbr, nbrFor }, klasse: svekket ? 'svekket' : 'ok' };
   },
 };
 
 // Finner avvik i ett bestand. hentFlis(x, y) → Promise<Uint8Array | null> (256 × 256 på grunnlagets zoomnivå).
-export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null, kilde = 'hoyde', aar = null } = {}) {
+// hentRef(x, y): samme sted i referansesommeren (bare Sentinel-2, for svekket skog).
+export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null, kilde = 'hoyde', aar = null, hentRef = null, refAar = null } = {}) {
   const plan = planHoyde(b); if (plan == null || !b.geometri) return [];
   const zoom = KILDER[kilde].zoom; const N = 256 * 2 ** zoom;
   const polys = polygoner(b.geometri).map((p) => p.map((r) => r.map((c) => tilPiksel(c, zoom))));
@@ -84,16 +95,18 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
   const c = kilde === 's2' ? o.s2Celle : o.celle; const cx0 = Math.floor(x0 / c); const cy0 = Math.floor(y0 / c); const nx = Math.floor(x1 / c) - cx0 + 1; const ny = Math.floor(y1 / c) - cy0 + 1;
   const ox = cx0 * c; const oy = cy0 * c; const lokal = polys.map((p) => p.map((r) => r.map(([x, y]) => [Math.round((x - ox) * 1000) / 1000, Math.round((y - oy) * 1000) / 1000])));
   if (nx * ny > 400000) return [];
-  const verdier = new Map(); // rute → høyder
+  const verdier = new Map(); const refVerdier = new Map(); // rute → pikselverdier (nå og i referansesommeren)
   for (let fy = Math.floor(y0 / 256); fy <= Math.floor(y1 / 256); fy++) {
     for (let fx = Math.floor(x0 / 256); fx <= Math.floor(x1 / 256); fx++) {
       const data = await hentFlis(fx, fy); if (!data) continue;
+      const ref = hentRef ? await hentRef(fx, fy) : null;
       for (let py = Math.max(0, Math.floor(y0) - fy * 256); py < Math.min(256, Math.ceil(y1) - fy * 256); py++) {
         const y = fy * 256 + py + 0.5;
         for (let px = Math.max(0, Math.floor(x0) - fx * 256); px < Math.min(256, Math.ceil(x1) - fx * 256); px++) {
           const x = fx * 256 + px + 0.5; if (!iPolys(x, y, polys)) continue;
           const k = (Math.floor(y / c) - cy0) * nx + (Math.floor(x / c) - cx0);
           let l = verdier.get(k); if (!l) { l = []; verdier.set(k, l); } l.push(data[py * 256 + px]);
+          if (ref) { let rl = refVerdier.get(k); if (!rl) { rl = []; refVerdier.set(k, rl); } rl.push(ref[py * 256 + px]); }
         }
       }
     }
@@ -102,7 +115,7 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
   // Ruter: klasse og verdier. Ruter med få piksler (langs kanten) får klassen til naboene.
   const kl = new Array(nx * ny).fill(null); const info = new Map();
   for (const [k, l] of verdier) {
-    const r = RUTE[kilde](l, plan, o); if (!r.info) continue;
+    const r = RUTE[kilde](l, plan, o, refVerdier.get(k)); if (!r.info) continue;
     info.set(k, { ...r.info, n: l.length });
     if (l.length >= (c * c) / 4) kl[k] = r.klasse;
   }
@@ -115,9 +128,9 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
   }
   // Pikselstørrelse i meter (Web Mercator krymper med breddegraden).
   const lat = tilGeoZ(N)([0, (y0 + y1) / 2])[1]; const mPx = (40075016.686 / N) * Math.cos((lat * Math.PI) / 180);
-  const minRuter = (o.minDaa * 1000) / (c * mPx) ** 2;
   const arealB = daaGeo(b.geometri); const funn = [];
-  for (const type of ['hogd', 'lavere', 'hoyere']) {
+  for (const type of ['hogd', 'svekket', 'lavere', 'hoyere']) {
+    const minDaa = type === 'svekket' ? o.minSvekketDaa : o.minDaa; const minRuter = (minDaa * 1000) / (c * mPx) ** 2;
     // Sammenhengende områder (4-naboer) av samme klasse.
     const sett = new Uint8Array(nx * ny); const deler = [];
     for (const s of verdier.keys()) {
@@ -139,15 +152,17 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
       del = mp.length ? PC.intersection(lokal, mp) : [];
       restMp = PC.difference(lokal, del);
     } catch { continue; } // sjelden: geometrien lot seg ikke klippe
-    const geo = mpGeo(del, ox, oy, N); const areal = r1(daaGeo(geo)); if (!geo || areal < o.minDaa) continue;
+    const geo = mpGeo(del, ox, oy, N); const areal = r1(daaGeo(geo)); if (!geo || areal < minDaa) continue;
     const rest = mpGeo(restMp, ox, oy, N); const arealRest = r1(daaGeo(rest));
     const andel = arealB ? Math.min(1, areal / arealB) : 1;
     const kanDele = areal >= o.minDaa && arealRest >= o.minDaa;
     const hele = andel >= o.helBestand || !kanDele;
     const sat = ruter.map((k) => info.get(k)).filter(Boolean);
-    const felles = { bestandId: b.id, nr: b.nr, type, kilde, areal, arealBestand: r1(arealB), arealRest, andel: Math.round(andel * 100) / 100, plan, dato, hele, kanDele, valg: hele ? 'hele' : 'del', geo, rest: kanDele ? rest : null, status: 'ny' };
+    const felles = { bestandId: b.id, nr: b.nr, type, kilde, areal, arealBestand: r1(arealB), arealRest, andel: Math.round(andel * 100) / 100, plan, dato, hele, kanDele, valg: hele || type === 'svekket' ? 'hele' : 'del', // svekket: kontrolltiltak i bestandet, deling bare om brukeren vil
+     geo, rest: kanDele ? rest : null, status: 'ny' };
     if (kilde === 's2') {
-      funn.push({ id: `sa-${b.id}-s2-${type}`, ...felles, aar, nbr: Math.round(median(sat.map((x) => x.nbr)) * 100) / 100, topp: null, middel: null, dekning: null });
+      const nbrFor = type === 'svekket' ? median(sat.map((x) => x.nbrFor).filter((x) => x != null)) : null;
+      funn.push({ id: `sa-${b.id}-s2-${type}`, ...felles, aar, nbr: Math.round(median(sat.map((x) => x.nbr)) * 100) / 100, ...(nbrFor != null ? { nbrFor: Math.round(nbrFor * 100) / 100, refAar } : {}), topp: null, middel: null, dekning: null });
     } else {
       const topp = median(sat.map((x) => x.topp)); const dekning = sat.reduce((s, x) => s + x.dekning, 0) / sat.length;
       funn.push({ id: `sa-${b.id}-${type}`, ...felles, topp, middel: r1(topp * (MIDDEL_AV_OVERHOYDE[b.treslag] || 0.88)), dekning: Math.round(dekning * 100) / 100 });
@@ -191,11 +206,12 @@ export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () 
   for (const b of liste) {
     i++; if (i % 5 === 1) framdrift(`Leter etter avvik fra satellitt … ${i} av ${liste.length} bestand`);
     try {
-      const nye = brukS2 ? await avvikIBestand(b, (x, y) => hentS2(aar, x, y), PC, { o, kilde: 's2', aar, dato: s2dato }) : [];
-      for (const f of nye) Object.assign(f, await daterHogst(f, hentS2, { o, aar }));
+      const refAar = aar - o.svekketAarFor; const medRef = refAar >= S2_FORSTE_AAR;
+      const nye = brukS2 ? await avvikIBestand(b, (x, y) => hentS2(aar, x, y), PC, { o, kilde: 's2', aar, dato: s2dato, hentRef: medRef ? (x, y) => hentS2(refAar, x, y).catch(() => null) : null, refAar: medRef ? refAar : null }) : [];
+      for (const f of nye) if (f.type === 'hogd') Object.assign(f, await daterHogst(f, hentS2, { o, aar }));
       let gamle = brukH ? await avvikIBestand(b, hentFlis, PC, { o, dato: b.trehoyde?.dato || null }) : [];
       if (nye.length && gamle.length) {
-        gamle = gamle.filter((g) => !nye.some((f) => { try { return daaGeo({ type: 'MultiPolygon', coordinates: PC.intersection(polygoner(g.geo), polygoner(f.geo)) }) > 0.5 * g.areal; } catch { return false; } }));
+        gamle = gamle.filter((g) => !nye.some((f) => { if (f.type !== 'hogd') return false; try { return daaGeo({ type: 'MultiPolygon', coordinates: PC.intersection(polygoner(g.geo), polygoner(f.geo)) }) > 0.5 * g.areal; } catch { return false; } }));
       }
       // Trehøyden viser hogd, men de nye bildene viser vegetasjon igjen: flaten har trolig fått ungskog.
       if (brukS2) for (const g of gamle) if (g.type === 'hogd') { const n = await nbrI(g.geo, aar, hentS2).catch(() => null); if (n != null && n >= o.aapenNbr + 0.1) { g.gront = aar; g.nbr = Math.round(n * 100) / 100; } }
@@ -205,12 +221,14 @@ export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () 
   // Ignorerte funn fra før holdes ignorert.
   const ignorert = new Set((S.satAvvik?.funn || []).filter((f) => f.status === 'ignorert').map((f) => `${f.id}|${Math.round(f.areal)}`));
   for (const f of ut) if (ignorert.has(`${f.id}|${Math.round(f.areal)}`)) f.status = 'ignorert';
-  return { laget: new Date().toISOString().slice(0, 10), funn: ut.sort((a, b) => (a.type === 'hogd' ? 0 : 1) - (b.type === 'hogd' ? 0 : 1) || String(a.nr).localeCompare(String(b.nr), 'nb', { numeric: true })) };
+  const orden = (f) => ({ hogd: 0, svekket: 1 }[f.type] ?? 2);
+  return { laget: new Date().toISOString().slice(0, 10), funn: ut.sort((a, b) => orden(a) - orden(b) || String(a.nr).localeCompare(String(b.nr), 'nb', { numeric: true })) };
 }
 
 // Hva som endres i bestandet (eller den nye delen) når funnet brukes.
 export function endringer(b, f, { iAar = new Date().getFullYear() } = {}) {
   const aar = f.kilde === 's2' ? (f.hogstAar || f.aapenFra || f.aar) : f.dato ? Number(f.dato.slice(0, 4)) : null;
+  if (f.type === 'svekket') return {}; // egenskapene er ukjente – et kontrolltiltak legges inn i stedet
   if (f.type === 'hogd') return { hogstklasse: 1, alder: aar ? Math.max(0, iAar - aar) : 0, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: null };
   return { hoyde: f.middel };
 }
@@ -224,6 +242,11 @@ export function endringsliste(b, f, o = {}) {
 export const bildeAar = (f) => (f.kilde === 's2' ? f.aar : f.dato ? Number(f.dato.slice(0, 4)) : null);
 
 export function tekst(f) {
+  if (f.kilde === 's2' && f.type === 'svekket') {
+    const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
+    const fall = f.nbrFor != null ? ` Vegetasjonsindeksen (NBR) har falt fra ${komma(f.nbrFor)} til ${komma(f.nbr)} siden sommeren ${f.refAar}.` : '';
+    return `${omfang} ser svekket ut på de nyeste satellittbildene (Sentinel-2, sommeren ${f.aar}): skogen står fortsatt, men er tydelig tørrere eller glissere enn før.${fall} Det kan være tørre eller døende trær, barkbiller, vindfall i bestandet eller en tynning. Kontroller i felt.`;
+  }
   if (f.kilde === 's2') {
     const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
     const naar = f.hogstAar ? ` Bildene fra tidligere somre viser at flaten trolig ble hogd mellom sommeren ${f.hogstAar - 1} og sommeren ${f.hogstAar}.` : f.aapenFra ? ` Flaten var åpen allerede sommeren ${f.aapenFra}.` : '';
@@ -252,16 +275,22 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   const e = endringer(maal, f, { iAar });
   if (e.hoyde !== undefined && maal.hoyde !== e.hoyde) maal.hoydeFor = maal.hoyde ?? null;
   Object.assign(maal, e); if (f.type === 'hogd') delete maal.ungskog;
-  maal.hoydeKilde = f.type === 'hogd' ? undefined : `${kildeNavn}${ba ? `, bilde ${ba}` : ''}`;
+  if (f.type === 'svekket') maal.tiltak = [...(maal.tiltak || []), kontrollTiltak(f, { nyId, iAar })];
+  maal.hoydeKilde = f.type === 'hogd' ? undefined : f.type === 'svekket' ? maal.hoydeKilde : `${kildeNavn}${ba ? `, bilde ${ba}` : ''}`;
   if (maal.hoydeKilde === undefined) delete maal.hoydeKilde;
   merk(maal);
-  logg.push(f.type === 'hogd' ? (f.hogstAar ? `Bestand ${maal.nr} er satt til hogstklasse I (trolig hogd ${f.hogstAar - 1}–${f.hogstAar}).` : `Bestand ${maal.nr} er satt til hogstklasse I (hogd${ba ? ` før ${ba}` : ''}).`) : `Middelhøyden i bestand ${maal.nr} er satt til ${komma(f.middel)} m.`);
+  logg.push(f.type === 'svekket' ? `Bestand ${maal.nr} er merket som svekket skog, med tiltak: kontroller skogskade (${iAar}).` : f.type === 'hogd' ? (f.hogstAar ? `Bestand ${maal.nr} er satt til hogstklasse I (trolig hogd ${f.hogstAar - 1}–${f.hogstAar}).` : `Bestand ${maal.nr} er satt til hogstklasse I (hogd${ba ? ` før ${ba}` : ''}).`) : `Middelhøyden i bestand ${maal.nr} er satt til ${komma(f.middel)} m.`);
   const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: kildeNavn, oppdragId: null, logg, for: for_, nye, m3: null };
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
   f.status = 'brukt'; f.brukt = { valg: valg === 'del' && nye.length ? 'del' : 'hele', nytt: nye[0] || null, ajourforing: post.id };
   // Andre funn i samme bestand passer ikke lenger med grensene.
   if (nye.length) for (const g of S.satAvvik?.funn || []) if (g !== f && g.bestandId === b.id && g.status === 'ny') { g.status = 'utgatt'; g.utgattAv = post.id; }
   return post;
+}
+
+// Svekket skog: et tiltak om å kontrollere skaden i felt (og eventuelt ta ut skadde trær).
+export function kontrollTiltak(f, { nyId = lagId, iAar = new Date().getFullYear() } = {}) {
+  return { id: nyId('t'), type: 'annet', aar: iAar, prioritet: 1, status: 'planlagt', kilde: 'satellitt', kommentar: `Kontroller skogskade (${komma(f.areal)} daa svekket skog på satellittbilde ${f.aar}): tørre trær, barkbiller, vindfall eller råte. Ta eventuelt ut skadde trær.` };
 }
 
 export const ventende = (S) => (S.satAvvik?.funn || []).filter((f) => f.status === 'ny');
