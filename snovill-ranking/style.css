@@ -217,3 +217,10 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .pulje > summary { cursor: pointer; }
 .pulje .tabellramme { margin-top: 8px; box-shadow: none; }
 .seed-varsel { background: var(--pro-bg); color: var(--pro); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+.seed-valg { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; cursor: pointer; }
+.seed-valg input { width: 18px; height: 18px; }
+.seed-rader { display: grid; gap: 6px; margin: 6px 0; max-width: 520px; }
+.seed-rad { display: grid; grid-template-columns: 28px 1fr 110px; gap: 8px; align-items: center; }
+.seed-rad input { font: inherit; color: inherit; background: var(--flate); border: 1px solid var(--linje); border-radius: 8px; padding: 7px 10px; min-height: 38px; min-width: 0; width: 100%; }
+.seed-rad .tall { text-align: right; color: var(--dempet); }
+.seed-skjema label[hidden] { display: none; }

@@ -64,13 +64,15 @@ Resultatet skrives til `data/kommende.json`. Siste nedlastede påmeldingslister 
 ## Seeding i puljer
 
 I påmeldingslisten for hvert kommende renn kan brukeren seede løperne i startpuljer (`seeding.js`, kjøres i
-nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (felles eller bare menn/kvinner):
+nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (felles eller bare menn/kvinner), og kan gi puljene egne navn og antall:
 
 - Løperne sorteres etter formpoeng, og de sterkeste havner i pulje 1.
 - Puljene blir like store (forskjellen er høyst én løper), og ingen pulje får flere enn maks.
 - Får ikke alle plass, vises de som er uten plass, og hvor mange puljer som trengs.
 - Påmeldte uten resultater i fjor og i år kan ikke seedes, og kommer sist (sortert på navn).
-- Puljene kan lastes ned som CSV (semikolon, åpnes direkte i Excel).
+- Med «Eget navn og antall per pulje» får hver pulje eget navn (f.eks. «Elite» eller «Bølge 1 – 08:30») og egen
+  kapasitet. Puljene fylles i rekkefølge, de sterkeste først. Puljer uten eget antall deler resten likt.
+- Puljene kan lastes ned som CSV (semikolon, åpnes direkte i Excel), med puljenavnene.
 
 ## Lagranking for Ski Classics
 

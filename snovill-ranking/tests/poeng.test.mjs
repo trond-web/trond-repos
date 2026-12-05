@@ -208,6 +208,29 @@ test("seeding: like store puljer etter formpoeng, maks per pulje og uten plass",
   // CSV med semikolon og BOM
   const csv = puljerTilCsv(t, [{ navn: "Navn", verdi: (x) => x.navn }]);
   assert.ok(csv.startsWith("﻿Pulje;Nr i pulje;Navn"));
-  assert.ok(csv.includes("\r\n1;1;L00"));
+  assert.ok(csv.includes("\r\nPulje 1;1;L00"));
   assert.ok(csv.includes("Uten plass;;"));
+});
+
+test("seeding med eget navn og antall per pulje fyller puljene i rekkefølge", async () => {
+  const { createRequire } = await import("node:module");
+  const { seedPuljerTilpasset, seedPuljer, puljerTilCsv } = createRequire(import.meta.url)("../seeding.js");
+  const lopere = Array.from({ length: 20 }, (_, i) => ({ navn: `L${String(i).padStart(2, "0")}`, form: 100 - i }));
+  const r = seedPuljerTilpasset(lopere, [{ navn: "Elite", antall: 3 }, { navn: "", antall: 10 }, { navn: "Bølge 3 – 09:00", antall: 4 }]);
+  assert.deepEqual(r.puljer.map((p) => p.navn), ["Elite", "Pulje 2", "Bølge 3 – 09:00"]);
+  assert.deepEqual(r.puljer.map((p) => p.lopere.length), [3, 10, 4]);
+  assert.equal(r.puljer[0].lopere[0].form, 100);
+  assert.equal(r.utenPlass.length, 3);
+  assert.equal(r.mangler, 3);
+  assert.equal(r.kapasitet, 17);
+  // Ledige plasser: siste pulje blir ikke full
+  const ledig = seedPuljerTilpasset(lopere, [{ antall: 15 }, { antall: 15 }]);
+  assert.deepEqual(ledig.puljer.map((p) => p.lopere.length), [15, 5]);
+  assert.equal(ledig.mangler, 0);
+  // Puljenavn i CSV
+  const csv = puljerTilCsv(r, [{ navn: "Navn", verdi: (x) => x.navn }]);
+  assert.ok(csv.includes("\r\nElite;1;L00"));
+  assert.ok(csv.includes("\r\nBølge 3 – 09:00;1;L13"));
+  // Like store puljer får standardnavn
+  assert.equal(seedPuljer(lopere, 2, 10).puljer[1].navn, "Pulje 2");
 });
