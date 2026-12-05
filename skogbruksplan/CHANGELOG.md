@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.51.0 – 🤝 Tømmersalg: felles læring om tømmerkjøpere (2026-12-05)
+
+*Nytt.* Skogeiere kan nå dele virkesoppgjør og kontrakter anonymt, slik at alle får et tydeligere råd om hvilken kjøper som gir best netto. Delingen er frivillig og krever samtykke, som kan trekkes når som helst. Da slettes alt du har delt. Prisene, eiendommen og bestandene deles ikke, bare hvor mye bedre eller dårligere enn referansen oppgjøret var, med kjøper, kvartal og landsdel. Andre ser bare forskjellen mellom kjøpere, med minst 5 skogeiere bak hvert tall og bare fra avsluttede kvartaler, og tømmerkjøperne får ikke tallene. Statistikken vises når nok skogeiere har delt. Personvernerklæringen er oppdatert (versjon 1.24) og må godtas på nytt.
+
 ## 2.50.0 – 💰 Tømmersalg (beta) – råd om hvilken kjøper som gir best pris (2026-12-05)
 
 *Nytt.* Bestandspanelet har fått et kort for tømmersalg. Det viser forventet netto etter drift for tømmeret i bestandet, og hvilken kjøper som trolig gir best netto. Registrer virkesoppgjør, kontrakter og tilbud med volum og pris per sortiment og driftskostnad, så lærer modellen hvilke kjøpere som gir best resultat for ulik skog: treslag, hogstform, bratthet og markfuktighet. Hver registrering sammenlignes med det planen regner med for samme skog, og like og ferske registreringer teller mest. Prisforslag fra «Del med tømmerkjøper» tas med automatisk. Når grunnlaget er tynt eller forskjellen er liten, er rådet å innhente tilbud. Registreringene lagres i planen og deles ikke med andre, og personvernerklæringen er oppdatert (versjon 1.23).

@@ -4291,7 +4291,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5568,6 +5568,60 @@ test('Tømmersalg (beta): referanse, læring fra oppgjør og råd om kjøper', a
   assert.equal(T.anbefaling(S, b, { iAar: 2026, idag: '2026-12-05' }).best.navn, 'Moelven');
   // Ikke noe å selge: ingen råd
   assert.equal(T.anbefaling(S, { id: 'u', treslag: 'G', areal: 5, volumDaa: 0, alder: 5, tiltak: [] }, { iAar: 2026 }), null);
+});
+
+test('Tømmersalg: felles læring med samtykke, dataminimering, terskler og råd fra felles data', async () => {
+  const TP = await import('../tommerpriser.js'); const T = await import('../js/tommerraad.js');
+  const naa = Date.parse('2026-12-05T12:00:00Z');
+  const opp = (kjoper, dato, gs, felt = {}) => ({ id: `o${Math.random().toString(36).slice(2, 8)}`, kjoper, dato, kilde: 'oppgjor', salgsform: 'leveranse', hogst: 'sluttavvirkning', treslag: 'G', terreng: { bratt: 0, fukt: 1 }, sortiment: { gs: { m3: 180, pris: gs }, gm: { m3: 120, pris: 430 } }, drift: 180, ...felt });
+  // Dataminimering: ingen priser, dato, bestand eller eiendom lagres
+  const r = TP.lagreBidrag({ ...opp('viken skog', '2026-05-10', 780), bestandId: 'b1', merknad: 'Ola', eiendom: 'x' }, { landsdel: 'ost', naa });
+  assert.deepEqual(Object.keys(r).sort(), ['avvik', 'gruppe', 'id', 'kjoper', 'kvartal', 'landsdel', 'm3', 'terreng']);
+  assert.equal(r.kjoper, 'Viken Skog'); assert.equal(r.kvartal, '2026-K2'); assert.equal(r.gruppe, 'G-S'); assert.equal(r.terreng, 'L'); assert.equal(r.m3, 300);
+  // Avvises: ukjent kjøper (fritekst), tilbud, urimelige priser, for gammelt, ugyldig landsdel blir null
+  assert.equal(TP.lagreBidrag(opp('Ola Hansen', '2026-05-10', 780), { naa }), null);
+  assert.equal(TP.lagreBidrag(opp('AT Skog', '2026-05-10', 780, { kilde: 'tilbud' }), { naa }), null);
+  assert.equal(TP.lagreBidrag(opp('AT Skog', '2026-05-10', 5000), { naa }), null);
+  assert.equal(TP.lagreBidrag(opp('AT Skog', '2022-01-10', 780), { naa }), null);
+  assert.equal(TP.lagreBidrag(opp('AT Skog', '2026-05-10', 780), { landsdel: 'mars', naa }).landsdel, null);
+  // Samtykke kreves, og trekk sletter alt
+  const tp = TP.lagTommerpriser({ naa: () => naa, publiser: true });
+  assert.equal(tp.del('u0', { bidrag: [opp('AT Skog', '2026-05-10', 780)] }).status, 403);
+  // 5 skogeiere for Viken (bedre) og AT (dårligere), 4 for Allskog (for få)
+  for (let i = 0; i < 5; i++) tp.del(`u${i}`, { samtykke: TP.SAMTYKKE_VERSJON, planId: 'p', landsdel: 'ost', bidrag: [opp('Viken Skog', '2026-04-10', 800 + i), opp('AT Skog', '2026-03-10', 740 - i), ...(i < 4 ? [opp('Allskog', '2026-05-10', 900)] : [])] });
+  // Én skogeier med mange ekstreme oppgjør teller ikke mer enn de andre
+  tp.del('u9', { samtykke: TP.SAMTYKKE_VERSJON, planId: 'p', landsdel: 'ost', bidrag: Array.from({ length: 50 }, () => opp('AT Skog', '2026-02-10', 1500)) });
+  // Inneværende kvartal publiseres ikke
+  tp.del('u8', { samtykke: TP.SAMTYKKE_VERSJON, planId: 'p', landsdel: 'ost', bidrag: [opp('Viken Skog', '2026-11-20', 300)] });
+  const st = tp.statistikk(); assert.equal(st.publisert, true);
+  const celle = st.celler.filter((c) => c.celle === 'ost|G-S|L');
+  assert.deepEqual(celle.map((c) => c.kjoper), ['AT Skog', 'Viken Skog'], 'Allskog har bare 4 skogeiere');
+  const viken = celle.find((c) => c.kjoper === 'Viken Skog'); const at = celle.find((c) => c.kjoper === 'AT Skog');
+  assert.ok(viken.rel > 0 && at.rel < 0 && viken.rel % 5 === 0 && viken.rel === -at.rel, JSON.stringify(celle));
+  assert.equal(viken.bidrag, '5–9'); assert.ok(!st.celler.some((c) => 'avvik' in c || 'pris' in c || 'n' in c), 'ingen prisnivå eller nøyaktig antall');
+  assert.ok(st.celler.some((c) => c.celle === '*') && st.celler.some((c) => c.celle === 'ost'));
+  assert.ok(viken.rel <= 100, 'ekstreme verdier kappes og hver skogeier teller likt');
+  // Publisering av: ingen tall ut
+  const av = TP.lagTommerpriser({ naa: () => naa }); av.del('u1', { samtykke: TP.SAMTYKKE_VERSJON, bidrag: [opp('AT Skog', '2026-03-10', 780)] });
+  assert.deepEqual(av.statistikk().celler, []); assert.equal(av.statistikk().publisert, false);
+  // Trekk og sletting av konto
+  assert.equal(tp.mine('u1').antall, 3); tp.trekk('u1'); assert.deepEqual(tp.mine('u1'), { samtykke: null, antall: 0 });
+  assert.equal(tp.eksport('u2').bidrag.p.length, 3); tp.slettBruker('u2'); assert.equal(tp.eksport('u2'), null);
+  // Grense per bruker
+  assert.equal(tp.del('u7', { samtykke: TP.SAMTYKKE_VERSJON, bidrag: Array.from({ length: 400 }, (_, i) => opp('AT Skog', '2026-03-10', 700 + (i % 50))) }).delt, TP.REGLER.maksPerBruker);
+  // Klienten: bare egne oppgjør og kontrakter med kjent kjøper deles, uten merknad og bestand
+  const S = { planId: 'p1', eiendom: { kommunenr: '3401' }, tommeroppgjor: [T.rensOppgjor({ ...opp('Viken Skog', '2026-04-10', 800), merknad: 'hemmelig', bestandId: 'b1' }), T.rensOppgjor(opp('Per Persen', '2026-04-10', 800)), T.rensOppgjor(opp('AT Skog', '2026-04-10', 800, { kilde: 'tilbud' }))] };
+  const bid = T.bidragFra(S); assert.equal(bid.length, 1); assert.equal(bid[0].merknad, undefined); assert.equal(bid[0].bestandId, undefined);
+  assert.equal(T.landsdelFor(S), 'ost'); assert.equal(T.landsdelFor({ eiendom: { kommunenr: '4601' } }), 'vest'); assert.equal(T.landsdelFor({}), null);
+  // Rådet med felles data: uten egne oppgjør gir felles data et tydelig råd
+  const b = { id: 'x1', nr: '7', treslag: 'G', bonitet: 17, alder: 92, volumDaa: 30, areal: 10, tiltak: [{ id: 'h', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }] };
+  const S2 = { eiendom: { kommunenr: '3401' }, bestand: [b] };
+  const felles = { celler: [{ celle: 'ost|G-S', kjoper: 'Viken Skog', rel: 30, bidrag: '20+' }, { celle: 'ost|G-S', kjoper: 'AT Skog', rel: -30, bidrag: '20+' }, { celle: '*', kjoper: 'Moelven', rel: 50, bidrag: '5–9' }] };
+  const a = T.anbefaling(S2, b, { iAar: 2026, idag: '2026-12-05', felles });
+  assert.equal(a.best.navn, 'Viken Skog'); assert.equal(a.best.felles.celle, 'ost|G-S'); assert.equal(a.best.antall, 0);
+  assert.equal(a.best.avvik, 30, 'uten egne oppgjør: kjøperens forskjell fra snittet'); assert.match(a.raad, /sammenstilte oppgjør fra andre skogeiere/);
+  assert.ok(!a.rader.find((x) => x.navn === 'Moelven').relevant, 'landsdekkende tall med få skogeiere er for svakt alene');
+  assert.equal(T.anbefaling(S2, b, { iAar: 2026 }).type, 'ingen', 'uten felles data: som før');
 });
 
 test('Karbon per bestand: lager, binding, effekt av planlagte tiltak og hogstformer', async () => {

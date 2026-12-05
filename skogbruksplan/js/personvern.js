@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.23', dato: '2026-12-05', kreverGodkjenning: '1.21' };
+export const VILKAR = { versjon: '1.24', dato: '2026-12-05', kreverGodkjenning: '1.24' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -20,6 +20,7 @@ export const GRUNNLAG = {
   interesse: 'Berettiget interesse (art. 6 nr. 1 f): drift, sikkerhet og forbedring av tjenesten. Du kan protestere',
   forpliktelse: 'Rettslig forpliktelse (art. 6 nr. 1 c)',
   initiativ: 'Avtale (art. 6 nr. 1 b): skjer bare når du selv velger å bruke funksjonen',
+  samtykke: 'Samtykke (art. 6 nr. 1 a): frivillig, og du kan trekke det tilbake når som helst',
 };
 
 // Hva SkogIQ.ai behandler, hvorfor, hvor lenge og hvem som får det. api = /api-stiene som hører til (se testene).
@@ -42,6 +43,10 @@ export const BEHANDLINGER = [
     opplysninger: 'Skogbruksplanene med eiendom, bestand, tiltak, notater, bilder og sporlogger du har lagt inn, verdivurderingen (landbrukstakst) med bygninger, rettigheter og eventuell kjøpesum, og EUDR-dokumentasjon (navn, adresse, e-post og eventuelt EORI-nummer, og navn, adresse og e-post til tømmerkjøpere du registrerer leveranser til), og journalene for husdyrholdet (legemiddeljournal og Mattilsynet-journalene, der besøksloggen har navn og firma på besøkende i dyrerommet), samrådsskjema ved skogbrannfare i hogstoppdrag (navn, firma og telefon til deltakerne og kontakten i brannvesenet), og virkesoppgjør, tømmerkontrakter og tilbud du registrerer under Tømmersalg (kjøper, dato, volum og priser per sortiment og driftskostnad).',
     grunnlag: 'avtale', lagring: 'Til du sletter planen. De 10 siste versjonene tas vare på, og slettede planer ligger 30 dager i papirkurven.',
     mottakere: 'Ingen, med mindre du selv deler (se Tilbud, Tømmerkjøper og Nettverk).', api: ['/api/sky'] },
+  { id: 'tommerpriser', navn: 'Felles læring om tømmerpriser', formaal: 'Gi alle skogeiere et tydeligere råd om hvilken tømmerkjøper som gir best netto, ut fra sammenstilte virkesoppgjør fra skogeiere som har samtykket.',
+    opplysninger: 'Bare når du har samtykket under Tømmersalg: for hvert virkesoppgjør og hver kontrakt med en kjent kjøperorganisasjon lagres kjøperen, kvartal, landsdel, treslag- og hogstgruppe, terrengklasse (lett eller krevende), volum avrundet til 10 m³ og hvor mye netto per m³ var over eller under SkogIQ sin standardreferanse. Prisene, nøyaktig dato, eiendom, bestand og kontaktpersoner lagres ikke. Samtykket lagres med dato.',
+    grunnlag: 'samtykke', lagring: 'Til du trekker samtykket eller sletter kontoen. Oppgjør eldre enn 3 år slettes automatisk.',
+    mottakere: 'Andre innloggede brukere ser bare sammenstilt statistikk: hvor mye en kjøper ligger over eller under snittet av kjøperne i samme gruppe, avrundet til 5 kr, med minst 5 skogeiere bak hvert tall og minst 2 kjøpere i gruppen, og bare fra avsluttede kvartaler. Statistikken vises først når SkogIQ.ai har slått den på. Ingen ser enkeltoppgjør, prisnivå eller hvem som har bidratt. Tallene deles ikke med tømmerkjøperne.', api: ['/api/tommerpriser'] },
   { id: 'synk', navn: 'Overføring mellom enheter', formaal: 'Flytte en plan mellom PC og SkogIQ Felt med en kort kode, og sende droneoppdrag til fjernkontrollen.',
     opplysninger: 'Planen eller droneruten som overføres, med en tilfeldig id.', grunnlag: 'initiativ',
     lagring: 'Planer: 90 dager uten bruk. Droneoppdrag: 14 dager. Koder: 15 minutter.', mottakere: 'Bare enhetene du kobler til.', api: ['/api/plan', '/api/plankobling', '/api/kontroller', '/api/kobling'] },
