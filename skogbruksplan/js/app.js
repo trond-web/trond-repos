@@ -1,6 +1,7 @@
 import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from './innlogging.js'; // først: økten følger med alle kall til serveren
 import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import { karbonKortHtml, aapneKarbonBestand } from './karbon-bestand-ui.js';
+import * as TH from './trehoyde.js';
 import { tommerraadKortHtml, aapneTommerraad, lastFelles as lastTommerpriser } from './tommerraad-ui.js';
 import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
@@ -172,7 +173,7 @@ function filnavn(ending) {
 
 // ---------------------------------------------------------------- kart
 let kartKlikk = null; // overstyrer kartklikk mens en annen modul tegner (f.eks. veier)
-let kart; let bestandLag; let bratthetLag = null; let fuktLag = null; let kpLag = null; let rpLag = null; let markaLag = null; let eiendomGrenseLag = null; let naboLag = null; let ninLag = null; let artLag = null; let artsfunnLag = null; let kulturLag = null; let misLag; let misMerker = null; let markslagLag; let regLag; let gpsMarkor; let gpsSirkel; let valgtPunkt;
+let kart; let bestandLag; let bratthetLag = null; let fuktLag = null; let trehoydeLag = null; let kpLag = null; let rpLag = null; let markaLag = null; let eiendomGrenseLag = null; let naboLag = null; let ninLag = null; let artLag = null; let artsfunnLag = null; let kulturLag = null; let misLag; let misMerker = null; let markslagLag; let regLag; let gpsMarkor; let gpsSirkel; let valgtPunkt;
 const lagPerBestand = new Map();
 const etikettPerBestand = new Map();
 let kantsoneLag = null; let kantsoneHenter = false; const kantsoneFeilet = new Set(); // planer der hentingen feilet (prøves ikke igjen før «Oppdater kantsoner»)
@@ -225,6 +226,7 @@ function initKart() {
   kulturLag = L.tileLayer.wms(KULTUR.KART.url, { layers: KULTUR.KART.lag, format: 'image/png', transparent: true, opacity: 0.85, pane: 'analysePane', maxZoom: 20, attribution: 'Kulturminner © Riksantikvaren' });
   eiendomGrenseLag = eiendomGrenseLagRod(L, { pane: 'analysePane' }); // røde grenser (js/eiendomslag.js)
   kantsoneLag = L.layerGroup(); // 💧 15 m kantsone mot bekker, elver og vann (js/kantsone.js) – på som standard
+  trehoydeLag = L.tileLayer(TH.flisUrl(SYNK_API), { minZoom: 11, maxNativeZoom: 17, maxZoom: 22, opacity: 0.8, pane: 'analysePane', attribution: TH.ATTRIBUSJON });
   fuktLag = L.tileLayer.wms(FUKT_WMS, { layers: FUKT_LAG, format: 'image/png', transparent: true, opacity: 0.75, pane: 'analysePane', attribution: 'Markfuktighet © NIBIO' });
   graa.addTo(kart);
   kantsoneLag.addTo(kart);
@@ -242,7 +244,7 @@ function initKart() {
   kart.createPane('egneLagPane'); kart.getPane('egneLagPane').style.zIndex = 460;
   etikettLag = L.layerGroup();
   regLag = L.featureGroup().addTo(kart);
-  lagKontroll = L.control.layers({ 'Topografisk (gråtone)': graa, 'Topografisk': topo, 'ØK-kart med høydekurver (N5)': ok, 'ØK førsteutgave (historisk)': okForste, 'Flyfoto': flyfoto, 'Satellitt (Sentinel-2, 2018–2025)': satellitt.lag }, { ...overlays, '💧 Kantsone 15 m mot bekker, elver og vann': kantsoneLag, '⛰ Bratthet – drivbarhet (Kartverket)': bratthetLag, '💧 Markfuktighet – våt mark (NIBIO)': fuktLag, '🏘 Kommuneplan – arealformål og hensynssoner': kpLag, '📐 Reguleringsplaner': rpLag, '🌲 Markagrensa (Oslomarka)': markaLag, '🏠 Eiendomsgrenser og gnr/bnr (Kartverket)': eiendomGrenseLag, '🏡 Naboeiendommer – har eller mangler skogbruksplan': naboLag, '🌿 Naturtyper (NiN, Miljødirektoratet)': ninLag, '🦉 Arter av nasjonal forvaltningsinteresse': artLag, '🦋 Rødlistede artsfunn (Artskart)': artsfunnLag, '🏛 Kulturminner (Riksantikvaren)': kulturLag, 'Tiltaksflater (sporlogg/tegnet)': tiltaksflateLag, 'Nøkkelbiotoper (MiS)': misLag, 'Markslag – uproduktiv mark (AR5)': markslagLag, 'Bestand': bestandLag, 'Registreringer': regLag }, { position: 'topleft' }).addTo(kart);
+  lagKontroll = L.control.layers({ 'Topografisk (gråtone)': graa, 'Topografisk': topo, 'ØK-kart med høydekurver (N5)': ok, 'ØK førsteutgave (historisk)': okForste, 'Flyfoto': flyfoto, 'Satellitt (Sentinel-2, 2018–2025)': satellitt.lag }, { ...overlays, '💧 Kantsone 15 m mot bekker, elver og vann': kantsoneLag, '⛰ Bratthet – drivbarhet (Kartverket)': bratthetLag, '💧 Markfuktighet – våt mark (NIBIO)': fuktLag, '🛰 Trehøyde fra satellitt (Meta/WRI)': trehoydeLag, '🏘 Kommuneplan – arealformål og hensynssoner': kpLag, '📐 Reguleringsplaner': rpLag, '🌲 Markagrensa (Oslomarka)': markaLag, '🏠 Eiendomsgrenser og gnr/bnr (Kartverket)': eiendomGrenseLag, '🏡 Naboeiendommer – har eller mangler skogbruksplan': naboLag, '🌿 Naturtyper (NiN, Miljødirektoratet)': ninLag, '🦉 Arter av nasjonal forvaltningsinteresse': artLag, '🦋 Rødlistede artsfunn (Artskart)': artsfunnLag, '🏛 Kulturminner (Riksantikvaren)': kulturLag, 'Tiltaksflater (sporlogg/tegnet)': tiltaksflateLag, 'Nøkkelbiotoper (MiS)': misLag, 'Markslag – uproduktiv mark (AR5)': markslagLag, 'Bestand': bestandLag, 'Registreringer': regLag }, { position: 'topleft' }).addTo(kart);
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(kart);
   // NiN-naturtyper og arter vises som standard i kartet i alle faner (som nøkkelbiotopene). Valget huskes.
   const NATUR_LS = 'skogiq-natur-lag';
@@ -265,7 +267,7 @@ function initKart() {
   kart.on('overlayadd overlayremove', () => { oppdaterEtiketter(); visMisMerker(); tegnLegend(); });
   kart.on('overlayadd overlayremove', (e) => { if (e.layer === artsfunnLag) kart.attributionControl[e.type === 'overlayadd' ? 'addAttribution' : 'removeAttribution']('Artsfunn © Artsdatabanken (CC BY 4.0)'); });
   kart.on('overlayadd', (e) => { if (e.layer === markaLag) tegnMarkaLag(); });
-  kart.on('overlayadd', (e) => { if (e.layer === artsfunnLag) { if (S.artsfunn) tegnArtsfunn(); else hentArtsfunnForPlan(); } if (e.layer === bratthetLag) visBratthet(); if (e.layer === fuktLag) beregnFukt(); if ((e.layer === kpLag || e.layer === rpLag) && !S.arealplan) hentPlaner({ stille: true }); if (e.layer === naboLag) visNaboer(); });
+  kart.on('overlayadd', (e) => { if (e.layer === artsfunnLag) { if (S.artsfunn) tegnArtsfunn(); else hentArtsfunnForPlan(); } if (e.layer === bratthetLag) visBratthet(); if (e.layer === fuktLag) beregnFukt(); if (e.layer === trehoydeLag) { beregnTrehoyde(); if (kart.getZoom() < 11) melding('Zoom inn for å se trehøyden i kartet.', 4000); } if ((e.layer === kpLag || e.layer === rpLag) && !S.arealplan) hentPlaner({ stille: true }); if (e.layer === naboLag) visNaboer(); });
   // På flyfoto tegnes bestandene som i skogbruksplankart: gule grenser og hvit tekst.
   kart.on('baselayerchange', (e) => {
     flyfotoAktiv = e.layer === flyfoto || e.layer === satellitt.lag; okAktiv = e.layer === ok || e.layer === okForste;
@@ -359,6 +361,7 @@ function tegnLegend() {
     if (mis.some((f) => f.type === 'miljofigur')) html += `<div><i style="${miljoLegendStil}"></i>Miljøfigur (bestand)</div>`;
   }
   const vr = S.veier || {};
+  if (trehoydeLag && kart.hasLayer(trehoydeLag)) html += `<b class="leg-tittel">🛰 Trehøyde fra satellitt</b>${TH.SKALA.map((k) => rad(k.farge, k.leg)).join('')}<div class="hint" style="font-size:11px">Meta/WRI, beregnet med KI fra satellittbilder (ofte 2018–2020). Under 2 m er ikke farget.</div>`;
   if (fuktLag && kart.hasLayer(fuktLag)) html += `<b class="leg-tittel">💧 Markfuktighet (dybde til grunnvann)</b>${FUKT_KLASSER.map((k) => rad(k.farge, k.leg)).join('')}<div class="hint" style="font-size:11px">Over 1 m: tørt (ikke farget). Våt mark gir sporskader.</div>`;
   if (artsfunnLag && kart.hasLayer(artsfunnLag) && S.artsfunn) html += `<b class="leg-tittel">Rødlistede artsfunn</b>${Object.entries(AF.KATEGORI).map(([k, v]) => rad(v.farge, `${k} – ${v.navn}`)).join('')}<div class="hint" style="font-size:11px">Artskart, Artsdatabanken. Ingen funn ≠ ingen arter.</div>`;
   if (kantsoneLag && kart.hasLayer(kantsoneLag) && S.kantsone?.geometri) html += `<b class="leg-tittel">Vann</b>${rad('rgba(59,143,232,.45)', `Kantsone mot bekk, elv og vann – ${S.kantsone.bredde || 15} m${S.kantsone.bred ? `, ${S.kantsone.bred} m i edellauv-, høgstaude-, storbregne- og sumpskog` : ''}`)}`;
@@ -1288,6 +1291,7 @@ function visDetalj() {
     miljo.natur ? ['miljo', '🌿 Naturverdier', 'middels'] : null,
     miljo.marka ? ['miljo', '🌲 Marka', 'info'] : null,
     miljo.plan && /plan-[12]/.test(miljo.plan) ? ['miljo', '🏘 Arealplan', 'middels'] : null,
+    ...(() => { const v = b.trehoyde && b.geometri ? TH.vurdering(b) : null; return v?.niva === 'hogd' ? [['satellitt', '🛰 Ser hogd ut', 'hoy']] : v?.niva === 'avvik' ? [['satellitt', '🛰 Høyden avviker', 'middels']] : []; })(),
   ].filter(Boolean);
   const fane = visDetalj.fane || 'oversikt';
   const FANER = [['oversikt', 'Oversikt', (b.tiltak || []).filter((t) => t.status !== 'utfort').length || ''], ['skogdata', 'Skogdata', ''], ['miljo', 'Terreng og miljø', antMiljo || ''], ...(b.geometri ? [['satellitt', 'Satellitt', '']] : [])];
@@ -1361,6 +1365,7 @@ function visDetalj() {
     ${artsSeksjonHtml(b)}
     </div>
     <div class="bd-panel" data-bd-panel="satellitt" ${fane === 'satellitt' ? '' : 'hidden'}>
+    ${trehoydeHtml(b)}
     ${b.geometri ? `<details class="sat-detalj" id="satDetalj" open><summary>🛰 Satellittbilder ${SATELLITT_AAR[0]}–${SISTE_SATELLITTAAR} – se endringer siden taksten</summary><div id="satStripe"></div></details>` : ''}
     </div>`;
 
@@ -1408,6 +1413,8 @@ function visDetalj() {
   boks.querySelector('[data-rk-bestand]')?.addEventListener('click', (e) => { const h = e.target.closest('[data-rk]')?.dataset.rk; if (h === 'vis-forslag') aapneRelaskopForslag(b); if (h === 'angre' && confirm('Angre oppdateringen fra relaskopmålingene?')) { RK.angre(b); endret({ kart: true }); visDetalj(); melding('Oppdateringen er angret.'); } });
   const hfKnapp = boks.querySelector('[data-handling="hogstform"]'); if (hfKnapp) hfKnapp.onclick = () => aapneHogstform({ S, b, inn: inn(), endret, nyId, melding, visDetalj });
   const kbKnapp = boks.querySelector('[data-handling="karbon-bestand"]'); if (kbKnapp) kbKnapp.onclick = () => aapneKarbonBestand({ S, b, iAar: IAAR });
+  const thHent = boks.querySelector('[data-handling="trehoyde-hent"]'); if (thHent) thHent.onclick = () => beregnTrehoyde({ tving: true });
+  const thBruk = boks.querySelector('[data-handling="trehoyde-bruk"]'); if (thBruk) thBruk.onclick = () => { const h = Number(thBruk.dataset.hoyde); if (!(h > 0) || !confirm(`Sette middelhøyden i planen til ${String(h).replace('.', ',')} m fra satellitt (Meta/WRI)?\n\nForrige verdi: ${b.hoyde != null ? `${String(b.hoyde).replace('.', ',')} m` : 'ingen (beregnet fra bonitet og alder)'}.`)) return; b.hoydeFor = b.hoyde ?? null; b.hoyde = h; b.hoydeKilde = `Satellitt (Meta/WRI)${b.trehoyde?.dato ? `, bilde ${b.trehoyde.dato.slice(0, 4)}` : ''}`; endret({ kart: false }); visDetalj(); melding(`Middelhøyden er satt til ${String(h).replace('.', ',')} m.`); };
   const trKnapp = boks.querySelector('[data-handling="tommerraad"]'); if (trKnapp) trKnapp.onclick = () => aapneTommerraad({ S, b, inn: inn(), iAar: IAAR, melding, endret: () => { lagreSnart(); visDetalj(); } });
   boks.querySelector('[data-handling="skog3d"]').onclick = async () => {
     if (!b.geometri) { melding('Bestandet har ingen kartgeometri.'); return; }
@@ -2126,6 +2133,34 @@ async function beregnFukt() {
     melding(`Markfuktighet beregnet for ${st.size} bestand.${vate ? ` ${vate} bestand har mye våt mark – drives på tele, snø eller i tørre perioder.` : ''}`);
   } catch (e) { melding(e.message || 'Klarte ikke å hente markfuktighetskartet.'); }
   fuktHenter = false;
+}
+
+// Trehøyde fra satellitt per bestand (Meta/WRI, trehoyde.js) – regnes for hele planen når kartlaget slås på eller på knappen.
+let trehoydeHenter = false;
+async function beregnTrehoyde({ tving = false } = {}) {
+  if (trehoydeHenter || (S.trehoydeHentet && !tving) || !S.bestand.some((b) => b.geometri)) return;
+  trehoydeHenter = true;
+  try {
+    const hentRa = async (z, x, y) => { const r = await fetch(TH.raUrl(SYNK_API, z, x, y)); if (r.status === 204) return null; if (!r.ok) throw new Error(r.status === 429 ? 'For mange forespørsler. Prøv igjen om litt.' : 'Fikk ikke hentet trehøyde.'); return new Uint8Array(await r.arrayBuffer()); };
+    const hentDato = async (z, x, y) => { const r = await fetch(TH.datoUrl(SYNK_API, z, x, y)); return r.ok ? (await r.json()).dato || null : null; };
+    const st = await TH.perBestand(S.bestand, { hentRa, hentDato, framdrift: (t) => melding(t) });
+    for (const b of S.bestand) { const x = st.get(b.id); if (x) b.trehoyde = x; else delete b.trehoyde; }
+    S.trehoydeHentet = new Date().toISOString().slice(0, 10); endret({ kart: false }); if (valgtId) visDetalj();
+    const v = S.bestand.map((b) => (b.trehoyde ? TH.vurdering(b) : null)).filter(Boolean);
+    const avvik = v.filter((x) => x.niva === 'avvik').length; const hogd = v.filter((x) => x.niva === 'hogd').length;
+    melding(st.size ? `Trehøyde fra satellitt beregnet for ${st.size} bestand.${avvik ? ` ${avvik} avviker fra høyden i planen.` : ''}${hogd ? ` ${hogd} ser hogd ut.` : ''}${avvik || hogd ? ' Se bestandene for forslag.' : ''}` : 'Fant ingen trehøyde fra satellitt for bestandene.', 7000);
+  } catch (e) { melding(e.message || 'Klarte ikke å hente trehøyde fra satellitt.'); }
+  trehoydeHenter = false;
+}
+// Linje i bestandspanelet: satellitthøyden mot planen, med forslag til ny middelhøyde.
+function trehoydeHtml(b) {
+  if (!b.geometri) return '';
+  if (!b.trehoyde) return `<button type="button" class="lenkeknapp th-hent" data-handling="trehoyde-hent">🛰 Sammenlign høyden med satellitt (Meta/WRI)</button>`;
+  const v = TH.vurdering(b); if (!v) return '';
+  const t = b.trehoyde;
+  return `<div class="bratt-linje th-${v.niva}"><span>🛰 <b>Trehøyde fra satellitt</b><br>${esc(v.tekst)}</span>
+    <small>Overhøyde ≈ ${fmt(t.topp)} m · trær over 2 m på ${Math.round((t.dekning || 0) * 100)} % av flaten${t.dato ? ` · bilde ${esc(t.dato.split('-').reverse().join('.'))}` : ''}. Beregnet med KI fra satellittbilder, mindre nøyaktig enn laser. <a href="${TH.KILDER.meta.url}" target="_blank" rel="noopener">Meta/WRI</a></small>
+    ${v.forslag != null ? `<button type="button" class="knapp liten" data-handling="trehoyde-bruk" data-hoyde="${v.forslag}">Sett middelhøyde til ${fmt(v.forslag, 1)} m</button>` : ''}</div>`;
 }
 
 // ---------------------------------------------------------------- oppdrag

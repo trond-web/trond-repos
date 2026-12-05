@@ -2141,3 +2141,8 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .tr-pdf-merk { margin: 4px 0; }
 .tr-ki { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
 .tr-ki p { margin: 0 0 6px; }
+
+/* Trehøyde fra satellitt (Meta/WRI) */
+.bratt-linje.th-ok { border-left-color: #31a354; } .bratt-linje.th-avvik { border-left-color: #e0b13a; } .bratt-linje.th-hogd { border-left-color: #d0543c; } .bratt-linje.th-usikker { border-left-color: #8a8a85; }
+.bratt-linje .knapp.liten { justify-self: start; }
+.th-hent { display: block; margin: 4px 0 8px; font-size: 13px; }
