@@ -419,7 +419,57 @@ function treffTabell(treff, sok) {
 
 // ---------- Seeding i puljer ----------
 
-const seedOppsett = { puljer: 5, maks: null, kjonn: "MK", apen: false, renn: null, siste: null };
+// rader: eget navn og antall per pulje ({ navn, antall, endret }); endret = brukeren har satt antallet selv
+const seedOppsett = { puljer: 5, maks: null, kjonn: "MK", apen: false, renn: null, siste: null, tilpass: false, rader: [] };
+
+// Holder én rad per pulje. Antall som brukeren ikke har endret, settes til like store puljer.
+function oppdaterPuljeRader() {
+  const i = Number($("#seeding").dataset.renn);
+  const l = kommende.data.lop[i];
+  const n = Math.max(1, Math.min(200, Math.floor(Number($("#seed-puljer").value) || 1)));
+  const totalt = seedLopere(l, $("#seed-kjonn").value).length;
+  const rader = seedOppsett.rader.slice(0, n);
+  for (let p = 0; p < n; p++) rader[p] ??= { navn: "", antall: 0, endret: false };
+  // Puljer brukeren ikke har satt antall på, deler resten av de påmeldte likt mellom seg
+  // (maks per pulje gjelder ikke når hver pulje har eget antall)
+  const frie = rader.filter((r) => !r.endret);
+  const igjen = Math.max(0, totalt - rader.filter((r) => r.endret).reduce((sum, r) => sum + r.antall, 0));
+  frie.forEach((r, k) => (r.antall = Math.floor(igjen / frie.length) + (k < igjen % frie.length ? 1 : 0)));
+  seedOppsett.rader = rader;
+  return { totalt };
+}
+
+function tegnPuljeOppsett() {
+  const boks = $("#seed-oppsett");
+  seedOppsett.tilpass = $("#seed-tilpass").checked;
+  $("#seed-maks").closest("label").hidden = seedOppsett.tilpass; // maks gjelder bare like store puljer
+  if (!seedOppsett.tilpass) {
+    boks.innerHTML = "";
+    return;
+  }
+  const { totalt } = oppdaterPuljeRader();
+  boks.innerHTML = `
+    <div class="seed-rader">
+      ${seedOppsett.rader
+        .map(
+          (r, p) => `<div class="seed-rad">
+            <span class="tall">${p + 1}</span>
+            <input type="text" data-pnavn="${p}" value="${esc(r.navn)}" placeholder="Pulje ${p + 1}" aria-label="Navn på pulje ${p + 1}" maxlength="60">
+            <input type="number" data-pantall="${p}" value="${r.antall}" min="0" max="20000" inputmode="numeric" aria-label="Antall i pulje ${p + 1}">
+          </div>`,
+        )
+        .join("")}
+    </div>
+    <p class="hint" id="seed-kapasitet"></p>`;
+  visKapasitet(totalt);
+}
+
+function visKapasitet(totalt = seedLopere(kommende.data.lop[Number($("#seeding").dataset.renn)], $("#seed-kjonn").value).length) {
+  const el = $("#seed-kapasitet");
+  if (!el) return;
+  const kap = seedOppsett.rader.reduce((s, r) => s + (Number(r.antall) || 0), 0);
+  el.textContent = `Plass til ${heltall.format(kap)} av ${heltall.format(totalt)} påmeldte${kap < totalt ? ` – mangler ${heltall.format(totalt - kap)} plasser` : kap > totalt ? ` – ${heltall.format(kap - totalt)} ledige plasser` : ""}. Puljene fylles i rekkefølge med de sterkeste først. Antall du setter selv, beholdes; de andre puljene deler resten likt.`;
+}
 
 function seedLopere(l, kjonn) {
   const d = kommende.data;
@@ -442,11 +492,13 @@ function kjorSeeding() {
   const maks = Number($("#seed-maks").value);
   const kjonn = $("#seed-kjonn").value;
   Object.assign(seedOppsett, { puljer, maks, kjonn, renn: i, apen: true });
-  if (!(puljer >= 1) || !(maks >= 1)) {
+  const tilpass = seedOppsett.tilpass;
+  if (!(puljer >= 1) || (!tilpass && !(maks >= 1))) {
     $("#seed-resultat").innerHTML = `<p class="hint">Skriv inn antall puljer og maks per pulje (minst 1).</p>`;
     return;
   }
-  const res = seedPuljer(seedLopere(l, kjonn), puljer, maks);
+  if (tilpass) oppdaterPuljeRader();
+  const res = tilpass ? seedPuljerTilpasset(seedLopere(l, kjonn), seedOppsett.rader) : seedPuljer(seedLopere(l, kjonn), puljer, maks);
   seedOppsett.siste = { res, renn: l.navn, kjonn };
   const spenn = (pl) => {
     const f = pl.lopere.filter((x) => x.form > 0).map((x) => x.form);
@@ -455,7 +507,7 @@ function kjorSeeding() {
   const fordeling = (pl) => {
     const m = pl.lopere.filter((x) => x.kj === "M").length;
     const k = pl.lopere.length - m;
-    return kjonn === "MK" ? ` · ${m} menn, ${k} kvinner` : "";
+    return kjonn === "MK" ? ` · ${heltall.format(m)} menn, ${heltall.format(k)} kvinner` : "";
   };
   const rader = (pl) =>
     pl.lopere
@@ -467,16 +519,19 @@ function kjorSeeding() {
         </tr>`,
       )
       .join("");
-  const ikkePlass = res.utenPlass.length
-    ? `<p class="seed-varsel"><b>${heltall.format(res.utenPlass.length)} får ikke plass</b> med ${res.puljer.length} puljer à maks ${heltall.format(maks)}. Det trengs ${res.trengerPuljer} puljer, eller maks ${heltall.format(Math.ceil(res.totalt / res.puljer.length))} per pulje.</p>`
-    : "";
+  const ikkePlass = !res.utenPlass.length
+    ? ""
+    : tilpass
+      ? `<p class="seed-varsel"><b>${heltall.format(res.utenPlass.length)} får ikke plass.</b> Puljene har plass til ${heltall.format(res.kapasitet)}. Øk antallet i puljene med til sammen ${heltall.format(res.mangler)}, eller legg til en pulje.</p>`
+      : `<p class="seed-varsel"><b>${heltall.format(res.utenPlass.length)} får ikke plass</b> med ${res.puljer.length} puljer à maks ${heltall.format(maks)}. Det trengs ${res.trengerPuljer} puljer, eller maks ${heltall.format(Math.ceil(res.totalt / res.puljer.length))} per pulje.</p>`;
+  const storrelser = res.puljer.map((p) => p.lopere.length);
   $("#seed-resultat").innerHTML = `
-    <p class="hint">${heltall.format(res.totalt)} løpere fordelt i ${res.puljer.length} puljer${res.utenPlass.length ? "" : ` på ${heltall.format(Math.min(...res.puljer.map((p) => p.lopere.length)))}–${heltall.format(Math.max(...res.puljer.map((p) => p.lopere.length)))} løpere`}. <button type="button" class="lenkeknapp" id="seed-csv">Last ned som CSV (Excel)</button></p>
+    <p class="hint">${heltall.format(res.totalt)} løpere fordelt i ${res.puljer.length} puljer${res.utenPlass.length ? "" : ` på ${heltall.format(Math.min(...storrelser))}–${heltall.format(Math.max(...storrelser))} løpere`}. <button type="button" class="lenkeknapp" id="seed-csv">Last ned som CSV (Excel)</button></p>
     ${ikkePlass}
     ${res.puljer
       .map(
         (pl) => `<details class="pulje">
-          <summary><b>Pulje ${pl.nummer}</b> · ${heltall.format(pl.lopere.length)} løpere${fordeling(pl)} · formpoeng ${spenn(pl)}</summary>
+          <summary><b>${esc(pl.navn)}</b> · ${heltall.format(pl.lopere.length)}${tilpass ? ` av ${heltall.format(pl.kapasitet)}` : ""} løpere${fordeling(pl)} · formpoeng ${spenn(pl)}</summary>
           ${pl.lopere.length ? `<div class="tabellramme"><table class="tabell"><thead><tr><th class="tall">Nr</th><th>Løper</th><th class="tall">Formpoeng</th></tr></thead><tbody>${rader(pl)}</tbody></table></div>` : `<p class="hint">Tom pulje.</p>`}
         </details>`,
       )
@@ -566,7 +621,9 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
         </select></label>
         <button type="button" class="knapp" id="seed-kjor">Seed puljer</button>
       </div>
-      <p class="hint">Løperne sorteres etter formpoeng og fordeles i like store puljer: de sterkeste i pulje 1. Påmeldte uten resultater i fjor og i år kan ikke seedes og kommer i de siste puljene. Formpoengene er regnet mot vinneren av eget kjønn, så menn og kvinner kan seedes sammen.</p>
+      <label class="seed-valg"><input type="checkbox" id="seed-tilpass"${seedOppsett.tilpass ? " checked" : ""}> Eget navn og antall per pulje</label>
+      <div id="seed-oppsett"></div>
+      <p class="hint">Løperne sorteres etter formpoeng og fordeles i puljene med de sterkeste i pulje 1. Puljene blir like store, med mindre du setter eget navn og antall per pulje. Påmeldte uten resultater i fjor og i år kan ikke seedes og kommer i de siste puljene. Formpoengene er regnet mot vinneren av eget kjønn, så menn og kvinner kan seedes sammen.</p>
       <div id="seed-resultat"></div>
     </details>
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}"></div>
@@ -578,6 +635,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     ${ukjente.length ? `<p class="ukjente"><b>Uten resultater i fjor og i år (${heltall.format(ukjente.length)}):</b> ${ukjente.map((p) => `<span class="uk" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}">${esc(p[0])}</span>`).join("")}</p>` : ""}`;
   apneDetalj();
   if (forhandsSok) filtrerDetalj();
+  tegnPuljeOppsett();
   if (seedOppsett.apen && seedOppsett.renn === i) kjorSeeding();
 }
 
@@ -678,9 +736,26 @@ function apneDetalj() {
 $("#lukk").addEventListener("click", () => $("#detalj").close());
 $("#detalj").addEventListener("input", (e) => {
   if (e.target.id === "kdsok") filtrerDetalj();
+  const t = e.target;
+  if (t.dataset.pnavn !== undefined) seedOppsett.rader[Number(t.dataset.pnavn)].navn = t.value;
+  if (t.dataset.pantall !== undefined) {
+    const r = seedOppsett.rader[Number(t.dataset.pantall)];
+    r.antall = Math.max(0, Math.floor(Number(t.value) || 0));
+    r.endret = true;
+    // Oppdater de andre (ikke endrede) puljene uten å tegne om feltet brukeren skriver i
+    oppdaterPuljeRader();
+    document.querySelectorAll("[data-pantall]").forEach((el) => {
+      if (el !== t) el.value = seedOppsett.rader[Number(el.dataset.pantall)].antall;
+    });
+    visKapasitet();
+  }
+  if (["seed-puljer", "seed-maks"].includes(t.id) && seedOppsett.tilpass) tegnPuljeOppsett();
+});
+$("#detalj").addEventListener("change", (e) => {
+  if (e.target.id === "seed-tilpass" || (e.target.id === "seed-kjonn" && seedOppsett.tilpass)) tegnPuljeOppsett();
 });
 $("#detalj").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && ["seed-puljer", "seed-maks"].includes(e.target.id)) {
+  if (e.key === "Enter" && (["seed-puljer", "seed-maks"].includes(e.target.id) || e.target.dataset.pnavn !== undefined || e.target.dataset.pantall !== undefined)) {
     e.preventDefault();
     kjorSeeding();
   }
