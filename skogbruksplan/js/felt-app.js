@@ -37,7 +37,8 @@ import { TRESLAG_REKKE, TRESLAG_NAVN, TRESLAG_FARGE, volumPerTreslag, treslagKor
 import { STANDARD_VERDI } from './verdi.js';
 import { tetthet, hkTekst, tetthetNavn } from './tetthet.js';
 import { endringer as motorEndringer, oppdaterBestand as motorOppdater, merkKjort } from './tiltaksmotor.js';
-import { lagPlanSynk, merkSlettet, flettPlaner } from './plan-synk.js';
+import { lagPlanSynk, merkSlettet, flettPlaner, API as SYNK_API } from './plan-synk.js';
+import * as TH from './trehoyde.js';
 import * as NATUR from './naturdata.js';
 import * as KULTUR from './kulturminner.js';
 import { overlapper } from './pefc.js';
@@ -50,12 +51,12 @@ const fmt = (v, d = 0) => (v == null || Number.isNaN(v) ? '–' : Number(v).toLo
 const IAAR = new Date().getFullYear();
 const HK_FARGER = ['#fcfdfe', '#f8f6a9', '#d9f6c7', '#9bd47f', '#ef9a7c'];
 const KATEGORIER = ['Observasjon', RK.KATEGORI, STP.STOLPE_KATEGORI, 'Skade (vind/snø/råte)', 'Barkbille', 'Viltskade', 'Miljøverdi', 'Grense/merke', 'Vei/grøft', 'Kontroll etter tiltak'];
-const LS = { plan: 'skogiq-felt-plan', lag: 'skogiq-felt-lag', start: 'skogiq-start-felt', offline: 'skogiq-offline-', natur: 'skogiq-felt-natur' };
+const LS = { plan: 'skogiq-felt-plan', lag: 'skogiq-felt-lag', start: 'skogiq-start-felt', offline: 'skogiq-offline-', natur: 'skogiq-felt-natur', trehoyde: 'skogiq-felt-trehoyde' };
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* privat modus */ } } };
 const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('skogiq') : null;
 
 let P = null; // planen som er åpen
-let kart; let naturLag = null; let misLag = null; let grunnlag = {}; let lagNavn = ls.get(LS.lag) || 'graa';
+let kart; let naturLag = null; let trehoydeLag = null; let trehoydeHenter = false; let misLag = null; let grunnlag = {}; let lagNavn = ls.get(LS.lag) || 'graa';
 const lagPerBestand = new Map(); let bestandLag; let grenseLag; let regLag; let etikettLag;
 let valgtId = null; let visning = 'kart';
 let gps = { watch: null, pos: null, folg: false, markor: null, sirkel: null };
@@ -189,6 +190,9 @@ function initKart() {
   misLag = L.featureGroup().addTo(kart);
   kantsoneLag = L.layerGroup().addTo(kart); // alltid synlig – gjelder all aktivitet i skogen
   if (ls.get(LS.natur) !== '0') naturLag.addTo(kart);
+  // Trehøyde fra satellitt (Meta/WRI) via SkogIQ-serveren, som i fullversjonen. Av som standard.
+  trehoydeLag = L.tileLayer(TH.flisUrl(SYNK_API), { minZoom: 11, maxNativeZoom: 17, maxZoom: 20, opacity: 0.8, pane: 'naturPane', attribution: TH.ATTRIBUSJON });
+  if (ls.get(LS.trehoyde) === '1') trehoydeLag.addTo(kart);
   kart.createPane('egneLagPane'); kart.getPane('egneLagPane').style.zIndex = 460;
   egneLag = L.layerGroup().addTo(kart);
   regLag = L.featureGroup().addTo(kart);
@@ -411,6 +415,7 @@ function visBestand(id, { zoom = false } = {}) {
     ${RKUI.hurtigHtml(b)}
     ${treslagFelt(b)}
     ${kantsoneHtml(b)}
+    ${trehoydeHtml(b)}
     ${naturHtml(b)}
     ${b.vegetasjon?.kode ? `<p class="hint">Vegetasjonstype ${esc(b.vegetasjon.kode)} ${esc(b.vegetasjon.navn || '')}</p>` : ''}
     ${b.merknad ? `<p class="hint">${esc(b.merknad)}</p>` : ''}
@@ -432,6 +437,30 @@ function visBestand(id, { zoom = false } = {}) {
 
 // Naturverdier i bestandet (fra planens PEFC-datagrunnlag): nøkkelbiotoper, NiN-naturtyper og artsområder.
 // 💧 Kantsone mot vann i bestandet
+// Trehøyde fra satellitt mot planen (beregnes for hele planen, også i fullversjonen, og følger med planen).
+function trehoydeHtml(b) {
+  if (!b.geometri) return '';
+  if (!b.trehoyde) return navigator.onLine ? `<button type="button" class="knapp" data-trehoyde-hent>🛰 Sammenlign høyden med satellitt (Meta/WRI)</button>` : '';
+  const v = TH.vurdering(b); if (!v) return ''; const t = b.trehoyde;
+  return `<div class="th-felt th-${v.niva}"><b>🛰 ${esc(v.niva === 'hogd' ? 'Ser hogd ut' : v.niva === 'avvik' ? 'Høyden avviker' : 'Trehøyde fra satellitt')}</b><span>${esc(v.tekst)}</span>
+    <small>Overhøyde ≈ ${fmt(t.topp)} m · trær over 2 m på ${Math.round((t.dekning || 0) * 100)} % av flaten${t.dato ? ` · bilde ${esc(t.dato.split('-').reverse().join('.'))}` : ''}. Meta/WRI, beregnet med KI – mindre nøyaktig enn laser.</small>
+    ${v.forslag != null ? `<button type="button" class="knapp" data-trehoyde-bruk="${v.forslag}">Sett middelhøyde til ${fmt(v.forslag, 1)} m</button>` : ''}</div>`;
+}
+async function beregnTrehoyde({ tving = false } = {}) {
+  const plan = P; if (!plan || trehoydeHenter || (plan.trehoydeHentet && !tving) || !navigator.onLine || !plan.bestand.some((b) => b.geometri)) return;
+  trehoydeHenter = true;
+  try {
+    const hentRa = async (z, x, y) => { const r = await fetch(TH.raUrl(SYNK_API, z, x, y)); if (r.status === 204) return null; if (!r.ok) throw new Error(r.status === 429 ? 'For mange forespørsler. Prøv igjen om litt.' : 'Fikk ikke hentet trehøyde.'); return new Uint8Array(await r.arrayBuffer()); };
+    const hentDato = async (z, x, y) => { const r = await fetch(TH.datoUrl(SYNK_API, z, x, y)); return r.ok ? (await r.json()).dato || null : null; };
+    const st = await TH.perBestand(plan.bestand, { hentRa, hentDato, framdrift: (t) => melding(t, 6000) });
+    if (P !== plan) return;
+    for (const b of plan.bestand) { const x = st.get(b.id); if (x) b.trehoyde = x; else delete b.trehoyde; }
+    plan.trehoydeHentet = new Date().toISOString().slice(0, 10); await lagrePlanen(); if (valgtId) visBestand(valgtId);
+    const v = plan.bestand.map((b) => (b.trehoyde ? TH.vurdering(b) : null)).filter(Boolean);
+    const avvik = v.filter((x) => x.niva === 'avvik').length; const hogd = v.filter((x) => x.niva === 'hogd').length;
+    melding(st.size ? `Trehøyde fra satellitt beregnet for ${st.size} bestand.${avvik ? ` ${avvik} avviker fra høyden i planen.` : ''}${hogd ? ` ${hogd} ser hogd ut.` : ''}` : 'Fant ingen trehøyde fra satellitt for bestandene.', 6000);
+  } catch (e) { melding(e.message || 'Klarte ikke å hente trehøyde fra satellitt.'); } finally { trehoydeHenter = false; }
+}
 function kantsoneHtml(b) { return KANT.harKantsone(b) ? `<div class="kantsone-felt"><b>💧 ${esc(KANT.kantsoneTekst(b, P.kantsone?.bredde))}</b><span>${esc(KANT.HENSYN)}</span></div>` : ''; }
 // Henter kantsonen for planer som mangler den (krever nett).
 async function sikreKantsone() {
@@ -816,6 +845,9 @@ function visMer() {
     <h3>Kartlag</h3>
     <label class="avkrysning"><input type="checkbox" data-natur-lag ${kart.hasLayer(naturLag) ? 'checked' : ''}> 🌿 Naturtyper (NiN), 🦉 arter og 🏛 kulturminner i kartet</label>
     <p class="hint">Miljødirektoratet og Riksantikvaren. Krever nett. Nøkkelbiotoper (MiS) fra planen vises alltid.</p>
+    <label class="avkrysning"><input type="checkbox" data-trehoyde-lag ${kart.hasLayer(trehoydeLag) ? 'checked' : ''}> 🛰 Trehøyde fra satellitt (Meta/WRI)</label>
+    <div class="th-skala">${TH.SKALA.map((k) => `<span style="background:${k.farge}" title="${esc(k.leg)}">${k.h}</span>`).join('')}<small>m</small></div>
+    <p class="hint">Beregnet med KI fra satellittbilder, ofte fra 2018–2020. Krever nett, og vises når du zoomer inn. Under 2 m er ikke farget.</p>
     <div class="knapper"><button type="button" class="knapp primar" data-h="offline" ${P ? '' : 'disabled'}>${offline ? 'Oppdater offline-kart' : 'Last ned kart for offline'}</button></div>
     <h3>AR – grenser og miljø i terrenget <span class="beta">beta</span></h3>
     <p class="hint">Se bestandsgrenser, eiendomsgrense, stier, miljøinformasjon og kulturminner lagt over kamerabildet – eller i AR-briller (Meta Quest 3). Bruker GPS og kompass.</p>
@@ -887,12 +919,15 @@ function kobleHendelser() {
   document.querySelector('.bunn').addEventListener('click', (e) => { const b = e.target.closest('[data-vis]'); if (!b) return; if (regPagar) avbrytReg(); settVisning(b.dataset.vis); });
   kart.on('moveend', () => { if (regPagar) tegnRegSkjemaPos(); });
   const ark = $('#arkInnhold');
-  ark.addEventListener('change', (e) => { if (e.target.matches('[data-natur-lag]')) { if (e.target.checked) naturLag.addTo(kart); else naturLag.remove(); ls.set(LS.natur, e.target.checked ? '1' : '0'); } });
+  ark.addEventListener('change', (e) => { if (e.target.matches('[data-trehoyde-lag]')) { if (e.target.checked) { trehoydeLag.addTo(kart); beregnTrehoyde(); if (kart.getZoom() < 11) melding('Zoom inn for å se trehøyden i kartet.'); } else trehoydeLag.remove(); ls.set(LS.trehoyde, e.target.checked ? '1' : '0'); } if (e.target.matches('[data-natur-lag]')) { if (e.target.checked) naturLag.addTo(kart); else naturLag.remove(); ls.set(LS.natur, e.target.checked ? '1' : '0'); } });
   ark.addEventListener('click', async (e) => {
     if (await oppdrag.klikk(e)) return;
     if (await drone.klikk(e)) return;
     const tkl = e.target.closest('[data-tetthet]');
     if (tkl && valgtId) { const b = finn(valgtId); const top = $('#arkInnhold').scrollTop; if (tkl.dataset.tetthet) b.tetthetsklasse = tkl.dataset.tetthet; else delete b.tetthetsklasse; await lagrePlanen(); visBestand(b.id); $('#arkInnhold').scrollTop = top; melding(tkl.dataset.tetthet ? `Bestand ${b.nr}: HK ${hkTekst(b, { inn: inn() })}` : 'Tetthetsklassen er fjernet.', 1800); return; }
+    if (e.target.closest('[data-trehoyde-hent]')) { beregnTrehoyde({ tving: true }); return; }
+    const thb = e.target.closest('[data-trehoyde-bruk]');
+    if (thb && valgtId) { const b = finn(valgtId); const h = Number(thb.dataset.trehoydeBruk); if (!(h > 0) || !confirm(`Sette middelhøyden i planen til ${String(h).replace('.', ',')} m fra satellitt (Meta/WRI)?\n\nForrige verdi: ${b.hoyde != null ? `${String(b.hoyde).replace('.', ',')} m` : 'ingen (beregnet fra bonitet og alder)'}.`)) return; b.hoydeFor = b.hoyde ?? null; b.hoyde = h; b.hoydeKilde = `Satellitt (Meta/WRI)${b.trehoyde?.dato ? `, bilde ${b.trehoyde.dato.slice(0, 4)}` : ''}`; await lagrePlanen(); visBestand(b.id); melding(`Middelhøyden er satt til ${String(h).replace('.', ',')} m.`); return; }
     const plan = e.target.closest('[data-plan]'); if (plan) { await velgPlan(plan.dataset.plan); lukkArk(); return; }
     const en = e.target.closest('[data-endre]'); if (en) { e.stopPropagation(); const [bid, tid] = en.dataset.endre.split('|'); visEndreTiltak(bid, tid); return; }
     const ut = e.target.closest('[data-utfort]'); if (ut) { e.stopPropagation(); const [bid, tid] = ut.dataset.utfort.split('|'); settUtfort(bid, tid); return; }
