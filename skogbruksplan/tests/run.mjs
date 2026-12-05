@@ -4291,7 +4291,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5733,4 +5733,72 @@ test('Merkedager: Verdens jorddag 5. desember, med råd og det som gjelder plane
   assert.equal(M.dagensTema(new Date(2030, 11, 5)).planpunkter.length, 0);
   const html = temaDialogHtml(t);
   assert.match(html, /Verdens jorddag 2026/); assert.match(html, /I din plan/); assert.match(html, /data-tema="markfukt"/); assert.match(html, /rel="noopener"/);
+});
+
+test('Trehøyde fra satellitt (Meta/WRI): COG-leser, kartfliser, Norge-grense og vurdering per bestand', async () => {
+  const S = await import('../trehoyde.js'); const TH = await import('../js/trehoyde.js');
+  const { deflateSync, gunzipSync } = await import('node:zlib');
+  // Kunstig COG: nivå k har bredde 32768 >> k, fliser 512, og alle fliser i et nivå peker på samme data (verdi = 10 + k).
+  // Pluss en maske (type 4) som skal hoppes over.
+  const nivaer = [0, 1, 2, 3, 4, 5, 6].map((k) => ({ k, w: 32768 >> k, data: deflateSync(Buffer.alloc(512 * 512, 10 + k)) }));
+  const ifder = [...nivaer.map((n) => ({ ...n, type: n.k ? 1 : 0 })), { k: 0, w: 32768, type: 4, data: deflateSync(Buffer.alloc(512 * 512, 255)) }];
+  const deler = []; let pos = 8; const plass = (b) => { const o = pos; deler.push(b); pos += b.length; return o; };
+  const ifdPos = [];
+  for (const f of ifder) { f.dataPos = plass(f.data); const n = (f.w / 512) ** 2; f.offPos = plass(Buffer.alloc(n * 4)); f.lenPos = plass(Buffer.alloc(n * 4)); }
+  for (const f of ifder) { ifdPos.push(pos); plass(Buffer.alloc(2 + 10 * 12 + 4)); }
+  const fil = Buffer.alloc(pos); fil.write('II', 0); fil.writeUInt16LE(42, 2); fil.writeUInt32LE(ifdPos[0], 4);
+  let p = 8; for (const b of deler) { b.copy(fil, p); p += b.length; }
+  ifder.forEach((f, i) => {
+    const n = (f.w / 512) ** 2; for (let t = 0; t < n; t++) { fil.writeUInt32LE(f.dataPos, f.offPos + t * 4); fil.writeUInt32LE(f.data.length, f.lenPos + t * 4); }
+    const tagger = [[254, 4, 1, f.type], [256, 4, 1, f.w], [257, 4, 1, f.w], [258, 3, 1, 8], [259, 3, 1, 8], [317, 3, 1, 1], [322, 3, 1, 512], [323, 3, 1, 512], [324, 4, n, n === 1 ? f.dataPos : f.offPos], [325, 4, n, n === 1 ? f.data.length : f.lenPos]];
+    let o = ifdPos[i]; fil.writeUInt16LE(tagger.length, o); o += 2;
+    for (const [tag, type, antall, v] of tagger) { fil.writeUInt16LE(tag, o); fil.writeUInt16LE(type, o + 2); fil.writeUInt32LE(antall, o + 4); if (type === 3 && antall === 1) fil.writeUInt16LE(v, o + 8); else fil.writeUInt32LE(v, o + 8); o += 12; }
+    fil.writeUInt32LE(ifdPos[i + 1] || 0, o);
+  });
+  const kall = []; const meta = { features: [{ properties: { acq_date: '2020-06-23' }, geometry: { type: 'Polygon', coordinates: [[[10, 60], [12, 60], [12, 61.5], [10, 61.5], [10, 60]]] } }] };
+  const hent = async (url, o = {}) => {
+    kall.push(url);
+    if (url.endsWith('.geojson')) return url.includes('1200300202') ? { ok: true, status: 200, json: async () => meta } : { ok: false, status: 404 };
+    if (!url.includes('1200300202')) return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+    const [, a, b] = o.headers.Range.match(/bytes=(\d+)-(\d+)/); const del = fil.subarray(Number(a), Math.min(fil.length, Number(b) + 1));
+    return { ok: true, status: 206, arrayBuffer: async () => del.buffer.slice(del.byteOffset, del.byteOffset + del.length) };
+  };
+  assert.equal(S.quadkey(543, 292, 10), '1200211311');
+  assert.deepEqual(S.vinduFor(16, 34870, 18766), { qk: '1200300202', niva: 1, px: 13824, py: 3584 });
+  assert.ok(S.flisGyldig(16, 34870, 18766)); assert.ok(!S.flisGyldig(10, 543, 292), 'zoom 10 mangler nivå'); assert.ok(!S.flisGyldig(16, 0, 0), 'utenfor Norge');
+  const th = S.lagTrehoyde({ hent });
+  for (const z of [11, 13, 16, 17]) {
+    const n = 2 ** (z - 10); const v = await th.vindu(z, 544 * n + 1, 293 * n); // innenfor fil 1200300202
+    assert.ok(v && v.length === 65536 && v.every((x) => x === 10 + (17 - z)), `zoom ${z} leser riktig nivå`);
+  }
+  const antall = kall.length; await th.vindu(17, 69741, 37533); await th.vindu(17, 69741, 37533);
+  assert.ok(kall.length - antall <= 1, 'hodet og flisene bufres');
+  assert.equal(await th.vindu(16, 34000, 18766), null, 'fil som ikke finnes gir null');
+  const png = await th.png(16, 34870, 18766); assert.equal(png.subarray(1, 4).toString(), 'PNG');
+  assert.deepEqual(await th.dato(16, 34870, 18766), { dato: '2020-06-23' });
+  assert.equal(S.fargeFor(1), null); assert.deepEqual(S.fargeFor(40), [122, 1, 119]);
+  // API: åpen, bare Norge, og grense per IP
+  const svar = () => { const r = { hoder: null, status: 0, kropp: null }; return { r, res: { headersSent: false, writeHead(s, h) { r.status = s; r.hoder = h; this.headersSent = true; }, end(b) { r.kropp = b; r.ferdig?.(); } } }; };
+  const kjor = (sti, begr) => new Promise((ok) => { const { r, res } = svar(); r.ferdig = () => ok(r); S.trehoydeApi(th, { method: 'GET', headers: { origin: 'https://trond-web.github.io' }, socket: {} }, res, sti, {}, () => ({ 'Access-Control-Allow-Origin': 'x' }), begr); });
+  const ra = await kjor('/api/trehoyde/ra/16/34870/18766'); assert.equal(ra.status, 200); assert.equal(gunzipSync(ra.kropp)[0], 11);
+  assert.equal((await kjor('/api/trehoyde/ra/16/0/0')).status, 204);
+  assert.equal((await kjor('/api/trehoyde/flis/16/0/0.png')).hoder['Content-Type'], 'image/png');
+  assert.equal((await kjor('/api/trehoyde/ra/16/1/1.png')).status, 404);
+  const grense = S.lagBegrensning({ perMinutt: 1 }); await kjor('/api/trehoyde/dato/16/34870/18766', grense); assert.equal((await kjor('/api/trehoyde/dato/16/34870/18766', grense)).status, 429);
+
+  // Klient: statistikk for et kvadrat der høyden er 0 i venstre halvdel og 20 m i høyre
+  const geom = { type: 'Polygon', coordinates: [[[11.5, 60.7], [11.51, 60.7], [11.51, 60.705], [11.5, 60.705], [11.5, 60.7]]] };
+  const [mx] = TH.tilPiksel([11.505, 60.7]);
+  const hentRa = async (z, x) => { const a = new Uint8Array(65536); for (let i = 0; i < 65536; i++) a[i] = x * 256 + (i % 256) + 0.5 >= mx ? 20 : 0; return a; };
+  const st = await TH.statistikk(geom, (x, y) => hentRa(16, x, y));
+  assert.equal(st.topp, 20); assert.ok(Math.abs(st.dekning - 0.5) < 0.05, `dekning ${st.dekning}`); assert.ok(st.n > 1000);
+  const m = await TH.perBestand([{ id: 'a', geometri: geom }, { id: 'b' }], { hentRa, hentDato: async () => '2020-06-23' });
+  assert.equal(m.size, 1); assert.equal(m.get('a').dato, '2020-06-23');
+  // Vurdering mot planen
+  const t = { topp: 20, snitt: 15, dekning: 0.8, n: 5000, dato: '2020-06-23' };
+  const ok = TH.vurdering({ treslag: 'G', hoyde: 17, takstAar: 2019 }, t); assert.equal(ok.niva, 'ok'); assert.equal(ok.middel, 17.6);
+  const av = TH.vurdering({ treslag: 'G', hoyde: 12, takstAar: 2010 }, t); assert.equal(av.niva, 'avvik'); assert.equal(av.forslag, 17.6); assert.match(av.tekst, /høyere enn planen/);
+  assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, { ...t, dekning: 0.05 }).niva, 'hogd');
+  assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, { ...t, n: 50 }).niva, 'usikker');
+  assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, null), null);
 });
