@@ -2146,3 +2146,20 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .bratt-linje.th-ok { border-left-color: #31a354; } .bratt-linje.th-avvik { border-left-color: #e0b13a; } .bratt-linje.th-hogd { border-left-color: #d0543c; } .bratt-linje.th-usikker { border-left-color: #8a8a85; }
 .bratt-linje .knapp.liten { justify-self: start; }
 .th-hent { display: block; margin: 4px 0 8px; font-size: 13px; }
+/* Avvik fra satellitt: gjennomgang i kartet (js/satellitt-avvik.js) */
+.sa-kontroll { max-width: min(380px, calc(100vw - 24px)); }
+.sa-kontroll .sa-start { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); }
+.sa-kort { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2); font-size: 13.5px; max-height: 60vh; overflow: auto; }
+.sa-kort p { margin: 6px 0; }
+.sa-topp { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sa-topp .hint { margin-left: auto; }
+.sa-merke { background: color-mix(in srgb, var(--f) 18%, transparent); border: 1px solid var(--f); border-radius: 999px; padding: 1px 9px; font-weight: 600; font-size: 12.5px; }
+.sa-x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 2px 4px; }
+.sa-varsel { background: color-mix(in srgb, #e0b13a 16%, transparent); border-radius: 8px; padding: 6px 8px; }
+.sa-valg { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin: 8px 0; display: grid; gap: 4px; }
+.sa-valg label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+.sa-tabell { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+.sa-tabell th, .sa-tabell td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--border); }
+.sa-knapper { display: flex; gap: 6px; align-items: center; margin: 8px 0 4px; flex-wrap: wrap; position: sticky; bottom: -12px; background: var(--surface); padding: 6px 0; }
+.sa-knapper .primar { flex: 1; }
+@media (max-width: 860px) { .sa-kort { max-height: 45vh; } }
