@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.59.0 – 🛰 Ny plan sjekkes mot satellittbildene – velg gjennomgang eller automatisk ajourføring (2026-12-05)
+
+*Nytt.* Når du importerer en plan, lager en ny skogbruksplan eller åpner demo-eiendommen, sjekker SkogIQ den med en gang mot de nyeste satellittbildene og trehøyden fra satellitt. Finner SkogIQ områder som avviker vesentlig fra planen, får du et valg: «🔍 Gå gjennom ett og ett», der du ser hvert avvik i kartet og bestemmer selv, eller «⚡ La SkogIQ gjøre det automatisk», der alle avvikene ajourføres som én ajourføring som kan angres. Velger du «Senere», ligger avvikene i kartlaget «🛰 Avvik fra satellitt».
+
 ## 2.58.0 – ⚡ Avvik fra satellitt: gå gjennom manuelt eller ajourfør automatisk (2026-12-05)
 
 *Nytt.* Når SkogIQ har funnet avvik fra satellitt, kan du nå velge mellom to måter. Med «🔍 Gå gjennom manuelt» ser du avvikene ett og ett og bestemmer selv, som før. Med «⚡ Ajourfør automatisk» bruker SkogIQ forslagene sine for alle avvikene på én gang. Bare den delen av bestandet som avviker, blir et nytt bestand når den er minst 4 daa, ellers oppdateres hele bestandet. Avvik der satellittbildet er eldre enn taksten, hoppes over og må gås gjennom manuelt. Du ser hva som vil skje før du bekrefter, og alt lagres som én ajourføring som kan angres med ett trykk. SkogIQ følger nå også med på om det kommer nyere satellittbilder enn de som ble brukt sist. Når du åpner planen, får du beskjed og kan oppdatere. Har du krysset av for «Ajourfør automatisk når det kommer nye satellittbilder», gjøres det av seg selv. Den ukentlige kildesjekken følger dessuten med på nye mosaikker fra Kartverket, nye versjoner av trehøydekartet og endringer i SR16.

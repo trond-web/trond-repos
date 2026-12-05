@@ -2173,3 +2173,11 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .sa-to-valg .knapp { flex: 1; white-space: nowrap; }
 .sa-nyere { background: color-mix(in srgb, #2a78d6 12%, transparent); border-radius: 8px; padding: 6px 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .sa-autovalg { display: flex; gap: 6px; align-items: flex-start; color: var(--text-2); font-size: 12.5px; cursor: pointer; }
+
+/* Ny plan: valg mellom å gå gjennom avvikene fra satellitt ett og ett, eller automatisk ajourføring */
+.sa-valg-dialog { max-width: 520px; }
+.sa-valg-dialog h3 { margin-top: 0; }
+.sa-valg-typer { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.sa-valg-knapper { display: grid; gap: 8px; margin-bottom: 8px; }
+.sa-valg-knapper .knapp { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 10px 12px; white-space: normal; height: auto; }
+.sa-valg-knapper .knapp small { font-weight: normal; opacity: .85; margin-top: 2px; }
