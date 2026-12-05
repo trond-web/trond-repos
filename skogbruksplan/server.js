@@ -42,6 +42,7 @@ const TYPER = {
   '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.sos': 'text/plain; charset=utf-8',
+  '.bin': 'application/octet-stream', // skogskadeatlaset EFDA (data/efda, pakket med gzip)
 };
 // Mapper og filer som ikke skal publiseres.
 const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|package(-lock)?\.json|railway\.json)$|\/\./;

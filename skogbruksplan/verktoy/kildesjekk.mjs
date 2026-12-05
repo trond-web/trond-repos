@@ -133,6 +133,12 @@ export async function sjekkAjourData(ut = {}, { naa = new Date() } = {}) {
   r = await hent('https://wms.nibio.no/cgi-bin/sr16?SERVICE=WMS&REQUEST=GetCapabilities');
   const lag = r.ok ? [...new Set([...r.body.matchAll(/<Name>([^<]+)<\/Name>/g)].map((m) => m[1]).filter((n) => !/^(WMS|default)$/.test(n)))].sort() : [];
   ut['data:sr16'] = { id: 'data:sr16', gruppe: AJOUR, navn: 'NIBIO SR16 – lagene i skogressurskartet', url: 'https://www.nibio.no/tema/skog/kart-over-skogressurser/skogressurskart-sr16', ok: lag.length > 0, status: r.status, lag, fingeravtrykk: sha(lag.join(',')) };
+  // Skogskadeatlaset EFDA (Zenodo): ny versjon? Dataene ligger i appen (data/efda) og må bygges på nytt (verktoy/efda.md).
+  const { EFDA } = await import(path.join(ROT, 'js/skogskade.js'));
+  r = await hent(`https://zenodo.org/api/records/${EFDA.zenodo}/versions?size=5&sort=version`);
+  let efda = []; try { efda = r.ok ? JSON.parse(r.body).hits.hits.map((h) => ({ versjon: String(h.metadata.version || '').replace(/\.$/, ''), id: h.id, dato: h.metadata.publication_date })) : []; } catch { efda = []; }
+  const sisteEfda = efda.slice().sort((a, b) => (b.dato || '').localeCompare(a.dato || ''))[0] || null;
+  ut['data:efda'] = { id: 'data:efda', gruppe: AJOUR, navn: 'European Forest Disturbance Atlas (skogskader: vind/barkbiller, brann)', url: 'https://doi.org/10.5281/zenodo.8389085', ok: !!sisteEfda, status: r.status, siste: sisteEfda, iKoden: EFDA.versjon, fingeravtrykk: sha(efda.map((x) => x.versjon).join(',')) };
   return ut;
 }
 
@@ -146,6 +152,7 @@ export function vurderAjourData(k, f, legg) {
     const nye = [...k.versjoner, ...k.modeller].filter((x) => !kjente.has(x) && !(f ? false : /forests\/v[12]\//.test(x)));
     if (nye.length) legg('viktig', k, `Nytt i trehøydekartet: ${nye.join(', ')} (appen bruker ${k.iKoden}).`, 'Les om den nye versjonen (oppløsning, bildedatoer, lisens). Er den bedre, bytt KILDE i trehoyde.js og test avvikene på nytt.');
   }
+  if (k.id === 'data:efda' && k.siste && k.siste.versjon !== k.iKoden) legg('viktig', k, `Ny versjon av skogskadeatlaset EFDA: ${k.siste.versjon} (${k.siste.dato}). Appen har ${k.iKoden}.`, 'Bygg data/efda på nytt etter verktoy/efda.md, og oppdater EFDA.versjon i js/skogskade.js.');
   if (k.id === 'data:sr16' && f?.fingeravtrykk && f.fingeravtrykk !== k.fingeravtrykk) { const nye = k.lag.filter((x) => !(f.lag || []).includes(x)); const borte = (f.lag || []).filter((x) => !k.lag.includes(x)); legg('viktig', k, `Lagene i SR16 er endret.${nye.length ? ` Nye: ${nye.join(', ')}.` : ''}${borte.length ? ` Borte: ${borte.join(', ')}.` : ''}`, 'Sjekk hos NIBIO om det er en ny versjon av SR16, og om lagnavnene i appen (js/nibio-vektor.js, js/skade.js m.fl.) må endres.'); }
 }
 

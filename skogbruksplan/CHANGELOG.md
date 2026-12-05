@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.61.0 – 🌪 Årsak til avvikene: vindfall, barkbiller eller brann (EFDA) (2026-12-05)
+
+*Nytt.* Avvikene fra satellitt viser nå sannsynlig årsak når skogskadeatlaset European Forest Disturbance Atlas (Landsat, 1985–2024) har registrert vindfall eller barkbiller, eller brann, i området – med år, og om området ble hogd etterpå. Årsaken vises som et merke i gjennomgangen, står i teksten og blir med i merknaden på bestandet. Dataene for Norge (ca. 3 MB) ligger i SkogIQ, så ingen tredjepart ser hvilke områder du ser på. Vindfall og barkbiller skilles ikke i atlaset. Kildesjekken varsler når det kommer en ny versjon. Data: Viana-Soto & Senf, CC BY 4.0.
+
 ## 2.60.0 – 🍂 Svekket skog fra satellitt – tørre trær, barkbiller og vindfall (2026-12-05)
 
 *Nytt.* Avvikene fra satellitt viser nå også svekket skog: områder der skogen fortsatt står, men der vegetasjonsindeksen fra Sentinel-2 har falt tydelig de to siste somrene. Det kan være tørre eller døende trær, barkbiller, vindfall i bestandet eller en tynning. Områder fra 2 daa markeres i lilla i kartet. Når du bruker funnet, legges tiltaket «Kontroller skogskade» inn i bestandet med høy prioritet – du kan også skille området ut som eget bestand. Råte ses ikke fra satellitt; den registreres best fra hogstmaskinens HPR-filer.

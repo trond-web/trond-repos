@@ -11,6 +11,7 @@ import { MIDDEL_AV_OVERHOYDE, planHoyde } from './relaskop.js';
 import { mpTilUtm, arealUtm, forenkle } from './sporlogg.js';
 import { nyId as lagId } from './model.js';
 import { nyttNr } from './del.js';
+import { skaderI, aarsak, aarsakTekst, AGENTER } from './skogskade.js';
 
 export const STANDARD = {
   celle: 8,          // piksler på zoom 16 per rute (ca. 10 m i Sør-Norge)
@@ -199,7 +200,8 @@ export async function daterHogst(f, hentS2, { o = STANDARD, aar = f.aar } = {}) 
 
 // Alle bestand. kilde: 's2' | 'hoyde' | 'begge'. hentFlis(x, y): trehøyde (zoom 16). hentS2(aar, x, y): Sentinel-2 (zoom 14).
 // Med begge brukes de nye bildene for hogst: funn fra trehøyden som dekker samme område som et nytt funn, tas ikke med.
-export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () => {}, kilde = 'hoyde', hentS2 = null, aar = s2Aar(), datoer = null } = {}) {
+// hentEfda(bx, by): blokker fra skogskadeatlaset EFDA (js/skogskade.js) – gir sannsynlig årsak (vind/barkbiller, brann).
+export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () => {}, kilde = 'hoyde', hentS2 = null, aar = s2Aar(), datoer = null, hentEfda = null } = {}) {
   const liste = (S.bestand || []).filter((b) => b.geometri); const ut = []; let i = 0;
   const brukS2 = (kilde === 's2' || kilde === 'begge') && hentS2; const brukH = (kilde === 'hoyde' || kilde === 'begge') && hentFlis;
   const s2dato = datoer?.length ? datoer.at(-1) : `${aar}`;
@@ -215,6 +217,7 @@ export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () 
       }
       // Trehøyden viser hogd, men de nye bildene viser vegetasjon igjen: flaten har trolig fått ungskog.
       if (brukS2) for (const g of gamle) if (g.type === 'hogd') { const n = await nbrI(g.geo, aar, hentS2).catch(() => null); if (n != null && n >= o.aapenNbr + 0.1) { g.gront = aar; g.nbr = Math.round(n * 100) / 100; } }
+      if (hentEfda) for (const f of [...nye, ...gamle]) if (f.type !== 'hoyere') { const a = aarsak(await skaderI(f.geo, hentEfda).catch(() => null)); if (a) f.efda = a; }
       ut.push(...nye, ...gamle);
     } catch { /* ett bestand som feiler, stopper ikke resten */ }
   }
@@ -241,7 +244,9 @@ export function endringsliste(b, f, o = {}) {
 // Året bildet er fra (for advarselen om at bildet er eldre enn taksten).
 export const bildeAar = (f) => (f.kilde === 's2' ? f.aar : f.dato ? Number(f.dato.slice(0, 4)) : null);
 
-export function tekst(f) {
+export function tekst(f, { medEfda = true } = {}) { const t = tekstUten(f); return f.efda && medEfda ? `${t} ${aarsakTekst(f.efda)}` : t; }
+export { aarsakTekst };
+function tekstUten(f) {
   if (f.kilde === 's2' && f.type === 'svekket') {
     const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
     const fall = f.nbrFor != null ? ` Vegetasjonsindeksen (NBR) har falt fra ${komma(f.nbrFor)} til ${komma(f.nbr)} siden sommeren ${f.refAar}.` : '';
@@ -263,7 +268,7 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   const b = S.bestand.find((x) => x.id === f.bestandId); if (!b) return null;
   const for_ = [kopi(b)]; const nye = []; const logg = [];
   const ba = bildeAar(f); const kildeNavn = KILDER[f.kilde || 'hoyde'].kilde;
-  const merk = (x) => { x.merknad = [x.merknad, `${TYPER[f.type].navn} på satellittbilde${ba ? ` ${ba}` : ''} (${f.kilde === 's2' ? 'Sentinel-2' : 'Meta/WRI'})${f.hogstAar ? `, trolig hogd ${f.hogstAar - 1}–${f.hogstAar}` : ''}`].filter(Boolean).join(' · '); };
+  const merk = (x) => { x.merknad = [x.merknad, `${TYPER[f.type].navn} på satellittbilde${ba ? ` ${ba}` : ''} (${f.kilde === 's2' ? 'Sentinel-2' : 'Meta/WRI'})${f.hogstAar ? `, trolig hogd ${f.hogstAar - 1}–${f.hogstAar}` : ''}${f.efda ? `; EFDA: ${AGENTER[f.efda.agent].navn} ${f.efda.aar}` : ''}`].filter(Boolean).join(' · '); };
   let maal = b;
   if (valg === 'del' && f.kanDele && f.rest) {
     const nb = { ...kopi(b), id: nyId('b'), nr: nyttNr(b.nr, S.bestand.map((x) => x.nr)), geometri: f.geo, areal: f.areal, tiltak: [], hogsthistorikk: [] };
