@@ -14,7 +14,7 @@ forslag til endring (pull request). Ingenting flettes inn uten at eieren godkjen
 | Veiledere | Mattilsynet (storfe, hest), NIBIO Gjødslingshåndbok (korn, eng) | Endringer i relevante linjer |
 | Priser og kostnader | SSB 03794/03895 (tømmerpris), 06108 (skogkultur), 05543 (gjødsling), 09066 (skogfond) | Nye tall, og SSB-snittprisen mot standardprisene i `js/model.js` (varsel ved over 10 % avvik) |
 | Datakilder | NIBIO (AR5, SR16, beite, jordsmonn, markfuktighet), Miljødirektoratet, Kartverket, Geonorge, NVDB (også bruksklasse for tømmertransport, type 900), MET, SSB, Valhalla (lastebilruting) | Svarer tjenesten? |
-| Data for ajourføring | Kartverkets skyfrie Sentinel-2-mosaikk (nytt år), Sentinel-2-scenene på AWS (ny sommer), Meta/WRI trehøydekart (ny versjon eller modell), NIBIO SR16 (nye eller endrede lag) | Nye år, versjoner og lag sammenlignes med koden og forrige uke |
+| Data for ajourføring | Kartverkets skyfrie Sentinel-2-mosaikk (nytt år), Sentinel-2-scenene på AWS (ny sommer), Meta/WRI trehøydekart (ny versjon eller modell), NIBIO SR16 (nye eller endrede lag), skogskadeatlaset EFDA på Zenodo (ny versjon – se `verktoy/efda.md`) | Nye år, versjoner og lag sammenlignes med koden og forrige uke |
 | Lenker i appen | Alle lenker i `js/*.js` og `*.html` | Døde lenker (404/410/5xx) |
 | For hånd | Tømmerterminalene i `js/transport.js` (Lierstranda avvikles etter planen innen utgangen av 2027 – fjern eller bytt terminal når den stenger), rundskriv om konsesjon (regjeringen.no blokkerer roboter), jordbruksavtalen, Statsforvalterens NMSK-satser, prislister og driftspriser fra skogeierandelslagene | Står i rapporten; den ukentlige oppgaven søker etter dem på nettet |
 

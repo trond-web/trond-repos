@@ -5838,6 +5838,40 @@ test('Avvik fra satellitt: svekket skog (NBR har falt, men skogen står) gir kon
   assert.deepEqual((await SA.finnAvvik({ bestand: [b()] }, null, PC, { kilde: 's2', hentS2: lag(40), aar: 2026 })).funn.map((x) => x.type), ['hogd']);
 });
 
+test('Skogskader (EFDA): projeksjon, avlesning av blokkene i appen og årsak til avvik', async () => {
+  const K = await import('../js/skogskade.js'); const { gunzipSync } = await import('node:zlib'); const fs = await import('node:fs');
+  // EPSG:3035 – kontrollert mot PROJ.
+  const [x, y] = K.laea([10.5, 60.5]); assert.ok(Math.abs(x - 4348557.904) < 0.01 && Math.abs(y - 4155590.349) < 0.01, `${x} ${y}`);
+  assert.deepEqual(K.laea([10, 52]).map((v) => Math.round(v)), [4321000, 3210000]);
+  assert.deepEqual(K.dekod(34), { aar: 2018, agent: 'vind', hogdEtter: false }); assert.deepEqual(K.dekod(128 + 64 + 40), { aar: 2024, agent: 'brann', hogdEtter: true }); assert.equal(K.dekod(0), null);
+  const meta = JSON.parse(fs.readFileSync(new URL('../data/efda/meta.json', import.meta.url)));
+  assert.equal(meta.versjon, K.EFDA.versjon); assert.equal(meta.blokk, K.EFDA.blokk); assert.equal(meta.x0, K.EFDA.x0); assert.equal(meta.y0, K.EFDA.y0);
+  assert.ok(meta.blokker.length > 50 && meta.blokker.every((b) => fs.existsSync(new URL(`../data/efda/${b}.bin`, import.meta.url))));
+  const hent = async (bx, by) => (meta.blokker.includes(`${bx}_${by}`) ? new Uint8Array(gunzipSync(fs.readFileSync(new URL(`../data/efda/${bx}_${by}.bin`, import.meta.url)))) : null);
+  // Kjent område med vind/barkbiller i 2018 (Innlandet, kontrollert mot EFDA-rådata).
+  const lon = 12.488237; const lat = 61.287814; const d = 0.0008;
+  const geo = { type: 'Polygon', coordinates: [[[lon - d, lat - d / 2], [lon + d, lat - d / 2], [lon + d, lat + d / 2], [lon - d, lat + d / 2], [lon - d, lat - d / 2]]] };
+  const st = await K.skaderI(geo, hent); assert.ok(st.n > 4 && st.vind.n > 0, JSON.stringify(st));
+  const a = K.aarsak(st); assert.equal(a.agent, 'vind'); assert.equal(a.aar, 2018);
+  assert.match(K.aarsakTekst(a), /vindfall eller barkbiller her i 2018/);
+  // Uten skader: ingen årsak. Få piksler: ingen årsak.
+  assert.equal(K.aarsak({ n: 100, vind: { n: 0, aar: {} }, brann: { n: 0, aar: {} } }), null);
+  assert.equal(K.aarsak({ n: 10, vind: { n: 2, aar: { 2018: 2 } }, brann: { n: 0, aar: {} } }), null);
+  // I avvikssøket: funnet får årsak fra EFDA.
+  let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
+  const SA = await import('../js/satellitt-avvik.js');
+  const lon0 = 10.5; const lat0 = 60.5; const dLon = 200 / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = 100 / 110540;
+  const bg = { type: 'Polygon', coordinates: [[[lon0, lat0], [lon0 + dLon, lat0], [lon0 + dLon, lat0 + dLat], [lon0, lat0 + dLat], [lon0, lat0]]] };
+  const b = { id: 'b1', nr: '4', treslag: 'G', hogstklasse: 5, alder: 90, hoyde: 20, volumDaa: 30, areal: 20, geometri: bg, tiltak: [] };
+  const hentS2 = (aar) => { const v = new Uint8Array(65536).fill(aar >= 2020 ? 120 : 170); return Promise.resolve(v); };
+  const vind = () => Promise.resolve(new Uint8Array(2048 * 2048).fill(128 + 35));
+  const r = await SA.finnAvvik({ bestand: [b] }, null, PC, { kilde: 's2', hentS2, aar: 2026, hentEfda: vind });
+  assert.equal(r.funn.length, 1); assert.deepEqual(r.funn[0].efda, { agent: 'vind', andel: 1, aar: 2019, hogdEtter: true });
+  assert.match(SA.tekst(r.funn[0]), /EFDA.*vindfall eller barkbiller her i 2019 \(100 % av området\), og at området ble hogd etterpå/);
+  const S = { bestand: [b], ajourforinger: [], satAvvik: r }; SA.anvend(S, r.funn[0], { iAar: 2026 });
+  assert.match(S.bestand[0].merknad, /EFDA: vindfall eller barkbiller 2019/);
+});
+
 test('Avvik fra satellitt: automatisk ajourføring som én ajourføring, eldre bilder hoppes over, og varsel om nyere bilder', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js'); const { angre } = await import('../js/ajourforing.js');

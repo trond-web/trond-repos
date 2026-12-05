@@ -2169,7 +2169,7 @@ async function kjorAvvik({ auto = false } = {}) {
     const PC = await lastKlipping(); if (!PC) throw new Error('Fikk ikke lastet kartverktøyet. Prøv igjen.');
     melding(kilde === 'hoyde' ? 'Leter etter avvik i trehøyden …' : `Henter de nyeste satellittbildene (sommeren ${S2AAR}) …`);
     s2Datoer.clear();
-    const res = await SA.finnAvvik(S, kilde === 's2' ? null : (x, y) => thRa(TH.ZOOM, x, y).catch(() => null), PC, { kilde, hentS2: (aar, x, y) => s2Ra(aar, x, y).catch(() => null), aar: S2AAR, framdrift: (t) => melding(t) });
+    const res = await SA.finnAvvik(S, kilde === 's2' ? null : (x, y) => thRa(TH.ZOOM, x, y).catch(() => null), PC, { kilde, hentS2: (aar, x, y) => s2Ra(aar, x, y).catch(() => null), hentEfda, aar: S2AAR, framdrift: (t) => melding(t) });
     const datoer = [...s2Datoer].filter((d) => d.startsWith(String(S2AAR))).sort();
     for (const f of res.funn) if (f.kilde === 's2' && datoer.length) f.dato = datoer.at(-1);
     S.satAvvik = { ...res, kilde, aar: S2AAR, datoer };
@@ -2259,6 +2259,19 @@ async function sjekkNyeBilder() {
     oppdaterSaKontroll();
   } catch { /* stille – prøves igjen neste gang planen åpnes */ }
 }
+// Skogskadeatlaset EFDA (js/skogskade.js): blokker på ca. 61 × 61 km som ligger i appen (data/efda), pakket med gzip.
+let efdaMeta = null; const efdaBlokker = new Map();
+async function hentEfda(bx, by) {
+  if (!efdaMeta) efdaMeta = fetch('data/efda/meta.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => { if (!m) efdaMeta = null; return m || { blokker: [] }; });
+  const m = await efdaMeta; const k = `${bx}_${by}`;
+  if (!m.blokker.includes(k)) return null;
+  if (!efdaBlokker.has(k)) {
+    efdaBlokker.set(k, fetch(`data/efda/${k}.bin`).then(async (r) => { if (!r.ok) throw new Error('Fikk ikke hentet skogskadeatlaset.'); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }));
+    efdaBlokker.get(k).catch(() => efdaBlokker.delete(k));
+    if (efdaBlokker.size > 6) efdaBlokker.delete(efdaBlokker.keys().next().value);
+  }
+  return efdaBlokker.get(k);
+}
 // Rådata fra de nyeste satellittbildene (Sentinel-2, NBR på zoom 14) med hurtigbuffer. Datoene for scenene samles opp.
 const s2Fliser = new Map(); const s2Datoer = new Set();
 function s2Ra(aar, x, y) {
@@ -2334,14 +2347,14 @@ function saKortHtml() {
   return `<div class="sa-kort sa-${f.type}">
     <div class="sa-topp"><span class="sa-merke" style="--f:${t.farge}">${t.ikon} ${esc(t.navn)}</span><span class="hint">${i + 1} av ${liste.length}</span><button type="button" class="sa-x" data-sa="lukk" aria-label="Lukk">✕</button></div>
     <b>Bestand ${esc(f.nr)}</b> <span class="hint">${esc(TRESLAG[b?.treslag] || '')} · HK ${esc(HK_ROMERTALL?.[b?.hogstklasse] || b?.hogstklasse || '–')} · ${fmt(f.arealBestand, 1)} daa</span>
-    <p>${esc(SA.tekst(f))}</p>
-    <p class="sa-kildelinje"><span class="sa-kildemerke ${f.kilde === 's2' ? 'ny' : ''}">${esc(kildeTekst)}</span> <button type="button" class="lenkeknapp" data-sa="bilde">${kart.hasLayer(s2Lag) ? `Skjul bildet fra ${S2AAR}` : `Vis bildet fra ${S2AAR}`}</button></p>
+    <p>${esc(SA.tekst(f, { medEfda: false }))}</p>${f.efda ? `<p class="sa-efda">${esc(SA.aarsakTekst(f.efda))}</p>` : ''}
+    <p class="sa-kildelinje"><span class="sa-kildemerke ${f.kilde === 's2' ? 'ny' : ''}">${esc(kildeTekst)}</span>${f.efda ? ` <span class="sa-kildemerke efda" title="European Forest Disturbance Atlas (Landsat, 1985–2024)">${f.efda.agent === 'brann' ? '🔥' : '🌪'} ${esc(f.efda.agent === 'brann' ? 'Brann' : 'Vindfall/barkbiller')} ${esc(f.efda.aar)}</span>` : ''} <button type="button" class="lenkeknapp" data-sa="bilde">${kart.hasLayer(s2Lag) ? `Skjul bildet fra ${S2AAR}` : `Vis bildet fra ${S2AAR}`}</button></p>
     ${gammel ? `<p class="sa-varsel">⚠️ Satellittbildet (${esc(ba)}) er eldre enn taksten (${esc(b.takstAar)}). Planen kan være riktigere – kontroller i felt eller på flyfoto.</p>` : ''}
     ${f.kanDele ? `<fieldset class="sa-valg"><label><input type="radio" name="saValg" value="del" ${valg === 'del' ? 'checked' : ''}> Lag nytt bestand av området (${fmt(f.areal, 1)} daa) – resten (${fmt(f.arealRest, 1)} daa) beholder bestand ${esc(f.nr)}</label><label><input type="radio" name="saValg" value="hele" ${valg === 'hele' ? 'checked' : ''}> Oppdater hele bestandet</label></fieldset>`
       : f.andel < SA.STANDARD.helBestand ? `<p class="hint">Området kan ikke skilles ut som eget bestand: ${f.arealRest < SA.STANDARD.minDaa ? `resten ville blitt ${fmt(f.arealRest, 1)} daa` : 'det er for lite'} (minst ${SA.STANDARD.minDaa} daa).</p>` : ''}
     ${endr.length ? `<table class="sa-tabell"><thead><tr><th></th><th>Nå</th><th>Etter</th></tr></thead><tbody>${endr.map((e) => `<tr><td>${esc(e.navn)}</td><td>${esc(v(e.felt, e.for))}</td><td><b>${esc(v(e.felt, e.etter))}</b></td></tr>`).join('')}</tbody></table>` : f.type === 'svekket' ? `<p class="sa-tiltak">📋 Legger inn tiltaket <b>«Kontroller skogskade»</b> (${IAAR}, høy prioritet) i ${valg === 'del' ? 'det nye bestandet' : 'bestandet'}. Volum, høyde og alder endres ikke.</p>` : '<p class="hint">Ingen egenskaper endres – bare grensene.</p>'}
     <div class="knapper sa-knapper"><button type="button" class="knapp liten" data-sa="forrige" ${i > 0 ? '' : 'disabled'} aria-label="Forrige">‹</button><button type="button" class="knapp primar" data-sa="bruk">${valg === 'del' ? 'Lag nytt bestand' : f.type === 'svekket' ? 'Legg inn kontrolltiltak' : 'Oppdater bestandet'}</button><button type="button" class="knapp liten" data-sa="ignorer">Ignorer</button><button type="button" class="knapp liten" data-sa="neste" ${i < liste.length - 1 ? '' : 'disabled'} aria-label="Neste">›</button></div>
-    <small class="hint">${f.type === 'svekket' ? `Copernicus Sentinel-2, 10 m oppløsning. Sommeren ${f.aar} er sammenlignet med sommeren ${f.refAar || f.aar - 2}. Råte og enkelttrær ses ikke fra satellitt.` : f.kilde === 's2' ? `Copernicus Sentinel-2, 10 m oppløsning. Hogde og åpne flater vises tydelig, men ikke trehøyden.` : 'Meta/WRI, beregnet med KI fra satellittbilder.'} Kontroller gjerne i flyfoto før du endrer.${saSiste ? ' <button type="button" class="lenkeknapp" data-sa="angre">↶ Angre siste</button>' : ''}</small>
+    <small class="hint">${f.type === 'svekket' ? `Copernicus Sentinel-2, 10 m oppløsning. Sommeren ${f.aar} er sammenlignet med sommeren ${f.refAar || f.aar - 2}. Råte og enkelttrær ses ikke fra satellitt.` : f.kilde === 's2' ? `Copernicus Sentinel-2, 10 m oppløsning. Hogde og åpne flater vises tydelig, men ikke trehøyden.` : 'Meta/WRI, beregnet med KI fra satellittbilder.'} Kontroller gjerne i flyfoto før du endrer.${f.efda ? ' Skogskader: European Forest Disturbance Atlas (Viana-Soto & Senf, CC BY 4.0).' : ''}${saSiste ? ' <button type="button" class="lenkeknapp" data-sa="angre">↶ Angre siste</button>' : ''}</small>
   </div>`;
 }
 function visSatAvvik(id) {

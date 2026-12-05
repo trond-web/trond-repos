@@ -2182,3 +2182,5 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .sa-valg-knapper .knapp { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 10px 12px; white-space: normal; height: auto; }
 .sa-valg-knapper .knapp small { font-weight: normal; opacity: .85; margin-top: 2px; }
 .sa-tiltak { background: color-mix(in srgb, #9b5fc0 12%, transparent); border-radius: 8px; padding: 6px 9px; margin: 6px 0; }
+.sa-kildemerke.efda { border-color: #9b5fc0; color: #9b5fc0; font-weight: 600; }
+.sa-efda { border-left: 3px solid #9b5fc0; padding-left: 8px; margin: 4px 0; }
