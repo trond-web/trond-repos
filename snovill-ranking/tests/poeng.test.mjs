@@ -186,3 +186,28 @@ test("distanse som gir urealistisk vinnerfart regnes som ukjent", () => {
   const ok = [{ id: "eq-2-1", kilde: "eq", navn: "Riktig distanse", dato: "2026-02-01", km: 18, res: { M: [rad("A", 48 * 600), rad("B", 50 * 600), rad("C", 52 * 600)], K: [] } }];
   assert.equal(lagRanking(ok, { sesong: "2025-26", sesongNavn: "2025/26", oppdatert: "x" }).lop[0].km, 18);
 });
+
+test("seeding: like store puljer etter formpoeng, maks per pulje og uten plass", async () => {
+  const { createRequire } = await import("node:module");
+  const { seedPuljer, puljerTilCsv } = createRequire(import.meta.url)("../seeding.js");
+  const lopere = Array.from({ length: 23 }, (_, i) => ({ navn: `L${String(i).padStart(2, "0")}`, form: i < 20 ? 200 - i : 0 }));
+  // 23 løpere i 5 puljer: 5, 5, 5, 4, 4 – sterkeste først, uten formpoeng sist
+  const r = seedPuljer(lopere, 5, 10);
+  assert.deepEqual(r.puljer.map((p) => p.lopere.length), [5, 5, 5, 4, 4]);
+  assert.equal(r.puljer[0].lopere[0].form, 200);
+  assert.equal(r.puljer[4].lopere.at(-1).form, 0);
+  assert.equal(r.utenPlass.length, 0);
+  // Rekkefølgen er bevart på tvers av puljene
+  const alle = r.puljer.flatMap((p) => p.lopere.map((l) => l.form));
+  assert.deepEqual(alle, [...alle].sort((a, b) => b - a));
+  // For få plasser: 3 puljer à maks 6 = 18 plasser, 5 uten plass, trenger 4 puljer
+  const t = seedPuljer(lopere, 3, 6);
+  assert.deepEqual(t.puljer.map((p) => p.lopere.length), [6, 6, 6]);
+  assert.equal(t.utenPlass.length, 5);
+  assert.equal(t.trengerPuljer, 4);
+  // CSV med semikolon og BOM
+  const csv = puljerTilCsv(t, [{ navn: "Navn", verdi: (x) => x.navn }]);
+  assert.ok(csv.startsWith("﻿Pulje;Nr i pulje;Navn"));
+  assert.ok(csv.includes("\r\n1;1;L00"));
+  assert.ok(csv.includes("Uten plass;;"));
+});
