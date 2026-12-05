@@ -4291,7 +4291,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5519,6 +5519,55 @@ test('Administratornivåer: bare hovedadministrator kan gi og fjerne admin, utne
   let t = 1000; const uten = lagInnlogging({ registrering: true, naa: () => t });
   for (const u of ['ane@example.no', 'bjarne@example.no']) { t += 1000; uten.registrer('2', { bruker: u, passord: 'gran-tre-1234', navn: u, vilkar: VILKAR.versjon, roller: ['skogeier'] }); uten.lager.lagre({ ...uten.lager.hent(u), rolle: 'admin' }); }
   assert.equal(uten.erHovedadmin('ane@example.no'), true); assert.equal(uten.erHovedadmin('bjarne@example.no'), false);
+});
+
+test('Tømmersalg (beta): referanse, læring fra oppgjør og råd om kjøper', async () => {
+  const T = await import('../js/tommerraad.js'); const { STANDARD_INNSTILLINGER: inn } = await import('../js/model.js');
+  // Referanseprisene gir planens snittpris for sluttavvirkning med vanlig sagandel
+  const p = T.referansePriser(inn);
+  assert.ok(Math.abs(0.6 * p.gs + 0.4 * p.gm - inn.pris.G) < 1e-6 && Math.abs(0.5 * p.fs + 0.5 * p.fm - inn.pris.F) < 1e-6 && p.lm === inn.pris.L);
+  assert.ok(T.referanseDrift('sluttavvirkning', 'G', { bratt: 2, fukt: 3 }, inn) > T.referanseDrift('sluttavvirkning', 'G', {}, inn), 'bratt og vått gir dyrere drift');
+  assert.equal(T.referanseDrift('lukkethogst', 'G', {}, inn), inn.drift.G + inn.lukketTillegg);
+  const b = { id: 'x1', nr: '7', treslag: 'G', bonitet: 17, alder: 92, volumDaa: 30, areal: 10, tiltak: [{ id: 'h', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }] };
+  const S = { bestand: [b], tommeroppgjor: [] };
+  const a0 = T.anbefaling(S, b, { iAar: 2026, idag: '2026-12-05' });
+  assert.equal(a0.type, 'ingen'); assert.ok(a0.ref.netto > 0 && a0.salg.planlagt && a0.salg.sortiment.gs > a0.salg.sortiment.gm);
+  assert.ok(a0.rader.every((r) => r.vekt === 0 && r.avvik === 0 && r.netto === a0.ref.netto), 'uten data: alle kjøpere er lik planen');
+  // Rensing og sjekk
+  assert.equal(T.sjekkOppgjor(T.rensOppgjor({ sortiment: { gs: { m3: 10, pris: 700 } } })), 'Oppgi kjøper');
+  assert.equal(T.sjekkOppgjor(T.rensOppgjor({ kjoper: 'X', sortiment: { gs: { m3: 10 } } })), 'Oppgi pris for hvert sortiment med volum');
+  const r = T.rensOppgjor({ kjoper: '  Viken Skog ', kilde: 'tull', salgsform: 'rot', hogst: 'x', dato: 'i går', sortiment: { fs: { m3: '50', pris: 650 }, gs: { m3: 0, pris: 1 } }, terreng: { bratt: 9 } });
+  assert.equal(r.kjoper, 'Viken Skog'); assert.equal(r.kilde, 'oppgjor'); assert.equal(r.hogst, 'sluttavvirkning'); assert.equal(r.treslag, 'F');
+  assert.deepEqual(Object.keys(r.sortiment), ['fs']); assert.equal(r.terreng.bratt, null); assert.match(r.dato, /^\d{4}-\d{2}-\d{2}$/);
+  // Avvik mot planen: rotsalg trekker ingen drift; leveranse uten drift bruker modellert drift (bare prisen sammenlignes)
+  const ref = T.referanseNetto({ gs: 100 }, { inn });
+  assert.ok(Math.abs(T.vurderOppgjor(T.rensOppgjor({ kjoper: 'A', sortiment: { gs: { m3: 100, pris: p.gs } } }), inn).avvik) < 1e-9);
+  assert.ok(Math.abs(T.vurderOppgjor(T.rensOppgjor({ kjoper: 'A', salgsform: 'rot', sortiment: { gs: { m3: 100, pris: ref.perM3 + 25 } } }), inn).avvik - 25) < 1e-9);
+  // Læring: Viken har gitt klart bedre netto i lignende skog, AT dårligere, Allskog bare i bratt furu-tynning
+  const ny = (kjoper, dato, gs, gm, drift, felt = {}) => T.nyttOppgjor(S, b, { kjoper, dato, sortiment: { gs: { m3: 180, pris: gs }, gm: { m3: 120, pris: gm } }, drift, ...felt });
+  S.tommeroppgjor = [ny('Viken Skog', '2026-03-01', 800, 450, 170), ny('Viken Skog', '2025-09-01', 790, 445, 175), ny('AT Skog', '2026-02-01', 720, 420, 190), ny('AT Skog', '2025-05-01', 725, 420, 185),
+    T.rensOppgjor({ kjoper: 'Allskog', dato: '2026-06-01', hogst: 'tynning', treslag: 'F', terreng: { bratt: 2 }, sortiment: { fm: { m3: 100, pris: 520 } }, drift: 200 })];
+  const a = T.anbefaling(S, b, { iAar: 2026, idag: '2026-12-05' });
+  assert.equal(a.best.navn, 'Viken Skog'); assert.equal(a.nest.navn, 'AT Skog'); assert.equal(a.type, 'tydelig', a.raad);
+  assert.ok(a.best.avvik > 0 && a.nest.avvik < 0 && a.best.netto > a.ref.netto);
+  const allskog = a.rader.find((x) => x.navn === 'Allskog'); assert.ok(!allskog.relevant && allskog.vekt < 0.2 * a.best.vekt, 'ulik skog teller lite');
+  assert.ok(a.rader.find((x) => x.navn === 'Moelven').vekt === 0, 'kjøpere uten data er med');
+  // Et eldre oppgjør teller mindre enn et ferskt, et tilbud mindre enn et oppgjør
+  const o = S.tommeroppgjor[0]; const mal = { treslag: 'G', hogst: 'sluttavvirkning', terreng: {} };
+  assert.ok(Math.abs(T.vekt({ ...o, dato: '2024-12-05' }, mal, '2026-12-05') - 0.5 * T.vekt({ ...o, dato: '2026-12-05' }, mal, '2026-12-05')) < 0.01);
+  assert.ok(T.vekt({ ...o, kilde: 'tilbud' }, mal, '2026-12-05') < T.vekt(o, mal, '2026-12-05'));
+  // Liten forskjell gir «innhent tilbud»
+  S.tommeroppgjor = [ny('Viken Skog', '2026-03-01', 760, 430, 180), ny('AT Skog', '2026-03-01', 758, 430, 180)];
+  assert.equal(T.anbefaling(S, b, { iAar: 2026, idag: '2026-12-05' }).type, 'usikker');
+  // Profil og tilbud fra Del med tømmerkjøper
+  const prof = T.kjoperProfil(S, { iAar: 2026, idag: '2026-12-05' }); assert.equal(prof.length, 2); assert.ok(prof[0].grupper.gran && !prof[0].grupper.tynning);
+  S.tommerdeling = [{ id: 'd1', bestand: ['x1'], salgsform: 'leveranse', ta: {}, laget: '2026-10-01', mottakere: [{ id: 'm1', firma: 'Moelven' }], valgt: 'm1',
+    svar: [{ mottakerId: 'm1', firma: 'Moelven', mottatt: '2026-10-10T10:00:00Z', priser: { gs: 820, gm: 460 }, drift: 170 }, { mottakerId: 'm2', firma: 'Fast', fastSum: 100000, priser: {} }] }];
+  const fra = T.tilbudFraDelinger(S, { iAar: 2026 }); assert.equal(fra.length, 1, 'fast sum uten priser kan ikke sammenlignes');
+  assert.equal(fra[0].kilde, 'kontrakt'); assert.equal(fra[0].dato, '2026-10-10'); assert.ok(fra[0].fraDeling);
+  assert.equal(T.anbefaling(S, b, { iAar: 2026, idag: '2026-12-05' }).best.navn, 'Moelven');
+  // Ikke noe å selge: ingen råd
+  assert.equal(T.anbefaling(S, { id: 'u', treslag: 'G', areal: 5, volumDaa: 0, alder: 5, tiltak: [] }, { iAar: 2026 }), null);
 });
 
 test('Karbon per bestand: lager, binding, effekt av planlagte tiltak og hogstformer', async () => {

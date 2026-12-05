@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.50.0 – 💰 Tømmersalg (beta) – råd om hvilken kjøper som gir best pris (2026-12-05)
+
+*Nytt.* Bestandspanelet har fått et kort for tømmersalg. Det viser forventet netto etter drift for tømmeret i bestandet, og hvilken kjøper som trolig gir best netto. Registrer virkesoppgjør, kontrakter og tilbud med volum og pris per sortiment og driftskostnad, så lærer modellen hvilke kjøpere som gir best resultat for ulik skog: treslag, hogstform, bratthet og markfuktighet. Hver registrering sammenlignes med det planen regner med for samme skog, og like og ferske registreringer teller mest. Prisforslag fra «Del med tømmerkjøper» tas med automatisk. Når grunnlaget er tynt eller forskjellen er liten, er rådet å innhente tilbud. Registreringene lagres i planen og deles ikke med andre, og personvernerklæringen er oppdatert (versjon 1.23).
+
 ## 2.49.0 – 🌱 Verdens jorddag – ansvarlig skogbruk begynner i jorda (2026-12-05)
 
 *Nytt.* På merkedager vises et tydelig banner i appen og i SkogIQ Felt. Det første er Verdens jorddag 5. desember. «Les mer» forklarer hvorfor skogsjorda er viktig, og gir råd om kjøring, kjørespor, kantsoner, grøfting, markberedning og død ved. Under «I din plan» ser du hvilke av dine bestand som står på myr, sumpskog eller fuktskog, hvilke som har mye våt mark i markfuktighetskartet, og hvor du har planlagt hogst. Med ett trykk slår du på markfuktighetskartet eller viser bestandene i kartet. Banneret kan lukkes for resten av dagen.
