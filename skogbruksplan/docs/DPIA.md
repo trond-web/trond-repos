@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.23 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.24 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -23,7 +23,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | 3. Systematisk overvåking | GPS og sporlogg i SkogIQ Felt starter brukeren selv for ett tiltak. Ingen kontinuerlig sporing på serveren. | Delvis |
 | 4. Særlige kategorier eller svært personlige opplysninger | Nei | Nei |
 | 5. Stor skala | Nei. Få brukere, regional bruk. | Nei (i dag) |
-| 6. Sammenstilling av datasett | Eiendom (matrikkel) kobles med SR16, natur- og kulturminnedata og brukerens egne data. Formålet er skogen, ikke profiler av personer. | Delvis |
+| 6. Sammenstilling av datasett | Eiendom (matrikkel) kobles med SR16, natur- og kulturminnedata og brukerens egne data. Formålet er skogen, ikke profiler av personer. Felles læring om tømmerpriser (versjon 1.24) sammenstiller oppgjør fra mange skogeiere, men bare med samtykke, uten priser og eiendom, og bare som statistikk om kjøperfirmaene (R22). | Delvis |
 | 7. Sårbare registrerte | Nei. Mulig unntak er ansatte hos entreprenører som bruker Felt (kapittel 4, R9). | Nei |
 | 8. Ny teknologi | «Spør AI» (KI), droner, AR og VR. KI-en er valgfri og bruker brukerens egen nøkkel. | Delvis |
 | 9. Hindrer utøvelse av rettigheter eller tjenester | Nei. Innsyn, sletting og protest er innebygd. | Nei |
@@ -58,6 +58,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | Tilbakemeldinger og forslag (`tilbakemelding`) | Stjerner, type, fritekst, fane, versjon, navn og e-post; status og svar fra administrator | Brukerens initiativ | Til kontoen slettes, eller administrator sletter |
 | Skylagring (`sky`) | Skogbruksplaner med eiendom, notater, bilder og sporlogger, og husdyrjournalene (besøksloggen har navn og firma på besøkende) samrådsskjema ved skogbrannfare (navn og telefon til deltakerne), og virkesoppgjør, tømmerkontrakter og tilbud brukeren registrerer under Tømmersalg (kjøperfirma, volum og priser). Rådet om tømmerkjøper regnes lokalt fra brukerens egne registreringer; det rangerer kjøperfirmaer, ikke skogeiere, og ingen data deles mellom brukere | Avtale | Til brukeren sletter; 10 versjoner og 30 dager i papirkurv |
 | Overføring til ArcGIS (`arcgis`) | Skogbruksplanen (eiendom, bestand, tiltak, veier, miljø, skader) til brukerens egen ArcGIS Online- eller Enterprise-organisasjon, på brukerens eget initiativ. Tilgangsnøkkel bare lokalt på enheten | Avtale | I ArcGIS til brukeren sletter; nøkkel til brukeren kobler fra |
+| Felles læring om tømmerpriser (`tommerpriser`) | Med samtykke: kjøperfirma, kvartal, landsdel, treslag- og hogstgruppe, terrengklasse, avrundet volum og avvik i netto kr/m³ mot standardreferansen. Ikke priser, dato, eiendom, bestand eller kontaktpersoner. Ut publiseres bare kjøpernes forskjell fra snittet i gruppen, med minst 5 skogeiere bak | Samtykke | Til samtykket trekkes eller kontoen slettes; høyst 3 år |
 | Overføring mellom enheter (`synk`) | Plan eller drone-rute med tilfeldig id | Brukerens initiativ | 90 dager (planer) og 14 dager (droneoppdrag) |
 | Tilbudsforespørsler (`tilbud`) | Oppdrag, kontakt, mottakere, svar | Brukerens initiativ | 180 dager uten bruk |
 | Deling med tømmerkjøper (`tommer`) | Utvalgte bestand, volumer, kontakt | Brukerens initiativ | Til sluttdato, senest 180 dager uten bruk |
@@ -131,6 +132,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | R19 | Navn og telefon til tredjepersoner i samrådsskjema ved skogbrannfare (`sky`, `feltoppdrag`) | Bare deltakerne i samrådet og kontakten i brannvesenet, med formål brannberedskap (retningslinjene for skogsdrift i skogbrannsesongen). Skjemaet deles bare av brukeren selv (PDF), og følger med oppdraget til entreprenøren som allerede er part | L | L | **Lav**. Deltakerne kjenner til og bekrefter skjemaet selv. |
 | R20 | Skogbruksplanen overføres til Esri / ArcGIS, mulig lagring utenfor EU/EØS (`arcgis`) | Skjer bare når brukeren selv kobler til og overfører, til brukerens egen organisasjon (som har egen avtale med Esri og velger region). Ingen kontaktopplysninger sendes. OAuth 2.0 med PKCE: SkogIQ ser aldri passordet, og tilgangsnøkkelen lagres bare på enheten. Data går direkte fra nettleseren, ikke via serveren. Laget er privat til brukeren deler det | L | M | **Lav**. Brukeren og organisasjonen styrer overføringen og lagringen. |
 | R21 | Navn på skogeiere, kunder og entreprenører i innkjøperens eller entreprenørens produksjonsplan (`produksjon`) | Bare for brukere med rollen innkjøper eller entreprenør. Planen er privat for brukeren og deles ikke. Henting av oppdrag tar bare med eiendomsnavn og oppdragsnummer. Slettes og eksporteres med kontoen | L | L | **Lav**. Samme opplysninger som brukeren har i sitt eget ordresystem. |
+| R22 | Tilbakeføring av en skogeiers tømmeroppgjør fra den felles statistikken, eller at statistikken brukes til å rangere skogeiere (`tommerpriser`) | Frivillig samtykke som kan trekkes (alt slettes). Lagres uten priser, dato, eiendom og bestand, bare med kvartal og landsdel. Publiseres bare som forskjell mellom kjøpere, avrundet til 5 kr, med minst 5 skogeiere per kjøper og minst 2 kjøpere per gruppe, og bare fra avsluttede kvartaler. Hver skogeier teller likt, ekstreme verdier kappes, og medianen brukes. Bare kjente kjøperorganisasjoner, ikke fritekst. Statistikken handler om kjøperfirmaene, ikke om skogeierne, og deles ikke med kjøperne. Publisering er av til eieren slår den på (T11) | L | L | **Lav**. Konkurranserettslig risiko (prisutveksling) er vurdert separat i `docs/tommerpriser.md`. |
 | R17 | Stemmeopptak til nettleserleverandør i USA (`tale`) | Av til brukeren sier ja i en egen dialog som forklarer hvor lyden går; lytter bare mens brukeren trykker 🎙 eller holder inne grepet; SkogIQ.ai lagrer verken lyd eller tekst; tekstfelt og forslag virker uten tale | L | M | **Lav**. Ikke særlige kategorier; stemmen brukes ikke til å identifisere noen. |
 | R18 | Navn på tredjepersoner i besøksloggen for husdyrholdet (`sky`, `lokal`) | Bare navn, firma og om personen har vært i dyrerommet eller hatt dyrekontakt i utlandet; formålet er smittevern (dyrehelseforskriften), brukeren fører selv og kan slette føringer; deles ikke | L | L | **Lav**. Gården er ansvarlig for å informere besøkende om loggen. |
 
@@ -149,6 +151,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | T7 | Levere skrifttyper og biblioteker fra egen server (ikke Google Fonts eller CDN) | R7 | Lav | Åpen |
 | T8 | Tekst i brukerveiledningen: arbeidsgiver må informere ansatte som bruker sporlogg | R9 | Lav | Åpen |
 | T9 | Content-Security-Policy på serveren | R11 | Middels | Åpen |
+| T11 | Juridisk vurdering av konkurranseretten før felles tømmerprisstatistikk publiseres (`TOMMERPRISER_PUBLISER=1`) | R22 | Høy | Åpen: innsamling med samtykke er bygget (versjon 2.51.0), publisering er av |
 | T10 | Fylle ut behandlingsansvarlig (`ANSVARLIG`) med navn, organisasjonsnummer og e-post | Åpenhet | Høy | Navn og e-post er gjennomført (versjon 1.72.1); organisasjonsnummer legges inn når foretak er etablert |
 
 ## 6. Rådføring
@@ -165,7 +168,7 @@ Behandlingen gir ikke høy risiko for de registrertes rettigheter og friheter. D
 Vurderingen skal oppdateres, og vil trolig bli **påkrevd**, hvis noe av dette innføres:
 
 1. **Maskindata knyttet til fører:** førernavn eller ID, arbeidstid eller produktivitet per person (HPR `OperatorDefinition`, John Deere).
-2. **Profilering eller rangering av skogeiere** for innkjøpere eller entreprenører, for eksempel «skogeiere med hogstmoden skog nær deg» eller anbefalinger og leads. SkogIQ Skogkarakter (versjon 1.8) er vurdert som egenvurdering med lav risiko (R15) så lenge den bare vises for eieren og deles på eierens eget initiativ. Skal karakteren vises for andre, sammenlignes mellom eiendommer eller brukes av kjøpere, kommuner eller sertifiseringsorgan uten eierens handling, må DPIA-en vurderes på nytt.
+2. **Profilering eller rangering av skogeiere** for innkjøpere eller entreprenører, for eksempel «skogeiere med hogstmoden skog nær deg» eller anbefalinger og leads. SkogIQ Skogkarakter (versjon 1.8) er vurdert som egenvurdering med lav risiko (R15) så lenge den bare vises for eieren og deles på eierens eget initiativ. Skal karakteren vises for andre, sammenlignes mellom eiendommer eller brukes av kjøpere, kommuner eller sertifiseringsorgan uten eierens handling, må DPIA-en vurderes på nytt. Felles læring om tømmerpriser (versjon 1.24) rangerer kjøperfirmaene, ikke skogeierne, og er vurdert i R22.
 3. **KI på serveren** med SkogIQ.ai sin nøkkel og brukernes data, eller KI som tar avgjørelser.
 4. **Kontinuerlig posisjonssporing** av personer eller maskiner.
 5. **Stor skala**, for eksempel avtaler med skogeierandelslag eller kommuner som omfatter mange tusen skogeiere, eller import av eierregistre.

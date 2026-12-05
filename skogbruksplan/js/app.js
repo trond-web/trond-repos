@@ -1,7 +1,7 @@
 import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from './innlogging.js'; // først: økten følger med alle kall til serveren
 import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import { karbonKortHtml, aapneKarbonBestand } from './karbon-bestand-ui.js';
-import { tommerraadKortHtml, aapneTommerraad } from './tommerraad-ui.js';
+import { tommerraadKortHtml, aapneTommerraad, lastFelles as lastTommerpriser } from './tommerraad-ui.js';
 import * as RK from './relaskop.js';
 import * as RKUI from './relaskop-ui.js';
 import { LINJETYPER, festPunkt, leggTilLinje } from './tegn-linje.js';
@@ -3349,6 +3349,8 @@ function kobleHendelser() {
   skogkarakter = initSkogkarakter({ rot: () => $('#skogkarakter'), hentPlan: () => S, endret: () => lagreSnart(), melding, iAar: IAAR, visBestand: (id) => { visFane('bestand'); velgBestand(id); } });
   // Landbrukstakst (landbrukstakst-ui.js): beregnet verdivurdering av hele eiendommen – konsesjon, odel og åsete.
   takstVisning = initLandbrukstakst({ rot: () => $('#landbrukstakst'), hentPlan: () => S, endret: () => { lagreSnart(); }, melding, nyId, iAar: IAAR });
+  // Felles læring om tømmerpriser (tommerraad-ui.js): sammenstilt statistikk til rådet i bestandspanelet.
+  lastTommerpriser().then((ny) => { if (ny && valgtId) visDetalj(); });
   // Del skogdata med tømmerkjøpere (tommerkjoper-ui.js) – øverst i Verdi-fanen.
   tommerVisning = initTommerkjoper({
     rot: () => $('#tommerDeling'), hentPlan: () => S, endret: () => lagreSnart(), melding, inn, iAar: IAAR,

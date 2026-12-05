@@ -1,7 +1,9 @@
 // Tømmersalg (beta) i appen (logikken: tommerraad.js). Et kort i bestandspanelet med forventet netto og hvilken
 // kjøper som trolig gir best pris, og en dialog med rangering, hva modellen har lært om kjøperne, og skjema for å
-// registrere virkesoppgjør, kontrakter og tilbud (lagres i planen: S.tommeroppgjor).
-import { anbefaling, kjoperProfil, registreringer, rensOppgjor, sjekkOppgjor, nyttOppgjor, terrengTekst, KILDER, SALGSFORMER, SIKKERHET, GRUPPER } from './tommerraad.js';
+// registrere virkesoppgjør, kontrakter og tilbud (lagres i planen: S.tommeroppgjor). Med samtykke deles oppgjørene
+// anonymt i felles læring (tommerpriser.js på serveren), og rådet bruker den sammenstilte statistikken.
+import { anbefaling, kjoperProfil, registreringer, rensOppgjor, sjekkOppgjor, nyttOppgjor, terrengTekst, bidragFra, landsdelFor, fellesIndeks, KILDER, SALGSFORMER, SIKKERHET, GRUPPER, LANDSDELER } from './tommerraad.js';
+import { API } from './plan-synk.js';
 import { KJOPERE } from './tommerkjoper.js';
 import { SORTIMENT } from './tommer-felles.js';
 import { TILTAKSTYPER, HOGSTTYPER } from './model.js';
@@ -14,9 +16,31 @@ const hogstNavn = (t) => TILTAKSTYPER[t]?.navn || t;
 const SORT_NAVN = Object.fromEntries(SORTIMENT.map((s) => [s.id, s.navn]));
 const RAAD_IKON = { tydelig: '✅', usikker: 'ℹ️', ingen: '💡' };
 
+// ---------- felles læring ----------
+export const SAMTYKKE_VERSJON = '1';
+export const SAMTYKKE_TEKST = 'Jeg samtykker til at virkesoppgjørene og kontraktene mine med kjente tømmerkjøpere deles anonymt i SkogIQ sin felles læring. Det som lagres, er kjøperen, kvartal, landsdel, treslag- og hogstgruppe, terrengklasse, avrundet volum og hvor mye netto per m³ lå over eller under SkogIQ sin referanse. Prisene, eiendommen og bestandene lagres ikke. Andre ser bare sammenstilt statistikk med minst 5 skogeiere bak hvert tall. Jeg kan trekke samtykket når som helst, og da slettes alt jeg har delt.';
+const LS_FELLES = 'skogiq-tommerpriser';
+const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* privat modus */ } } };
+let felles = null; let fellesIdx = null;
+const settFelles = (d) => { felles = d; fellesIdx = fellesIndeks(d); };
+try { const x = JSON.parse(ls.get(LS_FELLES) || 'null'); if (x?.data) settFelles(x.data); } catch { /* ugyldig */ }
+async function kall(sti, { metode = 'GET', kropp } = {}) {
+  let r; try { r = await fetch(`${API}${sti}`, { method: metode, headers: kropp ? { 'Content-Type': 'application/json' } : {}, body: kropp ? JSON.stringify(kropp) : undefined, cache: 'no-store' }); } catch { throw new Error('Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'); }
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.feil || `Serveren svarte ${r.status}`); return d;
+}
+// Henter den sammenstilte statistikken (høyst hver 6. time). Gir true når den er ny.
+export async function lastFelles({ tving = false } = {}) {
+  try { const x = JSON.parse(ls.get(LS_FELLES) || 'null'); if (!tving && x?.tid && Date.now() - x.tid < 6 * 3600e3) return false; } catch { /* hent */ }
+  try { const d = await kall('/api/tommerpriser'); ls.set(LS_FELLES, JSON.stringify({ tid: Date.now(), data: d })); const ny = JSON.stringify(d.celler) !== JSON.stringify(felles?.celler); settFelles(d); return ny; } catch { return false; }
+}
+// Sender planens oppgjør når brukeren har samtykket (erstatter det som er delt fra planen før).
+export async function delOppgjor(S, { samtykke = false } = {}) {
+  return kall('/api/tommerpriser/mine', { metode: 'PUT', kropp: { ...(samtykke ? { samtykke: SAMTYKKE_VERSJON } : {}), planId: S.planId || 'plan', landsdel: landsdelFor(S), bidrag: bidragFra(S) } });
+}
+
 // Kortet i bestandspanelet.
 export function tommerraadKortHtml(S, b, { inn, iAar = new Date().getFullYear() } = {}) {
-  let a; try { a = anbefaling(S, b, { inn, iAar }); } catch { return ''; }
+  let a; try { a = anbefaling(S, b, { inn, iAar, felles: fellesIdx }); } catch { return ''; }
   if (!a) return '';
   const naar = a.salg.planlagt ? `${hogstNavn(a.salg.hogst).toLowerCase()} ${a.salg.aar}` : 'stående volum';
   return `<div class="hf-kort tr-kort">
@@ -34,8 +58,9 @@ function rangeringHtml(a) {
   const med = a.rader.filter((r) => r.relevant); const uten = a.rader.filter((r) => !r.relevant);
   return `<h4>Kjøpere for dette bestandet</h4>
     ${med.length ? `<div class="kb-rull"><table class="hf-tabell tr-tabell"><thead><tr><th>Kjøper</th><th class="t">Netto kr/m³</th><th class="t">Netto totalt</th><th class="t">Mot planen</th><th class="t">Grunnlag</th><th>Treffsikkerhet</th></tr></thead><tbody>
-      ${med.map((r, i) => `<tr${i === 0 && a.type !== 'ingen' ? ' class="tr-best"' : ''}><td data-ikke-oversett>${esc(r.navn)}</td><td class="t">${fmt(r.perM3)}</td><td class="t">${kr(r.netto)}</td><td class="t">${avv(r.avvik)}</td><td class="t">${r.antall}</td><td>${esc(SIKKERHET[r.sikkerhet])}</td></tr>`).join('')}
+      ${med.map((r, i) => `<tr${i === 0 && a.type !== 'ingen' ? ' class="tr-best"' : ''}><td data-ikke-oversett>${esc(r.navn)}</td><td class="t">${fmt(r.perM3)}</td><td class="t">${kr(r.netto)}</td><td class="t">${avv(r.avvik)}</td><td class="t">${r.antall}${r.felles ? ` + <span title="skogeiere i felles data">${esc(r.felles.bidrag)}</span>` : ''}</td><td>${esc(SIKKERHET[r.sikkerhet])}</td></tr>`).join('')}
     </tbody></table></div>` : ''}
+    ${a.fellesBrukt ? '<p class="hint">Grunnlag: egne registreringer + antall skogeiere i felles data.</p>' : ''}
     ${uten.length ? `<p class="hint">Uten data som ligner dette bestandet (regnet med snittet, ${avv(a.mu)} mot planen): ${esc(uten.map((r) => r.navn).join(', '))}.</p>` : ''}`;
 }
 
@@ -84,8 +109,22 @@ function skjemaHtml(S, b) {
     </form></details>`;
 }
 
-function innhold(S, b, inn, iAar) {
-  const a = anbefaling(S, b, { inn, iAar });
+function fellesHtml(S, status) {
+  const egne = bidragFra(S).length; const ld = LANDSDELER[landsdelFor(S)];
+  const stat = felles ? (felles.publisert ? (felles.celler?.length ? `Felles data finnes for ${new Set(felles.celler.map((c) => c.kjoper)).size} kjøpere.` : 'Ingen kjøpere har nok felles data ennå. Hvert tall krever minst 5 skogeiere.') : 'Felles statistikk er ikke publisert ennå. Bidrag samles inn med samtykke og vises når nok skogeiere har delt.') : '';
+  let inn;
+  if (status === null) inn = '<p class="hint">Henter status …</p>';
+  else if (status?.feil) inn = `<p class="hint">Felles læring krever innlogging og kontakt med serveren.</p>`;
+  else if (status?.samtykke) inn = `<p>Du deler ${fmt(status.antall)} oppgjør anonymt. Nye og slettede oppgjør oppdateres automatisk.</p>
+      <div class="knapperad"><button type="button" class="knapp liten" data-tr="del-na">Oppdater nå</button><button type="button" class="knapp liten fare" data-tr="trekk">Trekk samtykket og slett det jeg har delt</button></div>`;
+  else inn = `<p>Del oppgjørene dine anonymt, så får alle skogeiere et tydeligere råd om hvilken kjøper som gir best netto. ${egne ? `Du har ${egne} oppgjør eller kontrakter med kjente kjøpere som kan deles.` : 'Bare virkesoppgjør og kontrakter med kjente kjøperorganisasjoner deles.'}</p>
+      <ul class="tr-vern"><li>Prisene, eiendommen og bestandene deles ikke, bare hvor mye bedre eller dårligere enn referansen oppgjøret var.</li><li>Andre ser bare forskjellen mellom kjøpere, med minst 5 skogeiere bak hvert tall og bare fra avsluttede kvartaler.</li><li>Tømmerkjøperne får ikke tallene.</li><li>Du kan trekke samtykket når som helst, og da slettes alt du har delt.</li></ul>
+      <div class="knapperad"><button type="button" class="knapp liten primar" data-tr="samtykke">Del mine oppgjør anonymt …</button></div>`;
+  return `<section class="tr-felles"><h4>🤝 Felles læring <span class="hint">(valgfritt)</span></h4>${inn}<p class="hint">${esc(stat)}${ld ? ` Din landsdel: ${esc(ld)}.` : ''}</p></section>`;
+}
+
+function innhold(S, b, inn, iAar, status) {
+  const a = anbefaling(S, b, { inn, iAar, felles: fellesIdx });
   const s = a?.salg;
   return `<div class="hf-hode"><div><h3>💰 Tømmersalg – bestand <span data-ikke-oversett>${esc(b.nr)}</span> <span class="tr-beta">beta</span></h3>
       <p class="hint">${s ? `${esc(s.planlagt ? `${hogstNavn(s.hogst)} ${s.aar}` : 'Stående volum')} · ${fmt(s.m3)} m³ · ${esc(Object.entries(s.sortiment).map(([k, v]) => `${SORT_NAVN[k]} ${fmt(v)} m³`).join(' · '))} · ${esc(terrengTekst(s.terreng))}` : 'Ikke noe volum å selge i bestandet.'}</p></div>
@@ -96,7 +135,8 @@ function innhold(S, b, inn, iAar) {
     ${profilHtml(S, inn, iAar)}
     ${listeHtml(S, inn, iAar)}
     ${skjemaHtml(S, b)}
-    <p class="hint hf-kilde">Beta. Rådet bygger bare på oppgjørene, kontraktene og tilbudene i denne planen. Hver registrering sammenlignes med det planen ville regnet for samme sortiment, hogstform og terreng. Like og ferske registreringer teller mest (et oppgjør teller halvparten etter to år, et tilbud halvparten av et oppgjør), og kjøpere med lite data trekkes mot snittet. Rådet erstatter ikke tilbud: priser endrer seg, og kvalitet, tillegg og avtalevilkår betyr mye. Registreringene lagres i planen og deles ikke med andre.</p>
+    ${fellesHtml(S, status)}
+    <p class="hint hf-kilde">Beta. Rådet bygger på oppgjørene, kontraktene og tilbudene i denne planen, og på felles data fra andre skogeiere når den finnes. Hver registrering sammenlignes med det planen ville regnet for samme sortiment, hogstform og terreng. Like og ferske registreringer teller mest (et oppgjør teller halvparten etter to år, et tilbud halvparten av et oppgjør), og kjøpere med lite data trekkes mot snittet. Rådet erstatter ikke tilbud: priser endrer seg, og kvalitet, tillegg og avtalevilkår betyr mye. Registreringene lagres i planen og deles bare hvis du samtykker til felles læring.</p>
     <div class="knapperad"><button type="button" class="knapp" data-tr="lukk">Lukk</button></div>`;
 }
 
@@ -104,14 +144,26 @@ const tallFra = (f, n) => { const v = f.get(n); return v === '' || v == null ? n
 
 export function aapneTommerraad({ S, b, inn, iAar = new Date().getFullYear(), endret = () => {}, melding = () => {} }) {
   const d = document.createElement('dialog'); d.className = 'dialog hf-dialog tr-dialog';
-  const tegn = () => { const apen = d.querySelector('.tr-ny')?.open; d.innerHTML = innhold(S, b, inn, iAar); if (apen != null) d.querySelector('.tr-ny').open = apen; };
+  let status = null;
+  const tegn = () => { const apen = d.querySelector('.tr-ny')?.open; const rull = d.scrollTop; d.innerHTML = innhold(S, b, inn, iAar, status); if (apen != null) d.querySelector('.tr-ny').open = apen; d.scrollTop = rull; };
   tegn(); document.body.append(d);
+  // Samtykkestatus og fersk statistikk fra serveren.
+  kall('/api/tommerpriser/mine').then((x) => { status = x; }, (e) => { status = { feil: e.message }; }).then(async () => { await lastFelles(); if (d.isConnected) tegn(); });
+  // Når brukeren deler: send planens oppgjør på nytt etter hver endring.
+  const synk = async () => { if (!status?.samtykke) return; try { const r = await delOppgjor(S); status = { ...status, antall: r.antall }; if (d.isConnected) tegn(); } catch (e) { melding(`Oppgjørene ble ikke delt: ${e.message}`); } };
   d.addEventListener('click', (e) => {
     const k = e.target.closest('[data-tr]'); if (!k) return;
     if (k.dataset.tr === 'lukk') d.close();
     else if (k.dataset.tr === 'slett') {
       if (!confirm('Slette registreringen?')) return;
-      S.tommeroppgjor = (S.tommeroppgjor || []).filter((o) => o.id !== k.dataset.id); endret(); tegn();
+      S.tommeroppgjor = (S.tommeroppgjor || []).filter((o) => o.id !== k.dataset.id); endret(); tegn(); synk();
+    } else if (k.dataset.tr === 'samtykke') {
+      if (!confirm(`${SAMTYKKE_TEKST}\n\nVil du dele oppgjørene dine?`)) return;
+      delOppgjor(S, { samtykke: true }).then((r) => { status = { samtykke: { versjon: SAMTYKKE_VERSJON }, antall: r.antall }; melding(`Takk! ${r.delt} oppgjør er delt anonymt.${r.avvist ? ` ${r.avvist} kunne ikke brukes.` : ''}`); tegn(); }, (e) => melding(e.message));
+    } else if (k.dataset.tr === 'del-na') synk().then(() => melding('Oppgjørene er oppdatert.'));
+    else if (k.dataset.tr === 'trekk') {
+      if (!confirm('Trekke samtykket? Alt du har delt i felles læring slettes fra serveren. Registreringene i planen beholdes.')) return;
+      kall('/api/tommerpriser/mine', { metode: 'DELETE' }).then(() => { status = { samtykke: null, antall: 0 }; melding('Samtykket er trukket, og det du har delt er slettet.'); tegn(); }, (e) => melding(e.message));
     }
   });
   d.addEventListener('submit', (e) => {
@@ -123,7 +175,7 @@ export function aapneTommerraad({ S, b, inn, iAar = new Date().getFullYear(), en
     if (feil) { fe.textContent = feil; fe.hidden = false; return; }
     if (!Array.isArray(S.tommeroppgjor)) S.tommeroppgjor = [];
     S.tommeroppgjor.push(o); endret(); melding(`${KILDER[o.kilde].navn} fra ${o.kjoper} er lagret.`);
-    tegn(); const ny = d.querySelector('.tr-ny'); if (ny) ny.open = false;
+    tegn(); synk(); const ny = d.querySelector('.tr-ny'); if (ny) ny.open = false;
   });
   d.addEventListener('close', () => d.remove());
   d.showModal();
