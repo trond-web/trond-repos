@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.54.0 – 🛰 Trehøyde fra satellitt i SkogIQ Felt (2026-12-05)
+
+*Forbedret.* Trehøyden fra Meta og World Resources Institute finnes nå også i SkogIQ Felt. Under Mer › Kartlag slår du på «🛰 Trehøyde fra satellitt», med fargeskala for høyden. I bestandet ser du om høyden stemmer med planen, om bestandet ser hogd ut, og du kan sette ny middelhøyde med ett trykk. Er høyden ikke beregnet ennå, trykker du «Sammenlign høyden med satellitt». Resultatet følger med planen mellom mobilen og PC-en.
+
 ## 2.53.0 – 🛰 Trehøyde fra satellitt – kontroll av planen (2026-12-05)
 
 *Nytt.* Nytt kartlag: «🛰 Trehøyde fra satellitt (Meta/WRI)» viser høyden på trærne med ned mot enkelttrær, fra det åpne trehøydekartet til Meta og World Resources Institute. Når laget slås på, eller du trykker «Sammenlign høyden med satellitt» under Satellitt i bestandet, sammenlignes høyden med planen for alle bestand. Bestand der høyden avviker mye, får merket «Høyden avviker» og et forslag til ny middelhøyde som du selv godtar. Bestand som ser hogd ut, får merket «Ser hogd ut». Høyden er beregnet med KI fra satellittbilder, ofte fra 2018–2020, og er mindre nøyaktig enn laser, så datoen for bildet vises alltid. Dataene hentes via SkogIQ-serveren, og ingen opplysninger om deg eller eiendommen sendes til Meta eller AWS. Personvernerklæringen er oppdatert (versjon 1.26) og må godtas på nytt.

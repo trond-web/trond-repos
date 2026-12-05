@@ -417,3 +417,9 @@ body.flate-aktiv .fab, body.flate-aktiv .gpsstripe, body.flate-aktiv .sporstatus
 
 .tema-nr { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-2, #5b6b63); }
 .effekt-andre.tema-plan li span.tema-nr, .effekt-andre.tema-plan li span.tema-nr span { color: var(--text-2, #5b6b63); font-weight: 400; } .effekt-andre.tema-plan li span.tema-nr b { font-weight: 600; }
+
+/* Trehøyde fra satellitt (Meta/WRI) */
+.th-felt { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); border-left: 4px solid #31a354; display: grid; gap: 4px; font-size: 14px; }
+.th-felt small { color: var(--muted); font-size: 12px; } .th-felt .knapp { justify-self: start; }
+.th-felt.th-avvik { border-left-color: #e0b13a; background: rgba(224,177,58,.14); } .th-felt.th-hogd { border-left-color: #d0543c; background: rgba(208,84,60,.12); } .th-felt.th-usikker { border-left-color: #8a8a85; }
+.th-skala { display: flex; align-items: center; gap: 2px; margin: 4px 0 2px; } .th-skala span { flex: 1; text-align: center; font-size: 11px; font-weight: 700; padding: 2px 0; border-radius: 4px; color: #1b1c19; } .th-skala span:nth-child(n+5) { color: #fff; } .th-skala small { margin-left: 4px; color: var(--muted); }
