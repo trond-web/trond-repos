@@ -4,6 +4,7 @@
 import { oppsummer, kontroller, KULTURER, GRUPPER } from './skifteplan.js';
 import { husdyrgjodsel, forbalanse, kontrollerHusdyr, kontrollerBeite, kontrollerRom, produksjonstilskudd, verdier } from './husdyr.js';
 import { klimabalanse } from './klima.js';
+import { forbudsjett, kontrollerForplan, harForplan } from './forplan.js';
 import { tilskuddsoversikt, kommendeFrister } from './tilskudd.js';
 import { oppsummering as kslOppsummering } from './ksl.js';
 import { drift, hvaFinnes, MENY } from './driftsomrader.js';
@@ -65,7 +66,7 @@ export function husdyrHtml(S, iAar) {
   const sv = snarveier([
     ['skifteplan:husdyr', '🐄', 'Dyr og fjøs', 'Dyrehold, avvik og plass i fjøset'],
     ['skifteplan:husdyr-gjodsel', '💩', 'Husdyrgjødsel', 'Mengde, fosfor, lager og spredeareal'],
-    ['skifteplan:husdyr-for', '🌾', 'Fôr og beite', 'Fôrbalanse, rundballer og beiteplan'],
+    ['skifteplan:husdyr-for', '🌾', 'Fôr og beite', 'Fôrplan, rasjon, fôrbalanse og beiteplan'],
     ['skifteplan:husdyr-mattilsynet', '🛡️', 'Mattilsynet', 'Dyrevelferd, tilsyn og dokumentasjon'],
     ['skifteplan:husdyr-tilskudd', '💰', 'Produksjonstilskudd', 'Anslag for dyreholdet og arealene'],
   ]);
@@ -74,7 +75,9 @@ export function husdyrHtml(S, iAar) {
       <div class="knapperad"><button type="button" class="knapp primar" data-gaa="skifteplan:husdyr">Legg inn dyrene</button></div></div>${sv}`;
   }
   const g = trygt(() => husdyrgjodsel(S, a)); const f = trygt(() => forbalanse(S, a)); const pt = trygt(() => produksjonstilskudd(S, a));
-  const funn = sorterFunn(trygt(() => [...kontrollerHusdyr(S, a), ...kontrollerBeite(S, a), ...kontrollerRom(S)], []));
+  const funn = sorterFunn(trygt(() => [...kontrollerHusdyr(S, a), ...kontrollerBeite(S, a), ...kontrollerRom(S), ...kontrollerForplan(S?.skifteplan?.dyrehold)], []));
+  const fb = trygt(() => (harForplan(S?.skifteplan?.dyrehold) && S.skifteplan.dyrehold.forplan?.partier?.length ? forbudsjett(S.skifteplan.dyrehold) : null));
+  const dmy = (x) => `${Number(x.slice(8, 10))}.${Number(x.slice(5, 7))}.`;
   const ok = (x, ja, nei) => (x >= 0 ? `<span class="hd-ok">✓ ${ja}</span>` : `<span class="hd-ikke">✕ ${nei}</span>`);
   return `<div class="omr-topp"><span class="hint">Planår ${a}</span></div>
     <div class="kort"><div class="detalj-topp"><h3>Dyrene</h3><a href="#" data-gaa="skifteplan:husdyr" class="hint">Endre ›</a></div>
@@ -85,6 +88,7 @@ export function husdyrHtml(S, iAar) {
       ${g ? kpi(n0(g.lagerBehov), 'm³ lager trengs', g.lager == null ? 'Legg inn lageret ditt' : ok(g.lager - g.lagerBehov, `${n0(g.lager)} m³ – nok`, `${n0(g.lager)} m³ – for lite`), 'skifteplan:husdyr-gjodsel') : ''}
       ${f ? kpi(`${f.balanse.grovfor >= 0 ? '+' : ''}${n0(f.balanse.grovfor)}`, 'FEm grovfôr i balanse', ok(f.balanse.grovfor, 'nok grovfôr', 'for lite grovfôr'), 'skifteplan:husdyr-for') : ''}
       ${f ? kpi(n0(f.rundballerBehov), 'rundballer trengs', `${n0(f.rundballerProd)} høstes`, 'skifteplan:husdyr-for') : ''}
+      ${fb ? kpi(fb.rekker ? '✓' : dmy(fb.tomDato), fb.rekker ? 'grovfôret rekker til beiteslipp' : 'grovfôret er tomt', fb.rekker ? `beiteslipp ${dmy(fb.slipp)}` : `mangler ca. ${n0(fb.rundballer.mangler)} rundballer`, 'skifteplan:husdyr-for') : ''}
       ${pt ? kpi(n0(pt.sum), 'kr produksjonstilskudd', 'grovt anslag', 'skifteplan:husdyr-tilskudd') : ''}
     </div>
     <div class="kort"><h3>Følg opp</h3>${funn.length ? funnListe(funn, 6) : '<p class="hint">✓ Ingen avvik eller varsler for husdyrholdet.</p>'}</div>
