@@ -8,6 +8,7 @@ import { pefcAlder, avstand } from './pefc.js';
 import { misForBestand } from './mis-bestand.js';
 import { bestandsverdi, STANDARD_VERDI } from './verdi.js';
 import { risikoPerBestand } from './skade.js';
+import { KILDER as SKJOTSEL_KILDER, treslagValg, plantetallVoksested, suppleringsgrense, treantallEtterPleie, forsteTynningSenest, sisteTynningHo, overhoyde, maksUttak, overholdtGran, raateAndel, RAATE_SKIFTE, ROTSTOP_TEKST, SKOGFOND_MIN_DAA } from './skjotselsregler.js';
 
 export const MOTOR_VERSJON = 1;
 
@@ -24,6 +25,7 @@ export const KILDER = {
   klimatiltak: { navn: 'Landbruksdirektoratet: tilskudd til klimatiltak i skog – gjødsling 40 %, tettere planting 30 %, suppleringsplanting 30 %', url: 'https://www.landbruksdirektoratet.no/nb/skogbruk/ordninger-for-skogbruk/tilskudd-til-tettere-skogplanting-som-klimatiltak' },
   torv: { navn: 'NIBIO: Hogst og grøfting på torvmark gir utslipp av CO₂ fra nedbrytning av torv', url: 'https://www.nibio.no/' },
   okonomi: { navn: 'Faustmann – forventningsverdi og optimalt hogsttidspunkt (SkogIQ verdiberegning med dine priser og rente)', url: null },
+  ...SKJOTSEL_KILDER,
 };
 
 // Prinsipper styrer vektingen mellom biologi, bærekraft og økonomi.
@@ -50,19 +52,13 @@ export function plantetall(treslag, bonitet) {
   if (treslag === 'F') return bo >= 17 ? { anbefalt: 250, min: 150, intervall: '190–340' } : bo >= 11 ? { anbefalt: 180, min: 100, intervall: '120–240' } : { anbefalt: 100, min: 50, intervall: '80–130' };
   return bo >= 20 ? { anbefalt: 220, min: 150, intervall: '150–300' } : bo >= 14 ? { anbefalt: 180, min: 100, intervall: '130–230' } : { anbefalt: 100, min: 50, intervall: '60–140' };
 }
-// Treantall etter regulering (ungskogpleie), etter bonitet. Standarden for ungskogpleie (Hedmark/Oppland 2015) gir
-// 150–250 stammer/daa; Skogkurs anbefaler den øvre delen på høy bonitet (250 ved 4–6 m på G23) og minst 200
-// framtidsstammer der det er mulig. Furu holdes litt tettere for kvaliteten. Lauvbestand og stormutsatt skog: 120.
-const MAAL_GRAN = { 6: 150, 8: 150, 11: 160, 14: 180, 17: 200, 20: 220, 23: 240, 26: 250 };
-const MAAL_FURU = { 6: 150, 8: 160, 11: 180, 14: 200, 17: 220, 20: 240, 23: 240, 26: 240 };
-export function maalTetthet(treslag, bonitet, stormutsatt = false) {
-  if (stormutsatt && treslag !== 'L') return 120;
-  if (treslag === 'L') return 120;
-  const tab = treslag === 'F' ? MAAL_FURU : MAAL_GRAN;
-  const bo = Number(bonitet) || 11;
-  const trinn = Object.keys(tab).map(Number);
-  const naer = trinn.reduce((a, t) => (Math.abs(t - bo) < Math.abs(a - bo) ? t : a), trinn[0]);
-  return tab[naer];
+// Treantall etter siste ungskogpleie, etter treslag og bonitet. Tettere når bestandet skal tynnes senere (flere trær å
+// velge mellom), glissere når det ikke skal tynnes. Tynning lønner seg normalt i gran fra G14 og i furu fra F11.
+// Lauvbestand og stormutsatt skog: 120.
+export const tynningEgnet = (treslag, bonitet) => (treslag === 'F' ? (Number(bonitet) || 11) >= 11 : (Number(bonitet) || 11) >= 14);
+export function maalTetthet(treslag, bonitet, stormutsatt = false, { tynning = tynningEgnet(treslag, bonitet) } = {}) {
+  if (treslag === 'L' || stormutsatt) return 120;
+  return treantallEtterPleie(treslag, bonitet, { tynning });
 }
 // Middelhøyde etter alder (samme enkle høydekurve som Skogbrand-modulen), skalert til registrert høyde.
 const modellH = (alder, h40) => (alder <= 0 ? 0 : Math.min(1.6, (alder / 40) ** 0.75) * h40 * 0.85);
@@ -150,7 +146,7 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
   const utvalg = S.bestand.filter((b) => !bestandIder || bestandIder.includes(b.id));
 
   // Foryngelseskjede etter hogst (flate) eller for hogstflater uten foryngelse.
-  const foryngelse = (b, hogstAar, form, kilde = 'etter hogst') => {
+  const foryngelseKjede = (b, hogstAar, form, kilde = 'etter hogst') => {
     const s = startTilstand(b); const ts = b.treslag || 'G'; const bo = s.h40;
     const karbon = PRINSIPPER[prinsippFor(b)].karbon;
     if (form === 'lukket') return;
@@ -164,13 +160,26 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
       legg(b, 'ungskogpleie', hogstAar + aarTilHoyde(3, bo), 2, `Ungskogpleie ned til ${maalTetthet('F', bo)} trær/daa`, 'Naturlig furuforyngelse blir ofte tett. Ungskogpleie ved 2–4 m høyde.', ['ungskogpleie'], { regel: 'ungskogpleie-etter-hogst' });
       return;
     }
-    const pt = plantetall(ts === 'L' ? 'G' : ts, bo);
+    // Treslag for den nye skogen: etter voksestedet (bonitet og markfuktighet) og råte i grana.
+    const valgTs = treslagValg({ ...b, bonitet: bo });
+    const nyTs = valgTs.treslag === 'L' ? 'L' : valgTs.treslag === 'F' ? 'F' : 'G';
+    const markberedes = !organiskJord(b);
+    if (nyTs === 'L') {
+      if (markberedes) legg(b, 'markberedning', hogstAar, 2, 'Markberedning (flekk) for bjørk', 'Bjørk spirer best på blottlagt mineraljord. Markberedning samme høst som hogsten.', ['snutebille'], { regel: 'markberedning' });
+      legg(b, 'planting', hogstAar + 1, 1, 'Foryngelse med bjørk (planting eller naturlig foryngelse), ca. 150–200 planter/daa', `${valgTs.tekst} Foryngelsesplikt etter hogst (forskriften § 6).`, ['forskrift', ...valgTs.kilder], { regel: 'planting-skifte', treslagsskifte: 'L' });
+      legg(b, 'ungskogpleie', hogstAar + 1 + aarTilHoyde(3, bo), 2, `Ungskogpleie ned til ${maalTetthet('L', bo)} trær/daa`, 'Ungskogpleie ved 2–4 m høyde gir færre og bedre trær.', ['ungskogpleie'], { regel: 'ungskogpleie-etter-hogst' });
+      return;
+    }
+    const pt = plantetall(nyTs, bo);
+    const vt = plantetallVoksested(nyTs, bo, { markberedt: markberedes });
     // Karbon: øvre del av tilrådd intervall (tettere planting) og foredlede planter gir raskere oppbygging av karbonlageret.
-    const antall = karbon ? Number(String(pt.intervall).split('–')[1]) || pt.anbefalt : pt.anbefalt;
-    if (bo >= 11) legg(b, 'markberedning', hogstAar, 2, 'Markberedning før planting', 'Markberedning gir høyere overlevelse og mindre gnag av snutebiller, og bedre etablering. Flekkene bør være minst 20 × 20 cm.', ['snutebille'], { regel: 'markberedning' });
-    legg(b, 'planting', hogstAar + 1, 1, `Planting av ${ts === 'F' ? 'furu' : 'gran'}, ca. ${antall} planter/daa (tilrådd ${pt.intervall}, minst ${pt.min})${karbon ? ' – tett planting med foredlede planter' : ''}`, `Foryngelsesplikt etter hogst (forskriften § 6). Plantetall etter forskriften § 7 for bonitet ${bo}. Plant våren etter hogst og markberedning; bruk behandlede eller skjermede planter mot snutebiller.${karbon ? ' Karbon: rask foryngelse, plantetall i øvre del av intervallet og foredlet plantemateriale gir høyere tilvekst og raskere binding. Tettere planting får 30 % statlig klimatilskudd – det kan gjøre tiltaket ikke-addisjonelt for karbonkreditter (se fanen Karbon).' : ''}`, karbon ? ['forskrift', 'snutebille', 'klimatiltak'] : ['forskrift', 'snutebille'], { regel: karbon ? 'planting-karbon' : 'planting', plantetall: antall });
-    legg(b, 'ungskogpleie', hogstAar + 1 + aarTilHoyde(3, bo), 2, `Ungskogpleie ned til ${maalTetthet(ts === 'L' ? 'G' : ts, bo)} trær/daa`, 'Ungskogpleie ved 1–5 m høyde. Fjern konkurrerende lauv, men la ca. 10 % lauv stå (forskriften/PEFC).', ['ungskogpleie', 'forskrift'], { regel: 'ungskogpleie-etter-hogst' });
-    if ((ts === 'G' && bo >= 14) || (ts === 'F' && bo >= 11)) legg(b, 'tynning', hogstAar + 1 + aarTilHoyde(13, bo), 3, 'Førstegangstynning ved 12–14 m overhøyde', 'Tynning gir grovere trær og høyere rotnetto ved sluttavvirkning.', ['tynning'], { regel: 'tynning-lang' });
+    const antall = karbon ? Math.max(vt, Number(String(pt.intervall).split('–')[1]) || pt.anbefalt) : Math.max(vt, pt.min);
+    const navn = nyTs === 'F' ? 'furu' : 'gran';
+    if (markberedes) legg(b, 'markberedning', hogstAar, 2, 'Markberedning før planting', 'Markberedning gir høyere overlevelse og mindre gnag av snutebiller, og bedre etablering – også på svak bonitet. Flekkene bør være minst 20 × 20 cm.', ['snutebille'], { regel: 'markberedning' });
+    const skifteTekst = valgTs.tekst ? ` ${valgTs.tekst}` : '';
+    legg(b, 'planting', hogstAar + 1, 1, `Planting av ${navn}, ca. ${antall} planter/daa (forskriften: tilrådd ${pt.intervall}, minst ${pt.min})${valgTs.skifte ? ' – treslagsskifte' : ''}${karbon ? ' – tett planting med foredlede planter' : ''}`, `Foryngelsesplikt etter hogst (forskriften § 6). Plantetallet er tilpasset bonitet ${bo}${markberedes ? ' og markberedning' : ' uten markberedning'}, med om lag 15 % avgang regnet inn.${skifteTekst} Plant våren etter hogst og markberedning (fram til 1. juli) eller fra 20. august; bruk behandlede eller skjermede planter mot snutebiller. Kontroller plantefeltet etter tre vekstsesonger og suppler om det står færre enn ${suppleringsgrense(nyTs, bo, { markberedt: markberedes })} levende planter/daa.${karbon ? ' Karbon: rask foryngelse, plantetall i øvre del av intervallet og foredlet plantemateriale gir høyere tilvekst og raskere binding. Tettere planting får 30 % statlig klimatilskudd – det kan gjøre tiltaket ikke-addisjonelt for karbonkreditter (se fanen Karbon).' : ''}`, [...(karbon ? ['forskrift', 'snutebille', 'klimatiltak'] : ['forskrift', 'snutebille']), 'utplanting', ...valgTs.kilder], { regel: karbon ? 'planting-karbon' : 'planting', plantetall: antall, ...(valgTs.skifte ? { treslagsskifte: nyTs } : {}) });
+    legg(b, 'ungskogpleie', hogstAar + 1 + aarTilHoyde(3, bo), 2, `Ungskogpleie ned til ${maalTetthet(nyTs, bo)} trær/daa`, 'Ungskogpleie ved 1–5 m høyde, mens stubbene er små (mindre råteinngang). Fjern konkurrerende lauv, men la om lag 10 % lauv stå (forskriften/PEFC).', ['ungskogpleie', 'forskrift'], { regel: 'ungskogpleie-etter-hogst' });
+    if (tynningEgnet(nyTs, bo)) legg(b, 'tynning', hogstAar + 1 + aarTilHoyde(13, bo), 3, 'Førstegangstynning ved 12–14 m overhøyde', 'Tynning gir grovere trær og høyere rotnetto ved sluttavvirkning.', ['tynning'], { regel: 'tynning-lang' });
   };
 
   // Karbon: gjødsling (ca. 15 kg N/daa) av eldre gran- og furuskog ca. 10 år før hogst gir 1–2 m³/daa ekstra tilvekst.
@@ -202,7 +211,7 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
       if (!utfort(b, 'planting').length && !utfort(b, 'markberedning').length) {
         const hAar = hogd?.aar ?? iAar - 1;
         const form = ts === 'F' && bo <= 14 ? 'frotre' : ts === 'L' && bo < 17 ? 'flate-naturlig' : 'flate';
-        foryngelse(b, Math.max(iAar - 1, hAar), form, 'hogstflate');
+        foryngelseKjede(b, Math.max(iAar - 1, hAar), form, 'hogstflate');
         continue;
       }
     }
@@ -223,7 +232,7 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
           if (dekning) {
             legg(b, 'ungskogpleie', iAar, 1, `Fullfør ungskogpleien på resterende ${String(dekning.rest).replace('.', ',')} daa – ned til ca. ${maal} trær/daa (nå ${tre}). ${String(dekning.daa).replace('.', ',')} daa ble pleiet ${dekning.dato}.`, `Bare ${Math.round(dekning.andel * 100)} % av bestandet er pleiet. Resten står tett med lauv som konkurrerer med bartrærne; pleien er billigst og gir størst effekt mens trærne er 1–5 m.`, ['ungskogpleie'], { regel: 'ungskogpleie-rest', maalTetthet: maal, arealDaa: dekning.rest });
           } else
-          legg(b, 'ungskogpleie', iAar + om, sen ? 1 : 2, `Ungskogpleie ned til ca. ${maal} trær/daa${tre ? ` (nå ${tre})` : ''}`, `${sen ? 'Bestandet er over 6 m – ungskogpleie haster for å unngå tynne, ustabile trær. ' : `Høyde ca. ${h.toFixed(1)} m – riktig fase for ungskogpleie (1–5 m). `}Målt treantall ${storm ? '100–140 trær/daa fordi bestandet er stormutsatt' : '150–250 trær/daa'} gir stabile trær med god diametertilvekst; behold ca. 10 % lauv.`, storm ? ['ungskogpleie', 'storm'] : ['ungskogpleie'], { regel: 'ungskogpleie', maalTetthet: maal });
+          legg(b, 'ungskogpleie', iAar + om, sen ? 1 : 2, `Ungskogpleie ned til ca. ${maal} trær/daa${tre ? ` (nå ${tre})` : ''}`, `${sen ? 'Bestandet er over 6 m – ungskogpleie haster for å unngå tynne, ustabile trær. ' : `Høyde om lag ${h.toFixed(1)} m – riktig fase for ungskogpleie (1–5 m). `}${storm ? 'Glissent (100–140 trær/daa) fordi bestandet er stormutsatt' : `${maal} trær/daa ${tynningEgnet(ts, bo) ? 'passer når bestandet skal tynnes senere' : 'passer fordi bestandet trolig ikke tynnes – da bør det stå glissent fra start'}`}. Det gir stabile trær med stor krone og god rot; behold om lag 10 % lauv. Pleie mens trærne er små gir mindre råteinngang i stubbene.`, storm ? ['ungskogpleie', 'storm'] : ['ungskogpleie'], { regel: 'ungskogpleie', maalTetthet: maal });
         }
       }
     }
@@ -246,13 +255,14 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
         let om = h >= fra ? 0 : null;
         if (om === null) for (let k = 1; k <= 30; k++) if (hoydeOm(b, k) >= fra) { om = k; break; }
         const hDa = om != null ? hoydeOm(b, om) : 0;
-        const forSent = forste && h > 16;
+        // All tynning før ca. 18 m overhøyde i gran og 20 m i furu – senere øker stormfaren og gevinsten blir liten.
+        const forSent = overhoyde(h) > sisteTynningHo(ts) || (forste && h > 16);
         if (om != null && !forSent && hDa <= til + 2 && (b.treantall == null || b.treantall > 100)) {
           const volDa = s.volumDaa * (1 + 0.03 * om);
           const uttakDaa = volDa * hogstAndel('tynning', inn);
           if (uttakDaa >= 3) {
             const netto = uttakDaa * (b.areal || 0) * hogstNettoPerM3('tynning', b, inn);
-            legg(b, 'tynning', iAar + om, om === 0 ? 1 : 2, `${forste ? 'Første' : 'Andre'}gangstynning ved ${fra}–${til} m (ca. ${Math.round(uttakDaa * (b.areal || 0))} m³)`, `Overhøyde ca. ${hDa.toFixed(0)} m i ${iAar + om}. Tynning tar ut ${Math.round(hogstAndel('tynning', inn) * 100)} % (maks 40 % for stabilitet) og gir grovere, mer verdifulle trær. Anslått netto ${kr(netto)}.`, ['tynning', 'storm'], { regel: 'tynning' });
+            legg(b, 'tynning', iAar + om, om === 0 ? 1 : 2, `${forste ? 'Første' : 'Andre'}gangstynning ved ${fra}–${til} m (ca. ${Math.round(uttakDaa * (b.areal || 0))} m³)`, `Overhøyde om lag ${hDa.toFixed(0)} m i ${iAar + om}. ${forste ? `Første tynning bør skje senest ved ${forsteTynningSenest(ts, bo)} m overhøyde. ` : ''}Tynning tar ut ${Math.round(hogstAndel('tynning', inn) * 100)} % (maks ${Math.round(maksUttak(forste) * 100)} % av grunnflata for stabilitet) og gir grovere, mer verdifulle trær. Anslått netto ${kr(netto)}.${ts === 'G' ? ` ${ROTSTOP_TEKST}` : ''}`, ['tynning', 'storm'], { regel: 'tynning' });
           }
         }
       }
@@ -265,7 +275,17 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
       const nedreAar = iAar + Math.max(0, Math.ceil((pefcAlder(bo)?.nedre ?? min) - s.alder));
       let maalAar = Math.max(opt?.hogstAar ?? iAar + Math.max(0, min - s.alder), nedreAar) + Pb.forlengelse;
       if (storm && s.alder >= (pefcAlder(bo)?.nedre ?? min)) maalAar = Math.min(maalAar, iAar + 2);
-      if (maalAar <= slutt) hogstKandidater.push({ b, maalAar, s, opt, risiko: r });
+      // Gran (og furu) bør være hogd senest ved yngste alder for hogstklasse V + 10 %. Råten gran (≥ 35 %) og skog med
+      // svekket helse (kontroll fra satellitt) bør hogges tidlig – råten gran kan vurderes alt i hogstklasse IV.
+      const hk5 = laavesteHogstalder(b, inn);
+      const grenser = hkGrenser(b, inn);
+      const overholdt = ts !== 'L' && overholdtGran({ ...b, treslag: 'G' }, hk5, s.alder);
+      const raate = raateAndel(b);
+      const raaten = ts === 'G' && raate != null && raate >= RAATE_SKIFTE && grenser?.IV && s.alder >= grenser.IV;
+      const svekket = (b.tiltak || []).some((t) => t.kilde === 'satellitt' && t.status !== 'utfort') && s.alder >= (grenser?.IV ?? min);
+      const tidlig = overholdt ? 'overholdt' : raaten ? 'raate' : svekket ? 'svekket' : null;
+      if (tidlig) maalAar = Math.min(maalAar, iAar + (tidlig === 'svekket' ? 2 : 1));
+      if (maalAar <= slutt) hogstKandidater.push({ b, maalAar, s, opt, risiko: r, tidlig, raate });
       else if (Pb.karbon) gjodsling(b, iAar + 1);
     }
   }
@@ -290,6 +310,13 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
     const m3 = vol(aar);
     if (aar - iAar >= 8) gjodsling(b, aar - 10);
     const utsatt = aar > k.maalAar ? ` Utsatt fra ${k.maalAar} for jevn avvirkning innenfor tilveksten.` : '';
+    const tidligTekst = {
+      overholdt: ` Bestandet er eldre enn yngste alder for hogstklasse V + 10 %. ${ts === 'G' ? 'Gammel gran får mer råte, også i neste omløp, og står dårlig mot vind' : 'Furu kan stå lenger der trærne vokser inn i bedre betalte sortiment, men tynning av så gammel furu lønner seg sjelden'}.`,
+      raate: ` ${k.raate} % råte i grana – råten gran bør hogges tidlig, gjerne alt i hogstklasse IV, før verdien faller mer.`,
+      svekket: ' Satellittbildene viser svekket skog her – bestand med dårlig sunnhet bør prioriteres for hogst.',
+    }[k.tidlig] || '';
+    const raatefri = ts === 'G' && (k.raate === 0 || /råtefri|uten råte|ingen råte/i.test(b.merknad || ''));
+    const vinterTekst = raatefri ? ' Grana er råtefri – hogg om vinteren, så smitter ikke råten inn i stubbene.' : '';
     const okonomi = opt ? ` Økonomisk optimalt hogstår er ${opt.hogstAar} (alder ${opt.alderVedHogst}) med ${vInn.rente} % rente.` : '';
     const Pk = PRINSIPPER[prinsippFor(b)];
     const karbonTekst = Pk.karbon && aar > k.maalAar - Pk.forlengelse ? ` Karbon: hogsten er lagt minst ${Pk.forlengelse} år etter økonomisk optimum for å bygge karbonlager${k.risiko?.storm?.nivaa?.id === 'hoy' ? ', men framskyndet fordi stormrisikoen er høy (tap må dekkes fra bufferen)' : ''}.` : '';
@@ -300,8 +327,8 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
     } else {
       const netto = m3 * hogstNettoPerM3('sluttavvirkning', b, inn);
       const formTekst = valg.form === 'frotre' ? 'frøtrestilling (5–10 frøtrær/daa)' : 'flatehogst';
-      legg(b, 'sluttavvirkning', aar, aar <= iAar + 2 ? 1 : 2, `Sluttavvirkning – ${formTekst}, ca. ${Math.round(m3)} m³`, `${valg.tekst} Alder ${Math.round(s.alder)} år, laveste hogstalder etter PEFC er ${pefcAlder(bo)?.nedre ?? '–'} år. Anslått netto ${kr(netto)}. Behold minst 10 livsløpstrær/daa og kantsoner mot vann (PEFC).${okonomi}${karbonTekst}${utsatt}`, Pk.karbon ? ['okonomi', 'pefc', 'karbonOmlop'] : ['okonomi', 'pefc'], { regel: 'sluttavvirkning', hogstform: valg.form === 'frotre' ? 'frotre' : 'flatehogst' });
-      foryngelse(b, aar, valg.form);
+      legg(b, 'sluttavvirkning', aar, aar <= iAar + 2 ? 1 : 2, `Sluttavvirkning – ${formTekst}, ca. ${Math.round(m3)} m³`, `${valg.tekst} Alder ${Math.round(s.alder)} år, laveste hogstalder etter PEFC er ${pefcAlder(bo)?.nedre ?? '–'} år. Anslått netto ${kr(netto)}. Behold minst 10 livsløpstrær/daa og kantsoner mot vann (PEFC).${tidligTekst}${vinterTekst} Sett av nok skogfond til ny skog – normalt minst ${SKOGFOND_MIN_DAA.toLocaleString('nb-NO')} kr/daa ved flatehogst.${okonomi}${karbonTekst}${utsatt}`, Pk.karbon ? ['okonomi', 'pefc', 'karbonOmlop'] : ['okonomi', 'pefc'], { regel: 'sluttavvirkning', hogstform: valg.form === 'frotre' ? 'frotre' : 'flatehogst', ...(k.tidlig ? { tidlig: k.tidlig } : {}) });
+      foryngelseKjede(b, aar, valg.form);
     }
   }
   return ut.sort((a, c) => a.aar - c.aar || a.prioritet - c.prioritet);
@@ -324,7 +351,7 @@ export function oppsummer(forslag, S) {
 export function signatur(b) {
   const s = startTilstand(b);
   return JSON.stringify([b.treslag, b.bonitet, Math.round(s.alder / 3), Math.round(s.volumDaa), b.ungskog?.treantallFor ?? b.treantall, b.hoyde ? Math.round(b.hoyde) : null, b.hogstklasse, Math.round((b.areal || 0) * 2), !!b.miljo,
-    (b.tiltak || []).filter((t) => t.status === 'utfort').map((t) => `${t.type}:${t.aar}`).sort().join(','), ...(b.tetthetsklasse ? [b.tetthetsklasse] : [])]);
+    (b.tiltak || []).filter((t) => t.status === 'utfort').map((t) => `${t.type}:${t.aar}`).sort().join(','), ...(b.tetthetsklasse ? [b.tetthetsklasse] : []), ...(b.raate != null ? [`raate:${b.raate}`] : [])]);
 }
 export function merkKjort(b, prinsipp) { b.motor = { signatur: signatur(b), kjort: new Date().toISOString().slice(0, 10), prinsipp, versjon: MOTOR_VERSJON }; }
 

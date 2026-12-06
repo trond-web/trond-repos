@@ -93,6 +93,7 @@ const FELT = {
   volumDaa: ['VOLUM_DAA', 'M3_DAA', 'VOLUM_PR_DAA', 'VOLDAA', 'M3DAA', 'VOLUM_PER_DAA', 'SP_AVOLPRDA', 'SP_BVOLPRDA'],
   volum: ['VOLUM', 'VOLUM_TOTAL', 'TOTALVOLUM', 'M3', 'VOL', 'VOLUM_M3', 'TOT_VOLUM', 'SP_AVOLTOT'],
   treantall: ['TREANTALL', 'TREANTALL_DAA', 'TREANT_DAA', 'TRE_DAA', 'STAMMETALL', 'N_DAA'],
+  raate: ['RAATE', 'RÅTE', 'RATE_PST', 'RAATE_PST', 'ROTRAATE', 'RÅTEANDEL'],
   hoyde: ['MIDDELHOYDE', 'HOYDE', 'HL', 'LOREYS_HOYDE', 'MHOYDE', 'SP_HOYDE', 'SP_BMIDHO'],
   // Ungskog (hogstklasse II)
   treantallFor: ['TREANTALL_FOR', 'TREANTALL_FOR_REGULERING', 'TRE_FOR_REG', 'SP_TREFREG'],
@@ -245,6 +246,7 @@ export function normaliserBestand(props, geometri, arealGeomDaa, iAar = new Date
     alder: tall(hent('alder')),
     volumDaa: volumDaa !== null ? runde(volumDaa, 2) : null,
     treantall: tall(hent('treantall')),
+    ...(() => { const r = tall(hent('raate')); return r != null && r >= 0 && r <= 100 ? { raate: r } : {}; })(),
     hoyde: tall(hent('hoyde')),
     miljo: Boolean(hent('miljo')) && !['0', 'NEI', 'N', 'FALSE'].includes(String(hent('miljo')).toUpperCase()),
     merknad: hent('merknad') ? String(hent('merknad')) : '',
