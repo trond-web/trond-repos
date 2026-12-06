@@ -3584,9 +3584,15 @@ function kobleHendelser() {
     skogKommuner: async () => [...(S?.eiendom?.kommune || S?.eiendom?.kommunenr ? [{ nr: S.eiendom.kommunenr || '', navn: S.eiendom.kommune || '' }] : []), ...(await listPlaner()).filter((p) => p.kommunenr).map((p) => ({ nr: p.kommunenr, navn: '' }))],
     merke: (n) => { const m = $('#nettverkMerke'); if (m) { m.hidden = !n; m.textContent = n > 9 ? '9+' : String(n || ''); } },
     // «Se og sammenlign» på et svar: oppdraget med forespørselen i den åpne planen
+    apneNettverk: () => { visFane('nettverk'); if (erMobil()) settArk('halv'); },
     apneTilbud: (rid) => { const o = (S?.oppdrag || []).find((x) => x.tilbud?.relay?.id === rid); if (!o) { melding('Forespørselen hører til en annen plan. Åpne den planen og se under Tiltak › Oppdrag.', 'feil'); return; } visFane('tiltak'); visTiltakVisning('oppdrag'); oppdragVisning?.apne(o.id, 'utforer'); },
   });
-  const startNettverk = (meg) => { if (meg?.registrering) nettverk.start(); };
+  const startNettverk = (meg) => {
+    if (!meg?.registrering) return; nettverk.start();
+    // Ny skogeier (registrert i logginn.html): tilby kobling til innkjøpere, entreprenører og rådgivere med en gang.
+    let ny = null; try { ny = localStorage.getItem('skogiq-ny-skogeier'); if (ny) localStorage.removeItem('skogiq-ny-skogeier'); } catch { /* privat modus */ }
+    if (ny && ny === meg.bruker) (async () => { for (let i = 0; i < 60 && document.querySelector('dialog[open]'); i++) await new Promise((ok) => setTimeout(ok, 1000)); nettverk.komIGang(); })();
+  };
   if (innloggetBruker()) startNettverk(innloggetBruker()); else window.addEventListener('skogiq-innlogget', (e) => startNettverk(e.detail), { once: true });
   // «📨 Be om tilbud» – den enkle veien til et oppdrag med tilbudsforespørsel (tilbud-hurtig.js).
   hurtigTilbud = lagHurtigTilbud({
@@ -3917,8 +3923,18 @@ async function visVelkomst(meg, { tving = false } = {}) {
       const r = await fetch(`${SYNK_API}/api/nettverk`, { credentials: 'same-origin' }); if (!r.ok) return; const d = await r.json(); const p = el.querySelector('[data-velkomst-nett]'); if (!p) return;
       const roller = d.roller || []; const s = d.statistikk || {}; const aktive = (d.koblinger || []).filter((k) => k.status === 'aktiv');
       const del = [];
-      if (roller.includes('skogeier')) { const mine = aktive.filter((k) => k.jegEr === 'skogeier'); del.push(`SkogIQ har <b>${s.innkjopere} ${s.innkjopere === 1 ? 'innkjøper' : 'innkjøpere'}</b> og <b>${s.entreprenorer} ${s.entreprenorer === 1 ? 'entreprenør' : 'entreprenører'}</b>.${mine.length ? ` Du er koblet til ${mine.length}.` : ' Knytt deg til dem i Nettverk.'}`); }
-      if (roller.includes('innkjoper') || roller.includes('entreprenor')) { const mine = aktive.filter((k) => k.jegEr === 'aktor'); del.push(`Du har <b>${mine.length} skogeier${mine.length === 1 ? '' : 'e'}</b> i nettverket.`); }
+      if (roller.includes('skogeier')) {
+        const mine = aktive.filter((k) => k.jegEr === 'skogeier'); const m = d.mangler || {};
+        del.push(`SkogIQ har <b>${s.innkjopere} ${s.innkjopere === 1 ? 'innkjøper' : 'innkjøpere'}</b> og <b>${s.entreprenorer} ${s.entreprenorer === 1 ? 'entreprenør' : 'entreprenører'}</b>.${mine.length ? ` Du er koblet til ${mine.length}.` : ''}`);
+        // Påminnelse hver dag til skogeieren er koblet til (eller har bedt om) både innkjøper og entreprenør.
+        const mangler = [m.innkjoper && 'innkjøper', m.entreprenor && 'entreprenør'].filter(Boolean);
+        if (mangler.length) del.push(`Du er ikke koblet til ${mangler.length === 2 ? 'en innkjøper eller entreprenør' : `en ${mangler[0]}`} ennå – <b>knytt deg til dem i Nettverk.</b>${d.varsling ? '' : ' Der kan du også be om at aktører i fylket får beskjed (uten navnet ditt) hvis kommunen mangler en.'}`);
+        const ii = (d.interesserte || []).length; if (ii) del.push(`${ii} ${ii === 1 ? 'aktør' : 'aktører'} har meldt interesse for å samarbeide med deg.`);
+      }
+      if (roller.includes('innkjoper') || roller.includes('entreprenor')) {
+        const mine = aktive.filter((k) => k.jegEr === 'aktor'); del.push(`Du har <b>${mine.length} skogeier${mine.length === 1 ? '' : 'e'}</b> i nettverket.`);
+        const sig = (d.signaler || []).filter((x) => !x.interessert).length; if (sig) del.push(`${sig} skogeier${sig === 1 ? '' : 'e'} i fylket ditt mangler innkjøper eller entreprenør – meld interesse i Nettverk.`);
+      }
       if (d.ulest) del.push(`<b>${d.ulest} ulest${d.ulest === 1 ? '' : 'e'} melding${d.ulest === 1 ? '' : 'er'}</b>.`);
       if (d.forespørsler) del.push(`<b>${d.forespørsler} ny${d.forespørsler === 1 ? '' : 'e'} forespørsel${d.forespørsler === 1 ? '' : 'er'}</b> om kobling.`);
       if (!del.length) return;

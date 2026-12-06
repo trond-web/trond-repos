@@ -2184,3 +2184,9 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .sa-tiltak { background: color-mix(in srgb, #9b5fc0 12%, transparent); border-radius: 8px; padding: 6px 9px; margin: 6px 0; }
 .sa-kildemerke.efda { border-color: #9b5fc0; color: #9b5fc0; font-weight: 600; }
 .sa-efda { border-left: 3px solid #9b5fc0; padding-left: 8px; margin: 4px 0; }
+/* Nettverk: frivillig varsling, signaler til aktører og «Kom i gang» (nettverk-ui.js) */
+.nv-varsling { display: flex; gap: 10px; align-items: flex-start; background: var(--surface-2); border-radius: 12px; padding: 9px 12px; margin: 6px 0 10px; font-size: 13.5px; cursor: pointer; }
+.nv-varsling input { margin-top: 3px; flex: none; }
+.nv-varsling > span { display: flex; flex-direction: column; gap: 2px; }
+.nv-signal .nv-hoved b { font-weight: 600; }
+.nv-kig .om-dialog-inn { max-width: 560px; }

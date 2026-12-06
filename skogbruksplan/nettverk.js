@@ -7,6 +7,10 @@
 //   * Koblinger: én part ber om kobling (skogeier → aktør, eller aktør → skogeier), den andre godtar eller avslår.
 //     En aktiv kobling kan avsluttes av begge. Rollen i koblingen er «innkjoper» eller «entreprenor».
 //   * Chat: meldinger i hver aktiv kobling, med lest-markør per bruker (uleste telles).
+//   * Varsling (frivillig for skogeieren): mangler en kommune der skogeieren har skog innkjøper eller entreprenør,
+//     får innkjøpere/entreprenører som opererer i samme fylke et anonymt signal («en skogeier i Løten mangler
+//     entreprenør») – uten navn. Aktøren kan «Melde interesse»; da ser skogeieren aktøren og bestemmer selv om hen vil
+//     be om kobling. Først da får aktøren vite hvem skogeieren er.
 // brukere: { hent(u) → { navn, visning, epost, profil:{ roller, foretak, kommune } } | null, alle() → [...] }
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -28,8 +32,9 @@ export function kommuneSett(lister) { const nr = new Set(); const navn = new Set
 const treffer = (aktor, sett, rolle = '') => (rolle === 'radgiver' && kommunerFor(aktor).length === 0) || kommunerFor(aktor).some((k) => sett.nr.has(k.nr) || sett.navn.has(nrm(k.navn)));
 
 export function lagNettverk({ fil = null, brukere, naa = () => Date.now(), skogKommuner = () => [] } = {}) {
-  let data = { koblinger: {}, meldinger: {}, lest: {} };
-  if (fil) { try { data = { koblinger: {}, meldinger: {}, lest: {}, ...JSON.parse(readFileSync(fil, 'utf8')) }; } catch { /* ny */ } }
+  const tom = () => ({ koblinger: {}, meldinger: {}, lest: {}, varsling: {}, interesse: {} });
+  let data = tom();
+  if (fil) { try { data = { ...tom(), ...JSON.parse(readFileSync(fil, 'utf8')) }; } catch { /* ny */ } }
   let t = null; const lagre = () => { if (!fil) return; clearTimeout(t); t = setTimeout(() => { try { writeFileSync(fil, JSON.stringify(data)); } catch { /* ignorer */ } }, 500); };
   const sendt = new Map(); // bruker → tidspunkter (spamgrense)
   const feil = (status, f) => ({ feil: f, status });
@@ -37,6 +42,10 @@ export function lagNettverk({ fil = null, brukere, naa = () => Date.now(), skogK
   const mine = (u) => Object.values(data.koblinger).filter((k) => k.skogeier === u || k.aktor === u);
   const motpart = (k, u) => (k.skogeier === u ? k.aktor : k.skogeier);
   const ulest = (k, u) => { const sist = data.lest[`${k.id}|${u}`] || 0; return (data.meldinger[k.id] || []).filter((m) => m.fra !== u && m.tid > sist).length; };
+  const levende = (k) => k.status === 'foresporsel' || k.status === 'aktiv';
+  // Har skogeieren (eller ber om) en kobling til en aktør med rollen?
+  const harRolleKobling = (s, r) => mine(s).some((k) => k.skogeier === s && k.rolle === r && levende(k));
+  const fylke = (nr) => (/^\d{4}$/.test(String(nr || '')) ? String(nr).slice(0, 2) : '');
   const tilgang = (kid, u) => { const k = data.koblinger[kid]; return k && (k.skogeier === u || k.aktor === u) ? k : null; };
 
   return {
@@ -59,12 +68,64 @@ export function lagNettverk({ fil = null, brukere, naa = () => Date.now(), skogK
     koblingMellom(a, b) { const k = Object.values(data.koblinger).find((x) => x.status === 'aktiv' && ((x.skogeier === a && x.aktor === b) || (x.skogeier === b && x.aktor === a))); return k ? k.id : null; },
     // Kommunene der skogeieren har skog: profilen, planene i skyen og planene på enheten (klient = [{ nr, navn }]).
     skogKommunerFor(u, klient = []) { const b = brukere.hent(u); return kommuneSett([kommunerFor(b), b?.profil?.kommune ? [{ navn: b.profil.kommune }] : [], skogKommuner(u) || [], klient]); },
+    // Anonyme signaler til en innkjøper/entreprenør: skogeiere som har valgt varsling og har skog i en kommune i et
+    // fylke der aktøren opererer, uten noen innkjøper/entreprenør (med den rollen) i kommunen. Aldri navn – bare
+    // signal-id (tilfeldig, ny ved hver påmelding), rolle og kommunenavn.
+    signaler(u) {
+      const meg = brukere.hent(u); const mineR = ['innkjoper', 'entreprenor'].filter((r) => roller(meg).includes(r));
+      const mineFylker = new Set(kommunerFor(meg).map((k) => fylke(k.nr)).filter(Boolean));
+      if (!mineR.length || !mineFylker.size) return [];
+      const alle = brukere.alle().filter((b) => !b.sperret);
+      const dekket = (nr, r, s) => alle.some((b) => b.navn !== s && synligSom(b, r) && kommunerFor(b).some((k) => k.nr === nr));
+      const ut = [];
+      for (const [s, v] of Object.entries(data.varsling)) {
+        if (s === u) continue; const sb = brukere.hent(s); if (!sb || sb.sperret || !roller(sb).includes('skogeier')) continue;
+        if (mine(s).some((k) => k.aktor === u && levende(k))) continue; // allerede koblet (eller forespurt)
+        const kv = this.skogKommunerFor(s).liste.filter((k) => mineFylker.has(fylke(k.nr)));
+        const r = mineR.find((x) => !harRolleKobling(s, x) && kv.some((k) => !dekket(k.nr, x, s))); if (!r) continue;
+        const mangler = mineR.filter((x) => !harRolleKobling(s, x) && kv.some((k) => !dekket(k.nr, x, s)));
+        const kommuner = [...new Set(kv.filter((k) => mangler.some((x) => !dekket(k.nr, x, s))).map((k) => k.navn || k.nr))];
+        ut.push({ id: v.id, roller: mangler, kommuner, interessert: !!data.interesse[`${v.id}|${u}`] });
+      }
+      return ut.sort((a, b) => a.kommuner.join().localeCompare(b.kommuner.join(), 'nb'));
+    },
+    // Skogeieren slår varsling av eller på. Ny påmelding gir ny signal-id (gamle interesser forsvinner).
+    varsling(u, pa) {
+      const b = brukere.hent(u); if (!b) return feil(401, 'Logg inn');
+      if (!roller(b).includes('skogeier')) return feil(403, 'Bare skogeiere kan be om varsling');
+      if (pa) { if (!data.varsling[u]) data.varsling[u] = { id: id(), tid: naa() }; }
+      else { const v = data.varsling[u]; delete data.varsling[u]; if (v) for (const n of Object.keys(data.interesse)) if (n.startsWith(`${v.id}|`)) delete data.interesse[n]; }
+      lagre(); return { ok: true, varsling: !!data.varsling[u] };
+    },
+    // Aktøren melder (eller trekker) interesse for et signal. Skogeieren ser da aktøren; aktøren ser fortsatt ikke skogeieren.
+    interesse(u, sid, { trekk = false } = {}) {
+      const sig = this.signaler(u).find((x) => x.id === sid);
+      const s = Object.keys(data.varsling).find((x) => data.varsling[x].id === sid);
+      if (trekk) { delete data.interesse[`${sid}|${u}`]; lagre(); return { ok: true, interessert: false }; }
+      if (!sig || !s) return feil(404, 'Signalet finnes ikke lenger');
+      data.interesse[`${sid}|${u}`] = { skogeier: s, aktor: u, roller: sig.roller, tid: naa() }; lagre();
+      return { ok: true, interessert: true };
+    },
+    // Skogeieren skjuler en interessert aktør.
+    skjulInteresse(u, aktor) {
+      const v = data.varsling[u]; if (!v) return feil(404, 'Finnes ikke');
+      delete data.interesse[`${v.id}|${String(aktor || '')}`]; lagre(); return { ok: true };
+    },
+    // Aktører som har meldt interesse for skogeieren (og som skogeieren ikke er koblet til ennå).
+    interesserte(u) {
+      const v = data.varsling[u]; if (!v) return [];
+      return Object.values(data.interesse).filter((x) => x.skogeier === u && !mine(u).some((k) => k.aktor === x.aktor && levende(k)))
+        .map((x) => { const b = brukere.hent(x.aktor); return b && !b.sperret ? { ...kort(b), interesseRoller: (x.roller || []).filter((r) => roller(b).includes(r)), tid: x.tid } : null; })
+        .filter((x) => x && x.interesseRoller.length).sort((a, b) => b.tid - a.tid);
+    },
     // Oversikten for en bruker: statistikk, koblingene med motpart og uleste meldinger.
     oversikt(u) {
       const k = mine(u).filter((x) => x.status !== 'avslatt' || x.fra !== u || naa() - (x.besvart || 0) < 7 * 864e5)
         .map((x) => { const m = (data.meldinger[x.id] || []).at(-1); return { id: x.id, rolle: x.rolle, status: x.status, jegEr: x.skogeier === u ? 'skogeier' : 'aktor', fraMeg: x.fra === u, opprettet: x.opprettet, besvart: x.besvart || null, motpart: kort(brukere.hent(motpart(x, u))) || { bruker: motpart(x, u), navn: motpart(x, u), roller: [] }, ulest: x.status === 'aktiv' ? ulest(x, u) : 0, siste: m ? { tekst: m.tekst.slice(0, 120), tid: m.tid, fraMeg: m.fra === u } : null }; })
         .sort((a, b) => (b.siste?.tid || b.opprettet) - (a.siste?.tid || a.opprettet));
-      return { roller: roller(brukere.hent(u)), statistikk: this.statistikk(), koblinger: k, ulest: k.reduce((s, x) => s + x.ulest, 0), forespørsler: k.filter((x) => x.status === 'foresporsel' && !x.fraMeg).length };
+      const rl = roller(brukere.hent(u)); const skog = rl.includes('skogeier');
+      const ekstra = { ...(skog ? { varsling: !!data.varsling[u], mangler: { innkjoper: !harRolleKobling(u, 'innkjoper'), entreprenor: !harRolleKobling(u, 'entreprenor') }, interesserte: this.interesserte(u) } : {}), ...(rl.includes('innkjoper') || rl.includes('entreprenor') ? { signaler: this.signaler(u) } : {}) };
+      return { roller: rl, statistikk: this.statistikk(), koblinger: k, ulest: k.reduce((s, x) => s + x.ulest, 0), forespørsler: k.filter((x) => x.status === 'foresporsel' && !x.fraMeg).length, ...ekstra };
     },
     // Be om kobling. til = brukernavn (fra katalogen) eller e-postadresse (invitasjon fra aktør).
     be(u, { til, rolle } = {}) {
@@ -125,10 +186,18 @@ export function lagNettverk({ fil = null, brukere, naa = () => Date.now(), skogK
       data.lest[`${k.id}|${u}`] = tid; lagre();
       return { ok: true, melding: { id: m.id, fraMeg: true, tekst: m.tekst, tid: m.tid } };
     },
-    // Når en bruker slettes: koblinger og meldinger fjernes.
-    // Innsyn: koblingene og alle meldingene brukeren er part i.
-    eksport(u) { return mine(u).map((k) => ({ ...k, motpart: kort(brukere.hent(motpart(k, u))), meldinger: (data.meldinger[k.id] || []).map((m) => ({ fraMeg: m.fra === u, tekst: m.tekst, tid: new Date(m.tid).toISOString() })) })); },
-    slettBruker(u) { for (const k of Object.values(data.koblinger)) if (k.skogeier === u || k.aktor === u) { delete data.koblinger[k.id]; delete data.meldinger[k.id]; } lagre(); },
+    // Når en bruker slettes: koblinger, meldinger, varsling og interesser fjernes.
+    // Innsyn: koblingene og alle meldingene brukeren er part i, varslingen og interessene.
+    eksport(u) {
+      const koblinger = mine(u).map((k) => ({ ...k, motpart: kort(brukere.hent(motpart(k, u))), meldinger: (data.meldinger[k.id] || []).map((m) => ({ fraMeg: m.fra === u, tekst: m.tekst, tid: new Date(m.tid).toISOString() })) }));
+      const v = data.varsling[u];
+      return { koblinger, varsling: v ? { pa: true, fra: new Date(v.tid).toISOString() } : null, interesseFraAktorer: this.interesserte(u).map((x) => ({ aktor: x.navn, foretak: x.foretak, roller: x.interesseRoller, tid: new Date(x.tid).toISOString() })), mineInteresser: Object.values(data.interesse).filter((x) => x.aktor === u).map((x) => ({ roller: x.roller, tid: new Date(x.tid).toISOString() })) };
+    },
+    slettBruker(u) {
+      for (const k of Object.values(data.koblinger)) if (k.skogeier === u || k.aktor === u) { delete data.koblinger[k.id]; delete data.meldinger[k.id]; }
+      delete data.varsling[u]; for (const [n, x] of Object.entries(data.interesse)) if (x.skogeier === u || x.aktor === u) delete data.interesse[n];
+      lagre();
+    },
     _data: () => data,
   };
 }
@@ -152,6 +221,12 @@ export function nettverkApi(nett, { bruker, cors = () => ({}) }, req, res, sti, 
       // Uten kjente kommuner vises bare rådgivere som gjelder hele landet.
       const aktorer = sett.liste.length ? nett.aktorer(u, { q: q.get('q') || '', rolle, kommuner: sett }) : (!rolle || rolle === 'radgiver' ? nett.aktorer(u, { q: q.get('q') || '', rolle: 'radgiver', kommuner: sett }) : []);
       return json(200, { aktorer, mineKommuner: sett.liste, manglerKommune: !sett.liste.length });
+    }
+    if (sti === '/api/nettverk/varsling' && req.method === 'PUT') { const b = await kropp(); return b ? svar(nett.varsling(u, !!b.pa)) : json(400, { feil: 'Ugyldig forespørsel' }); }
+    if (sti === '/api/nettverk/interesse' && req.method === 'POST') {
+      const b = await kropp(); if (!b) return json(400, { feil: 'Ugyldig forespørsel' });
+      if (b.skjul) return svar(nett.skjulInteresse(u, b.skjul));
+      return /^[a-f0-9]{16}$/.test(String(b.signal || '')) ? svar(nett.interesse(u, b.signal, { trekk: !!b.trekk })) : json(400, { feil: 'Ugyldig signal' });
     }
     if (sti === '/api/nettverk/koblinger' && req.method === 'POST') { const b = await kropp(); return b ? svar(nett.be(u, b)) : json(400, { feil: 'Ugyldig forespørsel' }); }
     const m = sti.match(/^\/api\/nettverk\/koblinger\/([a-f0-9]{16})(\/meldinger)?$/); if (!m) return json(404, { feil: 'Finnes ikke' });

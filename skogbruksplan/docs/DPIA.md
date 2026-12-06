@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.27 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.28 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -62,7 +62,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | Overføring mellom enheter (`synk`) | Plan eller drone-rute med tilfeldig id | Brukerens initiativ | 90 dager (planer) og 14 dager (droneoppdrag) |
 | Tilbudsforespørsler (`tilbud`) | Oppdrag, kontakt, mottakere, svar | Brukerens initiativ | 180 dager uten bruk |
 | Deling med tømmerkjøper (`tommer`) | Utvalgte bestand, volumer, kontakt | Brukerens initiativ | Til sluttdato, senest 180 dager uten bruk |
-| Nettverk og chat (`nettverk`) | Koblinger (også til en eller flere rådgivere), chatmeldinger, lest-status | Avtale | Til koblingen eller kontoen slettes; høyst 2000 meldinger per kobling |
+| Nettverk og chat (`nettverk`) | Koblinger (også til en eller flere rådgivere), chatmeldinger, lest-status. Frivillig varsling (versjon 1.28): skogeierens valg og tidspunkt, og aktører som har meldt interesse | Avtale | Til koblingen eller kontoen slettes; høyst 2000 meldinger per kobling |
 | Oppdrag til entreprenør (`feltoppdrag`) | Oppdraget og hele skogbruksplanen sendt til én valgt entreprenør i nettverket; entreprenørens rapport med framdrift, miljøsjekk, avvik med bilder og posisjon, navn og signatur | Avtale | Til oppdraget trekkes eller en konto slettes; høyst 1 år etter avslutning |
 | Produksjonsplan for tømmer (`produksjon`) | Innkjøperens eller entreprenørens produksjonsplan: drifter, maskinlag, mottak og ordre med navn på leverandør eller skogeier, kunde og entreprenør | Avtale | Til planen tømmes eller kontoen slettes |
 | John Deere (`jd`) | Tilgangsnøkler til Operations Center | Brukerens initiativ | Til brukeren kobler fra |
@@ -115,7 +115,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | R1 | Uautorisert tilgang til konto ved gjetting eller lekket passord (`konto`) | scrypt-hash med eget salt; minst 8 tegn og ikke e-postnavnet; høyst 10 feil per IP per 15 min; signerte økter; passordbytte og sperring gjør gamle økter ugyldige; HttpOnly og Secure på informasjonskapselen | L | M | **Lav**. Mangler tofaktor for administrator (T1). |
 | R2 | Administrator ser mer enn nødvendig (`bruk`, `profil`) | Bare administratorrollen har brukeroversikten; statistikken kan slås av av brukeren; 400 dagers lagring | L | L | **Lav**. Ingen logg over admininnsyn (T6). |
 | R3 | Lekkasje av skogdata via delingslenker (`tilbud`, `tommer`) | Lange tilfeldige koder; hver mottaker ser bare sitt; sluttdato; sletting etter 180 dager uten bruk; delingen skjer bare på brukerens initiativ | L | M | **Lav**. Lenker kan videresendes. Forespørsler er ikke knyttet til kontoen og slettes ikke ved kontosletting (T4). |
-| R4 | Kartlegging av skogeiere, for eksempel innkjøpere som finner hvem som har hogstmoden skog (`nettverk`, `tommer`) | Skogeiere vises ikke i katalogen; aktører når bare skogeiere som har bedt om kobling eller som de kjenner e-posten til; skogeieren styrer all deling | L | M | **Lav**. Se trigger 8.2. |
+| R4 | Kartlegging av skogeiere, for eksempel innkjøpere som finner hvem som har hogstmoden skog (`nettverk`, `tommer`) | Skogeiere vises ikke i katalogen; aktører når bare skogeiere som har bedt om kobling eller som de kjenner e-posten til; skogeieren styrer all deling. Varsling (versjon 1.28) er frivillig og av som standard: aktører i samme fylke ser bare kommunenavnet og hvilken rolle som mangler, aldri navn, eiendom eller skogdata; signal-id-en er tilfeldig og byttes ved ny påmelding; aktøren får vite hvem skogeieren er først når skogeieren ber om kobling | L | M | **Lav**. Se trigger 8.2. Varsling med navn, eiendom, skogdata eller hogstmodenhet, eller uten skogeierens valg, krever ny vurdering |
 | R5 | Trakassering eller spam i chat (`nettverk`) | Den andre parten må godta koblingen; høyst 30 meldinger/min og 2000 tegn; koblingen kan avsluttes; administrator kan sperre kontoer | L | M | **Lav**. Mangler «Rapporter»-knapp (T5). |
 | R6 | Tap av data eller manglende tilgjengelighet (`sky`) | Versjonshistorikk (10), papirkurv (30 dager), lokal kopi på enhetene, eksport av planer; daglig kryptert sikkerhetskopi på volumet og utenfor Railway (`backup.js`), gjenoppretting testet med `verktoy/gjenopprett-backup.mjs`; alle mellomlagre lagres på volumet (ikke bare i minnet) | L | M | **Lav** når lagring utenfor Railway og `BACKUP_NOKKEL` er satt. **Middels** til da (T2). Mistes nøkkelen, kan kopiene ikke leses, så den må oppbevares sikkert utenfor Railway. |
 | R7 | Overføring til tredjeland og leverandørtilgang (alle) | Lagring i EU (Amsterdam); Anthropic bare med brukerens egen nøkkel; e-post bare når slått på | L | M | **Lav–middels** til databehandleravtaler er inngått (T3). Google Fonts og CDN-er ser IP-adressen (T7). Valhalla (FOSSGIS, EU) får bare koordinatene til velteplass og terminal når brukeren beregner en tømmerrute. |

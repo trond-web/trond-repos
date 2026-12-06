@@ -3,6 +3,9 @@
 // Innkjøper/entreprenør/rådgiver: «Mine skogeiere», forespørsler og invitasjon av skogeiere med e-post.
 // En skogeier kan knytte seg til flere rådgivere. Rådgivere vises i katalogen bare når de selv har valgt det.
 // Uleste meldinger og nye forespørsler vises som merke på fanen. Serveren: nettverk.js (/api/nettverk).
+// Varsling (frivillig): skogeieren kan la innkjøpere/entreprenører i fylket få vite – uten navn – at en kommune der
+// hen har skog mangler innkjøper eller entreprenør. Aktører som «Melder interesse», vises for skogeieren, som selv
+// bestemmer om hen vil be om kobling. «Kom i gang» (komIGang) vises etter registrering som skogeier.
 import { API, RAILWAY } from './plan-synk.js';
 import { mailto, appAdresse } from './epost.js';
 import { innloggetBruker, lagreKommuner, minProfil, RADGIVER_TYPER } from './innlogging.js';
@@ -16,7 +19,7 @@ export const antall = (n, r) => `${nb(n)} ${n === 1 ? ROLLE[r].entall : ROLLE[r]
 const tid = (ms) => { const d = new Date(ms); const idag = new Date(); return d.toDateString() === idag.toDateString() ? d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + (d.getFullYear() !== idag.getFullYear() ? ` ${d.getFullYear()}` : ''); };
 
 // skogKommuner() → [{ nr, navn }]: kommunene til planene på enheten (skogeiere ser aktører i disse kommunene).
-export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKommuner = async () => [], apneTilbud = () => {} }) {
+export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKommuner = async () => [], apneTilbud = () => {}, apneNettverk = () => {} }) {
   let data = null; let feil = ''; let laster = false; let sok = { q: '', rolle: '', liste: null, laster: false }; let chat = null; let poll = null; let bakgrunn = null; let sistUlest = 0; let synlig = false; let kvRed = null; let kvVelger = null; let innboks = []; /* tilbudsforespørsler til innkjøpere/entreprenører */ let nyeSvar = []; /* svar til skogeieren */ let tbApen = null; /* forespørselen som er åpen i appen */ let epostForslag = null; // ferdig e-post etter invitasjon (mailto)
   async function kall(sti, { metode = 'GET', kropp } = {}) {
     const r = await fetch(`${API}${sti}`, { method: metode, headers: kropp ? { 'Content-Type': 'application/json' } : {}, credentials: 'same-origin', body: kropp ? JSON.stringify(kropp) : undefined });
@@ -91,15 +94,79 @@ export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKom
     return `<section class="nv-del">
       <h3>🌲 Som skogeier</h3>
       ${nyeSvarHtml()}
+      ${interesserteHtml()}
       ${liste('🪵 Mine innkjøpere', aktive.filter((k) => k.rolle === 'innkjoper'), 'Ingen ennå. Finn en innkjøper under og be om kobling.')}
       ${liste('🚜 Mine entreprenører', aktive.filter((k) => k.rolle === 'entreprenor'), 'Ingen ennå. Finn en entreprenør under og be om kobling.')}
       ${liste('📊 Mine rådgivere', aktive.filter((k) => k.rolle === 'radgiver'), 'Ingen ennå. Du kan knytte deg til en eller flere rådgivere – skogbruk, landbruk, regnskap, skatt og annet. Finn dem under.')}
       <h4 class="undertittel">Finn innkjøpere, entreprenører og rådgivere</h4>
       ${kvRed === 'skog' ? kvRedHtml('Kommuner du har skog i', 'Kommunene til planene dine teller med automatisk. Legg til flere her.') : sok.mangler ? `<div class="nv-kv-info mangler">📍 Vi vet ikke hvilke kommuner du har skog i. Lag eller last opp en skogbruksplan, eller <button type="button" class="lenkeknapp" data-nv="kv-skog">legg til kommuner</button> – da ser du innkjøpere, entreprenører og rådgivere som opererer der. Rådgivere som jobber i hele landet, vises alltid.</div>` : sok.mineKommuner?.length ? `<div class="nv-kv-info">📍 Viser innkjøpere, entreprenører og rådgivere som opererer i <b>${esc(kommuneTekst(sok.mineKommuner, 4))}</b>, og rådgivere i hele landet. <button type="button" class="lenkeknapp" data-nv="kv-skog">Endre</button></div>` : ''}
+      ${varslingHtml()}
       <div class="nv-sok"><input type="search" data-nv-sok placeholder="Søk navn, firma eller kommune" value="${esc(sok.q)}" aria-label="Søk etter aktører"><select data-nv-rolle aria-label="Rolle"><option value="">Alle</option><option value="innkjoper" ${sok.rolle === 'innkjoper' ? 'selected' : ''}>Innkjøpere</option><option value="entreprenor" ${sok.rolle === 'entreprenor' ? 'selected' : ''}>Entreprenører</option><option value="radgiver" ${sok.rolle === 'radgiver' ? 'selected' : ''}>Rådgivere</option></select><button type="button" class="knapp" data-nv="sok">Søk</button></div>
       ${sok.laster ? '<p class="hint">Søker …</p>' : sok.liste ? (sok.liste.length ? sok.liste.map((a) => personHtml({ motpart: a }, { knapper: AKTORER.filter((r) => a.roller.includes(r) && (r !== 'radgiver' || a.radgiver?.synlig)).map((r) => (a.kobling ? `<span class="nv-merke">${a.kobling === 'aktiv' ? '✓ koblet' : 'venter'}</span>` : `<button type="button" class="knapp liten" data-nv="be" data-til="${esc(a.bruker)}" data-rolle="${r}">＋ ${ROLLE[r].kort || ROLLE[r].navn}</button>`)).filter((x, i, l) => l.indexOf(x) === i).join('') })).join('') : '<p class="hint">Ingen treff.</p>') : ''}
     </section>`;
   }
+  // ---------- varsling og interesse ----------
+  const mangelTekst = (r) => r.map((x) => ROLLE[x].entall).join(' og ');
+  function varslingHtml() {
+    return `<label class="nv-varsling"><input type="checkbox" data-nv-varsling ${data.varsling ? 'checked' : ''}> <span><b>Si fra når det mangler innkjøper eller entreprenør der jeg har skog</b><span class="hint">Innkjøpere og entreprenører i samme fylke får vite at det finnes en skogeier i kommunen – aldri navnet ditt. De kan melde interesse, og du bestemmer selv om du vil be om kobling.</span></span></label>`;
+  }
+  function interesserteHtml() {
+    const l = data.interesserte || []; if (!l.length) return '';
+    return `<h4 class="undertittel">🙋 Har meldt interesse <span class="nv-ulest">${l.length}</span></h4><p class="hint" style="margin-top:0">De vet ikke hvem du er før du ber om kobling.</p>
+      ${l.map((a) => personHtml({ motpart: a }, { knapper: `${a.interesseRoller.map((r) => `<button type="button" class="knapp liten primar" data-nv="be" data-til="${esc(a.bruker)}" data-rolle="${r}">＋ ${ROLLE[r].navn}</button>`).join('')}<button type="button" class="knapp liten" data-nv="skjul-int" data-til="${esc(a.bruker)}">Skjul</button>` })).join('')}`;
+  }
+  function signalerHtml() {
+    const l = data.signaler || []; if (!l.length) return '';
+    const nye = l.filter((x) => !x.interessert).length;
+    return `<h4 class="undertittel">🔔 Skogeiere uten innkjøper eller entreprenør ${nye ? `<span class="nv-ulest">${nye}</span>` : `<span class="hint">${l.length}</span>`}</h4>
+      <p class="hint" style="margin-top:0">Skogeiere i fylket ditt har bedt om at aktører får vite at kommunen mangler innkjøper eller entreprenør. Du ser ikke hvem de er. Melder du interesse, ser skogeieren deg og kan be om kobling – da får du vite navnet.</p>
+      ${l.map((x) => `<div class="nv-person nv-signal"><span class="nv-hoved"><b>🌲 En skogeier i ${esc(kommuneTekst(x.kommuner.map((navn) => ({ navn })), 3))}</b><span class="hint">mangler ${esc(mangelTekst(x.roller))}</span></span><span class="nv-knapper">${x.interessert ? `<span class="nv-merke">✓ Interesse meldt</span><button type="button" class="knapp liten" data-nv="interesse-trekk" data-id="${esc(x.id)}">Trekk</button>` : `<button type="button" class="knapp liten primar" data-nv="interesse" data-id="${esc(x.id)}">🙋 Meld interesse</button>`}</span></div>`).join('')}`;
+  }
+  async function settVarsling(pa) {
+    const r = await kall('/api/nettverk/varsling', { metode: 'PUT', kropp: { pa } }); if (data) data.varsling = r.varsling;
+    melding(r.varsling ? 'Innkjøpere og entreprenører i fylket får beskjed – uten navnet ditt – når kommunen din mangler innkjøper eller entreprenør.' : 'Varslingen er slått av.');
+  }
+
+  // ---------- kom i gang (etter registrering som skogeier) ----------
+  async function komIGang() {
+    if (document.querySelector('.nv-kig')) return;
+    const d = document.createElement('dialog'); d.className = 'om-dialog nv-kig';
+    const ramme = (inn) => `<div class="om-dialog-inn"><div class="om-topp"><h2>🤝 Kom i gang med nettverket</h2><button type="button" class="tb-lukk" data-kig="lukk" aria-label="Lukk">×</button></div>${inn}</div>`;
+    d.innerHTML = ramme('<p class="hint">Henter innkjøpere, entreprenører og rådgivere …</p>');
+    document.body.appendChild(d); d.showModal();
+    d.addEventListener('close', () => d.parentNode?.removeChild(d));
+    let liste = []; let ukjent = false; let varsling = false;
+    try {
+      const lok = await skogKommuner().catch(() => []);
+      const nr = [...new Set(lok.map((k) => k.nr).filter((x) => /^\d{4}$/.test(String(x))))];
+      const r = await kall(`/api/nettverk/aktorer?kommuner=${nr.join(',')}`); liste = r.aktorer || []; ukjent = !!r.manglerKommune;
+      varsling = !!(data || await kall('/api/nettverk')).varsling;
+    } catch (e) { d.innerHTML = ramme(`<p>${esc(e.message)}</p><div class="knapperad"><button type="button" class="knapp" data-kig="lukk">Lukk</button></div>`); }
+    const tegnKig = () => {
+      const grupper = AKTORER.map((r) => [r, liste.filter((a) => a.roller.includes(r) && (r !== 'radgiver' || a.radgiver?.synlig))]);
+      const mangler = ['innkjoper', 'entreprenor'].filter((r) => !ukjent && !grupper.find((g) => g[0] === r)[1].length);
+      d.innerHTML = ramme(`<p>Knytt deg til innkjøpere, entreprenører og rådgivere som opererer der du har skog. Dere kan skrive sammen og dele planer og tilbud direkte i SkogIQ.ai. Ingen ser deg før du selv ber om kobling.</p>
+        ${ukjent ? '<p class="nv-kv-info mangler">📍 Vi vet ikke ennå hvor du har skog. Lag eller last opp en skogbruksplan, eller velg kommuner under Nettverk – da ser du aktørene som opererer der.</p>' : ''}
+        ${grupper.map(([r, l]) => (l.length ? `<h4 class="undertittel">${ROLLE[r].ikon} ${ROLLE[r].flertall[0].toUpperCase()}${ROLLE[r].flertall.slice(1)} <span class="hint">${l.length}</span></h4>${l.slice(0, 8).map((a) => personHtml({ motpart: a }, { knapper: a.kobling ? `<span class="nv-merke">${a.kobling === 'aktiv' ? '✓ koblet' : 'venter'}</span>` : `<button type="button" class="knapp liten" data-kig="be" data-til="${esc(a.bruker)}" data-rolle="${r}">＋ Be om kobling</button>` })).join('')}` : '')).join('')}
+        ${mangler.length ? `<p class="hint">Ingen ${mangler.map((r) => ROLLE[r].flertall.split(' ')[0]).join(' eller ')} opererer i kommunene dine i SkogIQ.ai ennå.</p>` : ''}
+        <label class="nv-varsling"><input type="checkbox" data-kig-varsling ${varsling ? 'checked' : ''}> <span><b>Si fra når det mangler innkjøper eller entreprenør der jeg har skog</b><span class="hint">Innkjøpere og entreprenører i samme fylke får vite at det finnes en skogeier i kommunen – aldri navnet ditt. De kan melde interesse, og du bestemmer selv om du vil be om kobling. Du kan endre dette i Nettverk.</span></span></label>
+        <div class="knapperad"><button type="button" class="knapp primar" data-kig="nettverk">Åpne Nettverk</button><button type="button" class="knapp" data-kig="lukk">Senere</button></div>`);
+      fyllBilder(d);
+    };
+    if (d.open) tegnKig();
+    d.addEventListener('change', async (e) => { if (!e.target.matches('[data-kig-varsling]')) return; try { await settVarsling(e.target.checked); varsling = e.target.checked; } catch (err) { e.target.checked = !e.target.checked; melding(err.message, 'feil'); } });
+    d.addEventListener('click', async (e) => {
+      if (e.target === d) { d.close(); return; }
+      const b = e.target.closest('[data-kig]'); if (!b) return; const h = b.dataset.kig;
+      if (h === 'lukk') d.close();
+      if (h === 'nettverk') { d.close(); apneNettverk(); }
+      if (h === 'be') {
+        try { const r = await kall('/api/nettverk/koblinger', { metode: 'POST', kropp: { til: b.dataset.til, rolle: b.dataset.rolle } }); const a = liste.find((x) => x.bruker === b.dataset.til); if (a) a.kobling = r.status; melding('Forespørselen er sendt. Du får beskjed når den er godtatt.'); tegnKig(); hent({ stille: true }); }
+        catch (err) { melding(err.message, 'feil'); }
+      }
+    });
+  }
+
   // ---------- tilbudsforespørsler (innkjøper/entreprenør) ----------
   const nyeTilbud = () => innboks.filter((x) => x.status === 'sendt' && !x.apnet && !x.svart && !x.avslatt && !x.utlopt);
   const datoKort = (d) => (d ? String(d).slice(0, 10).split('-').reverse().slice(0, 2).join('.') : '');
@@ -150,6 +217,7 @@ export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKom
       ${erTilbudsmottaker() ? '<div class="nv-kv-info">📊 Planlegg hogst, framkjøring, velteplass, tømmerbil og leveranser til mottak i <b>SkogIQ Produksjon</b> – oppdragene kan hentes inn som drifter. <a class="knapp liten primar" href="produksjon.html">Åpne produksjonsplanen</a></div>' : ''}
       ${harRolle('entreprenor') ? '<div class="nv-kv-info">📲 Oppdrag som skogeiere sender deg, gjennomfører du i <b>SkogIQ Entreprenør</b> på mobilen – framdrift, miljøsjekk, avvik med bilde og ferdigmelding med signatur. <a class="knapp liten primar" href="entreprenor.html">Åpne SkogIQ Entreprenør</a></div>' : ''}
       ${innboksHtml()}
+      ${signalerHtml()}
       ${harRolle('radgiver') ? `<div class="nv-kv-info${rg?.synlig ? '' : ' skjult'}">📊 <b>${esc(rgTekst(rg) || 'Rådgiver')}</b>${rg?.beskrivelse ? ` – ${esc(rg.beskrivelse)}` : ''}<br>${rg?.synlig ? '✓ Skogeiere og gårdbrukere kan finne deg og be om kobling.' : '🔒 Du er skjult i katalogen – du inviterer selv kundene dine under.'} <button type="button" class="lenkeknapp" data-nv="profil">Endre i Min profil</button></div>` : ''}
       ${kvRed === 'aktor' ? kvRedHtml('Kommuner du opererer i', bareRadgiver ? 'Valgfritt for rådgivere – uten kommuner vises du for skogeiere og gårdbrukere i hele landet.' : 'Skogeiere med skog i disse kommunene finner deg i katalogen.') : `<div class="nv-kv-info${egneKv.length || bareRadgiver ? '' : ' mangler'}">📍 ${egneKv.length ? `Du opererer i <b>${esc(kommuneTekst(egneKv, 5))}</b>` : bareRadgiver ? 'Du vises for skogeiere og gårdbrukere i hele landet.' : 'Du har ikke valgt kommuner – skogeiere finner deg ikke ennå.'} <button type="button" class="lenkeknapp" data-nv="kv-aktor">${egneKv.length ? 'Endre' : bareRadgiver ? 'Begrens til kommuner' : 'Velg kommuner'}</button></div>`}
       ${liste('🌲 Mine skogeiere', aktive, 'Ingen skogeiere ennå. Skogeiere kan finne deg og be om kobling, eller du kan invitere dem under.')}
@@ -254,6 +322,8 @@ export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKom
       if (['godta', 'avsla', 'trekk'].includes(h)) { await kall(`/api/nettverk/koblinger/${k.dataset.id}`, { metode: 'PUT', kropp: { handling: h } }); melding(h === 'godta' ? 'Koblingen er godtatt – dere kan nå chatte.' : h === 'avsla' ? 'Forespørselen er avslått.' : 'Forespørselen er trukket.'); await hent(); if (h === 'godta') apneChat(k.dataset.id); }
       if (h === 'avslutt') { if (!confirm('Avslutte koblingen? Chatten stenges for begge.')) return; await kall(`/api/nettverk/koblinger/${k.dataset.id}`, { metode: 'PUT', kropp: { handling: 'avslutt' } }); chat = null; clearInterval(poll); await hent(); }
       if (h === 'chat') apneChat(k.dataset.id);
+      if (h === 'interesse' || h === 'interesse-trekk') { await kall('/api/nettverk/interesse', { metode: 'POST', kropp: { signal: k.dataset.id, trekk: h === 'interesse-trekk' } }); melding(h === 'interesse' ? 'Interessen er meldt. Skogeieren ser deg og kan be om kobling – da får du vite hvem det er.' : 'Interessen er trukket.'); await hent(); }
+      if (h === 'skjul-int') { await kall('/api/nettverk/interesse', { metode: 'POST', kropp: { skjul: k.dataset.til } }); await hent(); }
       if (h === 'tilbake') { chat = null; clearInterval(poll); await hent(); }
     } catch (err) { melding(err.message, 'feil'); }
   });
@@ -261,6 +331,7 @@ export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKom
   window.addEventListener('message', (e) => { if (e.origin !== location.origin || e.data?.skogiq !== 'tilbud') return; const x = innboks.find((y) => y.id === e.data.id); if (x) { if (e.data.hendelse === 'svar') x.svart = Date.now(); if (e.data.hendelse === 'avslag') x.avslatt = Date.now(); } melding(e.data.hendelse === 'avslag' ? 'Skogeieren har fått beskjed om at oppdraget ikke er aktuelt.' : 'Tilbudet er sendt. Skogeieren har fått beskjed.'); oppdaterMerke(); });
   // Endret profil (rådgiveropplysninger, kommuner, roller): hent oversikten på nytt.
   window.addEventListener('skogiq-profil', () => { if (synlig) hent({ stille: true }).then(() => { if (synlig && !chat) tegn(); }); });
+  document.addEventListener('change', async (e) => { if (!e.target.matches?.('[data-nv-varsling]') || !rot()?.contains(e.target)) return; try { await settVarsling(e.target.checked); } catch (err) { e.target.checked = !e.target.checked; melding(err.message, 'feil'); } });
   document.addEventListener('submit', (e) => { if (!e.target.matches?.('[data-nv-skjema]')) return; e.preventDefault(); const t = e.target.querySelector('[data-nv-tekst]'); sendMelding(t.value); });
   document.addEventListener('keydown', (e) => {
     if (e.target.matches?.('[data-nv-tekst]') && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMelding(e.target.value); }
@@ -276,6 +347,7 @@ export function lagNettverk({ rot, melding, innlogget, merke = () => {}, skogKom
     start() { if (bakgrunn) return; hent({ stille: true }); bakgrunn = setInterval(() => { if (!document.hidden) hent({ stille: true }); }, 60000); },
     data: () => data,
     hent,
+    komIGang,
     apneChat,
   };
 }

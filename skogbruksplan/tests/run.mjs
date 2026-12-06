@@ -4062,6 +4062,42 @@ test('Kommuner: velger (søk, rensing), profil, og skogeiere ser bare aktører i
   const med = await kjor('/api/nettverk/aktorer?kommuner=3114,abc&kommunenavn=L%C3%B8ten', 'ola@x.no'); assert.deepEqual(med.d.aktorer.map((a) => a.bruker).sort(), ['kari@x.no', 'per@x.no']); assert.equal(med.d.mineKommuner.length, 2);
 });
 
+test('Nettverk: frivillig varsling – anonyme signaler i samme fylke, «Meld interesse», navn først ved kobling', async () => {
+  const { lagNettverk } = await import('../nettverk.js');
+  const B = { 'ola@x.no': { navn: 'ola@x.no', visning: 'Ola Skog', profil: { roller: ['skogeier'] } },
+    'kari@x.no': { navn: 'kari@x.no', visning: 'Kari', profil: { roller: ['innkjoper'], foretak: 'Tømmer AS', kommuner: [{ nr: '3420', navn: 'Elverum' }, { nr: '3412', navn: 'Løten' }] } },
+    'per@x.no': { navn: 'per@x.no', visning: 'Per', profil: { roller: ['entreprenor'], kommuner: [{ nr: '3401', navn: 'Kongsvinger' }] } },
+    'ost@x.no': { navn: 'ost@x.no', visning: 'Østfold', profil: { roller: ['entreprenor'], kommuner: [{ nr: '3114', navn: 'Våler' }] } } };
+  const sky = { 'ola@x.no': [{ nr: '3412', navn: 'Løten' }] };
+  const n = lagNettverk({ brukere: { hent: (u) => B[u] || null, alle: () => Object.values(B) }, skogKommuner: (u) => sky[u] || [] });
+  // Uten varsling: ingen signaler
+  assert.deepEqual(n.oversikt('per@x.no').signaler, []); assert.equal(n.oversikt('ola@x.no').varsling, false);
+  assert.deepEqual(n.oversikt('ola@x.no').mangler, { innkjoper: true, entreprenor: true });
+  assert.equal(n.varsling('kari@x.no', true).status, 403, 'bare skogeiere');
+  assert.equal(n.varsling('ola@x.no', true).varsling, true);
+  // Løten har innkjøper (Kari), men ingen entreprenør → Per (Innlandet) får signal, Østfold-entreprenøren og Kari ikke.
+  const sig = n.oversikt('per@x.no').signaler; assert.equal(sig.length, 1); assert.deepEqual(sig[0].kommuner, ['Løten']); assert.deepEqual(sig[0].roller, ['entreprenor']);
+  assert.ok(!JSON.stringify(sig).includes('ola') && !JSON.stringify(sig).includes('Ola'), 'aldri navn eller brukernavn i signalet');
+  assert.deepEqual(n.oversikt('ost@x.no').signaler, []); assert.deepEqual(n.oversikt('kari@x.no').signaler, []);
+  // Meld interesse → skogeieren ser Per; Per ser fortsatt ikke skogeieren
+  assert.equal(n.interesse('ost@x.no', sig[0].id).status, 404, 'bare aktører som får signalet');
+  assert.equal(n.interesse('per@x.no', sig[0].id).interessert, true); assert.equal(n.oversikt('per@x.no').signaler[0].interessert, true);
+  const ii = n.oversikt('ola@x.no').interesserte; assert.equal(ii.length, 1); assert.equal(ii[0].bruker, 'per@x.no'); assert.deepEqual(ii[0].interesseRoller, ['entreprenor']);
+  assert.equal(n.oversikt('per@x.no').koblinger.length, 0);
+  // Skogeieren ber om kobling → Per ser navnet i forespørselen; signalet og interessen forsvinner
+  const k = n.be('ola@x.no', { til: 'per@x.no', rolle: 'entreprenor' }); assert.equal(k.status, 'foresporsel');
+  assert.equal(n.oversikt('per@x.no').koblinger[0].motpart.navn, 'Ola Skog'); assert.deepEqual(n.oversikt('per@x.no').signaler, []); assert.deepEqual(n.oversikt('ola@x.no').interesserte, []);
+  assert.equal(n.oversikt('ola@x.no').mangler.entreprenor, false);
+  // Skjul og avmelding
+  n.svar('ola@x.no', k.kobling, 'trekk'); const s2 = n.oversikt('per@x.no').signaler[0]; assert.ok(s2.interessert);
+  n.skjulInteresse('ola@x.no', 'per@x.no'); assert.deepEqual(n.oversikt('ola@x.no').interesserte, []);
+  n.interesse('per@x.no', s2.id); n.varsling('ola@x.no', false); assert.deepEqual(n.oversikt('per@x.no').signaler, []); assert.equal(Object.keys(n._data().interesse).length, 0);
+  // Ny påmelding gir ny id; eksport og sletting
+  n.varsling('ola@x.no', true); const s3 = n.oversikt('per@x.no').signaler[0]; assert.notEqual(s3.id, s2.id); n.interesse('per@x.no', s3.id);
+  const eks = n.eksport('ola@x.no'); assert.ok(eks.varsling.pa); assert.equal(eks.interesseFraAktorer[0].aktor, 'Per'); assert.equal(n.eksport('per@x.no').mineInteresser.length, 1);
+  n.slettBruker('ola@x.no'); assert.equal(Object.keys(n._data().varsling).length, 0); assert.equal(Object.keys(n._data().interesse).length, 0);
+});
+
 test('Profilbilde: filtype fra filhodet, størrelse, lagring, bytte, tilgang og sletting med kontoen', async () => {
   const { lagProfilbilder, profilbildeApi, bildetype, MAKS_BYTES } = await import('../profilbilde.js');
   const { mkdtempSync, readdirSync, rmSync } = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path');
@@ -4292,7 +4328,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
