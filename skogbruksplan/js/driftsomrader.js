@@ -6,7 +6,7 @@ import { arealfordeling } from './markslag.js';
 export const OMRADER = {
   skog: { navn: 'Skog', ikon: '🌲', tekst: 'Bestand, tiltak, framskriving, veier, Skogbrand, karbon og PEFC', faner: ['bestand', 'tiltak', 'framskriving', 'veier', 'skogbrand', 'karbon', 'pefc', 'eudr'] },
   jord: { navn: 'Jord', ikon: '🌾', tekst: 'Skifteplan med vekster, jordprøver, gjødsling, plantevern og maskin', underfaner: ['skifter', 'gjodsling', 'sproyting', 'maskin'] },
-  husdyr: { navn: 'Husdyr', ikon: '🐄', tekst: 'Dyrehold, husdyrgjødsel, fôrbalanse, beiteplan, plass i fjøset og produksjonstilskudd', underfaner: ['husdyr', 'husdyr-gjodsel', 'husdyr-for', 'husdyr-mattilsynet', 'husdyr-tilskudd'] },
+  husdyr: { navn: 'Husdyr', ikon: '🐄', tekst: 'Dyrehold, husdyrgjødsel, fôrplan og fôrbalanse, beiteplan, plass i fjøset og produksjonstilskudd', underfaner: ['husdyr', 'husdyr-gjodsel', 'husdyr-for', 'husdyr-mattilsynet', 'husdyr-tilskudd'] },
 };
 // 🧭 Menyen: hvert område har sitt eget åpningsdashboard (start) og sine egne faner i menylinja. «Gården» samler det
 // som gjelder hele eiendommen (verdi, klima, tilskudd, KSL og rapporter). Faner i FELLES_FANER vises i alle områdene.

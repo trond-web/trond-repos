@@ -3,6 +3,7 @@ import { DYRESLAG, FORUTSETNINGER, tomtDyrehold, nyttDyr, verdier, husdyrgjodsel
 import { gjodselbehov, KULTURER, JORDSMONN_KARTLAG } from './skifteplan.js';
 import { fmt } from './charts.js';
 import { lagMattilsynetUi } from './mattilsynet-ui.js';
+import { GROVFOR, KRAFTFOR, STANDARD as FP_STD, tomForplan, nyttParti, forbudsjett, kontrollerForplan, harForplan, parti as fpParti, innstillinger as fpInn } from './forplan.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n0 = (x) => fmt(Math.round(x || 0), 0);
@@ -47,6 +48,62 @@ export function lagHusdyrUi({ SP, aar, hentPlan, lagre, melding, nyId, visGjodsl
         <div><span class="hint">Lagt inn i gjødslingsplanen ${a}</span><b>${n1(g.planTonn)} av ${n1(g.tonnLager)} tonn</b><span>${n1(g.planP)} kg P · <a href="#" data-hd="til-gjodsling">Åpne gjødslingsplanen</a></span></div>
       </div>
       <p class="hint">Fosfor per dyr er normtallene i gjødselforskriften (vedlegg 1). Mengden gjødsel er beregnet fra fosforet og innholdet i gjødseltypen. Gjødsla fra beiteperioden havner på beitet. Bruk egen gjødselanalyse i gjødslingsplanen når du har den.</p>
+    </div>`;
+  }
+
+  // 🧮 Fôrplan: grovfôrlager, rasjon per fase og fôrbudsjett fram til beiteslipp (forplan.js).
+  const FP = () => { const dh = DH(); if (!dh.forplan) dh.forplan = tomForplan(); return dh.forplan; };
+  const dmTekst = (mmdd) => `${Number(mmdd.slice(3, 5))}.${Number(mmdd.slice(0, 2))}.`;
+  const datoTekst = (iso) => (iso ? `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.${iso.slice(0, 4)}` : '');
+  const MND = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+  function forplanHtml() {
+    const dh = DH(); if (!harForplan(dh)) return '';
+    const fp = FP(); const inn = fpInn(fp); const b = forbudsjett(dh); const n = b.n;
+    const felt = (sti, verdi, std, { steg = 'any', type = 'number', bredde = '' } = {}) => `<input type="${type}" ${type === 'number' ? `step="${steg}"` : ''} data-fp-f="${sti}" value="${esc(verdi ?? '')}" placeholder="${esc(std ?? '')}" class="hd-tall"${bredde ? ` style="width:${bredde}"` : ''}>`;
+    const t1 = (kg) => fmt(kg / 1000, 1);
+    const status2 = b.behovTs ? (b.partier.length ? (b.rekker ? `<span class="hd-ok">✓ Rekker til beiteslipp</span>` : `<span class="hd-ikke">✕ Tomt rundt ${datoTekst(b.tomDato)}</span>`) : '<span class="hint">Legg inn grovfôrlageret</span>') : '';
+    const kraftRad = (k, navn) => `<details class="hd-forut"><summary>${esc(navn)}: ${k === 'hons' ? '' : `${fmt(inn.kraftfor[k].fem ?? 0, 2)} FEm, ${n0(inn.kraftfor[k].aat)} g AAT og ${n0(inn.kraftfor[k].pbv)} g PBV per kg · `}${fmt(inn.kraftfor[k].pris, 2)} kr/kg</summary><div class="skjema">
+      ${k !== 'hons' ? [['fem', 'FEm per kg', 0.01], ['aat', 'AAT g/kg', 1], ['pbv', 'PBV g/kg', 1]].map(([f, t, st]) => `<label>${t} ${felt(`kraftfor.${k}.${f}`, fp.kraftfor?.[k]?.[f], KRAFTFOR[k][f], { steg: st })}</label>`).join('') : ''}
+      <label>Pris (kr/kg) ${felt(`kraftfor.${k}.pris`, fp.kraftfor?.[k]?.pris, KRAFTFOR[k].pris, { steg: 0.1 })}</label></div>
+      <p class="hint">Fôrverdiene står på fôrseddelen eller i produktbladet fra fôrfirmaet.</p></details>`;
+    const fasetabell = (ras, dyr) => `<div class="tabell-wrap"><table class="tabell sp-tabell"><thead><tr><th>Fase</th><th class="tall" title="Energibehov per dyr og dag">Behov FEm</th><th class="tall" title="Grovfôr per dyr og dag, kg tørrstoff">Grovfôr kg TS</th><th class="tall" title="Kraftfôr per dyr og dag">Kraftfôr kg</th><th class="tall" title="Protein: tilført / behov, g per dag">AAT g</th><th class="tall" title="Proteinbalansen i vomma, g per dag – bør være 0 eller mer">PBV g</th></tr></thead><tbody>
+      ${ras.faser.map((f) => `<tr><td>${esc(f.navn)}${f.merknader.map((m) => `<div class="hd-ikke" style="font-weight:400">${esc(m)}</div>`).join('')}</td><td class="tall">${n1(f.femBehov)}</td><td class="tall">${n1(f.grovTs)}</td><td class="tall">${n1(f.kraftfor)}</td><td class="tall ${f.aat < f.aatBehov * 0.97 ? 'hd-minus' : ''}">${n0(f.aat)} / ${n0(f.aatBehov)}</td><td class="tall ${f.pbv < 0 ? 'hd-minus' : ''}">${n0(f.pbv)}</td></tr>`).join('')}
+    </tbody></table></div><p class="hint">Grovfôret til ${dyr}: ${ras.grovfor.standard ? 'typisk 2. slått (legg inn lageret for egne tall).' : `${fmt(ras.grovfor.fem, 2)} FEm, ${n0(ras.grovfor.aat)} g AAT og ${n0(ras.grovfor.pbv)} g PBV per kg TS (${esc(ras.grovfor.navn)}).`}</p>`;
+    const partiRader = (fp.partier || []).map((p) => { const x = fpParti(p, inn); const t = GROVFOR[p.type] || GROVFOR.eng2;
+      return `<tr data-fp-p="${p.id}"><td><input data-fp-pf="navn" value="${esc(p.navn || '')}" placeholder="f.eks. Låven, 1. slått" class="hd-navn"><select data-fp-pf="type">${Object.entries(GROVFOR).map(([k, g]) => `<option value="${k}" ${k === p.type ? 'selected' : ''}>${esc(g.navn)}</option>`).join('')}</select></td>
+        <td class="tall"><input type="number" min="0" step="1" data-fp-pf="antall" value="${p.antall ?? ''}" class="hd-tall"></td><td class="tall"><input type="number" min="0" step="10" data-fp-pf="kgTs" value="${p.kgTs ?? ''}" placeholder="${inn.kgTsRundball}" class="hd-tall"></td>
+        ${[['fem', 0.01], ['aat', 1], ['pbv', 1]].map(([f, st]) => `<td class="tall"><input type="number" step="${st}" data-fp-pf="${f}" value="${p[f] ?? ''}" placeholder="${t[f]}" class="hd-tall"></td>`).join('')}
+        <td><select data-fp-pf="til">${[['', 'Felles'], ...(n.ku ? [['ku', 'Melkeku']] : []), ...(n.sau ? [['sau', 'Sau']] : [])].map(([k, v]) => `<option value="${k}" ${(p.til || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+        <td class="tall">${t1(x.kgTs)}</td><td><button type="button" class="knapp liten" data-hd="fp-slett" title="Fjern partiet">✕</button></td></tr>`; }).join('');
+    return `<div class="kort"><div class="detalj-topp"><h3>🧮 Fôrplan</h3>${status2}</div>
+      <div class="skjema"><label>Lageret telt <input type="date" data-fp-f="lagerDato" value="${esc(fp.lagerDato || '')}"></label>
+        <label>Beiteslipp ${felt('slipp', fp.slipp ? dmTekst(fp.slipp) : '', dmTekst(FP_STD.slipp), { type: 'text', bredde: '70px' })}</label>
+        <label>Innsett ${felt('innsett', fp.innsett ? dmTekst(fp.innsett) : '', dmTekst(FP_STD.innsett), { type: 'text', bredde: '70px' })}</label></div>
+      <div class="hd-nokkel">
+        <div><span class="hint">Grovfôrlager</span><b>${n0(b.rundballer.lager)} rundballer</b><span>${t1(b.lagerTs)} tonn TS etter ${inn.svinn} % svinn</span></div>
+        <div><span class="hint">Grovfôr fram til beiteslipp ${datoTekst(b.slipp)} (${b.dager} dager)</span><b>${t1(b.behovTs)} tonn TS</b><span>${b.partier.length ? (b.rekker ? `Overskudd ca. ${t1(b.balanse)} tonn TS` : `Mangler ca. ${t1(-b.balanse)} tonn TS ≈ ${n0(b.rundballer.mangler)} rundballer`) : `≈ ${n0(b.behovTs / (inn.kgTsRundball * (1 - inn.svinn / 100)))} rundballer`}</span></div>
+        <div><span class="hint">Kraftfôr fram til beiteslipp</span><b>${t1(b.kraftTilSlipp.ku + b.kraftTilSlipp.sau + b.kraftTilSlipp.hons)} tonn</b><span>${[n.ku && `melkeku ${t1(b.kraftTilSlipp.ku)} t`, n.sau && `sau ${t1(b.kraftTilSlipp.sau)} t`, n.hons && `høns ${t1(b.kraftTilSlipp.hons)} t`].filter(Boolean).join(' · ')}</span></div>
+        <div><span class="hint">Kraftfôr per år (anslag)</span><b>ca. ${n0(b.kostnad.sum)} kr</b><span>${t1(b.aar.ku + b.aar.sau + b.aar.hons)} tonn</span></div>
+      </div>
+      <h4 class="undertittel">Grovfôrlager</h4>
+      ${(fp.partier || []).length ? `<div class="tabell-wrap"><table class="tabell sp-tabell hd-tabell"><thead><tr><th>Parti</th><th class="tall">Rundballer</th><th class="tall" title="Kg tørrstoff per rundball">kg TS/stk</th><th class="tall" title="Fra fôranalysen – tomme felt bruker typiske tall">FEm/kg TS</th><th class="tall">AAT g</th><th class="tall">PBV g</th><th>Til</th><th class="tall">Tonn TS</th><th></th></tr></thead><tbody>${partiRader}</tbody></table></div>` : '<p class="hint">Legg inn grovfôret du har på lager – ett parti per slått eller lagerplass. Har du fôranalyse, skriv inn FEm, AAT og PBV per kg tørrstoff; ellers brukes typiske tall for fôrtypen.</p>'}
+      <div class="knapperad"><button type="button" class="knapp liten" data-hd="fp-nytt">+ Grovfôrparti</button></div>
+      ${n.ku ? `<h4 class="undertittel">🐄 Rasjon melkeku (per ku og dag)</h4>
+        <div class="skjema"><label>Ytelse (kg EKM per ku og år) ${felt('ku.ytelse', fp.ku?.ytelse, FP_STD.ku.ytelse, { steg: 100 })}</label><label>Grovfôr fra beite i beitesesongen (%) ${felt('ku.beiteAndel', fp.ku?.beiteAndel, FP_STD.ku.beiteAndel, { steg: 5 })}</label></div>
+        ${fasetabell(b.ras.ku, 'melkekyrne')}${kraftRad('ku', KRAFTFOR.ku.navn)}` : ''}
+      ${n.sau ? `<h4 class="undertittel">🐑 Rasjon sau (per søye og dag, innefôring)</h4>
+        <div class="skjema"><label>Lamming (midt i) ${felt('sau.lamming', fp.sau?.lamming ? dmTekst(fp.sau.lamming) : '', dmTekst(FP_STD.sau.lamming), { type: 'text', bredde: '70px' })}</label><label>Lam per søye ${felt('sau.lam', fp.sau?.lam, FP_STD.sau.lam, { steg: 0.1 })}</label></div>
+        ${fasetabell(b.ras.sau, 'sauene')}${kraftRad('sau', KRAFTFOR.sau.navn)}` : ''}
+      ${n.hons ? `<h4 class="undertittel">🐔 Verpehøns</h4>
+        <div class="skjema"><label>Fôr per høne og dag (g) ${felt('hons.gPerDag', fp.hons?.gPerDag, FP_STD.hons.gPerDag, { steg: 1 })}</label><label>I siloen nå (kg) ${felt('hons.beholdning', fp.hons?.beholdning, 'kg', { steg: 100 })}</label><label>Silokapasitet (kg) ${felt('hons.silo', fp.hons?.silo, 'kg', { steg: 100 })}</label></div>
+        <p>${n0(n.hons)} høner bruker ca. <b>${n1((n.hons * b.ras.hons.gPerDag) / 1000)} kg fullfôr per dag</b> – ${t1((n.hons * b.ras.hons.gPerDag * 30.4) / 1000)} tonn i måneden.${b.silo ? ` Siloen er tom om ca. <b>${b.silo.dager} dager</b> (${datoTekst(b.silo.tom)})${b.silo.fyllKg ? `; det er plass til ${n0(b.silo.fyllKg)} kg` : ''}.` : ''}</p>
+        ${kraftRad('hons', KRAFTFOR.hons.navn)}` : ''}
+      <details class="hd-forut"><summary>Fôrbudsjett måned for måned</summary><div class="tabell-wrap"><table class="tabell sp-tabell"><thead><tr><th>Måned</th><th class="tall">Grovfôr tonn TS</th><th class="tall">Rundballer</th>${n.ku ? '<th class="tall">Kraftfôr ku kg</th>' : ''}${n.sau ? '<th class="tall">Kraftfôr sau kg</th>' : ''}${n.hons ? '<th class="tall">Hønsefôr kg</th>' : ''}</tr></thead><tbody>
+        ${b.maaneder.map((m) => `<tr><td>${MND[Number(m.maaned.slice(5, 7)) - 1]} ${m.maaned.slice(0, 4)}</td><td class="tall">${t1(m.grovTs)}</td><td class="tall">${n0(m.grovTs / inn.kgTsRundball)}</td>${n.ku ? `<td class="tall">${n0(m.ku)}</td>` : ''}${n.sau ? `<td class="tall">${n0(m.sau)}</td>` : ''}${n.hons ? `<td class="tall">${n0(m.hons)}</td>` : ''}</tr>`).join('')}
+        <tr class="sum"><td><b>Sum</b></td><td class="tall"><b>${t1(b.aar.grovTs)}</b></td><td class="tall"><b>${n0(b.aar.grovTs / inn.kgTsRundball)}</b></td>${n.ku ? `<td class="tall"><b>${n0(b.aar.ku)}</b></td>` : ''}${n.sau ? `<td class="tall"><b>${n0(b.aar.sau)}</b></td>` : ''}${n.hons ? `<td class="tall"><b>${n0(b.aar.hons)}</b></td>` : ''}</tr>
+      </tbody></table></div></details>
+      <details class="hd-forut"><summary>Forutsetninger</summary><div class="skjema"><label>Kg TS per rundball ${felt('kgTsRundball', fp.kgTsRundball, FP_STD.kgTsRundball, { steg: 10 })}</label><label>Svinn ved utfôring (%) ${felt('svinn', fp.svinn, FP_STD.svinn, { steg: 1 })}</label></div>
+        <p class="hint">Behovet bygger på typiske normtall for energi (FEm) og protein (AAT, PBV): melkeku ca. 600 kg med kalving spredt over året (305 dager laktasjon og 60 dager tørrperiode), søye ca. 80 kg. Grovfôropptaket øker med kvaliteten på grovfôret, og kraftfôret dekker resten av energibehovet. Melkekyr får grovfôr også i beitesesongen etter andelen over; sauene beiter fra beiteslipp til innsett. Fôrplanen erstatter ikke en fôrplan fra rådgiver, men viser om grovfôret rekker, og omtrent hvor mye kraftfôr som trengs.</p></details>
     </div>`;
   }
 
@@ -135,22 +192,24 @@ export function lagHusdyrUi({ SP, aar, hentPlan, lagre, melding, nyId, visGjodsl
     // 'husdyr-mattilsynet' eller 'husdyr-tilskudd'. Uten del vises alt.
     html(del = null) {
       const a = aar(); const S = hentPlan(); const dh = DH();
-      const g = husdyrgjodsel(S, a); const f = forbalanse(S, a); const funn = [...kontrollerHusdyr(S, a), ...kontrollerBeite(S, a), ...kontrollerRom(S)];
+      const g = husdyrgjodsel(S, a); const f = forbalanse(S, a); const funn = [...kontrollerHusdyr(S, a), ...kontrollerBeite(S, a), ...kontrollerRom(S), ...kontrollerForplan(dh)];
       const NIV = { avvik: '✕', varsel: '!', info: 'i' };
       const funnHtml = funn.length ? `<div class="kort">${funn.map((x) => `<div class="sp-funn" style="--farge:${x.nivaa === 'avvik' ? 'var(--critical)' : x.nivaa === 'varsel' ? '#c77800' : 'var(--accent)'}"><i>${NIV[x.nivaa]}</i><div><b>${esc(x.tittel)}</b><div class="hint">${esc(x.tekst)}</div></div></div>`).join('')}</div>` : '';
       const tom = '<div class="kort tom">Legg inn dyrene på gården under <a href="#" data-gaa="skifteplan:husdyr">Dyr og fjøs</a> først.</div>';
       if (del === 'husdyr') return `${dyrHtml(dh)}${funnHtml}${romHtml()}`;
       if (del === 'husdyr-gjodsel') return gjodselHtml(g, dh, a) || tom;
-      if (del === 'husdyr-for') return (forHtml(f, a) + beiteHtml(a)) || tom;
+      if (del === 'husdyr-for') return (forplanHtml() + forHtml(f, a) + beiteHtml(a)) || tom;
       if (del === 'husdyr-mattilsynet') return mt.html() || tom;
       if (del === 'husdyr-tilskudd') return tilskuddHtml(a) || tom;
-      return `${dyrHtml(dh)}${funnHtml}${gjodselHtml(g, dh, a)}${forHtml(f, a)}${beiteHtml(a)}${romHtml()}${mt.html()}${tilskuddHtml(a)}`;
+      return `${dyrHtml(dh)}${funnHtml}${gjodselHtml(g, dh, a)}${forplanHtml()}${forHtml(f, a)}${beiteHtml(a)}${romHtml()}${mt.html()}${tilskuddHtml(a)}`;
     },
     klikk(e) {
       if (mt.klikk(e)) return true;
       const k = e.target.closest('[data-hd]'); if (!k) return false;
       const dh = DH(); const hva = k.dataset.hd;
       if (hva === 'ny') { dh.dyr.push({ ...nyttDyr(k.dataset.slag || 'melkeku', nyId) }); lagre(false); return true; }
+      if (hva === 'fp-nytt') { const fp = FP(); const forrige = (fp.partier || []).at(-1); fp.partier = [...(fp.partier || []), { ...nyttParti(nyId, forrige ? 'eng2' : 'eng1') }]; if (!fp.lagerDato) fp.lagerDato = new Date().toISOString().slice(0, 10); lagre(false); return true; }
+      if (hva === 'fp-slett') { const id = k.closest('[data-fp-p]')?.dataset.fpP; const fp = FP(); fp.partier = (fp.partier || []).filter((p) => p.id !== id); lagre(false); return true; }
       if (hva === 'slett') { const id = k.closest('[data-hd-rad]')?.dataset.hdRad; dh.dyr = dh.dyr.filter((r) => r.id !== id); lagre(false); return true; }
       if (hva === 'ny-beite') {
         const a = aar(); const p = SP(); const beitedyr = dh.dyr.find((r) => Number(r.antall) > 0 && verdier(r).inne < 12);
@@ -182,6 +241,16 @@ export function lagHusdyrUi({ SP, aar, hentPlan, lagre, melding, nyId, visGjodsl
     endring(e) {
       if (mt.endring(e)) return true;
       const t = e.target; const dh = DH();
+      if (t.dataset.fpF) {
+        const fp = FP(); const sti = t.dataset.fpF.split('.'); let o = fp; for (const k of sti.slice(0, -1)) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; }
+        const siste = sti.at(-1); let v = t.value.trim();
+        if (['slipp', 'innsett', 'lamming'].includes(siste)) { const m = v.match(/^(\d{1,2})[./-](\d{1,2})/); v = m && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31 ? `${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; if (!v && t.value.trim()) melding('Skriv datoen som dag.måned, f.eks. 20.5.'); }
+        else if (siste !== 'lagerDato') v = tall(v);
+        if (v === '' || v == null) delete o[siste]; else o[siste] = v;
+        lagre(false); return true;
+      }
+      const fpr = t.closest('[data-fp-p]');
+      if (fpr && t.dataset.fpPf) { const p = (FP().partier || []).find((x) => x.id === fpr.dataset.fpP); if (!p) return true; const f = t.dataset.fpPf; p[f] = ['navn', 'type', 'til'].includes(f) ? t.value : tall(t.value); if (p[f] === '') p[f] = null; lagre(false); return true; }
       if (t.dataset.hdDh) { dh[t.dataset.hdDh] = tall(t.value); lagre(false); return true; }
       if (t.dataset.hdFu) { dh.forutsetninger[t.dataset.hdFu] = tall(t.value); lagre(false); return true; }
       if (t.dataset.hdPt) { dh.tilskudd = { ...(dh.tilskudd || {}), [t.dataset.hdPt]: t.value }; lagre(false); return true; }

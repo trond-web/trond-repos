@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.63.0 – 🧮 Fôrplan for melkeku, sau og verpehøns (2026-12-06)
+
+*Nytt.* Under Husdyr › Fôr og beite finnes nå en fôrplan for melkeku, sau og verpehøns. Legg inn grovfôrlageret som partier, for eksempel per slått eller lagerplass, med antall rundballer og fôrverdier fra fôranalysen (FEm, AAT og PBV per kg tørrstoff). Uten analyse brukes typiske tall for fôrtypen. Fôrplanen regner ut rasjonen per dag: for melkekyrne i tidlig, midt og sein laktasjon og i tørrperioden, ut fra ytelsen, og for sauene på vedlikehold, siste seks uker før lamming og i laktasjonen. Den viser hvor mye grovfôr og kraftfôr som trengs, og varsler ved for lite protein, negativ PBV eller mye kraftfôr. For verpehøns vises fôrforbruket per dag og måned, og når siloen er tom. Fôrbudsjettet viser om grovfôret rekker til beiteslipp – og ellers når lageret er tomt og hvor mange rundballer som mangler – samt kraftfôr og kraftfôrkostnad måned for måned. Avvik vises under Følg opp på Husdyr-oversikten.
+
 ## 2.62.1 – 🛰 Varselet om nyere satellittbilder kom hver gang planen ble åpnet (2026-12-06)
 
 *Rettet.* SkogIQ varslet om nyere satellittbilder hver gang planen ble åpnet, også rett etter at avvikene var oppdatert. Årsaken var at varselet så på alle scenene for området, mens avvikssøket bare bruker scenene som er skyfrie over eiendommen. En scene med skyer over eiendommen ble dermed alltid regnet som ny. Nå varsles det bare om scener som er lagt ut etter at avvikene sist ble søkt fram.

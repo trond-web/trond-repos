@@ -6085,3 +6085,33 @@ test('Skjøtselsregler: treslag etter voksested og råte, plantetall, tynningsgr
   const sr = f.find((x) => x.b === raaten && x.type === 'sluttavvirkning'); assert.ok(sr && sr.aar <= 2027, 'råten gran hogges tidlig'); assert.equal(sr.tidlig, 'raate');
   const pr = f.find((x) => x.b === raaten && x.type === 'planting'); assert.match(pr.kommentar, /furu/);
 });
+
+test('Fôrplan: grovfôrlager, rasjon for melkeku og sau, hønsefôr og budsjett fram til beiteslipp', async () => {
+  const F = await import('../js/forplan.js');
+  // Parti: analyse går foran typetall
+  const p = F.parti({ type: 'eng1', antall: 10, fem: 0.95 }); assert.equal(p.fem, 0.95); assert.equal(p.aat, 82); assert.equal(p.kgTs, 2800); assert.ok(p.analyse);
+  // Rasjon melkeku: energi dekkes, kraftfôr øker med ytelsen, tørrkua får ikke kraftfôr
+  const r = F.rasjoner({ partier: [{ type: 'eng1', antall: 100 }] });
+  const [tidlig, midt, sein, torr] = r.ku.faser;
+  assert.ok(tidlig.kraftfor > midt.kraftfor && midt.kraftfor > sein.kraftfor); assert.equal(torr.kraftfor, 0);
+  for (const f of r.ku.faser) assert.ok(Math.abs(f.fem - f.femBehov) < 0.2, f.navn);
+  assert.deepEqual(r.ku.faser.flatMap((f) => f.merknader), [], 'god rasjon med tidlig slått');
+  // Dårlig grovfôr: mer kraftfôr og merknader om protein / kraftfôrmengde
+  const d = F.rasjoner({ partier: [{ type: 'sein', antall: 100 }], ku: { ytelse: 11000 } });
+  assert.ok(d.ku.faser[0].kraftfor > tidlig.kraftfor); assert.ok(d.ku.faser[0].merknader.length > 0);
+  // Sau: lite kraftfôr på vedlikehold, mer i laktasjon
+  assert.equal(r.sau.faser[0].kraftfor, 0); assert.ok(r.sau.faser[2].femBehov > r.sau.faser[1].femBehov);
+  // Budsjett: 30 kyr, 100 sau, 500 høner fra 6.12. til beiteslipp 20.5.
+  const dh = { dyr: [{ slag: 'melkeku', antall: 30 }, { slag: 'sau', antall: 100 }, { slag: 'verpehone', antall: 500 }], forplan: { lagerDato: '2026-12-06', partier: [{ id: 'a', type: 'eng1', antall: 400 }], hons: { beholdning: 300, silo: 4000 } } };
+  const b = F.forbudsjett(dh, { idag: '2026-12-06' });
+  assert.equal(b.slipp, '2027-05-20'); assert.equal(b.dager, 165); assert.ok(b.rekker); assert.equal(b.maaneder.length, 12);
+  assert.ok(b.maaneder[6].grovTs < b.maaneder[1].grovTs, 'mindre grovfôr i beitesesongen');
+  assert.equal(b.silo.perDag, 59); assert.equal(b.silo.dager, 5); assert.equal(b.silo.fyllKg, 3700);
+  assert.ok(Math.abs(b.aar.hons - 500 * 0.118 * 365) < 50);
+  // For lite grovfôr: tomt før slipp, og kontrollpunkt
+  dh.forplan.partier[0].antall = 200;
+  const b2 = F.forbudsjett(dh, { idag: '2026-12-06' }); assert.ok(!b2.rekker); assert.ok(b2.tomDato < '2027-05-20'); assert.ok(b2.rundballer.mangler > 0);
+  const k = F.kontrollerForplan(dh, { idag: '2026-12-06' });
+  assert.ok(k.some((x) => x.nivaa === 'avvik' && /rekker ikke/.test(x.tittel))); assert.ok(k.some((x) => /siloen/.test(x.tittel)));
+  assert.deepEqual(F.kontrollerForplan({ dyr: [{ slag: 'hest', antall: 2 }] }), [], 'bare for melkeku, sau og høns');
+});
