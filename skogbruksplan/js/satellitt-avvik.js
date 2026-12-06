@@ -340,6 +340,9 @@ export function nyereBilder(S, { aar, sisteDato = null } = {}) {
   const sa = S.satAvvik; if (!sa || sa.kilde === 'hoyde') return null;
   if (aar > (sa.aar || 0)) return { grunn: 'aar', aar };
   const brukt = sa.datoer?.at(-1);
-  if (sisteDato && brukt && sisteDato > brukt) return { grunn: 'dato', aar, dato: sisteDato };
+  // En scene som fantes alt da søket ble kjørt, er ikke ny – den ble valgt bort (f.eks. skyer over eiendommen), og
+  // ville blitt valgt bort igjen. Nye scener legges ut på AWS noen dager etter opptaket, derfor 5 dagers margin.
+  const kjort = sa.laget ? new Date(Date.parse(sa.laget) - 5 * 864e5).toISOString().slice(0, 10) : null;
+  if (sisteDato && brukt && sisteDato > brukt && (!kjort || sisteDato >= kjort)) return { grunn: 'dato', aar, dato: sisteDato };
   return null;
 }
