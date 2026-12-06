@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.62.1 – 🛰 Varselet om nyere satellittbilder kom hver gang planen ble åpnet (2026-12-06)
+
+*Rettet.* SkogIQ varslet om nyere satellittbilder hver gang planen ble åpnet, også rett etter at avvikene var oppdatert. Årsaken var at varselet så på alle scenene for området, mens avvikssøket bare bruker scenene som er skyfrie over eiendommen. En scene med skyer over eiendommen ble dermed alltid regnet som ny. Nå varsles det bare om scener som er lagt ut etter at avvikene sist ble søkt fram.
+
 ## 2.62.0 – 🌱 Tiltaksforslag etter voksested og råte – treslag, plantetall, pleie og hogsttidspunkt (2026-12-06)
 
 *Forbedret.* Tiltaksforslagene følger nå mer av vanlig skjøtselspraksis. Ved planting etter hogst velger SkogIQ treslag etter voksestedet: furu på tørr og svak mark, gran på frisk og fuktig mark med god bonitet, og begge der begge passer. Markfuktigheten hentes fra markfuktighetskartet eller vegetasjonstypen. Har grana mye råte (35 % eller mer), foreslås skifte til furu, eller bjørk på fuktig mark, og bestandet foreslås hogd tidlig – gjerne alt i hogstklasse IV. Plantetallet er tilpasset bonitet og om feltet markberedes, og markberedning foreslås nå også på svak bonitet. Planteforslaget sier når du bør plante, og hvor få planter som kan stå igjen etter tre år før du bør supplere. Ungskogpleien regulerer til et treantall som passer med om bestandet skal tynnes senere: tettere når det skal tynnes, glissere når det ikke skal det. Tynning foreslås ikke når skogen er høyere enn ca. 18 m (gran) eller 20 m (furu) overhøyde, og forslaget sier hvor mye som kan tas ut og når grana bør stubbebehandles mot rotråte. Gran som er eldre enn yngste alder for hogstklasse V + 10 %, og bestand med svekket helse fra satellitt, foreslås hogd snart. Hogstforslagene sier også hvor mye du normalt bør sette av på skogfond. Bestandet har fått et nytt felt for råte (% av stammene). Det leses også fra merknaden («råte 40 %») og fra importerte planer. I tillegg er en feil rettet der en hogstflate uten foryngelse kunne få doble forslag uten årstall, og lange begrunnelser oversettes nå bedre til engelsk.

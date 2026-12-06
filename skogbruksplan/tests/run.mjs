@@ -5896,10 +5896,14 @@ test('Avvik fra satellitt: automatisk ajourføring som én ajourføring, eldre b
   assert.ok(res.funn.filter((f) => f.status === 'brukt').every((f) => f.brukt.ajourforing === r.post.id));
   assert.ok(angre(S, r.post.id)); assert.equal(S.bestand.length, 3); assert.ok(S.bestand.every((b) => b.hogstklasse === 4 && b.areal === 20));
   // Nyere bilder
+  S.satAvvik.laget = '2026-07-25';
   assert.equal(SA.nyereBilder(S, { aar: 2026, sisteDato: '2026-07-23' }), null);
   assert.deepEqual(SA.nyereBilder(S, { aar: 2026, sisteDato: '2026-08-14' }), { grunn: 'dato', aar: 2026, dato: '2026-08-14' });
   assert.deepEqual(SA.nyereBilder(S, { aar: 2027, sisteDato: '2027-06-30' }), { grunn: 'aar', aar: 2027 });
   assert.equal(SA.nyereBilder({ satAvvik: { kilde: 'hoyde', aar: 2026 } }, { aar: 2027 }), null, 'bare trehøyde: ingen varsel');
+  // Scene som fantes da søket ble kjørt, men ikke ble brukt (skyer over eiendommen): ikke ny – ellers varsles det hver gang
+  assert.equal(SA.nyereBilder({ satAvvik: { kilde: 's2', aar: 2026, laget: '2026-12-05', datoer: ['2026-06-25', '2026-07-20'] } }, { aar: 2026, sisteDato: '2026-08-03' }), null);
+  assert.equal(SA.nyereBilder({ satAvvik: { kilde: 's2', aar: 2026, laget: '2026-08-05', datoer: ['2026-07-20'] } }, { aar: 2026, sisteDato: '2026-08-03' })?.grunn, 'dato', 'lagt ut rett etter søket: ny');
 });
 
 test('Kildesjekk: varsler om nyere data for ajourføring (Kartverket-mosaikk, ny sommer, nytt trehøydekart, endret SR16)', async () => {
