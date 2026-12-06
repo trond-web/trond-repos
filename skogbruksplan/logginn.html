@@ -139,7 +139,7 @@
       const r = await fetch(`${API}${sti}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kropp) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { feil.textContent = d.feil || `Serveren svarte ${r.status}`; return; }
-      try { if (d.token) localStorage.setItem(LS_OKT, d.token); localStorage.setItem('skogiq-innlogget-for', '1'); } catch { /* privat modus */ }
+      try { if (d.token) localStorage.setItem(LS_OKT, d.token); localStorage.setItem('skogiq-innlogget-for', '1'); if (sti === '/api/registrer' && (kropp.roller || []).includes('skogeier')) localStorage.setItem('skogiq-ny-skogeier', d.bruker || kropp.bruker); /* «Kom i gang» med nettverket i appen */ } catch { /* privat modus */ }
       // Be nettleseren huske brukernavn og passord (der det støttes)
       try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: d.bruker || kropp.bruker, password: kropp.passord, name: d.navn || kropp.navn || kropp.bruker })); } catch { /* ikke støttet */ }
       location.replace(neste || './');

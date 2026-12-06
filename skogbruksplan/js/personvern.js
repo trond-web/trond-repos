@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.27', dato: '2026-12-05', kreverGodkjenning: '1.26' };
+export const VILKAR = { versjon: '1.28', dato: '2026-12-06', kreverGodkjenning: '1.26' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -65,9 +65,9 @@ export const BEHANDLINGER = [
     grunnlag: 'avtale', lagring: 'Til brukeren tømmer planen, eller kontoen slettes. En kopi ligger i nettleseren på enhetene der planen er åpnet.',
     mottakere: 'Ingen. Bare brukeren selv ser planen.', api: ['/api/produksjon'] },
   { id: 'nettverk', navn: 'Nettverk og chat', formaal: 'Koble skogeiere og gårdbrukere med innkjøpere, entreprenører og rådgivere, og la dem skrive til hverandre i SkogIQ.ai. En skogeier kan knytte seg til flere rådgivere.',
-    opplysninger: 'Koblingene dine (hvem, rolle, status og tidspunkter) og chatmeldingene med tidspunkt og når de ble lest. Innkjøpere og entreprenører vises i en katalog med navn, foretak, kommune og roller, aldri e-post. Rådgivere vises der med rådgivertype og beskrivelse bare når de selv har valgt det – ellers inviterer de kundene sine selv.',
+    opplysninger: 'Koblingene dine (hvem, rolle, status og tidspunkter) og chatmeldingene med tidspunkt og når de ble lest. Innkjøpere og entreprenører vises i en katalog med navn, foretak, kommune og roller, aldri e-post. Rådgivere vises der med rådgivertype og beskrivelse bare når de selv har valgt det – ellers inviterer de kundene sine selv. Velger en skogeier varsling, lagres valget og tidspunktet, og hvilke aktører som har meldt interesse.',
     grunnlag: 'avtale', lagring: 'Til koblingen eller kontoen slettes. Høyst 2000 meldinger per kobling (de eldste slettes først).',
-    mottakere: 'Den du er koblet til, ser meldingene i samtalen deres. Skogeiere ser ikke andre skogeiere, og aktører kan ikke søke etter skogeiere.', api: ['/api/nettverk'] },
+    mottakere: 'Den du er koblet til, ser meldingene i samtalen deres. Skogeiere ser ikke andre skogeiere, og aktører kan ikke søke etter skogeiere. Har du valgt varsling og mangler en kommune der du har skog innkjøper eller entreprenør, får innkjøpere og entreprenører i samme fylke vite at det finnes en skogeier i kommunen – aldri navnet ditt eller andre opplysninger om deg. Melder en aktør interesse, ser du aktørens navn og foretak. Aktøren får vite hvem du er først når du ber om kobling.', api: ['/api/nettverk'] },
   { id: 'jd', navn: 'John Deere Operations Center', formaal: 'Hente maskindata (HPR og sporlogger) fra John Deere når du kobler til kontoen din der.',
     opplysninger: 'Tilgangsnøkler (tokens) fra John Deere og hvilken organisasjon du har gitt tilgang til.', grunnlag: 'initiativ',
     lagring: 'Til du kobler fra.', mottakere: 'Deere & Company (USA) – dataene hentes derfra etter din innlogging hos John Deere.', api: ['/api/jd'] },

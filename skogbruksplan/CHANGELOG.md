@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.64.0 – 🤝 Nye skogeiere kobles til innkjøpere, entreprenører og rådgivere i området (2026-12-06)
+
+*Nytt.* Når du registrerer deg som skogeier, får du med en gang forslag til innkjøpere, entreprenører og rådgivere som opererer i kommunene der du har skog, og kan be om kobling med ett trykk. Så lenge du ikke er koblet til en innkjøper og en entreprenør, minner velkomstmeldingen deg på det hver dag. Under Nettverk kan du nå også krysse av for «Si fra når det mangler innkjøper eller entreprenør der jeg har skog». Har ingen innkjøper eller entreprenør i SkogIQ.ai valgt kommunen din, får de som opererer i samme fylke vite at det finnes en skogeier i kommunen, men aldri navnet ditt. De kan trykke «Meld interesse». Da ser du hvem de er, og du bestemmer selv om du vil be om kobling. Først da får de vite hvem du er. Innkjøpere og entreprenører ser slike skogeiere under Nettverk og i velkomstmeldingen. Varslingen er av til du slår den på, og personvernerklæringen er oppdatert (versjon 1.28).
+
 ## 2.63.0 – 🧮 Fôrplan for melkeku, sau og verpehøns (2026-12-06)
 
 *Nytt.* Under Husdyr › Fôr og beite finnes nå en fôrplan for melkeku, sau og verpehøns. Legg inn grovfôrlageret som partier, for eksempel per slått eller lagerplass, med antall rundballer og fôrverdier fra fôranalysen (FEm, AAT og PBV per kg tørrstoff). Uten analyse brukes typiske tall for fôrtypen. Fôrplanen regner ut rasjonen per dag: for melkekyrne i tidlig, midt og sein laktasjon og i tørrperioden, ut fra ytelsen, og for sauene på vedlikehold, siste seks uker før lamming og i laktasjonen. Den viser hvor mye grovfôr og kraftfôr som trengs, og varsler ved for lite protein, negativ PBV eller mye kraftfôr. For verpehøns vises fôrforbruket per dag og måned, og når siloen er tom. Fôrbudsjettet viser om grovfôret rekker til beiteslipp – og ellers når lageret er tomt og hvor mange rundballer som mangler – samt kraftfôr og kraftfôrkostnad måned for måned. Avvik vises under Følg opp på Husdyr-oversikten.
