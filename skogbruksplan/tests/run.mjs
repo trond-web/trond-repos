@@ -793,9 +793,10 @@ test('Markslag: klassifisering av AR5, figurer og arealfordeling', () => {
 test('Tiltaksmotor: biologi, bærekraft og økonomi – kort og lang sikt, endringer', () => {
   assert.deepEqual([plantetall('G', 20).anbefalt, plantetall('G', 17).min, plantetall('F', 8).intervall], [220, 100, '80–130']);
   assert.equal(maalTetthet('G', 17), 200); assert.equal(maalTetthet('G', 17, true), 120);
-  // Etter regulering etter bonitet: 150–250, høyere på høy bonitet; furu litt tettere
-  assert.deepEqual([6, 11, 14, 17, 20, 23, 26].map((bo) => maalTetthet('G', bo)), [150, 160, 180, 200, 220, 240, 250]);
-  assert.ok(maalTetthet('F', 14) > maalTetthet('G', 14)); assert.equal(maalTetthet('L', 23), 120); assert.equal(maalTetthet('G', 18), 200);
+  // Etter siste ungskogpleie etter bonitet: tettere når bestandet skal tynnes (gran fra G14), glissere uten tynning
+  assert.deepEqual([6, 11, 14, 17, 20, 23, 26].map((bo) => maalTetthet('G', bo)), [110, 130, 190, 200, 220, 240, 250]);
+  assert.equal(maalTetthet('G', 20, false, { tynning: false }), 150); assert.equal(maalTetthet('F', 11), 150);
+  assert.equal(maalTetthet('L', 23), 120); assert.equal(maalTetthet('G', 18), 200);
   const lag = (props) => normaliserBestand({ areal: 20, ...props }, null, props.areal || 20, 2026);
   const hogstmoden = lag({ nr: '1', treslag: 'G', bonitet: 20, alder: 80, volumDaa: 45, hoyde: 24 });
   const gammelLav = lag({ nr: '2', treslag: 'G', bonitet: 11, alder: 125, volumDaa: 18 });
@@ -6047,4 +6048,36 @@ test('Trehøyde fra satellitt (Meta/WRI): COG-leser, kartfliser, Norge-grense og
   assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, { ...t, dekning: 0.05 }).niva, 'hogd');
   assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, { ...t, n: 50 }).niva, 'usikker');
   assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, null), null);
+});
+
+test('Skjøtselsregler: treslag etter voksested og råte, plantetall, tynningsgrenser og tidlig hogst av gammel og råten gran', async () => {
+  const R = await import('../js/skjotselsregler.js');
+  // Treslag etter markfuktighet og bonitet
+  assert.equal(R.treslagValg({ treslag: 'G', bonitet: 14, vegetasjon: { kode: '4a' } }).treslag, 'F');
+  assert.equal(R.treslagValg({ treslag: 'F', bonitet: 23, vegetasjon: { kode: '6c' } }).treslag, 'G');
+  const begge = R.treslagValg({ treslag: 'G', bonitet: 17, vegetasjon: { kode: '6b' } }); assert.equal(begge.treslag, 'G'); assert.equal(begge.skifte, false);
+  assert.equal(R.treslagValg({ treslag: 'G', bonitet: 17, markfukt: { andeler: { d0: 0.5 } } }).treslag, 'G');
+  assert.equal(R.treslagValg({ treslag: 'G', bonitet: 17 }).kilder.length, 0); // ukjent voksested: ingen endring
+  // Råte: ≥ 35 % i gran gir skifte til furu, på fuktig mark bjørk
+  assert.equal(R.raateAndel({ merknad: 'Mye råte, ca. 40 % i stubbene' }), 40); assert.equal(R.raateAndel({ raate: '20' }), 20);
+  const r = R.treslagValg({ treslag: 'G', bonitet: 20, raate: 40 }); assert.equal(r.treslag, 'F'); assert.ok(r.skifte);
+  assert.equal(R.treslagValg({ treslag: 'G', bonitet: 20, raate: 40, vegetasjon: { kode: '8a' } }).treslag, 'L');
+  assert.equal(R.treslagValg({ treslag: 'G', bonitet: 20, raate: 20 }).skifte, false);
+  // Plantetall: færre med markberedning; supplering under 75 %
+  assert.equal(R.plantetallVoksested('G', 17), 210); assert.equal(R.plantetallVoksested('G', 17, { markberedt: false }), 230);
+  assert.equal(R.plantetallVoksested('F', 11), 150); assert.equal(R.suppleringsgrense('G', 17), 158);
+  assert.equal(R.sisteTynningHo('G'), 18); assert.equal(R.sisteTynningHo('F'), 20); assert.equal(R.maksUttak(true), 0.4);
+  assert.ok(R.overholdtGran({ treslag: 'G' }, 70, 80)); assert.ok(!R.overholdtGran({ treslag: 'G' }, 70, 75));
+  // Motoren: treslagsskifte ved planting etter hogst, glissen pleie uten tynning, tidlig hogst av gammel/råten gran
+  const lag = (props) => normaliserBestand({ areal: 20, ...props }, null, props.areal || 20, 2026);
+  const torr = lag({ nr: '1', treslag: 'G', bonitet: 14, alder: 0, volumDaa: 0, vegetasjon: '4a' });
+  const gammel = lag({ nr: '2', treslag: 'G', bonitet: 17, alder: 140, volumDaa: 40, hoyde: 22 });
+  const raaten = lag({ nr: '3', treslag: 'G', bonitet: 20, alder: 58, volumDaa: 35, hoyde: 20, raate: 45 });
+  const S = { bestand: [torr, gammel, raaten], innstillinger: {} };
+  const f = genererTiltak(S, { iAar: 2026, balanser: false });
+  const pl = f.find((x) => x.b === torr && x.type === 'planting');
+  assert.match(pl.kommentar, /Planting av furu.*treslagsskifte/); assert.equal(pl.treslagsskifte, 'F'); assert.match(pl.begrunnelse, /suppler/);
+  const sg = f.find((x) => x.b === gammel && x.type === 'sluttavvirkning'); assert.ok(sg.aar <= 2027); assert.equal(sg.tidlig, 'overholdt'); assert.match(sg.begrunnelse, /skogfond/);
+  const sr = f.find((x) => x.b === raaten && x.type === 'sluttavvirkning'); assert.ok(sr && sr.aar <= 2027, 'råten gran hogges tidlig'); assert.equal(sr.tidlig, 'raate');
+  const pr = f.find((x) => x.b === raaten && x.type === 'planting'); assert.match(pr.kommentar, /furu/);
 });

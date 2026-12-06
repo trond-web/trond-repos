@@ -1360,6 +1360,7 @@ function visDetalj() {
       <label>Treantall (per daa) <input name="treantall" type="number" value="${b.treantall ?? ''}">${fraSr16(b) && erUngskog(b, inn()) ? `<span class="hint" style="font-weight:400">SR16 teller bare trær over 5 cm. Modell for alle stammer: ca. ${fmt(ungskogData(b, { inn: inn() }).treantallFor.verdi)}/daa (se Ungskog).</span>` : ''}</label>
       <label>Middelhøyde (m) <input name="hoyde" type="number" step="0.1" value="${b.hoyde ?? ''}">${(() => { const mh = middelhoyde(b, { inn: inn() }); return mh.kilde === 'registrert' && mh.verdi !== b.hoyde ? `<span class="hint" style="font-weight:400">${esc(mh.forklaring)}: ${fmt(mh.verdi, 1)} m – brukes i stedet.</span>` : ''; })()}</label>
       <label>Vegetasjonstype <select name="vegetasjon"><option value="">–</option>${opsjoner([...new Set([...SKOGTYPER, b.vegetasjon?.kode].filter(Boolean))].map((k) => [k, `${k} ${VEG_TYPER[k]?.navn || b.vegetasjon?.navn || ''}`]), b.vegetasjon?.kode)}</select>${vegKildeHtml(b)}</label>
+      <label>Råte (% av stammene) <input name="raate" type="number" min="0" max="100" step="5" value="${b.raate ?? ''}" placeholder="ukjent"><span class="hint" style="font-weight:400">Brukes i tiltaksforslagene: mye råte i gran gir tidligere hogst og treslagsskifte.</span></label>
       <label class="avkrysning" style="flex-direction:row;align-items:center;margin-top:18px"><input type="checkbox" name="miljo" ${b.miljo ? 'checked' : ''}> Miljøfigur / nøkkelbiotop</label>
       <label class="hel">Merknad <textarea name="merknad" rows="2">${esc(b.merknad)}</textarea></label>
     </form>
@@ -1386,7 +1387,8 @@ function visDetalj() {
     if (e.target.name === 'vegetasjon' && S.kantsone) setTimeout(() => sikreKantsone({ tving: true, stille: true }), 300); // ny vegetasjonstype kan gi 30 m kantsone
     const f = e.target; const navn = f.name;
     let v = f.type === 'checkbox' ? f.checked : f.value;
-    if (['areal', 'alder', 'volumDaa', 'treantall', 'hoyde', 'bonitet', 'hogstklasse'].includes(navn)) v = v === '' ? null : Number(v);
+    if (['areal', 'alder', 'volumDaa', 'treantall', 'hoyde', 'bonitet', 'hogstklasse', 'raate'].includes(navn)) v = v === '' ? null : Number(v);
+    if (navn === 'raate') { if (v == null || !Number.isFinite(v)) delete b.raate; else b.raate = Math.max(0, Math.min(100, v)); endret({ kart: false }); return; }
     if (navn === 'tetthetsklasse') { b.tetthetsklasse = v || null; if (!v) delete b.tetthetsklasse; endret({ kart: true }); visDetalj(); return; }
     if (navn === 'vegetasjon') { b.vegetasjon = v ? { kode: v, navn: VEG_TYPER[v]?.navn || b.vegetasjon?.navn || v, kilde: 'manuell' } : null; endret({ kart: true }); visDetalj(); return; }
     b[navn] = v;
