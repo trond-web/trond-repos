@@ -4087,6 +4087,30 @@ test('Kamerarelaskop: båndvinkel, helning, kalibrering, retning fra sensorene o
   const d2 = K.nyDekning(); K.merkSpenn(d2, 350, 20); assert.equal(K.dekketGrad(d2), 35); K.merkSpenn(d2, 20, 200); assert.equal(K.dekketGrad(d2), 40, 'store hopp fylles ikke');
   assert.ok(K.nesteTre([{ retning: 359 }], 1)); assert.equal(K.nesteTre([{ retning: 10 }], 20), null); assert.equal(K.nesteTre([{ retning: null }], 0), null);
 });
+test('Høydemåler i kamerarelaskopet: kjent avstand, øyehøyde, bratt terreng og snitt til overhøyde', async () => {
+  const K = await import('../js/relaskop-kamera.js');
+  // Flat mark, 15 m: øyet 1,6 m over bakken (rot −6,1°), toppen 52° → ca. 20,8 m.
+  const a = K.treHoyde({ rot: -Math.atan(1.6 / 15) * 180 / Math.PI, topp: Math.atan((20.8 - 1.6) / 15) * 180 / Math.PI, avstand: 15 });
+  assert.ok(Math.abs(a.hoyde - 20.8) < 0.15, `kjent avstand: ${a.hoyde}`);
+  const o = K.treHoyde({ rot: -Math.atan(1.6 / 15) * 180 / Math.PI, topp: Math.atan((20.8 - 1.6) / 15) * 180 / Math.PI, modus: 'oye', oyehoyde: 1.6 });
+  assert.ok(Math.abs(o.hoyde - 20.8) < 0.05 && Math.abs(o.avstand - 15) < 0.05, 'øyehøyde gir avstand og høyde');
+  // Nedoverbakke: treet står 5 m lavere. Vannrett avstand 15 m, målt langs bakken ≈ 15,8 m. Høyde 22 m.
+  const d = 15; const bunn = -(1.6 + 5); const s = Math.hypot(d, 5);
+  const n = K.treHoyde({ rot: Math.atan(bunn / d) * 180 / Math.PI, topp: Math.atan((bunn + 22) / d) * 180 / Math.PI, avstand: s });
+  assert.ok(Math.abs(n.hoyde - 22) < 0.6, `bratt terreng rettes med vinkelen til rotfoten: ${n.hoyde}`);
+  assert.match(K.treHoyde({ rot: 5, topp: 4, avstand: 15 }).feil, /høyere/);
+  assert.match(K.treHoyde({ rot: -1, topp: 40, modus: 'oye' }).feil, /3°/, 'øyehøyde krever at rotfoten ligger under');
+  assert.match(K.treHoyde({ rot: -5, topp: 89, avstand: 15 }).feil, /bratt/);
+  assert.ok(K.treHoyde({ rot: -5, topp: 70, avstand: 15 }).feil || K.treHoyde({ rot: -5, topp: 70, avstand: 15 }).rad, 'for nær gir råd eller feil');
+  assert.equal(K.snittHoyde([20.5, 21.5, 22]), 21.3); assert.equal(K.snittHoyde([]), null);
+  assert.equal(Math.round(K.jevnHelning([{ t: 0, v: 10 }, { t: 900, v: 30 }, { t: 1000, v: 32 }], 1000)), 31, 'bare de siste 250 ms');
+  // Overhøyden går inn i skjemaet og teksten for registreringen
+  const UI = await import('../js/relaskop-ui.js');
+  const m = { ...UI.nyMaaling(), telling: { G: 6, F: 0, L: 0 }, baf: 2, hoyde: 21.3, hoydeType: 'over', hoydeTrar: [20.5, 21.5, 22] };
+  assert.match(UI.tekstFor(m, { treslag: 'G' }), /overhøyde 21,3 m \(snitt av 3 trær målt med kameraet\)/);
+  assert.doesNotMatch(UI.tekstFor({ ...m, hoyde: 24 }, { treslag: 'G' }), /kameraet/, 'endret høyde etterpå → ikke «målt med kameraet»');
+  assert.match(UI.skjemaHtml(m, { treslag: 'G' }), /data-rk-hoydemaaler/);
+});
 
 test('Nettverk: frivillig varsling – anonyme signaler i samme fylke, «Meld interesse», navn først ved kobling', async () => {
   const { lagNettverk } = await import('../nettverk.js');

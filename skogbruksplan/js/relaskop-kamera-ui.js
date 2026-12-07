@@ -3,16 +3,20 @@
 // (felles for SkogIQ Felt og fullversjonen). Kompassringen viser hvor mye av sirkelen du har dekket og hvor du har talt
 // trær. Helningen fra telefonen smalner båndet i hellende terreng. Synsfeltet kalibreres én gang per telefon og
 // lagres i nettleseren. Kamerabildet brukes bare på telefonen – det lagres ikke og sendes ingen steder.
+// 📏 Høydemåler i samme visning: sikt med trådkorset på rotfoten og toppen av de grøvste trærne. Snittet blir
+// overhøyden i relaskopskjemaet. Avstanden er kjent (målt eller skrittet) eller regnes fra øyehøyden.
 // Beregningene: relaskop-kamera.js.
 import * as K from './relaskop-kamera.js';
 import { BAF_VALG } from './relaskop.js';
 
-const LS = 'skogiq-rk-kamera';
+const LS = 'skogiq-rk-kamera'; const LS_H = 'skogiq-rk-hoyde';
 const TS = [['G', 'Gran', '🌲'], ['F', 'Furu', '🌳'], ['L', 'Lauv', '🍂']];
 const FARGE = { G: '#3fae6a', F: '#e0a33a', L: '#d9d36a' };
 const fmt = (v, d = 1) => Number(v || 0).toLocaleString('nb-NO', { maximumFractionDigits: d });
 const lesKal = () => { try { const k = JSON.parse(localStorage.getItem(LS) || 'null'); return k && k.fn > 0 ? k : null; } catch { return null; } };
 const lagreKal = (k) => { try { localStorage.setItem(LS, JSON.stringify(k)); } catch { /* privat modus */ } };
+const lesH = () => { try { const x = JSON.parse(localStorage.getItem(LS_H) || 'null') || {}; return { modus: x.modus === 'oye' ? 'oye' : 'avstand', avstand: x.avstand > 0 ? x.avstand : K.HOYDE.avstand, oyehoyde: x.oyehoyde > 0 ? x.oyehoyde : K.HOYDE.oyehoyde }; } catch { return { modus: 'avstand', avstand: K.HOYDE.avstand, oyehoyde: K.HOYDE.oyehoyde }; } };
+const lagreH = (h) => { try { localStorage.setItem(LS_H, JSON.stringify({ modus: h.modus, avstand: h.avstand, oyehoyde: h.oyehoyde })); } catch { /* privat modus */ } };
 
 const CSS = `
 .rkk { position: fixed; inset: 0; z-index: 10050; background: #000; color: #fff; font: 15px/1.35 system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; overflow: hidden; }
@@ -36,21 +40,34 @@ const CSS = `
 .rkk-kal { position: absolute; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); background: rgba(0,0,0,.82); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
 .rkk-kal input[type=range] { width: 100%; }
 .rkk-kal input[type=number] { width: 64px; flex: none; box-sizing: border-box; font: inherit; padding: 4px 6px; border-radius: 6px; border: 0; }
+.rkk-kors { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; transform: translate(-50%, -50%); pointer-events: none; }
+.rkk-kors::before, .rkk-kors::after { content: ''; position: absolute; background: #ff3b30; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.rkk-kors::before { left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); }
+.rkk-kors::after { top: 50%; left: 0; right: 0; height: 2px; transform: translateY(-50%); }
+.rkk-vinkel { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); font-size: 20px; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.rkk-trar { display: flex; gap: 6px; flex-wrap: wrap; font-size: 13.5px; }
+.rkk-trar button { padding: 4px 10px; }
+.rkk input.rkk-tall { width: 64px; box-sizing: border-box; font: inherit; padding: 4px 6px; border-radius: 6px; border: 0; }
+.rkk-rot { background: #6b4f2a !important; border-color: #6b4f2a !important; }
+.rkk-toppk { background: #2f6f8f !important; border-color: #2f6f8f !important; }
 .rkk-tom { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
 `;
 let cssLagt = false;
 
-// m: relaskopmålingen ({ baf, telling }) som endres direkte. ferdig(): kalles når visningen lukkes.
-export async function apneKamera(m, { ferdig = () => {} } = {}) {
+// m: relaskopmålingen ({ baf, telling, hoyde, hoydeType }) som endres direkte. ferdig(): kalles når visningen lukkes.
+// modus: 'telle' (grunnflate) eller 'hoyde' (høydemåler).
+export async function apneKamera(m, { ferdig = () => {}, modus = 'telle' } = {}) {
   if (document.querySelector('.rkk')) return;
   if (!cssLagt) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssLagt = true; }
   // Retningssensoren krever tillatelse på iPhone – spør mens vi fortsatt er i trykket.
   try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission().catch(() => {}); } catch { /* ikke støttet */ }
   const el = document.createElement('div'); el.className = 'rkk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Kamerarelaskop');
   document.body.appendChild(el);
-  const t = { valgt: 'G', zoom: 2, tellinger: [], dekning: K.nyDekning(), retning: null, helning: 0, kal: lesKal(), kalibrerer: false, kalPx: 60, kalBredde: 21, kalAvstand: 2 };
+  const t = { valgt: 'G', zoom: 2, tellinger: [], dekning: K.nyDekning(), retning: null, helning: 0, kal: lesKal(), kalibrerer: false, kalPx: 60, kalBredde: 21, kalAvstand: 2,
+    modus: modus === 'hoyde' ? 'hoyde' : 'telle', hist: [], harHelning: false, hm: { ...lesH(), rot: null, topp: null, trar: [] } };
   let strom = null; let video = null;
-  const stopp = () => { try { strom?.getTracks().forEach((x) => x.stop()); } catch { /* */ } window.removeEventListener('deviceorientationabsolute', ori, true); window.removeEventListener('deviceorientation', ori, true); window.removeEventListener('resize', tegnBand); el.remove(); ferdig(); };
+  const lagreHoyder = () => { const h = K.snittHoyde(t.hm.trar.map((x) => x.hoyde)); if (h) { m.hoyde = h; m.hoydeType = 'over'; m.hoydeTrar = t.hm.trar.map((x) => x.hoyde); } };
+  const stopp = () => { lagreHoyder(); try { strom?.getTracks().forEach((x) => x.stop()); } catch { /* */ } window.removeEventListener('deviceorientationabsolute', ori, true); window.removeEventListener('deviceorientation', ori, true); window.removeEventListener('resize', tegnBand); el.remove(); ferdig(); };
   try {
     strom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch {
@@ -58,7 +75,7 @@ export async function apneKamera(m, { ferdig = () => {} } = {}) {
     el.addEventListener('click', (e) => { if (e.target.closest('[data-rkk="lukk"]')) stopp(); });
     return;
   }
-  el.innerHTML = `<video playsinline muted autoplay></video><div class="rkk-band" data-rkk-band></div>
+  el.innerHTML = `<video playsinline muted autoplay></video><div class="rkk-band" data-rkk-band></div><div class="rkk-kors" data-rkk-kors hidden></div><div class="rkk-vinkel" data-rkk-vinkel hidden></div>
     <svg class="rkk-ring" viewBox="-50 -50 100 100" data-rkk-ring aria-hidden="true"></svg>
     <div class="rkk-varsel" data-rkk-varsel hidden></div>
     <div class="rkk-topp" data-rkk-topp></div>
@@ -72,17 +89,30 @@ export async function apneKamera(m, { ferdig = () => {} } = {}) {
   function bandBredde() { return K.bandPx({ baf: m.baf, fn: fn(), vb: video.videoWidth || el.clientWidth, skala: skala(), zoom: t.zoom, helning: t.helning }); }
   function tegnBand() {
     video.style.transform = `scale(${t.zoom})`;
-    const b = el.querySelector('[data-rkk-band]'); if (b) b.style.width = `${Math.max(2, t.kalibrerer ? t.kalPx : bandBredde())}px`;
+    const b = el.querySelector('[data-rkk-band]'); if (b) { b.hidden = t.modus === 'hoyde'; b.style.width = `${Math.max(2, t.kalibrerer ? t.kalPx : bandBredde())}px`; }
+    el.querySelector('[data-rkk-kors]').hidden = t.modus !== 'hoyde'; el.querySelector('[data-rkk-ring]').style.display = t.modus === 'hoyde' ? 'none' : '';
+    const v = el.querySelector('[data-rkk-vinkel]'); v.hidden = t.modus !== 'hoyde'; if (t.modus === 'hoyde') v.textContent = t.harHelning ? `${t.helning > 0 ? '+' : ''}${Math.round(t.helning)}°` : '';
   }
   const antall = () => TS.reduce((s, [k]) => s + (Number(m.telling[k]) || 0), 0);
   function tegnTopp() {
     el.querySelector('[data-rkk-topp]').innerHTML = `
-      <span class="rkk-rad">Faktor ${BAF_VALG.map((f) => `<button type="button" data-rkk-baf="${f}" aria-pressed="${Number(m.baf) === f}">${f}</button>`).join('')}</span>
+      <span class="rkk-rad"><button type="button" data-rkk-modus="telle" aria-pressed="${t.modus === 'telle'}">📐 Grunnflate</button><button type="button" data-rkk-modus="hoyde" aria-pressed="${t.modus === 'hoyde'}">↕ Høyde</button></span>
+      ${t.modus === 'hoyde' ? '' : `<span class="rkk-rad">Faktor ${BAF_VALG.map((f) => `<button type="button" data-rkk-baf="${f}" aria-pressed="${Number(m.baf) === f}">${f}</button>`).join('')}</span>
+      <button type="button" data-rkk="kal">📏 ${t.kal ? 'Kalibrert' : 'Kalibrer'}</button>`}
       <span class="rkk-rad">Zoom ${[1, 2, 3].map((z) => `<button type="button" data-rkk-zoom="${z}" aria-pressed="${t.zoom === z}">${z}×</button>`).join('')}</span>
-      <button type="button" data-rkk="kal">📏 ${t.kal ? 'Kalibrert' : 'Kalibrer'}</button>
       <button type="button" class="rkk-ferdig" data-rkk="lukk">✓ Ferdig</button>`;
   }
+  function tegnHoyde() {
+    const h = t.hm; const snitt = K.snittHoyde(h.trar.map((x) => x.hoyde)); const steg = h.rot == null ? 'rotfoten' : 'toppen';
+    el.querySelector('[data-rkk-bunn]').innerHTML = `
+      <div class="rkk-status">${t.harHelning ? '' : '⚠ Telefonen gir ikke helning – høydemåleren trenger bevegelsessensoren. '}Sikt med trådkorset på <b>${steg}</b> av et av de grøvste trærne${h.trar.length ? ` · overhøyde <b>${fmt(snitt)} m</b> (snitt av ${h.trar.length} ${h.trar.length === 1 ? 'tre' : 'trær'})` : ' · mål 2–3 trær'}</div>
+      <div class="rkk-rad"><button type="button" data-rkk-hm="avstand" aria-pressed="${h.modus === 'avstand'}">Kjent avstand</button><button type="button" data-rkk-hm="oye" aria-pressed="${h.modus === 'oye'}">Øyehøyde</button>
+        ${h.modus === 'oye' ? `<label>telefonen <input class="rkk-tall" type="number" inputmode="decimal" min="0.5" max="2.5" step="0.05" data-rkk-oye value="${h.oyehoyde}"> m over bakken</label>` : `<label><input class="rkk-tall" type="number" inputmode="decimal" min="2" max="60" step="0.5" data-rkk-avst value="${h.avstand}"> m til stammen</label>`}</div>
+      ${h.trar.length ? `<div class="rkk-trar">${h.trar.map((x, i) => `<button type="button" data-rkk-slett="${i}" aria-label="Fjern tre ${i + 1}">Tre ${i + 1}: ${fmt(x.hoyde)} m ✕</button>`).join('')}</div>` : ''}
+      <div class="rkk-rad"><button type="button" class="rkk-stor rkk-rot" data-rkk-sikt="rot">${h.rot == null ? 'Rot' : `Rot ✓ ${Math.round(h.rot)}°`}</button><button type="button" class="rkk-stor rkk-toppk" data-rkk-sikt="topp">${h.topp == null ? 'Topp' : `Topp ✓ ${Math.round(h.topp)}°`}</button>${h.rot != null || h.topp != null ? '<button type="button" data-rkk="hm-nullstill">↺</button>' : ''}</div>`;
+  }
   function tegnBunn() {
+    if (t.modus === 'hoyde' && !t.kalibrerer) { tegnHoyde(); return; }
     const n = antall(); const g = n * (Number(m.baf) || 0);
     el.querySelector('[data-rkk-bunn]').innerHTML = t.kalibrerer ? '' : `
       <div class="rkk-status">${t.kal ? '' : '⚠ Ikke kalibrert – trykk 📏 Kalibrer for riktig båndbredde. '}Trær: <b>${fmt(n)}</b> · grunnflate <b>${fmt(g)} m²/ha</b> · dekket <b>${K.dekketGrad(t.dekning)}°</b> av 360°${Math.abs(t.helning) >= 8 ? ` · helning ${Math.round(t.helning)}° (båndet ${Math.round((1 - K.helningsfaktor(t.helning)) * 100)} % smalere)` : ''}</div>
@@ -121,7 +151,9 @@ export async function apneKamera(m, { ferdig = () => {} } = {}) {
     if (e.type === 'deviceorientation' && t.absolutt) return; // bruk den absolutte når den finnes
     if (e.type === 'deviceorientationabsolute') t.absolutt = true;
     K.merkSpenn(t.dekning, t.retning, o.retning); t.retning = o.retning; t.helning = o.helning;
-    const n = performance.now(); if (n - sist > 120) { sist = n; tegnRing(); tegnBand(); const s = el.querySelector('.rkk-status'); if (s && !t.kalibrerer) tegnBunn(); }
+    const n = performance.now(); t.hist.push({ t: n, v: o.helning }); while (t.hist.length && n - t.hist[0].t > 1500) t.hist.shift();
+    if (!t.harHelning) { t.harHelning = true; if (t.modus === 'hoyde') tegnBunn(); }
+    if (n - sist > 120) { sist = n; tegnRing(); tegnBand(); const s = el.querySelector('.rkk-status'); if (s && !t.kalibrerer && t.modus !== 'hoyde') tegnBunn(); }
   }
   window.addEventListener('deviceorientationabsolute', ori, true); window.addEventListener('deviceorientation', ori, true);
   window.addEventListener('resize', tegnBand);
@@ -131,6 +163,21 @@ export async function apneKamera(m, { ferdig = () => {} } = {}) {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.rkk === 'lukk') { stopp(); return; }
+    if (d.rkkModus) { t.modus = d.rkkModus; t.kalibrerer = false; tegn(); return; }
+    if (d.rkkHm) { t.hm.modus = d.rkkHm; lagreH(t.hm); tegnBunn(); return; }
+    if (d.rkkSlett) { t.hm.trar.splice(Number(d.rkkSlett), 1); tegnBunn(); return; }
+    if (d.rkk === 'hm-nullstill') { t.hm.rot = null; t.hm.topp = null; tegnBunn(); return; }
+    if (d.rkkSikt) {
+      if (!t.harHelning) { varsel('Telefonen gir ikke helning – mål høyden på annen måte og skriv den inn i skjemaet.'); return; }
+      const v = K.jevnHelning(t.hist, performance.now()); t.hm[d.rkkSikt] = v ?? t.helning;
+      try { navigator.vibrate?.(15); } catch { /* */ }
+      if (t.hm.rot != null && t.hm.topp != null) {
+        const r = K.treHoyde({ rot: t.hm.rot, topp: t.hm.topp, modus: t.hm.modus, avstand: t.hm.avstand, oyehoyde: t.hm.oyehoyde });
+        if (r.feil) { varsel(r.feil); t.hm.topp = null; if (/rotfoten|avstanden/.test(r.feil)) t.hm.rot = null; }
+        else { t.hm.trar.push({ hoyde: r.hoyde, avstand: r.avstand }); varsel(`Tre ${t.hm.trar.length}: ${fmt(r.hoyde)} m${r.rad ? ` – ${r.rad}` : ''}`); t.hm.rot = null; t.hm.topp = null; }
+      }
+      tegnBunn(); return;
+    }
     if (d.rkkBaf) { m.baf = Number(d.rkkBaf); tegn(); return; }
     if (d.rkkZoom) { t.zoom = Number(d.rkkZoom); tegn(); return; }
     if (d.rkkTs) { t.valgt = d.rkkTs; tegnBunn(); return; }
@@ -156,6 +203,8 @@ export async function apneKamera(m, { ferdig = () => {} } = {}) {
     if (d.rkkKp !== undefined) { t.kalPx = Number(e.target.value); tegnBand(); const s = el.querySelector('.rkk-kal span[style]'); const ny = K.kalibrer({ bredde: t.kalBredde / 100, avstand: t.kalAvstand, px: t.kalPx, vb: video.videoWidth || el.clientWidth, skala: skala(), zoom: t.zoom }); if (s) s.textContent = ny ? `Synsfelt ca. ${Math.round(K.synsfelt(ny))}° vannrett` : 'Sjekk bredde og avstand'; }
     if (d.rkkKb !== undefined) t.kalBredde = Number(String(e.target.value).replace(',', '.')) || 0;
     if (d.rkkKa !== undefined) t.kalAvstand = Number(String(e.target.value).replace(',', '.')) || 0;
+    if (d.rkkAvst !== undefined) { const v = Number(String(e.target.value).replace(',', '.')); if (v > 0) { t.hm.avstand = v; lagreH(t.hm); } }
+    if (d.rkkOye !== undefined) { const v = Number(String(e.target.value).replace(',', '.')); if (v > 0) { t.hm.oyehoyde = v; lagreH(t.hm); } }
   });
   el.addEventListener('change', (e) => { if (e.target.dataset.rkkKb !== undefined || e.target.dataset.rkkKa !== undefined) tegnKal(); });
 }

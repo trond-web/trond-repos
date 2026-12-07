@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.67.0 – ↕ Høydemåler i kamerarelaskopet – mål trehøyden med telefonen (2026-12-07)
+
+*Nytt.* Relaskopmålingen har fått en høydemåler. Trykk «↕ Mål med kameraet» ved høydefeltet, eller «↕ Høyde» øverst i kamerarelaskopet. Du sikter med et trådkors i kamerabildet på rotfoten og toppen av treet, og telefonens helningssensor gir vinklene. Avstanden til treet skriver du inn: mål eller skritt opp avstanden langs bakken, for eksempel 15 m. Den rettes til vannrett, så målingen stemmer også i bratt terreng. Med «Øyehøyde» regnes avstanden ut fra hvor høyt du holder telefonen, men det passer bare på flat mark. Mål 2–3 av de grøvste trærne i prøvepunktet. Snittet går inn i skjemaet som overhøyde, og middelhøyden og volumet regnes ut fra den. Bildet og målingene blir værende på telefonen.
+
 ## 2.66.0 – 🛰 Satellitt ajourfører bare bestand som er hogd etter at dataene ble etablert (2026-12-07)
 
 *Rettet.* Avvikene fra satellitt endret tidligere trehøyden i bestand som ikke var hogd. Det fungerte dårlig, fordi trehøyden fra Meta/WRI bygger på bilder fra rundt 2018–2020 og ofte er eldre enn dataene i planen. Nå ajourfører SkogIQ bare hele eller deler av bestand som åpenbart er hogd etter at dataene for bestandet ble etablert, for eksempel SR16 eller en takst. Hogståret leses av satellittbildene fra Sentinel-2 og sammenlignes med grunnlagsåret for bestandet. Grunnlagsåret beholdes nå når planen skrives fram år for år. Hogst som skjedde før grunnlagsåret, er allerede med i planen og vises ikke som avvik. Mangler bestandet kjent grunnlagsår, vises funnet for manuell gjennomgang, men tas ikke med i den automatiske ajourføringen. Det samme gjelder svekket skog, som fortsatt kan gi tiltaket «Kontroller skogskade». Trehøyden fra satellitt vises fortsatt i bestandet, men bare som opplysning. Knappen «Sett middelhøyde» og valget «Grunnlag» er fjernet.
