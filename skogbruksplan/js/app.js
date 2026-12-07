@@ -273,7 +273,7 @@ function initKart() {
   kart.on('overlayadd overlayremove', () => { oppdaterEtiketter(); visMisMerker(); tegnLegend(); });
   kart.on('overlayadd overlayremove', (e) => { if (e.layer === artsfunnLag) kart.attributionControl[e.type === 'overlayadd' ? 'addAttribution' : 'removeAttribution']('Artsfunn © Artsdatabanken (CC BY 4.0)'); });
   kart.on('overlayadd', (e) => { if (e.layer === markaLag) tegnMarkaLag(); });
-  kart.on('overlayadd', (e) => { if (e.layer === artsfunnLag) { if (S.artsfunn) tegnArtsfunn(); else hentArtsfunnForPlan(); } if (e.layer === bratthetLag) visBratthet(); if (e.layer === fuktLag) beregnFukt(); if (e.layer === satAvvikLag) { if (!S.satAvvik) saKilde() === 's2' ? kjorAvvik() : beregnTrehoyde({ tving: !!S.trehoydeHentet }); tegnSatAvvik(); } if (e.layer === s2Lag && kart.getZoom() < 13) melding('Zoom inn for å se satellittbildet.', 4000); if (e.layer === trehoydeLag) { beregnTrehoyde(); if (kart.getZoom() < 11) melding('Zoom inn for å se trehøyden i kartet.', 4000); } if ((e.layer === kpLag || e.layer === rpLag) && !S.arealplan) hentPlaner({ stille: true }); if (e.layer === naboLag) visNaboer(); });
+  kart.on('overlayadd', (e) => { if (e.layer === artsfunnLag) { if (S.artsfunn) tegnArtsfunn(); else hentArtsfunnForPlan(); } if (e.layer === bratthetLag) visBratthet(); if (e.layer === fuktLag) beregnFukt(); if (e.layer === satAvvikLag) { if (!S.satAvvik) kjorAvvik(); tegnSatAvvik(); } if (e.layer === s2Lag && kart.getZoom() < 13) melding('Zoom inn for å se satellittbildet.', 4000); if (e.layer === trehoydeLag) { beregnTrehoyde(); if (kart.getZoom() < 11) melding('Zoom inn for å se trehøyden i kartet.', 4000); } if ((e.layer === kpLag || e.layer === rpLag) && !S.arealplan) hentPlaner({ stille: true }); if (e.layer === naboLag) visNaboer(); });
   // På flyfoto tegnes bestandene som i skogbruksplankart: gule grenser og hvit tekst.
   kart.on('baselayerchange', (e) => {
     flyfotoAktiv = e.layer === flyfoto || e.layer === satellitt.lag; okAktiv = e.layer === ok || e.layer === okForste;
@@ -1423,7 +1423,6 @@ function visDetalj() {
   const kbKnapp = boks.querySelector('[data-handling="karbon-bestand"]'); if (kbKnapp) kbKnapp.onclick = () => aapneKarbonBestand({ S, b, iAar: IAAR });
   const thHent = boks.querySelector('[data-handling="trehoyde-hent"]'); if (thHent) thHent.onclick = () => beregnTrehoyde({ tving: true });
   const saVis = boks.querySelector('[data-handling="satavvik-vis"]'); if (saVis) saVis.onclick = () => { if (erMobil()) settArk('lav'); visSatAvvik(saVis.dataset.id); };
-  const thBruk = boks.querySelector('[data-handling="trehoyde-bruk"]'); if (thBruk) thBruk.onclick = () => { const h = Number(thBruk.dataset.hoyde); if (!(h > 0) || !confirm(`Sette middelhøyden i planen til ${String(h).replace('.', ',')} m fra satellitt (Meta/WRI)?\n\nForrige verdi: ${b.hoyde != null ? `${String(b.hoyde).replace('.', ',')} m` : 'ingen (beregnet fra bonitet og alder)'}.`)) return; b.hoydeFor = b.hoyde ?? null; b.hoyde = h; b.hoydeKilde = `Satellitt (Meta/WRI)${b.trehoyde?.dato ? `, bilde ${b.trehoyde.dato.slice(0, 4)}` : ''}`; endret({ kart: false }); visDetalj(); melding(`Middelhøyden er satt til ${String(h).replace('.', ',')} m.`); };
   const trKnapp = boks.querySelector('[data-handling="tommerraad"]'); if (trKnapp) trKnapp.onclick = () => aapneTommerraad({ S, b, inn: inn(), iAar: IAAR, melding, endret: () => { lagreSnart(); visDetalj(); } });
   boks.querySelector('[data-handling="skog3d"]').onclick = async () => {
     if (!b.geometri) { melding('Bestandet har ingen kartgeometri.'); return; }
@@ -2157,21 +2156,18 @@ async function beregnTrehoyde({ tving = false } = {}) {
     if (!st.size) melding('Fant ingen trehøyde fra satellitt for bestandene.', 6000);
   } catch (e) { melding(e.message || 'Klarte ikke å hente trehøyde fra satellitt.'); }
   trehoydeHenter = false;
-  // Områder i bestandene som avviker vesentlig (hele eller deler av bestand, minst 4 daa).
-  await kjorAvvik();
+  // Trehøyden er bare opplysning – den endrer ikke planen og gir ingen avvik (se satellitt-avvik.js).
 }
-// Siste sommer med satellittbilder, og grunnlaget for avvikssøket: 'begge' (nyeste bilder + trehøyde), 's2' eller 'hoyde'.
-const saKilde = () => S.satAvvikKilde || 'begge';
-const SA_KILDER = { begge: `Nyeste bilder (${S2AAR}) og trehøyde`, s2: `Nyeste satellittbilder (sommeren ${S2AAR})`, hoyde: 'Trehøyde (Meta/WRI, ca. 2018–2020)' };
+// Avvikssøket bruker bare Sentinel-2 (siste sommer): hogst etter bestandets grunnlagsår (SR16, takst) kan ajourføres.
 let saHenter = false;
 async function kjorAvvik({ auto = false } = {}) {
   if (saHenter || !S.bestand.some((b) => b.geometri)) return;
-  saHenter = true; const kilde = saKilde();
+  saHenter = true; const kilde = 's2';
   try {
     const PC = await lastKlipping(); if (!PC) throw new Error('Fikk ikke lastet kartverktøyet. Prøv igjen.');
-    melding(kilde === 'hoyde' ? 'Leter etter avvik i trehøyden …' : `Henter de nyeste satellittbildene (sommeren ${S2AAR}) …`);
+    melding(`Henter de nyeste satellittbildene (sommeren ${S2AAR}) …`);
     s2Datoer.clear();
-    const res = await SA.finnAvvik(S, kilde === 's2' ? null : (x, y) => thRa(TH.ZOOM, x, y).catch(() => null), PC, { kilde, hentS2: (aar, x, y) => s2Ra(aar, x, y).catch(() => null), hentEfda, aar: S2AAR, framdrift: (t) => melding(t) });
+    const res = await SA.finnAvvik(S, null, PC, { iAar: IAAR, hentS2: (aar, x, y) => s2Ra(aar, x, y).catch(() => null), hentEfda, aar: S2AAR, framdrift: (t) => melding(t) });
     const datoer = [...s2Datoer].filter((d) => d.startsWith(String(S2AAR))).sort();
     for (const f of res.funn) if (f.kilde === 's2' && datoer.length) f.dato = datoer.at(-1);
     S.satAvvik = { ...res, kilde, aar: S2AAR, datoer };
@@ -2179,18 +2175,25 @@ async function kjorAvvik({ auto = false } = {}) {
     const n = SA.ventende(S).length;
     if (n && satAvvikLag && !kart.hasLayer(satAvvikLag)) kart.addLayer(satAvvikLag);
     tegnSatAvvik();
-    const bilder = kilde !== 'hoyde' && datoer.length ? ` Satellittbilder fra ${datoer.length === 1 ? datoer[0].split('-').reverse().join('.') : `${datoer[0].split('-').reverse().join('.')} til ${datoer.at(-1).split('-').reverse().join('.')}`}.` : '';
+    const bilder = datoer.length ? ` Satellittbilder fra ${datoer.length === 1 ? datoer[0].split('-').reverse().join('.') : `${datoer[0].split('-').reverse().join('.')} til ${datoer.at(-1).split('-').reverse().join('.')}`}.` : '';
     saNyere = null;
     if (auto && n) { saHenter = false; saAuto({ sporr: false }); return; }
-    melding(`${n ? `Fant ${n} ${n === 1 ? 'område' : 'områder'} som avviker vesentlig fra planen. De er markert i kartet – gå gjennom dem manuelt, eller la SkogIQ ajourføre automatisk.` : 'Ingen områder avviker vesentlig fra planen.'}${bilder}`, 9000);
+    melding(`${n ? `Fant ${n} ${n === 1 ? 'område' : 'områder'} med hogst, åpen flate eller skade som avviker fra planen. De er markert i kartet – gå gjennom dem manuelt, eller la SkogIQ ajourføre automatisk.` : 'Fant ingen hogst etter grunnlagsåret for bestandene, og ingen skade.'}${bilder}`, 9000);
   } catch (e) { melding(e.message || 'Klarte ikke å lete etter avvik.'); }
   saHenter = false;
 }
-// Automatisk ajourføring: alle ventende funn med SkogIQ sitt forslag, som én ajourføring som kan angres.
+// Funn som ikke tas med automatisk: hogst der grunnlagsåret er ukjent, og svekket skog (kontrolltiltak).
+function saManueltTekst(pl) {
+  const d = [];
+  if (pl.ukjent.length) d.push(pl.ukjent.length === 1 ? '1 hogd område ligger i et bestand uten kjent grunnlagsår og må gås gjennom manuelt.' : `${pl.ukjent.length} hogde områder ligger i bestand uten kjent grunnlagsår og må gås gjennom manuelt.`);
+  if (pl.svekket.length) d.push(pl.svekket.length === 1 ? '1 område med svekket skog må gås gjennom manuelt.' : `${pl.svekket.length} områder med svekket skog må gås gjennom manuelt.`);
+  return d.join(' ');
+}
+// Automatisk ajourføring: hogst etter grunnlagsåret, med SkogIQ sitt forslag, som én ajourføring som kan angres.
 function saAuto({ sporr = true } = {}) {
   const pl = SA.automatiskPlan(S);
-  if (!pl.bruk.length) { melding(pl.eldre.length ? `Ingen avvik å ajourføre automatisk. ${pl.eldre.length} ${pl.eldre.length === 1 ? 'avvik bygger' : 'avvik bygger'} på bilder som er eldre enn taksten, og må gås gjennom manuelt.` : 'Ingen avvik å ajourføre.'); return; }
-  if (sporr && !confirm(`SkogIQ ajourfører ${pl.bestand} bestand automatisk${pl.nye ? ` og lager opptil ${pl.nye} nye bestand der bare en del av bestandet avviker` : ''}.${pl.eldre.length ? ` ${pl.eldre.length} avvik der satellittbildet er eldre enn taksten, hoppes over.` : ''}\n\nAlt lagres som én ajourføring og kan angres. Fortsette?`)) return;
+  if (!pl.bruk.length) { melding(pl.manuelt.length ? `Ingen avvik å ajourføre automatisk. ${saManueltTekst(pl)}` : 'Ingen avvik å ajourføre.', 9000); return; }
+  if (sporr && !confirm(`SkogIQ ajourfører ${pl.bestand} bestand automatisk der skogen er hogd etter grunnlagsåret${pl.nye ? `, og lager opptil ${pl.nye} nye bestand der bare en del av bestandet er hogd` : ''}.${pl.manuelt.length ? ` ${saManueltTekst(pl)}` : ''}\n\nAlt lagres som én ajourføring og kan angres. Fortsette?`)) return;
   const res = SA.anvendAlle(S, { iAar: IAAR });
   if (!res.post) { melding('Ingen endringer ble gjort.'); return; }
   saSiste = res.post.id; saAapen = null; endret({ kart: true }); if (valgtId) visDetalj();
@@ -2211,7 +2214,7 @@ async function sjekkNyPlan() {
   saNySjekk = true; const planId = S.planId;
   try {
     melding('🛰 Ny plan – SkogIQ sjekker den mot de nyeste satellittbildene …', 5000);
-    if (saKilde() !== 's2' && !S.trehoydeHentet) await beregnTrehoyde(); else await kjorAvvik();
+    await kjorAvvik();
   } finally { saNySjekk = false; }
   if (S.planId !== planId || !S.satAvvik) return;
   delete S.satAvvikVenter; endret({ kart: false });
@@ -2223,16 +2226,17 @@ function visAvvikValg() {
   const pl = SA.automatiskPlan(S);
   const typer = Object.entries(liste.reduce((m, f) => ({ ...m, [f.type]: (m[f.type] || 0) + 1 }), {}))
     .map(([t, k]) => `<li><span class="sa-merke" style="--f:${SA.TYPER[t]?.farge || '#888'}">${SA.TYPER[t]?.ikon || ''} ${esc(SA.TYPER[t]?.navn || t)}</span> ${k}</li>`).join('');
-  const grunnlag = S.satAvvik?.kilde === 'hoyde' ? 'trehøyden fra satellitt' : `de nyeste satellittbildene (sommeren ${S.satAvvik?.aar || S2AAR})`;
+  const grunnlag = `de nyeste satellittbildene (sommeren ${S.satAvvik?.aar || S2AAR})`;
   const d = document.createElement('dialog'); d.className = 'dialog sa-valg-dialog';
   d.innerHTML = `<h3>🛰 ${n} ${n === 1 ? 'område avviker' : 'områder avviker'} fra satellittbildene</h3>
     <p>SkogIQ har sammenlignet den nye planen med ${esc(grunnlag)}. Disse områdene ser annerledes ut enn planen sier, og er markert i kartet:</p>
     <ul class="sa-valg-typer">${typer}</ul>
-    ${pl.eldre.length ? `<p class="hint">${pl.eldre.length} ${pl.eldre.length === 1 ? 'avvik bygger' : 'avvik bygger'} på bilder som er eldre enn taksten. ${pl.eldre.length === 1 ? 'Det' : 'De'} tas ikke med automatisk og må gås gjennom manuelt.</p>` : ''}
+    <p class="hint">Bare hogst etter bestandets grunnlagsår (SR16 eller takst) ajourføres automatisk. Trehøyden i planen endres ikke ut fra satellitt.</p>
+    ${pl.manuelt.length ? `<p class="hint">${esc(saManueltTekst(pl))}</p>` : ''}
     <p><b>Hvordan vil du gå gjennom avvikene?</b></p>
     <div class="sa-valg-knapper">
       <button type="button" class="knapp primar" data-v="manuell">🔍 Gå gjennom ett og ett<small>Se hvert avvik i kartet, og velg selv om bestandet skal oppdateres, deles eller ignoreres.</small></button>
-      <button type="button" class="knapp" data-v="auto" ${pl.bruk.length ? '' : 'disabled'}>⚡ La SkogIQ gjøre det automatisk<small>${pl.bruk.length ? `Ajourfører ${pl.bestand} bestand${pl.nye ? ` og lager opptil ${pl.nye} nye` : ''}. Alt lagres som én ajourføring som kan angres.` : 'Ingen avvik kan ajourføres automatisk.'}</small></button>
+      <button type="button" class="knapp" data-v="auto" ${pl.bruk.length ? '' : 'disabled'}>⚡ La SkogIQ gjøre det automatisk<small>${pl.bruk.length ? `Ajourfører ${pl.bestand} hogde bestand${pl.nye ? ` og lager opptil ${pl.nye} nye` : ''}. Alt lagres som én ajourføring som kan angres.` : 'Ingen avvik kan ajourføres automatisk.'}</small></button>
     </div>
     <div class="knapperad" style="margin:0"><button type="button" class="lenkeknapp" data-v="senere">Senere – avvikene ligger i kartlaget «🛰 Avvik fra satellitt»</button></div>`;
   document.body.appendChild(d); d.showModal();
@@ -2333,8 +2337,7 @@ function oppdaterSaKontroll() {
   }
   saKontroll.getContainer().innerHTML = saAapen ? saKortHtml() : `<div class="sa-start-boks">${saNyere ? `<div class="sa-nyere">🆕 Nyere satellittbilder${saNyere.dato ? ` (${esc(saNyere.dato.split('-').reverse().join('.'))})` : ` (sommeren ${saNyere.aar})`} <button type="button" class="knapp liten" data-sa="oppdater">Oppdater med nye bilder</button></div>` : ''}
     ${n ? `<b>🛰 ${n} ${n === 1 ? 'avvik' : 'avvik'} fra satellitt</b><div class="sa-to-valg"><button type="button" class="knapp primar sa-start" data-sa="start" title="Se hvert avvik og velg selv">🔍 Gå gjennom manuelt</button><button type="button" class="knapp sa-auto" data-sa="auto" title="SkogIQ bruker forslagene sine – kan angres">⚡ Ajourfør automatisk</button></div>` : `<span class="hint">Ingen avvik å gå gjennom.</span>`}${saSiste ? '<button type="button" class="knapp liten" data-sa="angre">↶ Angre siste</button>' : ''}
-    <label class="sa-autovalg"><input type="checkbox" data-sa-autovalg ${S.satAvvikAuto ? 'checked' : ''}> Ajourfør automatisk når det kommer nye satellittbilder</label>
-    <label class="sa-kilde">Grunnlag <select data-sa-kilde aria-label="Grunnlag for avvikene">${Object.entries(SA_KILDER).map(([k, t]) => `<option value="${k}" ${k === saKilde() ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`;
+    <label class="sa-autovalg"><input type="checkbox" data-sa-autovalg ${S.satAvvikAuto ? 'checked' : ''}> Ajourfør hogst automatisk når det kommer nye satellittbilder</label></div>`;
 }
 function saKortHtml() {
   const liste = SA.ventende(S); const i = liste.findIndex((x) => x.id === saAapen); const f = liste[i];
@@ -2343,15 +2346,15 @@ function saKortHtml() {
   const valg = f.valg === 'del' && f.kanDele ? 'del' : 'hele';
   const maal = valg === 'del' ? { ...b, hoyde: b.hoyde } : b;
   const endr = b ? SA.endringsliste(maal, f, { iAar: IAAR }) : [];
-  const ba = SA.bildeAar(f); const gammel = ba && b?.takstAar && ba < b.takstAar;
-  const kildeTekst = f.kilde === 's2' ? `Sentinel-2 · sommeren ${f.aar}` : `Trehøyde · Meta/WRI${ba ? ` ${ba}` : ''}`;
+  const ukjent = f.type === 'hogd' && f.motGrunnlag === 'ukjent';
+  const kildeTekst = `Sentinel-2 · sommeren ${f.aar}`;
   const v = (k, x) => (x == null ? '–' : k === 'hogstklasse' ? (HK_ROMERTALL?.[x] || x) : fmt(x, k === 'hoyde' || k === 'volumDaa' ? 1 : 0));
   return `<div class="sa-kort sa-${f.type}">
     <div class="sa-topp"><span class="sa-merke" style="--f:${t.farge}">${t.ikon} ${esc(t.navn)}</span><span class="hint">${i + 1} av ${liste.length}</span><button type="button" class="sa-x" data-sa="lukk" aria-label="Lukk">✕</button></div>
     <b>Bestand ${esc(f.nr)}</b> <span class="hint">${esc(TRESLAG[b?.treslag] || '')} · HK ${esc(HK_ROMERTALL?.[b?.hogstklasse] || b?.hogstklasse || '–')} · ${fmt(f.arealBestand, 1)} daa</span>
     <p>${esc(SA.tekst(f, { medEfda: false }))}</p>${f.efda ? `<p class="sa-efda">${esc(SA.aarsakTekst(f.efda))}</p>` : ''}
     <p class="sa-kildelinje"><span class="sa-kildemerke ${f.kilde === 's2' ? 'ny' : ''}">${esc(kildeTekst)}</span>${f.efda ? ` <span class="sa-kildemerke efda" title="European Forest Disturbance Atlas (Landsat, 1985–2024)">${f.efda.agent === 'brann' ? '🔥' : '🌪'} ${esc(f.efda.agent === 'brann' ? 'Brann' : 'Vindfall/barkbiller')} ${esc(f.efda.aar)}</span>` : ''} <button type="button" class="lenkeknapp" data-sa="bilde">${kart.hasLayer(s2Lag) ? `Skjul bildet fra ${S2AAR}` : `Vis bildet fra ${S2AAR}`}</button></p>
-    ${gammel ? `<p class="sa-varsel">⚠️ Satellittbildet (${esc(ba)}) er eldre enn taksten (${esc(b.takstAar)}). Planen kan være riktigere – kontroller i felt eller på flyfoto.</p>` : ''}
+    ${ukjent ? `<p class="sa-varsel">⚠️ Bestandet har ikke kjent grunnlagsår (SR16 eller takst), så SkogIQ vet ikke om hogsten er med i planen fra før. Kontroller i felt eller på flyfoto før du oppdaterer.</p>` : ''}
     ${f.kanDele ? `<fieldset class="sa-valg"><label><input type="radio" name="saValg" value="del" ${valg === 'del' ? 'checked' : ''}> Lag nytt bestand av området (${fmt(f.areal, 1)} daa) – resten (${fmt(f.arealRest, 1)} daa) beholder bestand ${esc(f.nr)}</label><label><input type="radio" name="saValg" value="hele" ${valg === 'hele' ? 'checked' : ''}> Oppdater hele bestandet</label></fieldset>`
       : f.andel < SA.STANDARD.helBestand ? `<p class="hint">Området kan ikke skilles ut som eget bestand: ${f.arealRest < SA.STANDARD.minDaa ? `resten ville blitt ${fmt(f.arealRest, 1)} daa` : 'det er for lite'} (minst ${SA.STANDARD.minDaa} daa).</p>` : ''}
     ${endr.length ? `<table class="sa-tabell"><thead><tr><th></th><th>Nå</th><th>Etter</th></tr></thead><tbody>${endr.map((e) => `<tr><td>${esc(e.navn)}</td><td>${esc(v(e.felt, e.for))}</td><td><b>${esc(v(e.felt, e.etter))}</b></td></tr>`).join('')}</tbody></table>` : f.type === 'svekket' ? `<p class="sa-tiltak">📋 Legger inn tiltaket <b>«Kontroller skogskade»</b> (${IAAR}, høy prioritet) i ${valg === 'del' ? 'det nye bestandet' : 'bestandet'}. Volum, høyde og alder endres ikke.</p>` : '<p class="hint">Ingen egenskaper endres – bare grensene.</p>'}
@@ -2368,7 +2371,6 @@ function visSatAvvik(id) {
 }
 function saEndre(e) {
   if (e.target.matches('[data-sa-autovalg]')) { S.satAvvikAuto = e.target.checked; endret({ kart: false }); melding(e.target.checked ? 'SkogIQ ser etter nyere satellittbilder når planen åpnes, og ajourfører automatisk. Endringene kan angres.' : 'Nye satellittbilder varsles, men planen endres ikke automatisk.', 6000); return; }
-  if (e.target.matches('[data-sa-kilde]')) { S.satAvvikKilde = e.target.value; saAapen = null; if (e.target.value === 'hoyde' && !S.trehoydeHentet) beregnTrehoyde(); else kjorAvvik(); return; }
   if (e.target.name !== 'saValg') return;
   const f = SA.ventende(S).find((x) => x.id === saAapen); if (f) { f.valg = e.target.value; oppdaterSaKontroll(); }
 }
@@ -2398,7 +2400,7 @@ async function saKlikk(e) {
     const rest = SA.ventende(S); visSatAvvik((rest[i] || rest[i - 1])?.id);
   }
 }
-// Linje i bestandspanelet: satellitthøyden mot planen, med forslag til ny middelhøyde.
+// Linje i bestandspanelet: satellitthøyden mot planen – bare opplysning, endrer ikke planen.
 function trehoydeHtml(b) {
   if (!b.geometri) return '';
   if (!b.trehoyde) return `<button type="button" class="lenkeknapp th-hent" data-handling="trehoyde-hent">🛰 Sammenlign høyden med satellitt (Meta/WRI)</button>`;
@@ -2406,7 +2408,7 @@ function trehoydeHtml(b) {
   const t = b.trehoyde; const fb = SA.ventende(S).filter((f) => f.bestandId === b.id);
   return `<div class="bratt-linje th-${v.niva}"><span>🛰 <b>Trehøyde fra satellitt</b><br>${esc(v.tekst)}</span>
     <small>Overhøyde ≈ ${fmt(t.topp)} m · trær over 2 m på ${Math.round((t.dekning || 0) * 100)} % av flaten${t.dato ? ` · bilde ${esc(t.dato.split('-').reverse().join('.'))}` : ''}. Beregnet med KI fra satellittbilder, mindre nøyaktig enn laser. <a href="${TH.KILDER.meta.url}" target="_blank" rel="noopener">Meta/WRI</a></small>
-    ${fb.length ? `<button type="button" class="knapp liten" data-handling="satavvik-vis" data-id="${esc(fb[0].id)}">🗺 Vis ${fb.length === 1 ? 'avviket' : `${fb.length} avvik`} i kartet (${fb.map((f) => `${fmt(f.areal, 1)} daa`).join(', ')})</button>` : v.forslag != null ? `<button type="button" class="knapp liten" data-handling="trehoyde-bruk" data-hoyde="${v.forslag}">Sett middelhøyde til ${fmt(v.forslag, 1)} m</button>` : ''}</div>`;
+    ${fb.length ? `<button type="button" class="knapp liten" data-handling="satavvik-vis" data-id="${esc(fb[0].id)}">🗺 Vis ${fb.length === 1 ? 'avviket' : `${fb.length} avvik`} i kartet (${fb.map((f) => `${fmt(f.areal, 1)} daa`).join(', ')})</button>` : ''}</div>`;
 }
 
 // ---------------------------------------------------------------- oppdrag

@@ -5798,7 +5798,7 @@ test('Merkedager: Verdens jorddag 5. desember, med råd og det som gjelder plane
   assert.match(html, /Verdens jorddag 2026/); assert.match(html, /I din plan/); assert.match(html, /data-tema="markfukt"/); assert.match(html, /rel="noopener"/);
 });
 
-test('Avvik fra satellitt: områder som avviker (også halve bestand), min. 4 daa, deling til nytt bestand og angre', async () => {
+test('Avvik fra satellitt: geometrien (også halve bestand), min. 4 daa, deling til nytt bestand og angre – trehøyden endrer ikke planen', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; } // geometrien krever polygon-clipping
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
   const { angre } = await import('../js/ajourforing.js');
@@ -5810,7 +5810,10 @@ test('Avvik fra satellitt: områder som avviker (også halve bestand), min. 4 da
   const b = { id: 'b1', nr: '7', treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 20, geometri: rekt(lon0, lat0, lon0 + dLon, lat0 + dLat), tiltak: [] };
   const geo0 = JSON.parse(JSON.stringify(b.geometri)); const orig = JSON.parse(JSON.stringify(b));
   const S = { bestand: [b], ajourforinger: [] };
-  const res = await SA.finnAvvik(S, lagFlis(midtX), PC);
+  // Trehøyden fra Meta/WRI brukes ikke lenger til å endre planen: avvikssøket gir ingen funn fra den.
+  assert.equal((await SA.finnAvvik(S, lagFlis(midtX), PC)).funn.length, 0, 'trehøyden alene gir ingen funn');
+  // Geometrien (felles for grunnlagene) testes direkte.
+  const res = { funn: await SA.avvikIBestand(b, lagFlis(midtX), PC) };
   S.satAvvik = res;
   assert.equal(res.funn.length, 1, 'ett funn');
   const f = res.funn[0];
@@ -5828,51 +5831,57 @@ test('Avvik fra satellitt: områder som avviker (også halve bestand), min. 4 da
   // Under 4 daa: et smalt felt på ca. 30 m (3 daa) gir ingen funn.
   const x3 = TH.tilPiksel([lon0 + dLon * 0.15, lat0])[0];
   const S2 = { bestand: [{ ...orig, geometri: geo0 }] };
-  assert.equal((await SA.finnAvvik(S2, lagFlis(x3), PC)).funn.length, 0, 'under 4 daa');
-  // Avvik som gir for liten rest: 85 % av bestandet → hele bestandet.
+  assert.equal((await SA.avvikIBestand(S2.bestand[0], lagFlis(x3), PC)).length, 0, 'under 4 daa');
+  // Hogd område som gir for liten rest: 85 % av bestandet → hele bestandet.
   const x85 = TH.tilPiksel([lon0 + dLon * 0.85, lat0])[0];
-  const f85 = (await SA.finnAvvik(S2, lagFlis(x85, 9, 20), PC)).funn;
-  assert.equal(f85.length, 1); assert.equal(f85[0].type, 'lavere'); assert.ok(f85[0].hele && f85[0].valg === 'hele', 'hele');
-  const S3 = { bestand: [S2.bestand[0]], ajourforinger: [], satAvvik: { funn: f85 } };
-  SA.anvend(S3, f85[0], { iAar: 2026 }); assert.equal(S3.bestand.length, 1); assert.ok(S3.bestand[0].hoyde < 10 && S3.bestand[0].hoydeFor === 18);
+  const f85 = (await SA.avvikIBestand(S2.bestand[0], lagFlis(x85), PC)).filter((x) => x.type === 'hogd');
+  assert.equal(f85.length, 1); assert.ok(f85[0].hele && f85[0].valg === 'hele', 'hele');
   // Stemmer med planen: ingen funn.
-  assert.equal((await SA.finnAvvik({ bestand: [{ ...orig, geometri: geo0 }] }, lagFlis(0), PC)).funn.length, 0);
+  assert.equal((await SA.avvikIBestand({ ...orig, geometri: geo0 }, lagFlis(0), PC)).length, 0);
 });
 
-test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår, nytt bestand og begge grunnlag', async () => {
+test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår mot grunnlagsåret, nytt bestand', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
   const lon0 = 10.5; const lat0 = 60.5; const dLon = 200 / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = 100 / 110540;
   const geo = { type: 'Polygon', coordinates: [[[lon0, lat0], [lon0 + dLon, lat0], [lon0 + dLon, lat0 + dLat], [lon0, lat0 + dLat], [lon0, lat0]]] };
-  const b = { id: 'b1', nr: '7', treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 20, geometri: geo, tiltak: [] };
+  const b = { id: 'b1', nr: '7', treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 20, takstAar: 2026, ekstra: { DATAAAR: 2019 }, geometri: geo, tiltak: [] };
   // Sentinel-2 (zoom 14): vestre halvdel åpen (NBR 0,2) fra 2023, ellers skog (NBR 0,7).
   const midt14 = TH.tilPiksel([lon0 + dLon / 2, lat0], 14)[0]; let kall = 0;
   const hentS2 = (aar, fx, fy) => { kall++; const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) d[py * 256 + px] = aar >= 2023 && fx * 256 + px + 0.5 < midt14 ? 120 : 170; return Promise.resolve(d); };
   const S = { bestand: [b], ajourforinger: [] };
-  const r = await SA.finnAvvik(S, null, PC, { kilde: 's2', hentS2, aar: 2026, datoer: ['2026-06-28', '2026-07-23'] });
+  const r = await SA.finnAvvik(S, null, PC, { kilde: 's2', hentS2, aar: 2026, datoer: ['2026-06-28', '2026-07-23'], iAar: 2026 });
   assert.equal(r.funn.length, 1); const f = r.funn[0];
+  assert.equal(f.grunnlagAar, 2019, 'grunnlagsåret er dataåret (SR16), ikke takståret som er skrevet fram'); assert.equal(f.motGrunnlag, 'etter'); assert.ok(SA.automatisk(f));
+  assert.match(SA.tekst(f), /Dataene for bestandet er fra 2019, så hogsten har skjedd etter/);
   assert.equal(f.kilde, 's2'); assert.equal(f.type, 'hogd'); assert.equal(f.hogstAar, 2023); assert.equal(f.aar, 2026); assert.equal(f.dato, '2026-07-23');
   assert.ok(f.kanDele && f.valg === 'del' && f.areal > 8 && f.areal < 12, `areal ${f.areal}`);
   assert.match(SA.tekst(f), /Sentinel-2, sommeren 2026.*hogd mellom sommeren 2022 og sommeren 2023/);
   assert.equal(SA.endringer(b, f, { iAar: 2026 }).alder, 3);
   S.satAvvik = r; const post = SA.anvend(S, f, { iAar: 2026 });
   const nb = S.bestand.find((x) => x.id !== 'b1'); assert.equal(nb.hogstklasse, 1); assert.equal(nb.alder, 3); assert.match(nb.merknad, /Sentinel-2.*2023/); assert.equal(post.kilde, 'Satellitt (Sentinel-2)');
-  // Begge: trehøyden (fra før hogsten) viser hogd i samme halvdel → bare funnet fra de nye bildene vises.
-  const midt16 = TH.tilPiksel([lon0 + dLon / 2, lat0])[0];
-  const hentH = (fx) => { const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) d[py * 256 + px] = fx * 256 + px + 0.5 < midt16 ? 0 : 20; return Promise.resolve(d); };
-  const b2 = () => ({ ...b, id: 'b2', geometri: geo, areal: 20 });
-  const rb = await SA.finnAvvik({ bestand: [b2()] }, hentH, PC, { kilde: 'begge', hentS2, aar: 2026 });
-  assert.deepEqual(rb.funn.map((x) => x.kilde), ['s2']);
-  // Trehøyden viser hogd, men de nye bildene viser grønt igjen (hogd før 2017 og vokst til): funnet beholdes med merknad.
-  const gront = (aar, fx, fy) => hentS2(2000, fx, fy);
-  const rg = await SA.finnAvvik({ bestand: [b2()] }, hentH, PC, { kilde: 'begge', hentS2: gront, aar: 2026 });
-  assert.equal(rg.funn.length, 1); assert.equal(rg.funn[0].kilde, 'hoyde'); assert.equal(rg.funn[0].gront, 2026); assert.match(SA.tekst(rg.funn[0]), /ungskog/);
-  // Bare trehøyde: som før.
-  assert.deepEqual((await SA.finnAvvik({ bestand: [b2()] }, hentH, PC, { kilde: 'hoyde', hentS2 })).funn.map((x) => x.kilde), ['hoyde']);
-  // Åpen allerede i 2017.
+  assert.equal(nb.ekstra.DATAAAR, 2026, 'nytt grunnlag etter ajourføringen');
+  const b2 = (o = {}) => ({ ...b, id: 'b2', geometri: geo, areal: 20, ekstra: {}, ...o });
+  // Trehøyden (Meta/WRI) gir ingen funn, heller ikke sammen med de nye bildene.
+  const hentH = () => Promise.resolve(new Uint8Array(65536));
+  assert.deepEqual((await SA.finnAvvik({ bestand: [b2({ takstAar: 2019 })] }, hentH, PC, { kilde: 'begge', hentS2, aar: 2026, iAar: 2026 })).funn.map((x) => x.kilde), ['s2']);
+  // Hogd før grunnlagsåret (hogst 2022–2023, data fra 2024): dataene skal vise det – ingen funn.
+  assert.equal((await SA.finnAvvik({ bestand: [b2({ takstAar: 2024 })] }, null, PC, { hentS2, aar: 2026, iAar: 2026 })).funn.length, 0);
+  // Ukjent grunnlagsår (takståret er i år og ikke skrevet fram): funnet vises, men bare for manuell gjennomgang.
+  const ru = await SA.finnAvvik({ bestand: [b2({ takstAar: 2026 })] }, null, PC, { hentS2, aar: 2026, iAar: 2026 });
+  assert.equal(ru.funn[0].motGrunnlag, 'ukjent'); assert.equal(SA.automatisk(ru.funn[0]), false); assert.match(SA.tekst(ru.funn[0]), /vet ikke hvilket år dataene/);
+  // Åpen allerede i 2017: hogd etter grunnlaget bare når dataene er fra før 2017.
   const alltid = (aar, fx, fy) => hentS2(2030, fx, fy);
-  const ra = await SA.finnAvvik({ bestand: [b2()] }, null, PC, { kilde: 's2', hentS2: alltid, aar: 2026 });
-  assert.equal(ra.funn[0].aapenFra, 2017); assert.equal(ra.funn[0].hogstAar, undefined); assert.match(SA.tekst(ra.funn[0]), /allerede sommeren 2017/);
+  const ra = await SA.finnAvvik({ bestand: [b2({ takstAar: 2012 })] }, null, PC, { kilde: 's2', hentS2: alltid, aar: 2026, iAar: 2026 });
+  assert.equal(ra.funn[0].aapenFra, 2017); assert.equal(ra.funn[0].hogstAar, undefined); assert.match(SA.tekst(ra.funn[0]), /allerede sommeren 2017/); assert.equal(ra.funn[0].motGrunnlag, 'etter');
+  assert.equal((await SA.finnAvvik({ bestand: [b2({ takstAar: 2018 })] }, null, PC, { hentS2: alltid, aar: 2026, iAar: 2026 })).funn.length, 0);
+  // Grunnlagsåret
+  assert.equal(SA.grunnlagAar({ takstAar: 2026, ekstra: { DATAAAR: 2017 } }, { iAar: 2026 }), 2017);
+  assert.equal(SA.grunnlagAar({ takstAar: 2021 }, { iAar: 2026 }), 2021); assert.equal(SA.grunnlagAar({ takstAar: 2026 }, { iAar: 2026 }), null); assert.equal(SA.grunnlagAar({}, { iAar: 2026 }), null);
+  // Framskriving år etter år beholder det opprinnelige dataåret
+  const { framskrivTilAar, framskrivListe } = await import('../js/model.js');
+  const fb = { treslag: 'G', bonitet: 14, alder: 40, volumDaa: 15, takstAar: 2018 }; framskrivTilAar(fb, 2025); framskrivListe([fb], 2026);
+  assert.equal(fb.takstAar, 2026); assert.equal(fb.ekstra.DATAAAR, 2018); assert.equal(SA.grunnlagAar(fb, { iAar: 2026 }), 2018);
   assert.equal(SA.s2Aar(new Date(2026, 11, 5)), 2026); assert.equal(SA.s2Aar(new Date(2026, 2, 1)), 2025);
 });
 
@@ -5935,34 +5944,35 @@ test('Skogskader (EFDA): projeksjon, avlesning av blokkene i appen og årsak til
   assert.match(S.bestand[0].merknad, /EFDA: vindfall eller barkbiller 2019/);
 });
 
-test('Avvik fra satellitt: automatisk ajourføring som én ajourføring, eldre bilder hoppes over, og varsel om nyere bilder', async () => {
+test('Avvik fra satellitt: automatisk ajourføring bare av hogst etter grunnlagsåret, som én ajourføring, og varsel om nyere bilder', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js'); const { angre } = await import('../js/ajourforing.js');
   const lat0 = 60.5; const dLon = 200 / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = 100 / 110540;
   const rekt = (lon0) => ({ type: 'Polygon', coordinates: [[[lon0, lat0], [lon0 + dLon, lat0], [lon0 + dLon, lat0 + dLat], [lon0, lat0 + dLat], [lon0, lat0]]] });
   const best = (id, lon0, takstAar) => ({ id, nr: id.slice(1), treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 20, takstAar, geometri: rekt(lon0), tiltak: [] });
-  // b1: halve bestandet hogd. b2: hele hogd. b3: hele hogd, men taksten (2027) er nyere enn bildet.
-  const S = { bestand: [best('b1', 10.5, 2020), best('b2', 10.51, 2020), best('b3', 10.52, 2027)], ajourforinger: [] };
+  // b1: halve bestandet hogd. b2: hele hogd. b3: hele hogd, men før dataene (2025) ble etablert. b4: ukjent grunnlagsår.
+  const S = { bestand: [best('b1', 10.5, 2020), best('b2', 10.51, 2020), best('b3', 10.52, 2025), best('b4', 10.53, undefined)], ajourforinger: [] };
   const grense1 = TH.tilPiksel([10.5 + dLon / 2, lat0], 14)[0]; const fra2 = TH.tilPiksel([10.51 - dLon * 0.1, lat0], 14)[0];
   const hentS2 = (aar, fx, fy) => { const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) { const x = fx * 256 + px + 0.5; d[py * 256 + px] = aar >= 2024 && (x < grense1 || x > fra2) ? 115 : 170; } return Promise.resolve(d); };
-  const res = await SA.finnAvvik(S, null, PC, { kilde: 's2', hentS2, aar: 2026, datoer: ['2026-07-23'] });
+  const res = await SA.finnAvvik(S, null, PC, { kilde: 's2', hentS2, aar: 2026, datoer: ['2026-07-23'], iAar: 2026 });
   S.satAvvik = { ...res, kilde: 's2', aar: 2026, datoer: ['2026-07-20', '2026-07-23'] };
+  assert.deepEqual(SA.ventende(S).map((f) => f.bestandId).sort(), ['b1', 'b2', 'b4'], 'b3 er hogd før grunnlaget og vises ikke');
+  const pl = SA.automatiskPlan(S); assert.equal(pl.bruk.length, 2); assert.equal(pl.manuelt.length, 1); assert.equal(pl.ukjent.length, 1); assert.equal(pl.nye, 1);
+  // Gamle lagrede funn fra trehøyden og høydeavvik vises ikke lenger
+  S.satAvvik.funn.push({ id: 'gammel', bestandId: 'b3', kilde: 'hoyde', type: 'lavere', status: 'ny' }, { id: 'gammel2', bestandId: 'b3', kilde: 's2', type: 'hoyere', status: 'ny' });
   assert.equal(SA.ventende(S).length, 3);
-  assert.ok(SA.eldreEnnTakst(S, res.funn.find((f) => f.bestandId === 'b3')));
-  const pl = SA.automatiskPlan(S); assert.equal(pl.bruk.length, 2); assert.equal(pl.eldre.length, 1); assert.equal(pl.nye, 1);
   const r = SA.anvendAlle(S, { iAar: 2026 });
-  assert.equal(S.ajourforinger.length, 1, 'én ajourføring'); assert.ok(r.post.automatisk); assert.equal(r.brukt.length, 2); assert.equal(r.eldre.length, 1);
-  assert.equal(S.bestand.length, 4, 'b1 er delt'); assert.equal(S.bestand.find((b) => b.id === 'b2').hogstklasse, 1); assert.equal(S.bestand.find((b) => b.id === 'b3').hogstklasse, 4, 'b3 er urørt');
+  assert.equal(S.ajourforinger.length, 1, 'én ajourføring'); assert.ok(r.post.automatisk); assert.equal(r.brukt.length, 2); assert.equal(r.manuelt.length, 1);
+  assert.equal(S.bestand.length, 5, 'b1 er delt'); assert.equal(S.bestand.find((b) => b.id === 'b2').hogstklasse, 1); assert.equal(S.bestand.find((b) => b.id === 'b3').hogstklasse, 4, 'b3 er urørt'); assert.equal(S.bestand.find((b) => b.id === 'b4').hogstklasse, 4, 'b4 er urørt');
   assert.equal(S.bestand.find((b) => b.id === 'b2').alder, 2, 'hogd 2024');
-  assert.deepEqual(SA.ventende(S).map((f) => f.bestandId), ['b3'], 'b3 gjenstår for manuell gjennomgang');
+  assert.deepEqual(SA.ventende(S).map((f) => f.bestandId), ['b4'], 'b4 gjenstår for manuell gjennomgang');
   assert.ok(res.funn.filter((f) => f.status === 'brukt').every((f) => f.brukt.ajourforing === r.post.id));
-  assert.ok(angre(S, r.post.id)); assert.equal(S.bestand.length, 3); assert.ok(S.bestand.every((b) => b.hogstklasse === 4 && b.areal === 20));
+  assert.ok(angre(S, r.post.id)); assert.equal(S.bestand.length, 4); assert.ok(S.bestand.every((b) => b.hogstklasse === 4 && b.areal === 20));
   // Nyere bilder
   S.satAvvik.laget = '2026-07-25';
   assert.equal(SA.nyereBilder(S, { aar: 2026, sisteDato: '2026-07-23' }), null);
   assert.deepEqual(SA.nyereBilder(S, { aar: 2026, sisteDato: '2026-08-14' }), { grunn: 'dato', aar: 2026, dato: '2026-08-14' });
   assert.deepEqual(SA.nyereBilder(S, { aar: 2027, sisteDato: '2027-06-30' }), { grunn: 'aar', aar: 2027 });
-  assert.equal(SA.nyereBilder({ satAvvik: { kilde: 'hoyde', aar: 2026 } }, { aar: 2027 }), null, 'bare trehøyde: ingen varsel');
   // Scene som fantes da søket ble kjørt, men ikke ble brukt (skyer over eiendommen): ikke ny – ellers varsles det hver gang
   assert.equal(SA.nyereBilder({ satAvvik: { kilde: 's2', aar: 2026, laget: '2026-12-05', datoer: ['2026-06-25', '2026-07-20'] } }, { aar: 2026, sisteDato: '2026-08-03' }), null);
   assert.equal(SA.nyereBilder({ satAvvik: { kilde: 's2', aar: 2026, laget: '2026-08-05', datoer: ['2026-07-20'] } }, { aar: 2026, sisteDato: '2026-08-03' })?.grunn, 'dato', 'lagt ut rett etter søket: ny');
@@ -6110,7 +6120,7 @@ test('Trehøyde fra satellitt (Meta/WRI): COG-leser, kartfliser, Norge-grense og
   // Vurdering mot planen
   const t = { topp: 20, snitt: 15, dekning: 0.8, n: 5000, dato: '2020-06-23' };
   const ok = TH.vurdering({ treslag: 'G', hoyde: 17, takstAar: 2019 }, t); assert.equal(ok.niva, 'ok'); assert.equal(ok.middel, 17.6);
-  const av = TH.vurdering({ treslag: 'G', hoyde: 12, takstAar: 2010 }, t); assert.equal(av.niva, 'avvik'); assert.equal(av.forslag, 17.6); assert.match(av.tekst, /høyere enn planen/);
+  const av = TH.vurdering({ treslag: 'G', hoyde: 12, takstAar: 2010 }, t); assert.equal(av.niva, 'avvik'); assert.equal(av.forslag, null, 'satellitthøyden er bare opplysning'); assert.match(av.tekst, /høyere enn planen/); assert.match(av.tekst, /endrer ikke planen/);
   assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, { ...t, dekning: 0.05 }).niva, 'hogd');
   assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, { ...t, n: 50 }).niva, 'usikker');
   assert.equal(TH.vurdering({ treslag: 'G', hoyde: 18 }, null), null);
