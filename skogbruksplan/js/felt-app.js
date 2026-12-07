@@ -412,7 +412,8 @@ function visBestand(id, { zoom = false } = {}) {
       ${(() => { if (!erUngskog(b, inn()) || (!fraSr16(b) && b.ungskog?.treantallFor == null)) return `<div class="tall"><b>${fmt(b.treantall)}</b><span>trær/daa</span></div>`; const t = ungskogData(b, { inn: inn() }).treantallFor; return `<div class="tall"><b>${fmt(t.verdi)}</b><span>trær/daa${t.kilde === 'registrert' ? ' (målt)' : t.kilde === 'beregnet' ? ' (modell)' : ''}</span></div>`; })()}
       ${(() => { const mh = middelhoyde(b, { inn: inn() }); return `<div class="tall"><b>${fmt(mh.verdi, 1)}</b><span>m høyde${mh.kilde === 'registrert' ? ' (snitt bar/lauv)' : ''}</span></div>`; })()}
     </div>
-    ${RKUI.hurtigHtml(b)}
+    <div class="rk-bestandstart"><button type="button" class="knapp primar" data-h="maal-her">📷 Mål grunnflate og høyde</button><span class="hint">Relaskop og høydemåler med kameraet – volumet regnes ut for bestandet</span></div>
+    ${RKUI.hurtigHtml(b, { tittel: '✏️ Skriv inn grunnflate og høyde' })}
     ${treslagFelt(b)}
     ${kantsoneHtml(b)}
     ${trehoydeHtml(b)}
@@ -718,6 +719,13 @@ function startReg(bestandId = null, kategori = null) {
   if (bestandId && !(gps.pos && Date.now() - gps.pos.tid < 60000)) { const l = lagPerBestand.get(bestandId); if (l) kart.panTo(l.getBounds().getCenter()); }
   settVisning('reg', false); tegnRegSkjema();
 }
+// 📷 Prøvepunkt med kameraet: relaskopmåling der du står (GPS) eller i bestandet, og kameraet åpnes med en gang.
+// Kamerarelaskopet går videre til høydemåleren, og når det lukkes står resultatet og «Lagre» klart i skjemaet.
+function startMaaling(bestandId = null) {
+  if (!P) { melding('Velg en plan først.'); return; }
+  startReg(bestandId, RK.KATEGORI);
+  const rot = document.querySelector('#ark [data-rk-skjema]'); if (rot && regPagar?.relaskop) RKUI.apneKameraFor(rot, regPagar.relaskop);
+}
 function avbrytReg() { regPagar = null; $('#sikte').hidden = true; }
 async function lagreReg() {
   if (!P) { melding('Velg en plan først.'); return; }
@@ -909,6 +917,7 @@ function kobleHendelser() {
   $('#arBtn').addEventListener('click', startAR);
   $('#zoomPlanBtn').addEventListener('click', zoomPlan);
   $('#nyRegBtn').addEventListener('click', () => startReg());
+  $('#maalBtn').addEventListener('click', () => startMaaling());
   $('#sporBtn').addEventListener('click', () => spor.visStart());
   $('#lagBtn').addEventListener('click', () => {
     const rekke = ['graa', 'topo', 'ok', 'flyfoto']; const neste = rekke[(rekke.indexOf(lagNavn) + 1) % rekke.length];
@@ -961,6 +970,7 @@ function kobleHendelser() {
     if (h === 'synk') { await synkNaa({ stille: false }); if (!$('#ark').hidden) visPlaner(); return; }
     if (h === 'sky') { await skyAlle({ stille: false }); if (!$('#ark').hidden) visPlaner(); return; }
     if (h === 'reg-her') startReg(valgtId);
+    if (h === 'maal-her') { startMaaling(valgtId); return; }
     if (h === 'ny-reg') startReg();
     if (h === 'avbryt-reg') { avbrytReg(); visRegListe(); }
     if (h === 'lagre-reg') lagreReg();

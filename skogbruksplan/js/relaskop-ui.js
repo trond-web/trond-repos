@@ -1,7 +1,8 @@
 // Skjema og meldinger for relaskopmåling (logikken: relaskop.js) – felles for fullversjonen og SkogIQ Felt.
 //   skjemaHtml(m, b)        telleknapper per treslag, relaskopfaktor, høyde og resultatet fortløpende
-//   handterKlikk(e, m)      oppdaterer målingen ved klikk i skjemaet; gir true når klikket ble brukt («📷 Tell med
-//                           kameraet» åpner kamerarelaskopet og «↕ Mål med kameraet» høydemåleren, relaskop-kamera-ui.js)
+//   handterKlikk(e, m)      oppdaterer målingen ved klikk i skjemaet; gir true når klikket ble brukt («📷 Mål med
+//                           kameraet» åpner kamerarelaskopet, som går videre til høydemåleren, og «↕ Mål med kameraet»
+//                           ved høydefeltet åpner høydemåleren direkte – relaskop-kamera-ui.js)
 //   forslagHtml(f)          «Oppdater bestandet?» med før/etter for volum, tilvekst, treslag og bonitet
 //   bestandKortHtml(S, b)   kort i bestandspanelet med målingene, oppdatering og angring
 import { beregn, sammendrag, forslag, meldingTekst, planVolumNaa, BAF_VALG, STANDARD_BAF, MIN_PUNKTER } from './relaskop.js';
@@ -20,13 +21,13 @@ export function resultatHtml(m, b) {
 
 export function skjemaHtml(m, b) {
   return `<div class="rk-skjema" data-rk-skjema>
+    <div class="rk-kamerastart"><button type="button" class="knapp primar rk-kameraknapp" data-rk-kamera>📷 Mål med kameraet</button><span class="hint">Tell grunnflaten med relaskopbåndet, og mål høyden på 2–3 grove trær – i samme visning.</span><button type="button" hidden data-rk-sync></button></div>
     <div class="rk-rad"><span class="rk-etikett">Relaskopfaktor</span><span class="rk-valg">${BAF_VALG.map((f) => `<button type="button" class="chip" data-rk-baf="${f}" aria-pressed="${Number(m.baf) === f}">${f}</button>`).join('')}</span><span class="hint">m²/ha per tre</span></div>
     ${TS.map(([k, navn, ikon]) => `<div class="rk-rad rk-teller"><span class="rk-etikett">${ikon} ${navn}</span>
       <button type="button" class="rk-knapp" data-rk-tell="${k}|-1" aria-label="${navn}: ett mindre">−</button>
       <output class="rk-tall" aria-live="polite">${fmt(m.telling[k])}</output>
       <button type="button" class="rk-knapp" data-rk-tell="${k}|0.5" aria-label="${navn}: grensetre (en halv)">½</button>
       <button type="button" class="rk-knapp rk-pluss" data-rk-tell="${k}|1" aria-label="${navn}: ett til">+</button></div>`).join('')}
-    <div class="rk-rad"><button type="button" class="knapp liten" data-rk-kamera>📷 Tell med kameraet</button><span class="hint">Målebånd i kamerabildet, med kompassring og helningsretting</span><button type="button" hidden data-rk-sync></button></div>
     <div class="rk-rad"><label class="rk-etikett" for="rkHoyde">Høyde (m)</label><input id="rkHoyde" data-rk-hoyde type="number" inputmode="decimal" min="1" max="45" step="0.5" value="${esc(m.hoyde)}" placeholder="kreves for volum">
       <span class="rk-valg"><button type="button" class="chip" data-rk-htype="over" aria-pressed="${m.hoydeType !== 'middel'}">Overhøyde</button><button type="button" class="chip" data-rk-htype="middel" aria-pressed="${m.hoydeType === 'middel'}">Middelhøyde</button></span>
       ${hoydeKnapp('data-rk-hoydemaaler')}</div>
@@ -46,12 +47,16 @@ export function oppdaterSkjema(rot, m, b) {
 const hoydeKnapp = (attr) => `<button type="button" class="knapp liten" ${attr}>↕ Mål med kameraet</button>`;
 // Skriver målt høyde inn i feltet, slik at vertens lesHoyde() får den med.
 function settHoydeFelt(rot, m) { const f = rot?.querySelector('[data-rk-hoyde], [data-rkh-felt="hoyde"]'); if (f && Number(m.hoyde) > 0) f.value = m.hoyde; }
+// Etter kameraet: vis resultatet (og Lagre-knappen under) med en gang.
+function visResultat(rot) { setTimeout(() => { const r = rot?.querySelector('[data-rk-resultat]'); if (!r) return; r.classList.add('rk-nytt'); r.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => r.classList.remove('rk-nytt'), 2400); }, 60); }
+// Åpner kameraet for skjemaet rot (brukes også av «Mål med kameraet»-knappene utenfor skjemaet).
+export function apneKameraFor(rot, m, modus = 'telle') { import('./relaskop-kamera-ui.js').then((x) => x.apneKamera(m, { modus, ferdig: () => { settHoydeFelt(rot, m); rot?.querySelector('[data-rk-sync]')?.click(); visResultat(rot); } })); }
 export function handterKlikk(e, m) {
   // 📷 Kamerarelaskop (relaskop-kamera-ui.js): tellingen går inn i målingen, og skjemaet oppdateres når det lukkes.
   const kam = e.target.closest('[data-rk-kamera]');
-  if (kam) { const rot = kam.closest('[data-rk-skjema]'); import('./relaskop-kamera-ui.js').then((x) => x.apneKamera(m, { ferdig: () => { settHoydeFelt(rot, m); rot?.querySelector('[data-rk-sync]')?.click(); } })); return true; }
+  if (kam) { apneKameraFor(kam.closest('[data-rk-skjema]'), m); return true; }
   const hm = e.target.closest('[data-rk-hoydemaaler]');
-  if (hm) { const rot = hm.closest('[data-rk-skjema]'); import('./relaskop-kamera-ui.js').then((x) => x.apneKamera(m, { modus: 'hoyde', ferdig: () => { settHoydeFelt(rot, m); rot?.querySelector('[data-rk-sync]')?.click(); } })); return true; }
+  if (hm) { apneKameraFor(hm.closest('[data-rk-skjema]'), m, 'hoyde'); return true; }
   if (e.target.closest('[data-rk-sync]')) return true;
   const t = e.target.closest('[data-rk-tell]'); if (t) { const [k, d] = t.dataset.rkTell.split('|'); m.telling[k] = Math.max(0, Math.round(((m.telling[k] || 0) + Number(d)) * 2) / 2); try { navigator.vibrate?.(15); } catch { /* */ } return true; }
   const f = e.target.closest('[data-rk-baf]'); if (f) { m.baf = Number(f.dataset.rkBaf); return true; }
@@ -116,7 +121,8 @@ function hurtigInnhold(b, h) {
   const forh = r.grunnflateHa > 0 ? (r.volumDaa != null
     ? `→ <b>${fmt(r.volumDaa)} m³/daa</b>${planV ? ` <span class="hint">· planen ${fmt(planV)} m³/daa${pst(planV, r.volumDaa).replace(/[()]/g, '').replace(' ', ', ')}</span>` : ''}`
     : '<span class="rk-mangler">Høyde kreves for volum</span>') : '<span class="hint">Volumet regnes ut når grunnflate og høyde er fylt inn.</span>';
-  return `${h.modus === 'telling' ? skjemaHtml(m, b) : `<div class="rk-hurtig-rad">
+  return `${h.modus === 'telling' ? skjemaHtml(m, b) : `<div class="rk-kamerastart"><button type="button" class="knapp primar rk-kameraknapp" data-rkh="kamera">📷 Mål med kameraet</button><span class="hint">Eller skriv inn grunnflate og høyde fra relaskop og høydemåler:</span></div>
+    <div class="rk-hurtig-rad">
       <label><span>Grunnflate <span class="hint">m²/ha</span></span><input type="number" inputmode="decimal" min="0" max="80" step="1" data-rkh-felt="grunnflate" value="${esc(m.grunnflate ?? '')}" placeholder="f.eks. 28"></label>
       <label><span>Høyde <span class="hint">m</span></span><input type="number" inputmode="decimal" min="1" max="45" step="0.5" data-rkh-felt="hoyde" value="${esc(m.hoyde ?? '')}" placeholder="f.eks. 22"></label>
     </div>
@@ -125,9 +131,9 @@ function hurtigInnhold(b, h) {
       <span class="rk-hurtig-knapper"><button type="button" class="lenke-knapp" data-rkh="modus">${h.modus === 'telling' ? 'Skriv inn grunnflate i stedet' : 'Tell med relaskop i stedet'}</button><button type="button" class="knapp liten primar" data-rkh="lagre">Lagre</button></span></div>`;
 }
 
-export function hurtigHtml(b) {
+export function hurtigHtml(b, { tittel = '📐 Registrer grunnflate og høyde' } = {}) {
   const h = hTilstand(b.id);
-  return `<details class="rk-hurtig" data-rkh-rot="${esc(b.id)}" ${h.apen ? 'open' : ''}><summary>📐 Registrer grunnflate og høyde</summary><div class="rk-hurtig-innhold" data-rkh-innhold>${hurtigInnhold(b, h)}</div></details>`;
+  return `<details class="rk-hurtig" data-rkh-rot="${esc(b.id)}" ${h.apen ? 'open' : ''}><summary>${esc(tittel)}</summary><div class="rk-hurtig-innhold" data-rkh-innhold>${hurtigInnhold(b, h)}</div></details>`;
 }
 
 // Kobler hendelsene. lagre(reg) lagrer registreringen i planen; etterLagring(b) viser «Oppdater bestandet?».
@@ -145,6 +151,7 @@ export function kobleHurtig(rot, { b, lagre, etterLagring = () => {}, melding = 
     if (h.modus === 'telling' && handterKlikk(e, h.m)) { e.stopPropagation(); lesHoyde(el, h.m); oppdaterSkjema(el, h.m, b); return; }
     const ht = e.target.closest('[data-rkh-htype]'); if (ht) { e.stopPropagation(); h.m.hoydeType = ht.dataset.rkhHtype; tegn(); return; }
     const k = e.target.closest('[data-rkh]')?.dataset.rkh; if (!k) return; e.stopPropagation();
+    if (k === 'kamera') { h.modus = 'telling'; h.m.grunnflate = ''; tegn(); apneKameraFor(el.querySelector('[data-rk-skjema]'), h.m); return; }
     if (k === 'hoydemaaler') { import('./relaskop-kamera-ui.js').then((x) => x.apneKamera(h.m, { modus: 'hoyde', ferdig: () => { tegn(); forh(); } })); return; }
     if (k === 'modus') { h.modus = h.modus === 'telling' ? 'grunnflate' : 'telling'; if (h.modus === 'telling') h.m.grunnflate = ''; else h.m.telling = { G: 0, F: 0, L: 0 }; tegn(); return; }
     if (k === 'lagre') {

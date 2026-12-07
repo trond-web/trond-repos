@@ -116,6 +116,8 @@ textarea, select { width: 100%; font: inherit; border: 1px solid var(--border); 
 a.knapp { text-decoration: none; color: inherit; }
 
 /* Sporlogg */
+.fab-maal { bottom: calc(var(--bunnhoyde) + 82px); background: #10241c; box-shadow: 0 6px 20px rgba(16, 36, 28, .4); }
+body.spor-aktiv .fab-maal { display: none; }
 .fab-spor { right: auto; left: 14px; background: #10241c; box-shadow: 0 6px 20px rgba(16, 36, 28, .4); }
 body.spor-aktiv .fab-spor { display: none; }
 .sporstatus { position: fixed; left: 10px; right: 70px; top: calc(74px + var(--topp)); z-index: 1001; background: #10241c; color: #fff; border-radius: 14px; padding: 9px 12px; box-shadow: var(--skygge); font-size: 13.5px; display: grid; gap: 7px; }
@@ -423,3 +425,11 @@ body.flate-aktiv .fab, body.flate-aktiv .gpsstripe, body.flate-aktiv .sporstatus
 .th-felt small { color: var(--muted); font-size: 12px; } .th-felt .knapp { justify-self: start; }
 .th-felt.th-avvik { border-left-color: #e0b13a; background: rgba(224,177,58,.14); } .th-felt.th-hogd { border-left-color: #d0543c; background: rgba(208,84,60,.12); } .th-felt.th-usikker { border-left-color: #8a8a85; }
 .th-skala { display: flex; align-items: center; gap: 2px; margin: 4px 0 2px; } .th-skala span { flex: 1; text-align: center; font-size: 11px; font-weight: 700; padding: 2px 0; border-radius: 4px; color: #1b1c19; } .th-skala span:nth-child(n+5) { color: #fff; } .th-skala small { margin-left: 4px; color: var(--muted); }
+
+/* 📷 Kameramåling øverst i relaskopskjemaet */
+.rk-kamerastart { display: grid; gap: 6px; }
+.rk-kameraknapp { width: 100%; font-size: 16px; padding: 13px 14px; }
+.rk-resultat.rk-nytt { animation: rk-nytt 2.4s ease-out; border-radius: 8px; }
+@keyframes rk-nytt { 0%, 40% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
+.rk-bestandstart { display: grid; gap: 4px; margin: 12px 0 0; }
+.rk-bestandstart .knapp { width: 100%; font-size: 16px; padding: 13px 14px; }

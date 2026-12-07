@@ -2190,3 +2190,9 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .nv-varsling > span { display: flex; flex-direction: column; gap: 2px; }
 .nv-signal .nv-hoved b { font-weight: 600; }
 .nv-kig .om-dialog-inn { max-width: 560px; }
+
+/* 📷 Kameramåling øverst i relaskopskjemaet */
+.rk-kamerastart { display: grid; gap: 6px; }
+.rk-kameraknapp { width: 100%; font-size: 16px; padding: 13px 14px; }
+.rk-resultat.rk-nytt { animation: rk-nytt 2.4s ease-out; border-radius: 8px; }
+@keyframes rk-nytt { 0%, 40% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
