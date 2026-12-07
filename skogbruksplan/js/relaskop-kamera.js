@@ -61,3 +61,41 @@ export const dekketGrad = (dekning) => Math.round((dekning.filter(Boolean).lengt
 const diff = (a, b) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return Math.min(d, 360 - d); };
 // Er det talt et tre i nesten samme retning? (gir et varsel – kanskje samme tre)
 export const nesteTre = (tellinger, grad) => (grad == null ? null : tellinger.find((t) => t.retning != null && diff(t.retning, grad) < SAMME_TRE_GRAD) || null);
+
+// ---------- Høydemåler (prinsippet i en Suunto-høydemåler) ----------
+// Du sikter med trådkorset midt i bildet mot rotfoten og toppen. Vinklene er siktelinjens helning (grader, + opp) fra
+// orientering(). Med vannrett avstand d er høyden d · (tan(topp) − tan(rot)) – det gjelder også når du står høyere
+// eller lavere enn treet. To måter å få avstanden på:
+//   'avstand'  kjent avstand målt eller skrittet langs bakken til stammen. Den rettes til vannrett ut fra vinkelen til
+//              rotfoten og øyehøyden, så det stemmer også i bratt terreng.
+//   'oye'      øyehøyde: telefonen holdes i kjent høyde over bakken, og avstanden regnes fra vinkelen ned til rotfoten
+//              (d = øyehøyde / tan(−rot)). Bare på flat mark – grovere, men uten oppmåling.
+export const HOYDE = { avstand: 15, oyehoyde: 1.6, minH: 1.3, maksH: 60 };
+const tan = (g) => Math.tan(g * GRAD);
+export function vannrettAvstand({ modus = 'avstand', avstand = HOYDE.avstand, oyehoyde = HOYDE.oyehoyde, rot }) {
+  if (!Number.isFinite(rot)) return null;
+  if (modus === 'oye') { const e = Number(oyehoyde); if (!(e > 0) || rot > -3) return null; return e / tan(-rot); } // for flatt sikte gir ingen avstand
+  const s = Number(avstand); if (!(s > 0)) return null;
+  // Avstanden s er langs bakken fra føttene til stammen. Rotfoten ligger d·tan(rot) under/over øyet, og øyet er e over
+  // bakken, så s² = d² + (d·tan(rot) + e)². Løst for d (vannrett avstand).
+  const e = Number(oyehoyde) > 0 ? Number(oyehoyde) : HOYDE.oyehoyde; const k = tan(rot);
+  const a = 1 + k * k; const bb = 2 * k * e; const c = e * e - s * s; const disk = bb * bb - 4 * a * c;
+  return disk > 0 ? Math.max(0.5, (-bb + Math.sqrt(disk)) / (2 * a)) : s;
+}
+// Høyden på ett tre, eller { feil } når vinklene ikke henger sammen.
+export function treHoyde({ rot, topp, ...a }) {
+  if (!Number.isFinite(rot) || !Number.isFinite(topp)) return { feil: 'Sikt på både rotfoten og toppen.' };
+  if (topp <= rot + 2) return { feil: 'Toppen må ligge høyere i bildet enn rotfoten.' };
+  if (topp > 85 || rot < -80) return { feil: 'Vinkelen er for bratt – gå lenger fra treet.' };
+  const d = vannrettAvstand({ ...a, rot });
+  if (d == null) return { feil: a.modus === 'oye' ? 'Rotfoten må ligge minst 3° under deg – bruk kjent avstand i stedet.' : 'Skriv inn avstanden til treet.' };
+  const h = d * (tan(topp) - tan(rot));
+  if (!(h >= HOYDE.minH && h <= HOYDE.maksH)) return { feil: `Fikk ${Math.round(h * 10) / 10} m – sjekk avstanden og sikt på nytt.` };
+  // Råd: best nøyaktighet når toppvinkelen er 30–55°. Står du for nær eller for langt unna, sier vi fra.
+  const rad = topp > 60 ? 'Du står nær treet – lenger unna gir sikrere toppvinkel.' : topp < 15 ? 'Du står langt unna – gå nærmere hvis du ikke ser toppen tydelig.' : null;
+  return { hoyde: Math.round(h * 10) / 10, avstand: Math.round(d * 10) / 10, rad };
+}
+// Overhøyden i prøvepunktet: snittet av de målte (grøvste) trærne.
+export const snittHoyde = (liste) => { const h = (liste || []).map(Number).filter((x) => x > 0); return h.length ? Math.round((h.reduce((a, x) => a + x, 0) / h.length) * 10) / 10 : null; };
+// Jevner ut helningen: snittet av målingene de siste ms millisekundene (sensoren skjelver litt).
+export function jevnHelning(hist, naa, ms = 250) { const x = hist.filter((p) => naa - p.t <= ms); return x.length ? x.reduce((a, p) => a + p.v, 0) / x.length : null; }

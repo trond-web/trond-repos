@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.66.0** (2026-12-07) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.67.0** (2026-12-07) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -1101,6 +1101,7 @@ Knappen «Tegn» i kartverktøyet åpner en meny med tre valg: **Bestand** (flat
 Registreringstype i SkogIQ Felt og under Felt i fullversjonen. Brukeren teller trærne som er «inne» per treslag (grensetrær teller en halv), velger relaskopfaktor (1, 2 eller 4 m²/ha per tre) og legger inn overhøyde eller middelhøyde. Høyden må registreres for å få volum: uten høyde gir målingen bare grunnflate, og den brukes ikke til å oppdatere bestandet.
 
 - **Rett i bestandspanelet:** under nøkkeltallene ligger én lukket linje, «📐 Registrer grunnflate og høyde». Åpnet viser den grunnflate (m²/ha) og høyde (m) side om side, over- eller middelhøyde, nytt volum mot planen mens du skriver, og «Lagre». Den kan også bytte til telling med relaskop. Lagringen lager en vanlig relaskopmåling midt i bestandet og spør om bestandet skal oppdateres. Finnes både i fullversjonen og i SkogIQ Felt.
+- **Høydemåler** (`js/relaskop-kamera.js`, `js/relaskop-kamera-ui.js`): «↕ Mål med kameraet» ved høydefeltet, eller «↕ Høyde» i kamerarelaskopet. Brukeren sikter med et trådkors på rotfoten og toppen. Helningen kommer fra telefonens retningssensor og er snittet av de siste 250 ms. Høyden er d · (tan(topp) − tan(rot)), der d er vannrett avstand. Avstanden er enten kjent, målt langs bakken og rettet til vannrett ut fra vinkelen til rotfoten og øyehøyden, eller regnet fra øyehøyden (d = øyehøyde / tan(−rot), bare på flat mark). Snittet av trærne blir overhøyden i skjemaet, og høydene lagres i målingen (`hoydeTrar`). Avstandsvalget lagres i nettleseren (`skogiq-rk-hoyde`).
 - **Grunnflate** (m²/ha) = antall × faktor, eller registrert direkte.
 - **Volum under bark** ≈ grunnflate × middelhøyde × formtall (gran 0,50, furu 0,48, lauv 0,45) × barkfaktor (0,88–0,89). Middelhøyden er 0,88 × overhøyden når overhøyde er målt.
 - **Sammendrag per bestand:** middel av målingene de siste tre årene, med standardfeil og avvik mot planen. Under tre punkter, eller med stor spredning, merkes anslaget som usikkert.
