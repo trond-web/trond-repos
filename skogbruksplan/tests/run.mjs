@@ -4062,6 +4062,32 @@ test('Kommuner: velger (søk, rensing), profil, og skogeiere ser bare aktører i
   const med = await kjor('/api/nettverk/aktorer?kommuner=3114,abc&kommunenavn=L%C3%B8ten', 'ola@x.no'); assert.deepEqual(med.d.aktorer.map((a) => a.bruker).sort(), ['kari@x.no', 'per@x.no']); assert.equal(med.d.mineKommuner.length, 2);
 });
 
+test('Kamerarelaskop: båndvinkel, helning, kalibrering, retning fra sensorene og dekning', async () => {
+  const K = await import('../js/relaskop-kamera.js');
+  const g = (r) => r / K.GRAD;
+  assert.ok(Math.abs(g(K.vinkel(1)) - 1.146) < 0.001 && Math.abs(g(K.vinkel(2)) - 1.621) < 0.001 && Math.abs(g(K.vinkel(4)) - 2.292) < 0.001);
+  // Et tre med diameter 30 cm er akkurat inne for BAF 1 på 15 m (d/R = 2·√BAF/100)
+  assert.ok(Math.abs(2 * Math.atan(0.15 / 15) - K.vinkel(1)) < 1e-5);
+  assert.equal(K.helningsfaktor(0), 1); assert.ok(Math.abs(K.helningsfaktor(-20) - Math.cos(20 * K.GRAD)) < 1e-12); assert.equal(K.helningsfaktor(90), K.helningsfaktor(60));
+  const px = K.bandPx({ baf: 1, fn: 1, vb: 1000 }); assert.ok(Math.abs(px - 20) < 0.01, `${px}`);
+  assert.ok(Math.abs(K.bandPx({ baf: 1, fn: 1, vb: 1000, zoom: 2, skala: 0.5 }) - px) < 1e-9);
+  assert.ok(K.bandPx({ baf: 1, fn: 1, vb: 1000, helning: 25 }) < px);
+  // Kalibrering: A4 (21 cm) på 2 m dekker 105 px i et 1000 px bilde → fn ≈ 1, og tilbake gir samme båndbredde
+  const fn = K.kalibrer({ bredde: 0.21, avstand: 2, px: 105, vb: 1000 }); assert.ok(Math.abs(fn - 1) < 0.001, `${fn}`);
+  assert.equal(K.kalibrer({ bredde: 0.21, avstand: 0, px: 105, vb: 1000 }), null); assert.equal(K.kalibrer({ bredde: 0.21, avstand: 2, px: 2, vb: 1000 }), null);
+  assert.ok(Math.abs(K.synsfelt(1) - 53.13) < 0.01);
+  assert.equal(K.dekkSkala(1080, 1920, 390, 844), Math.max(390 / 1080, 844 / 1920));
+  // Telefonen stående: nord, vest (alpha 90), og sikt 10° opp
+  const o1 = K.orientering({ alpha: 0, beta: 90, gamma: 0 }); assert.ok(Math.abs(o1.retning) < 1e-9 && Math.abs(o1.helning) < 1e-9);
+  assert.ok(Math.abs(K.orientering({ alpha: 90, beta: 90, gamma: 0 }).retning - 270) < 1e-9);
+  assert.ok(Math.abs(K.orientering({ alpha: 0, beta: 100, gamma: 0 }).helning - 10) < 1e-9);
+  assert.equal(K.orientering({ alpha: null, beta: 90 }), null);
+  // Dekning og «samme tre»
+  const d = K.nyDekning(); for (let r = 0; r < 180; r += 5) K.merk(d, r); assert.equal(K.dekketGrad(d), 180); K.merk(d, 359.9); assert.equal(K.dekketGrad(d), 185);
+  const d2 = K.nyDekning(); K.merkSpenn(d2, 350, 20); assert.equal(K.dekketGrad(d2), 35); K.merkSpenn(d2, 20, 200); assert.equal(K.dekketGrad(d2), 40, 'store hopp fylles ikke');
+  assert.ok(K.nesteTre([{ retning: 359 }], 1)); assert.equal(K.nesteTre([{ retning: 10 }], 20), null); assert.equal(K.nesteTre([{ retning: null }], 0), null);
+});
+
 test('Nettverk: frivillig varsling – anonyme signaler i samme fylke, «Meld interesse», navn først ved kobling', async () => {
   const { lagNettverk } = await import('../nettverk.js');
   const B = { 'ola@x.no': { navn: 'ola@x.no', visning: 'Ola Skog', profil: { roller: ['skogeier'] } },
