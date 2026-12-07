@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.65.0 – 📷 Kamerarelaskop – tell grunnflaten med kameraet på telefonen (2026-12-07)
+
+*Nytt.* Relaskopmålingen i SkogIQ Felt og fullversjonen har fått knappen «📷 Tell med kameraet». Kamerabildet får et rødt målebånd for relaskopfaktoren. Du snur deg rundt i prøvepunktet og trykker «Inne» når stammen er bredere enn båndet og «Grense» når den er like bred. Tellingen går rett inn i skjemaet, per treslag. En kompassring viser hvor mye av sirkelen du har dekket og hvor du har talt trær, og du får et varsel hvis du teller to ganger i nesten samme retning. I hellende terreng blir båndet automatisk smalere, slik som på et speilrelaskop. Kameraet kalibreres én gang per telefon med et A4-ark på kjent avstand. Kamerabildet brukes bare på telefonen og lagres ikke. I tillegg vises relaskopskjemaet nå også når appen er på engelsk.
+
 ## 2.64.0 – 🤝 Nye skogeiere kobles til innkjøpere, entreprenører og rådgivere i området (2026-12-06)
 
 *Nytt.* Når du registrerer deg som skogeier, får du med en gang forslag til innkjøpere, entreprenører og rådgivere som opererer i kommunene der du har skog, og kan be om kobling med ett trykk. Så lenge du ikke er koblet til en innkjøper og en entreprenør, minner velkomstmeldingen deg på det hver dag. Under Nettverk kan du nå også krysse av for «Si fra når det mangler innkjøper eller entreprenør der jeg har skog». Har ingen innkjøper eller entreprenør i SkogIQ.ai valgt kommunen din, får de som opererer i samme fylke vite at det finnes en skogeier i kommunen, men aldri navnet ditt. De kan trykke «Meld interesse». Da ser du hvem de er, og du bestemmer selv om du vil be om kobling. Først da får de vite hvem du er. Innkjøpere og entreprenører ser slike skogeiere under Nettverk og i velkomstmeldingen. Varslingen er av til du slår den på, og personvernerklæringen er oppdatert (versjon 1.28).

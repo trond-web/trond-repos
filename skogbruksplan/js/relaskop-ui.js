@@ -1,6 +1,7 @@
 // Skjema og meldinger for relaskopmåling (logikken: relaskop.js) – felles for fullversjonen og SkogIQ Felt.
 //   skjemaHtml(m, b)        telleknapper per treslag, relaskopfaktor, høyde og resultatet fortløpende
-//   handterKlikk(e, m)      oppdaterer målingen ved klikk i skjemaet; gir true når klikket ble brukt
+//   handterKlikk(e, m)      oppdaterer målingen ved klikk i skjemaet; gir true når klikket ble brukt («📷 Tell med
+//                           kameraet» åpner kamerarelaskopet, relaskop-kamera-ui.js)
 //   forslagHtml(f)          «Oppdater bestandet?» med før/etter for volum, tilvekst, treslag og bonitet
 //   bestandKortHtml(S, b)   kort i bestandspanelet med målingene, oppdatering og angring
 import { beregn, sammendrag, forslag, meldingTekst, planVolumNaa, BAF_VALG, STANDARD_BAF, MIN_PUNKTER } from './relaskop.js';
@@ -25,6 +26,7 @@ export function skjemaHtml(m, b) {
       <output class="rk-tall" aria-live="polite">${fmt(m.telling[k])}</output>
       <button type="button" class="rk-knapp" data-rk-tell="${k}|0.5" aria-label="${navn}: grensetre (en halv)">½</button>
       <button type="button" class="rk-knapp rk-pluss" data-rk-tell="${k}|1" aria-label="${navn}: ett til">+</button></div>`).join('')}
+    <div class="rk-rad"><button type="button" class="knapp liten" data-rk-kamera>📷 Tell med kameraet</button><span class="hint">Målebånd i kamerabildet, med kompassring og helningsretting</span><button type="button" hidden data-rk-sync></button></div>
     <div class="rk-rad"><label class="rk-etikett" for="rkHoyde">Høyde (m)</label><input id="rkHoyde" data-rk-hoyde type="number" inputmode="decimal" min="1" max="45" step="0.5" value="${esc(m.hoyde)}" placeholder="kreves for volum">
       <span class="rk-valg"><button type="button" class="chip" data-rk-htype="over" aria-pressed="${m.hoydeType !== 'middel'}">Overhøyde</button><button type="button" class="chip" data-rk-htype="middel" aria-pressed="${m.hoydeType === 'middel'}">Middelhøyde</button></span></div>
     <div class="rk-resultat" data-rk-resultat>${resultatHtml(m, b)}</div>
@@ -40,6 +42,10 @@ export function oppdaterSkjema(rot, m, b) {
 }
 
 export function handterKlikk(e, m) {
+  // 📷 Kamerarelaskop (relaskop-kamera-ui.js): tellingen går inn i målingen, og skjemaet oppdateres når det lukkes.
+  const kam = e.target.closest('[data-rk-kamera]');
+  if (kam) { const rot = kam.closest('[data-rk-skjema]'); import('./relaskop-kamera-ui.js').then((x) => x.apneKamera(m, { ferdig: () => rot?.querySelector('[data-rk-sync]')?.click() })); return true; }
+  if (e.target.closest('[data-rk-sync]')) return true;
   const t = e.target.closest('[data-rk-tell]'); if (t) { const [k, d] = t.dataset.rkTell.split('|'); m.telling[k] = Math.max(0, Math.round(((m.telling[k] || 0) + Number(d)) * 2) / 2); try { navigator.vibrate?.(15); } catch { /* */ } return true; }
   const f = e.target.closest('[data-rk-baf]'); if (f) { m.baf = Number(f.dataset.rkBaf); return true; }
   const h = e.target.closest('[data-rk-htype]'); if (h) { m.hoydeType = h.dataset.rkHtype; return true; }
