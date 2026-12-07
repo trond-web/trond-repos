@@ -441,6 +441,8 @@ function vekst(volumDaa, alder, h40, treslag, aar) {
 export function framskrivTilAar(b, iAar = new Date().getFullYear()) {
   const fra = Number(b.takstAar); const aar = iAar - fra;
   if (!fra || aar <= 0 || aar > 60) return 0;
+  // Grunnlagsåret (da dataene ble målt) huskes før takståret flyttes til i år – avvik fra satellitt bruker det.
+  b.ekstra = { ...(b.ekstra || {}), DATAAAR: Number(b.ekstra?.DATAAAR) || fra };
   const s = startTilstand(b);
   if ((b.alder !== null && b.alder !== undefined) || s.alder) {
     b.volumDaa = Math.round(vekst(s.volumDaa, s.alder, s.h40, b.treslag, aar) * 10) / 10;
@@ -460,7 +462,7 @@ export function framskrivListe(liste, iAar = new Date().getFullYear(), { kilde =
     const n = framskrivTilAar(b, iAar); if (!n) continue;
     if (fv === b.volumDaa && fa === b.alder) continue; // ingenting å skrive fram (mangler alder og volum)
     antall++; fra = fra === null ? dataAar : Math.min(fra, dataAar); til = til === null ? dataAar : Math.max(til, dataAar);
-    b.ekstra = { ...(b.ekstra || {}), DATAAAR: dataAar };
+    b.ekstra = { ...(b.ekstra || {}), DATAAAR: Number(b.ekstra?.DATAAAR) || dataAar }; // det opprinnelige dataåret (grunnlagsåret) beholdes når planen skrives fram år etter år
     if (merknad) b.merknad = [b.merknad, `Alder og volum${kilde ? ` fra ${kilde}` : ''} skrevet fram ${n} år fra ${dataAar} til ${iAar}`].filter(Boolean).join('; ');
   }
   return { antall, fra, til, aar: iAar };

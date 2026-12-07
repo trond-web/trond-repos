@@ -1,10 +1,15 @@
-// Avvik fra satellitt: områder inne i bestandene som avviker vesentlig fra planen – hele bestand eller deler av dem.
-// To grunnlag (kan brukes hver for seg eller sammen):
-//   * s2: de nyeste satellittbildene (Sentinel-2, sommeren i år eller i fjor, sentinel2.js på serveren). Hogstindeksen NBR
-//     viser hogde og åpne flater med 10 m oppløsning. Hogståret anslås fra bildene for tidligere somre (2017 og senere).
-//   * hoyde: trehøyden fra Meta/WRI (js/trehoyde.js, bilder fra ca. 2018–2020): hogd, lavere eller høyere skog enn planen. Brukeren går gjennom funnene ett for ett og kan oppdatere
-// bestandet, lage et nytt bestand av området, eller ignorere funnet. Endringene lagres som en ajourføring
-// (S.ajourforinger) og kan angres som andre ajourføringer.
+// Avvik fra satellitt: områder inne i bestandene som åpenbart er hogd etter at dataene for bestandet ble etablert
+// (SR16, takst eller annet grunnlag) – hele bestand eller deler av dem – og svekket skog.
+//   * Grunnlaget er de nyeste satellittbildene (Sentinel-2, sommeren i år eller i fjor, sentinel2.js på serveren).
+//     Hogstindeksen NBR viser hogde og åpne flater med 10 m oppløsning. Hogståret anslås fra bildene for tidligere
+//     somre (2017 og senere) og sammenlignes med grunnlagsåret for bestandet (grunnlagAar). Bare hogst etter
+//     grunnlagsåret ajourføres automatisk. Er grunnlagsåret ukjent, må funnet gås gjennom manuelt. Hogst før
+//     grunnlagsåret tas ikke med (dataene skal allerede vise den).
+//   * Svekket skog (NBR har falt, men skogen står) gir et tiltak om å kontrollere i felt – bestandsdataene endres ikke.
+//   * Trehøyden fra Meta/WRI (js/trehoyde.js, ca. 2018–2020) brukes ikke til å endre planen: bildene er for gamle og
+//     usikre til å ajourføre høyde i bestand som ikke er hogd. Den vises bare som opplysning i bestandet.
+// Brukeren går gjennom funnene ett for ett og kan oppdatere bestandet, lage et nytt bestand av området, eller ignorere
+// funnet. Endringene lagres som en ajourføring (S.ajourforinger) og kan angres som andre ajourføringer.
 // Ingen DOM – kan testes i Node. polygon-clipping sendes inn som PC.
 import { ZOOM, MIN_KRONE, tilPiksel } from './trehoyde.js';
 import { MIDDEL_AV_OVERHOYDE, planHoyde } from './relaskop.js';
@@ -198,27 +203,47 @@ export async function daterHogst(f, hentS2, { o = STANDARD, aar = f.aar } = {}) 
   return { hogstAar: hi };
 }
 
-// Alle bestand. kilde: 's2' | 'hoyde' | 'begge'. hentFlis(x, y): trehøyde (zoom 16). hentS2(aar, x, y): Sentinel-2 (zoom 14).
-// Med begge brukes de nye bildene for hogst: funn fra trehøyden som dekker samme område som et nytt funn, tas ikke med.
+// Grunnlagsåret for bestandet: året dataene ble målt (SR16, takst eller annet grunnlag). DATAAAR settes når alder og
+// volum skrives fram fra dataåret (model.js, generator.js). Uten det brukes takståret når det er eldre enn i år
+// (det settes til i år når dataene skrives fram). null = ukjent.
+export function grunnlagAar(b, { iAar = new Date().getFullYear() } = {}) {
+  const d = Number(b?.ekstra?.DATAAAR); if (d > 1900 && d <= iAar) return d;
+  const t = Number(b?.takstAar); if (t > 1900 && t < iAar) return t;
+  return null;
+}
+// Er flaten åpenbart hogd etter grunnlagsåret? 'etter' | 'for' | 'ukjent'. Hogståret h betyr hogst mellom sommeren
+// h − 1 og sommeren h; dataene fra grunnlagsåret G viser den ikke når h > G. Åpen allerede i 2017 (aapenFra) og
+// grunnlag før det: dataene viste skog, så flaten er hogd etter grunnlaget.
+export function hogstMotGrunnlag(f, G) {
+  if (G == null) return 'ukjent';
+  if (f.hogstAar) return f.hogstAar > G ? 'etter' : 'for';
+  if (f.aapenFra) return f.aapenFra > G ? 'etter' : 'for';
+  return 'ukjent';
+}
+
+// Alle bestand. hentS2(aar, x, y): Sentinel-2 (zoom 14). hentFlis og kilde brukes ikke lenger (trehøyden fra Meta/WRI
+// endrer ikke planen) – parametrene står igjen for eldre kall.
 // hentEfda(bx, by): blokker fra skogskadeatlaset EFDA (js/skogskade.js) – gir sannsynlig årsak (vind/barkbiller, brann).
-export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () => {}, kilde = 'hoyde', hentS2 = null, aar = s2Aar(), datoer = null, hentEfda = null } = {}) {
+export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () => {}, hentS2 = null, aar = s2Aar(), datoer = null, hentEfda = null, iAar = new Date().getFullYear() } = {}) {
   const liste = (S.bestand || []).filter((b) => b.geometri); const ut = []; let i = 0;
-  const brukS2 = (kilde === 's2' || kilde === 'begge') && hentS2; const brukH = (kilde === 'hoyde' || kilde === 'begge') && hentFlis;
   const s2dato = datoer?.length ? datoer.at(-1) : `${aar}`;
+  if (!hentS2) return { laget: new Date().toISOString().slice(0, 10), funn: [] };
   for (const b of liste) {
-    i++; if (i % 5 === 1) framdrift(`Leter etter avvik fra satellitt … ${i} av ${liste.length} bestand`);
+    i++; if (i % 5 === 1) framdrift(`Leter etter hogst og skade på satellittbildene … ${i} av ${liste.length} bestand`);
     try {
       const refAar = aar - o.svekketAarFor; const medRef = refAar >= S2_FORSTE_AAR;
-      const nye = brukS2 ? await avvikIBestand(b, (x, y) => hentS2(aar, x, y), PC, { o, kilde: 's2', aar, dato: s2dato, hentRef: medRef ? (x, y) => hentS2(refAar, x, y).catch(() => null) : null, refAar: medRef ? refAar : null }) : [];
-      for (const f of nye) if (f.type === 'hogd') Object.assign(f, await daterHogst(f, hentS2, { o, aar }));
-      let gamle = brukH ? await avvikIBestand(b, hentFlis, PC, { o, dato: b.trehoyde?.dato || null }) : [];
-      if (nye.length && gamle.length) {
-        gamle = gamle.filter((g) => !nye.some((f) => { if (f.type !== 'hogd') return false; try { return daaGeo({ type: 'MultiPolygon', coordinates: PC.intersection(polygoner(g.geo), polygoner(f.geo)) }) > 0.5 * g.areal; } catch { return false; } }));
+      const nye = await avvikIBestand(b, (x, y) => hentS2(aar, x, y), PC, { o, kilde: 's2', aar, dato: s2dato, hentRef: medRef ? (x, y) => hentS2(refAar, x, y).catch(() => null) : null, refAar: medRef ? refAar : null });
+      const G = grunnlagAar(b, { iAar }); const behold = [];
+      for (const f of nye) {
+        if (f.type === 'hogd') {
+          Object.assign(f, await daterHogst(f, hentS2, { o, aar }));
+          f.grunnlagAar = G; f.motGrunnlag = hogstMotGrunnlag(f, G);
+          if (f.motGrunnlag === 'for') continue; // hogd før dataene ble etablert – dataene skal allerede vise det
+        }
+        behold.push(f);
       }
-      // Trehøyden viser hogd, men de nye bildene viser vegetasjon igjen: flaten har trolig fått ungskog.
-      if (brukS2) for (const g of gamle) if (g.type === 'hogd') { const n = await nbrI(g.geo, aar, hentS2).catch(() => null); if (n != null && n >= o.aapenNbr + 0.1) { g.gront = aar; g.nbr = Math.round(n * 100) / 100; } }
-      if (hentEfda) for (const f of [...nye, ...gamle]) if (f.type !== 'hoyere') { const a = aarsak(await skaderI(f.geo, hentEfda).catch(() => null)); if (a) f.efda = a; }
-      ut.push(...nye, ...gamle);
+      if (hentEfda) for (const f of behold) { const a = aarsak(await skaderI(f.geo, hentEfda).catch(() => null)); if (a) f.efda = a; }
+      ut.push(...behold);
     } catch { /* ett bestand som feiler, stopper ikke resten */ }
   }
   // Ignorerte funn fra før holdes ignorert.
@@ -241,7 +266,7 @@ export function endringsliste(b, f, o = {}) {
   return Object.entries(e).filter(([k, v]) => (b[k] ?? null) !== (v ?? null)).map(([k, v]) => ({ felt: k, navn: FELT[k] || k, for: b[k] ?? null, etter: v ?? null }));
 }
 
-// Året bildet er fra (for advarselen om at bildet er eldre enn taksten).
+// Året bildet er fra.
 export const bildeAar = (f) => (f.kilde === 's2' ? f.aar : f.dato ? Number(f.dato.slice(0, 4)) : null);
 
 export function tekst(f, { medEfda = true } = {}) { const t = tekstUten(f); return f.efda && medEfda ? `${t} ${aarsakTekst(f.efda)}` : t; }
@@ -255,7 +280,8 @@ function tekstUten(f) {
   if (f.kilde === 's2') {
     const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
     const naar = f.hogstAar ? ` Bildene fra tidligere somre viser at flaten trolig ble hogd mellom sommeren ${f.hogstAar - 1} og sommeren ${f.hogstAar}.` : f.aapenFra ? ` Flaten var åpen allerede sommeren ${f.aapenFra}.` : '';
-    return `${omfang} ser hogd eller åpent ut på de nyeste satellittbildene (Sentinel-2, sommeren ${f.aar}), mens planen har ${komma(f.plan)} m middelhøyde.${naar}`;
+    const grunnlag = f.motGrunnlag === 'etter' ? ` Dataene for bestandet er fra ${f.grunnlagAar}, så hogsten har skjedd etter at bestandet ble registrert.` : f.motGrunnlag === 'ukjent' ? (f.grunnlagAar == null ? ' Vi vet ikke hvilket år dataene for bestandet er fra, så SkogIQ kan ikke se om hogsten skjedde før eller etter. Kontroller før du oppdaterer.' : ' Bildene viser ikke når flaten ble hogd. Kontroller før du oppdaterer.') : '';
+    return `${omfang} ser hogd eller åpent ut på de nyeste satellittbildene (Sentinel-2, sommeren ${f.aar}), mens planen har ${komma(f.plan)} m middelhøyde.${naar}${grunnlag}`;
   }
   const bilde = f.dato ? `satellittbildet fra ${f.dato.slice(0, 4)}` : 'satellittbildet';
   const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
@@ -279,7 +305,7 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   }
   const e = endringer(maal, f, { iAar });
   if (e.hoyde !== undefined && maal.hoyde !== e.hoyde) maal.hoydeFor = maal.hoyde ?? null;
-  Object.assign(maal, e); if (f.type === 'hogd') delete maal.ungskog;
+  Object.assign(maal, e); if (f.type === 'hogd') { delete maal.ungskog; maal.ekstra = { ...(maal.ekstra || {}), DATAAAR: bildeAar(f) || iAar }; }
   if (f.type === 'svekket') maal.tiltak = [...(maal.tiltak || []), kontrollTiltak(f, { nyId, iAar })];
   maal.hoydeKilde = f.type === 'hogd' ? undefined : f.type === 'svekket' ? maal.hoydeKilde : `${kildeNavn}${ba ? `, bilde ${ba}` : ''}`;
   if (maal.hoydeKilde === undefined) delete maal.hoydeKilde;
@@ -298,24 +324,28 @@ export function kontrollTiltak(f, { nyId = lagId, iAar = new Date().getFullYear(
   return { id: nyId('t'), type: 'annet', aar: iAar, prioritet: 1, status: 'planlagt', kilde: 'satellitt', kommentar: `Kontroller skogskade (${komma(f.areal)} daa svekket skog på satellittbilde ${f.aar}): tørre trær, barkbiller, vindfall eller råte. Ta eventuelt ut skadde trær.` };
 }
 
-export const ventende = (S) => (S.satAvvik?.funn || []).filter((f) => f.status === 'ny');
+// Funn som venter på gjennomgang. Eldre funn fra trehøyden (Meta/WRI) og høydeavvik (lavere/høyere skog) vises ikke
+// lenger – de skal ikke endre planen. Gamle hogstfunn fra Sentinel-2 uten vurdering mot grunnlaget regnes som ukjente.
+export const ventende = (S) => (S.satAvvik?.funn || []).filter((f) => f.status === 'ny' && f.kilde === 's2' && (f.type === 'hogd' || f.type === 'svekket'));
 
-// Er satellittbildet eldre enn taksten? Da kan planen være riktigere, og funnet brukes ikke automatisk.
-export function eldreEnnTakst(S, f) { const b = S.bestand.find((x) => x.id === f.bestandId); const ba = bildeAar(f); return !!(ba && b?.takstAar && ba < b.takstAar); }
+// Kan funnet ajourføres automatisk? Bare hogst som åpenbart er etter grunnlagsåret.
+export const automatisk = (f) => f.type === 'hogd' && f.motGrunnlag === 'etter';
+// Hvorfor funnet må gås gjennom manuelt (eller null).
+export const manuellGrunn = (f) => (automatisk(f) ? null : f.type === 'svekket' ? 'svekket' : 'ukjent');
 
-// Hva automatisk ajourføring vil gjøre (uten å endre noe).
+// Hva automatisk ajourføring vil gjøre (uten å endre noe). manuelt: funn som må gås gjennom ett og ett.
 export function automatiskPlan(S) {
-  const liste = ventende(S); const eldre = liste.filter((f) => eldreEnnTakst(S, f)); const bruk = liste.filter((f) => !eldreEnnTakst(S, f));
+  const liste = ventende(S); const bruk = liste.filter(automatisk); const manuelt = liste.filter((f) => !automatisk(f));
   const bestand = new Set(bruk.map((f) => f.bestandId));
-  return { bruk, eldre, bestand: bestand.size, nye: bruk.filter((f) => f.valg === 'del' && f.kanDele).length };
+  return { bruk, manuelt, ukjent: manuelt.filter((f) => f.type === 'hogd'), svekket: manuelt.filter((f) => f.type === 'svekket'), bestand: bestand.size, nye: bruk.filter((f) => f.valg === 'del' && f.kanDele).length };
 }
 
-// Automatisk ajourføring: bruker alle ventende funn med SkogIQ sitt forslag (nytt bestand der bare en del avviker,
-// ellers hele bestandet). Hogst først. Funn der bildet er eldre enn taksten hoppes over. Alt lagres som ÉN ajourføring,
-// så alt kan angres med ett trykk.
+// Automatisk ajourføring: bruker hogstfunnene som åpenbart er etter grunnlagsåret, med SkogIQ sitt forslag (nytt
+// bestand der bare en del er hogd, ellers hele bestandet). Andre funn hoppes over og må gås gjennom manuelt. Alt
+// lagres som ÉN ajourføring, så alt kan angres med ett trykk.
 export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date().toISOString().slice(0, 10), nyId = lagId } = {}) {
-  const { bruk, eldre } = automatiskPlan(S);
-  const rekke = bruk.slice().sort((a, b) => (a.type === 'hogd' ? 0 : 1) - (b.type === 'hogd' ? 0 : 1));
+  const { bruk, manuelt } = automatiskPlan(S); const eldre = manuelt;
+  const rekke = bruk.slice();
   const forFor = new Map(); const nye = []; const logg = []; const brukt = []; let utgatt = 0; const forPoster = new Set((S.ajourforinger || []).map((x) => x.id));
   for (const f of rekke) {
     if (f.status !== 'ny') { utgatt++; continue; } // bestandet ble delt av et tidligere funn
@@ -327,17 +357,17 @@ export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date
   }
   // Slå sammen til én post.
   const egne = (S.ajourforinger || []).filter((x) => !forPoster.has(x.id));
-  if (!egne.length) return { post: null, brukt, eldre, utgatt };
+  if (!egne.length) return { post: null, brukt, eldre, manuelt: eldre, utgatt };
   const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: 'Satellitt – automatisk ajourføring', oppdragId: null, logg, for: [...forFor.values()], nye, m3: null, automatisk: true };
   S.ajourforinger = [...(S.ajourforinger || []).filter((x) => forPoster.has(x.id)), post].slice(-10);
   for (const f of brukt) f.brukt.ajourforing = post.id;
   for (const g of S.satAvvik?.funn || []) if (g.utgattAv && egne.some((x) => x.id === g.utgattAv)) g.utgattAv = post.id;
-  return { post, brukt, eldre, utgatt };
+  return { post, brukt, eldre, manuelt: eldre, utgatt };
 }
 
 // Har det kommet nyere bilder enn de som ble brukt sist? sisteDato: nyeste scene som finnes nå (ÅÅÅÅ-MM-DD).
 export function nyereBilder(S, { aar, sisteDato = null } = {}) {
-  const sa = S.satAvvik; if (!sa || sa.kilde === 'hoyde') return null;
+  const sa = S.satAvvik; if (!sa) return null;
   if (aar > (sa.aar || 0)) return { grunn: 'aar', aar };
   const brukt = sa.datoer?.at(-1);
   // En scene som fantes alt da søket ble kjørt, er ikke ny – den ble valgt bort (f.eks. skyer over eiendommen), og

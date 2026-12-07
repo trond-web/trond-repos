@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.66.0 – 🛰 Satellitt ajourfører bare bestand som er hogd etter at dataene ble etablert (2026-12-07)
+
+*Rettet.* Avvikene fra satellitt endret tidligere trehøyden i bestand som ikke var hogd. Det fungerte dårlig, fordi trehøyden fra Meta/WRI bygger på bilder fra rundt 2018–2020 og ofte er eldre enn dataene i planen. Nå ajourfører SkogIQ bare hele eller deler av bestand som åpenbart er hogd etter at dataene for bestandet ble etablert, for eksempel SR16 eller en takst. Hogståret leses av satellittbildene fra Sentinel-2 og sammenlignes med grunnlagsåret for bestandet. Grunnlagsåret beholdes nå når planen skrives fram år for år. Hogst som skjedde før grunnlagsåret, er allerede med i planen og vises ikke som avvik. Mangler bestandet kjent grunnlagsår, vises funnet for manuell gjennomgang, men tas ikke med i den automatiske ajourføringen. Det samme gjelder svekket skog, som fortsatt kan gi tiltaket «Kontroller skogskade». Trehøyden fra satellitt vises fortsatt i bestandet, men bare som opplysning. Knappen «Sett middelhøyde» og valget «Grunnlag» er fjernet.
+
 ## 2.65.0 – 📷 Kamerarelaskop – tell grunnflaten med kameraet på telefonen (2026-12-07)
 
 *Nytt.* Relaskopmålingen i SkogIQ Felt og fullversjonen har fått knappen «📷 Tell med kameraet». Kamerabildet får et rødt målebånd for relaskopfaktoren. Du snur deg rundt i prøvepunktet og trykker «Inne» når stammen er bredere enn båndet og «Grense» når den er like bred. Tellingen går rett inn i skjemaet, per treslag. En kompassring viser hvor mye av sirkelen du har dekket og hvor du har talt trær, og du får et varsel hvis du teller to ganger i nesten samme retning. I hellende terreng blir båndet automatisk smalere, slik som på et speilrelaskop. Kameraet kalibreres én gang per telefon med et A4-ark på kjent avstand. Kamerabildet brukes bare på telefonen og lagres ikke. I tillegg vises relaskopskjemaet nå også når appen er på engelsk.

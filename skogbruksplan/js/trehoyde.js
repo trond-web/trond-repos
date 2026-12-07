@@ -99,7 +99,9 @@ export async function perBestand(bestand, { hentRa, hentDato, framdrift = () => 
 const r1 = (v) => Math.round(v * 10) / 10;
 const komma = (v) => String(v).replace('.', ',');
 
-// Sammenligner satellitthøyden med planen. niva: ok | avvik | hogd | usikker. forslag: ny middelhøyde (m) eller null.
+// Sammenligner satellitthøyden med planen – bare som opplysning. niva: ok | avvik | hogd | usikker. forslag er alltid
+// null: trehøyden (bilder fra ca. 2018–2020) er for gammel og usikker til å endre høyden i bestand som ikke er hogd.
+// Hogst etter grunnlaget finnes med de nyeste satellittbildene (satellitt-avvik.js).
 export function vurdering(b, t = b?.trehoyde) {
   if (!t || t.topp == null && t.dekning == null) return null;
   const aar = t.dato ? t.dato.slice(0, 4) : null; const bilde = aar ? `satellittbildet fra ${aar}` : 'satellittbildet';
@@ -109,10 +111,10 @@ export function vurdering(b, t = b?.trehoyde) {
   const base = { middel, plan, aar };
   if (t.n < MIN_PIKSLER) return { ...base, niva: 'usikker', tekst: 'For lite areal til å vurdere trehøyden fra satellitt.', forslag: null };
   if ((t.dekning ?? 0) < 0.15 && (plan ?? 0) >= 8) return { ...base, niva: 'hogd', tekst: `Ser hogd eller svært glissen ut på ${bilde}: bare ${Math.round((t.dekning || 0) * 100)} % av flaten har trær over ${MIN_KRONE} m, mens planen har ${komma(plan)} m middelhøyde${takst}. Kontroller om bestandet er hogd.`, forslag: null };
-  if (middel == null || plan == null) return { ...base, niva: 'ok', tekst: middel != null ? `Middelhøyde etter ${bilde} er omtrent ${komma(middel)} m. Planen har ingen høyde å sammenligne med.` : 'Ingen trær over 2 m på satellittbildet.', forslag: plan == null && middel != null && middel >= 3 ? middel : null };
+  if (middel == null || plan == null) return { ...base, niva: 'ok', tekst: middel != null ? `Middelhøyde etter ${bilde} er omtrent ${komma(middel)} m. Planen har ingen høyde å sammenligne med.` : 'Ingen trær over 2 m på satellittbildet.', forslag: null };
   const diff = r1(middel - plan);
   if (Math.abs(diff) >= AVVIK_M && Math.abs(diff) >= AVVIK_ANDEL * plan) {
-    return { ...base, niva: 'avvik', tekst: `Satellitten viser omtrent ${komma(middel)} m middelhøyde (${bilde}), ${komma(Math.abs(diff))} m ${diff > 0 ? 'høyere' : 'lavere'} enn planen (${komma(plan)} m${takstK}). Vurder å ajourføre høyden, gjerne etter en måling i felt.`, forslag: middel };
+    return { ...base, niva: 'avvik', tekst: `Satellitten viser omtrent ${komma(middel)} m middelhøyde (${bilde}), ${komma(Math.abs(diff))} m ${diff > 0 ? 'høyere' : 'lavere'} enn planen (${komma(plan)} m${takstK}). Satellitthøyden er bare et anslag og endrer ikke planen – mål gjerne i felt med relaskop.`, forslag: null };
   }
   return { ...base, niva: 'ok', tekst: `Satellitten viser omtrent ${komma(middel)} m middelhøyde (${bilde}). Det stemmer med planen (${komma(plan)} m${takstK}).`, forslag: null };
 }

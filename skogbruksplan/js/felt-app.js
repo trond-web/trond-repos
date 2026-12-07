@@ -442,9 +442,8 @@ function trehoydeHtml(b) {
   if (!b.geometri) return '';
   if (!b.trehoyde) return navigator.onLine ? `<button type="button" class="knapp" data-trehoyde-hent>🛰 Sammenlign høyden med satellitt (Meta/WRI)</button>` : '';
   const v = TH.vurdering(b); if (!v) return ''; const t = b.trehoyde;
-  return `<div class="th-felt th-${v.niva}"><b>🛰 ${esc(v.niva === 'hogd' ? 'Ser hogd ut' : v.niva === 'avvik' ? 'Høyden avviker' : 'Trehøyde fra satellitt')}</b><span>${esc(v.tekst)}</span>
-    <small>Overhøyde ≈ ${fmt(t.topp)} m · trær over 2 m på ${Math.round((t.dekning || 0) * 100)} % av flaten${t.dato ? ` · bilde ${esc(t.dato.split('-').reverse().join('.'))}` : ''}. Meta/WRI, beregnet med KI – mindre nøyaktig enn laser.</small>
-    ${v.forslag != null ? `<button type="button" class="knapp" data-trehoyde-bruk="${v.forslag}">Sett middelhøyde til ${fmt(v.forslag, 1)} m</button>` : ''}</div>`;
+  return `<div class="th-felt th-${v.niva}"><b>🛰 ${esc(v.niva === 'hogd' ? 'Ser hogd ut' : v.niva === 'avvik' ? 'Satellitthøyden avviker' : 'Trehøyde fra satellitt')}</b><span>${esc(v.tekst)}</span>
+    <small>Overhøyde ≈ ${fmt(t.topp)} m · trær over 2 m på ${Math.round((t.dekning || 0) * 100)} % av flaten${t.dato ? ` · bilde ${esc(t.dato.split('-').reverse().join('.'))}` : ''}. Meta/WRI, beregnet med KI – mindre nøyaktig enn laser.</small></div>`; // bare opplysning – satellitthøyden endrer ikke planen (satellitt-avvik.js)
 }
 async function beregnTrehoyde({ tving = false } = {}) {
   const plan = P; if (!plan || trehoydeHenter || (plan.trehoydeHentet && !tving) || !navigator.onLine || !plan.bestand.some((b) => b.geometri)) return;
@@ -926,8 +925,6 @@ function kobleHendelser() {
     const tkl = e.target.closest('[data-tetthet]');
     if (tkl && valgtId) { const b = finn(valgtId); const top = $('#arkInnhold').scrollTop; if (tkl.dataset.tetthet) b.tetthetsklasse = tkl.dataset.tetthet; else delete b.tetthetsklasse; await lagrePlanen(); visBestand(b.id); $('#arkInnhold').scrollTop = top; melding(tkl.dataset.tetthet ? `Bestand ${b.nr}: HK ${hkTekst(b, { inn: inn() })}` : 'Tetthetsklassen er fjernet.', 1800); return; }
     if (e.target.closest('[data-trehoyde-hent]')) { beregnTrehoyde({ tving: true }); return; }
-    const thb = e.target.closest('[data-trehoyde-bruk]');
-    if (thb && valgtId) { const b = finn(valgtId); const h = Number(thb.dataset.trehoydeBruk); if (!(h > 0) || !confirm(`Sette middelhøyden i planen til ${String(h).replace('.', ',')} m fra satellitt (Meta/WRI)?\n\nForrige verdi: ${b.hoyde != null ? `${String(b.hoyde).replace('.', ',')} m` : 'ingen (beregnet fra bonitet og alder)'}.`)) return; b.hoydeFor = b.hoyde ?? null; b.hoyde = h; b.hoydeKilde = `Satellitt (Meta/WRI)${b.trehoyde?.dato ? `, bilde ${b.trehoyde.dato.slice(0, 4)}` : ''}`; await lagrePlanen(); visBestand(b.id); melding(`Middelhøyden er satt til ${String(h).replace('.', ',')} m.`); return; }
     const plan = e.target.closest('[data-plan]'); if (plan) { await velgPlan(plan.dataset.plan); lukkArk(); return; }
     const en = e.target.closest('[data-endre]'); if (en) { e.stopPropagation(); const [bid, tid] = en.dataset.endre.split('|'); visEndreTiltak(bid, tid); return; }
     const ut = e.target.closest('[data-utfort]'); if (ut) { e.stopPropagation(); const [bid, tid] = ut.dataset.utfort.split('|'); settUtfort(bid, tid); return; }
