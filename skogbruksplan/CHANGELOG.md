@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.68.0 – 📷 Relaskop og høydemåler lettere å finne i SkogIQ Felt (2026-12-07)
+
+*Forbedret.* Målingen med kameraet ligger nå rett i kartet i SkogIQ Felt: knappen «📷 Relaskop + høyde» nede til høyre åpner kamerarelaskopet med en gang, der du står. I bestandet finnes knappen «📷 Mål grunnflate og høyde». Flyten henger sammen: når du har talt trærne, tar «↕ Neste: mål høyden» deg til høydemåleren, og «✓ Ferdig – se resultatet» viser grunnflate, høyde og volum i skjemaet, klart til å lagres. Etter lagring spør SkogIQ om bestandet skal oppdateres. I relaskopskjemaet, både i Felt og i fullversjonen, ligger «📷 Mål med kameraet» nå øverst, med telleknappene for vanlig relaskop under.
+
 ## 2.67.0 – ↕ Høydemåler i kamerarelaskopet – mål trehøyden med telefonen (2026-12-07)
 
 *Nytt.* Relaskopmålingen har fått en høydemåler. Trykk «↕ Mål med kameraet» ved høydefeltet, eller «↕ Høyde» øverst i kamerarelaskopet. Du sikter med et trådkors i kamerabildet på rotfoten og toppen av treet, og telefonens helningssensor gir vinklene. Avstanden til treet skriver du inn: mål eller skritt opp avstanden langs bakken, for eksempel 15 m. Den rettes til vannrett, så målingen stemmer også i bratt terreng. Med «Øyehøyde» regnes avstanden ut fra hvor høyt du holder telefonen, men det passer bare på flat mark. Mål 2–3 av de grøvste trærne i prøvepunktet. Snittet går inn i skjemaet som overhøyde, og middelhøyden og volumet regnes ut fra den. Bildet og målingene blir værende på telefonen.

@@ -44,12 +44,14 @@ const CSS = `
 .rkk-kors::before, .rkk-kors::after { content: ''; position: absolute; background: #ff3b30; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 .rkk-kors::before { left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); }
 .rkk-kors::after { top: 50%; left: 0; right: 0; height: 2px; transform: translateY(-50%); }
-.rkk-vinkel { position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); font-size: 20px; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.rkk-vinkel { position: absolute; left: calc(50% + 44px); top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .rkk-trar { display: flex; gap: 6px; flex-wrap: wrap; font-size: 13.5px; }
 .rkk-trar button { padding: 4px 10px; }
 .rkk input.rkk-tall { width: 64px; box-sizing: border-box; font: inherit; padding: 4px 6px; border-radius: 6px; border: 0; }
 .rkk-rot { background: #6b4f2a !important; border-color: #6b4f2a !important; }
 .rkk-toppk { background: #2f6f8f !important; border-color: #2f6f8f !important; }
+.rkk .rkk-neste { width: 100%; background: #fff; color: #10241c; border-color: #fff; font-weight: 700; padding: 11px 12px; border-radius: 12px; }
+.rkk .rkk-neste-liten { width: auto; margin-left: auto; padding: 4px 12px; border-radius: 99px; }
 .rkk-tom { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
 `;
 let cssLagt = false;
@@ -108,7 +110,7 @@ export async function apneKamera(m, { ferdig = () => {}, modus = 'telle' } = {})
       <div class="rkk-status">${t.harHelning ? '' : '⚠ Telefonen gir ikke helning – høydemåleren trenger bevegelsessensoren. '}Sikt med trådkorset på <b>${steg}</b> av et av de grøvste trærne${h.trar.length ? ` · overhøyde <b>${fmt(snitt)} m</b> (snitt av ${h.trar.length} ${h.trar.length === 1 ? 'tre' : 'trær'})` : ' · mål 2–3 trær'}</div>
       <div class="rkk-rad"><button type="button" data-rkk-hm="avstand" aria-pressed="${h.modus === 'avstand'}">Kjent avstand</button><button type="button" data-rkk-hm="oye" aria-pressed="${h.modus === 'oye'}">Øyehøyde</button>
         ${h.modus === 'oye' ? `<label>telefonen <input class="rkk-tall" type="number" inputmode="decimal" min="0.5" max="2.5" step="0.05" data-rkk-oye value="${h.oyehoyde}"> m over bakken</label>` : `<label><input class="rkk-tall" type="number" inputmode="decimal" min="2" max="60" step="0.5" data-rkk-avst value="${h.avstand}"> m til stammen</label>`}</div>
-      ${h.trar.length ? `<div class="rkk-trar">${h.trar.map((x, i) => `<button type="button" data-rkk-slett="${i}" aria-label="Fjern tre ${i + 1}">Tre ${i + 1}: ${fmt(x.hoyde)} m ✕</button>`).join('')}</div>` : ''}
+      ${h.trar.length ? `<div class="rkk-trar">${h.trar.map((x, i) => `<button type="button" data-rkk-slett="${i}" aria-label="Fjern tre ${i + 1}">Tre ${i + 1}: ${fmt(x.hoyde)} m ✕</button>`).join('')}<button type="button" class="rkk-neste rkk-neste-liten" data-rkk="lukk">✓ Ferdig – se resultatet</button></div>` : ''}
       <div class="rkk-rad"><button type="button" class="rkk-stor rkk-rot" data-rkk-sikt="rot">${h.rot == null ? 'Rot' : `Rot ✓ ${Math.round(h.rot)}°`}</button><button type="button" class="rkk-stor rkk-toppk" data-rkk-sikt="topp">${h.topp == null ? 'Topp' : `Topp ✓ ${Math.round(h.topp)}°`}</button>${h.rot != null || h.topp != null ? '<button type="button" data-rkk="hm-nullstill">↺</button>' : ''}</div>`;
   }
   function tegnBunn() {
@@ -117,7 +119,8 @@ export async function apneKamera(m, { ferdig = () => {}, modus = 'telle' } = {})
     el.querySelector('[data-rkk-bunn]').innerHTML = t.kalibrerer ? '' : `
       <div class="rkk-status">${t.kal ? '' : '⚠ Ikke kalibrert – trykk 📏 Kalibrer for riktig båndbredde. '}Trær: <b>${fmt(n)}</b> · grunnflate <b>${fmt(g)} m²/ha</b> · dekket <b>${K.dekketGrad(t.dekning)}°</b> av 360°${Math.abs(t.helning) >= 8 ? ` · helning ${Math.round(t.helning)}° (båndet ${Math.round((1 - K.helningsfaktor(t.helning)) * 100)} % smalere)` : ''}</div>
       <div class="rkk-rad">${TS.map(([k, navn, ikon]) => `<button type="button" data-rkk-ts="${k}" aria-pressed="${t.valgt === k}">${ikon} ${navn} ${fmt(m.telling[k])}</button>`).join('')}</div>
-      <div class="rkk-rad"><button type="button" class="rkk-stor rkk-inne" data-rkk-tell="1">Inne +1</button><button type="button" class="rkk-stor rkk-grense" data-rkk-tell="0.5">Grense ½</button><button type="button" data-rkk="angre" ${t.tellinger.length ? '' : 'disabled'}>↶ Angre</button></div>`;
+      <div class="rkk-rad"><button type="button" class="rkk-stor rkk-inne" data-rkk-tell="1">Inne +1</button><button type="button" class="rkk-stor rkk-grense" data-rkk-tell="0.5">Grense ½</button><button type="button" data-rkk="angre" ${t.tellinger.length ? '' : 'disabled'}>↶ Angre</button></div>
+      ${n > 0 ? `<button type="button" class="rkk-neste" data-rkk-modus="hoyde">${Number(m.hoyde) > 0 ? '✓ Ferdig telt – til høyden ›' : '↕ Neste: mål høyden ›'}</button>` : ''}`;
   }
   function tegnRing() {
     const r = 40; const sv = []; const steg = 360 / K.SEKTORER;
@@ -159,7 +162,7 @@ export async function apneKamera(m, { ferdig = () => {}, modus = 'telle' } = {})
   window.addEventListener('resize', tegnBand);
 
   // ---------- trykk ----------
-  const varsel = (tekst) => { const v = el.querySelector('[data-rkk-varsel]'); v.textContent = tekst; v.hidden = false; clearTimeout(varsel.t); varsel.t = setTimeout(() => { v.hidden = true; }, 2200); };
+  const varsel = (tekst) => { const v = el.querySelector('[data-rkk-varsel]'); v.textContent = tekst; v.hidden = false; v.style.top = 'auto'; v.style.bottom = `${(el.querySelector('[data-rkk-bunn]')?.offsetHeight || 0) + 8}px`; clearTimeout(varsel.t); varsel.t = setTimeout(() => { v.hidden = true; }, 2200); };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.rkk === 'lukk') { stopp(); return; }
