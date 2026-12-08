@@ -2322,7 +2322,7 @@ function thRa(z, x, y) {
 const thDato = async (z, x, y) => { const r = await fetch(TH.datoUrl(SYNK_API, z, x, y)); return r.ok ? (await r.json()).dato || null : null; };
 
 // ---- Avvik fra satellitt: markert i kartet og gjennomgang ett og ett (js/satellitt-avvik.js) ----
-let saKontroll = null; let saAapen = null; let saSiste = null; // funn-id som vises, og siste ajourføring (kan angres)
+let saKontroll = null; let saAapen = null; let saSiste = null; let saSkjult = null; // funn-id som vises, og siste ajourføring (kan angres)
 function saSynk() {
   // Et funn som er brukt, men der ajourføringen er angret, er ventende igjen.
   const aj = new Set((S.ajourforinger || []).map((x) => x.id));
@@ -2342,15 +2342,18 @@ function tegnSatAvvik() {
   }
   oppdaterSaKontroll();
 }
+const saSignatur = (n) => `${n}|${saNyere?.dato || saNyere?.aar || ''}|${saSiste || ''}`;
 function oppdaterSaKontroll() {
   if (!kart) return;
-  const n = SA.ventende(S).length; const vis = (n || saAapen || saSiste || S.satAvvik) && kart.hasLayer(satAvvikLag);
+  const n = SA.ventende(S).length; const sign = saSignatur(n);
+  if (saSkjult && saSkjult !== sign) saSkjult = null; // Nye avvik, bilder eller ajourføringer viser boksen igjen.
+  const vis = (n || saAapen || saSiste || S.satAvvik) && kart.hasLayer(satAvvikLag) && (saAapen || !saSkjult);
   if (!vis) { if (saKontroll) { saKontroll.remove(); saKontroll = null; } return; }
   if (!saKontroll) {
     const K = L.Control.extend({ options: { position: erMobil() ? 'topleft' : 'bottomleft' }, onAdd() { const d = L.DomUtil.create('div', 'sa-kontroll'); L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); d.addEventListener('click', saKlikk); d.addEventListener('change', saEndre); return d; } });
     saKontroll = new K().addTo(kart);
   }
-  saKontroll.getContainer().innerHTML = saAapen ? saKortHtml() : `<div class="sa-start-boks">${saNyere ? `<div class="sa-nyere">🆕 Nyere satellittbilder${saNyere.dato ? ` (${esc(saNyere.dato.split('-').reverse().join('.'))})` : ` (sommeren ${saNyere.aar})`} <button type="button" class="knapp liten" data-sa="oppdater">Oppdater med nye bilder</button></div>` : ''}
+  saKontroll.getContainer().innerHTML = saAapen ? saKortHtml() : `<div class="sa-start-boks"><button type="button" class="sa-x sa-skjul" data-sa="skjul" aria-label="Lukk" title="Lukk">✕</button>${saNyere ? `<div class="sa-nyere">🆕 Nyere satellittbilder${saNyere.dato ? ` (${esc(saNyere.dato.split('-').reverse().join('.'))})` : ` (sommeren ${saNyere.aar})`} <button type="button" class="knapp liten" data-sa="oppdater">Oppdater med nye bilder</button></div>` : ''}
     ${n ? `<b>🛰 ${n} ${n === 1 ? 'avvik' : 'avvik'} fra satellitt</b><div class="sa-to-valg"><button type="button" class="knapp primar sa-start" data-sa="start" title="Se hvert avvik og velg selv">🔍 Gå gjennom manuelt</button><button type="button" class="knapp sa-auto" data-sa="auto" title="SkogIQ bruker forslagene sine – kan angres">⚡ Ajourfør automatisk</button></div>` : `<span class="hint">Ingen avvik å gå gjennom.</span>`}${saSiste ? '<button type="button" class="knapp liten" data-sa="angre">↶ Angre siste</button>' : ''}
     <label class="sa-autovalg"><input type="checkbox" data-sa-autovalg ${S.satAvvikAuto ? 'checked' : ''}> Ajourfør hogst automatisk når det kommer nye satellittbilder</label></div>`;
 }
@@ -2396,6 +2399,7 @@ async function saKlikk(e) {
   if (k === 'auto') { saAuto(); return; }
   if (k === 'oppdater') { kjorAvvik({ auto: !!S.satAvvikAuto }); return; }
   if (k === 'lukk') { saAapen = null; tegnSatAvvik(); return; }
+  if (k === 'skjul') { saSkjult = saSignatur(liste.length); oppdaterSaKontroll(); return; }
   if (k === 'bilde') { if (kart.hasLayer(s2Lag)) kart.removeLayer(s2Lag); else s2Lag.addTo(kart); oppdaterSaKontroll(); return; }
   if (k === 'forrige' && i > 0) { visSatAvvik(liste[i - 1].id); return; }
   if (k === 'neste' && i < liste.length - 1) { visSatAvvik(liste[i + 1].id); return; }

@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.70.1 – 🛰 Boksen for avvik fra satellitt kan lukkes (2026-12-08)
+
+*Rettet.* Boksen for avvik fra satellitt ble stående i kartet også når gjennomgangen var ferdig. Nå har den en lukkeknapp (✕). Boksen kommer tilbake når det finnes nye avvik eller nyere satellittbilder.
+
 ## 2.70.0 – 🧩 Ingen småbiter av bestand i nye planer (2026-12-08)
 
 *Forbedret.* Nye skogbruksplaner får ikke lenger småbiter av bestand, for eksempel flekker og striper langs vei og jernbane. Biter av et bestand som ligger for seg selv, og hele bestand under 2 daa eller smalere enn 15 m i snitt, legges til nabobestandet med lengst felles grense, så bestandene blir driftsmessig forsvarlige. Små glipper mellom flatene fra SR16 og den gamle planen lukkes, så sammenslåtte bestand henger sammen. Bestandet får en merknad om hva som er lagt til. En liten skogholme uten nabobestand får stå. Eksempelplanen Nannestad 29/2 er ryddet på samme måte. Planer du allerede har, endres ikke.

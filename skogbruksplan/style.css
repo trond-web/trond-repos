@@ -2154,6 +2154,7 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .sa-topp { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .sa-topp .hint { margin-left: auto; }
 .sa-merke { background: color-mix(in srgb, var(--f) 18%, transparent); border: 1px solid var(--f); border-radius: 999px; padding: 1px 9px; font-weight: 600; font-size: 12.5px; }
+.sa-start-boks .sa-skjul { position: absolute; top: 4px; right: 4px; }
 .sa-x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 2px 4px; }
 .sa-varsel { background: color-mix(in srgb, #e0b13a 16%, transparent); border-radius: 8px; padding: 6px 8px; }
 .sa-valg { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin: 8px 0; display: grid; gap: 4px; }
@@ -2163,7 +2164,7 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .sa-knapper { display: flex; gap: 6px; align-items: center; margin: 8px 0 4px; flex-wrap: wrap; position: sticky; bottom: -12px; background: var(--surface); padding: 6px 0; }
 .sa-knapper .primar { flex: 1; }
 @media (max-width: 860px) { .sa-kort { max-height: 45vh; } }
-.sa-start-boks { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); display: grid; gap: 6px; font-size: 13px; }
+.sa-start-boks { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 30px 8px 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); display: grid; gap: 6px; font-size: 13px; }
 .sa-kilde { display: flex; gap: 6px; align-items: center; color: var(--text-2); }
 .sa-kilde select { font: inherit; padding: 2px 4px; max-width: 230px; }
 .sa-kildelinje { font-size: 12.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
