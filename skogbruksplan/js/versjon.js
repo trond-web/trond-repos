@@ -16,7 +16,7 @@ export const OM = {
     'Løsningen er utviklet på fritiden og uten kommersielle formål. Målet er å vise hvordan åpne data og moderne teknologi kan gjøre skogbruksplanlegging, skogsdrift og samarbeid i skogbruket enklere.',
     `Fordi ${APPNAVN} drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Ta derfor jevnlig eksport av planene dine.`,
   ],
-  kontakt: 'Spørsmål, innspill eller ønske om samarbeid?',
+  kontakt: 'Spørsmål eller tilbakemeldinger?',
   kort: `Utviklet av ${UTVIKLER} på bakgrunn av 25 års erfaring med digitalisering i skogbruket – på fritiden og uten kommersielle formål. Det kan ikke garanteres at tjenesten videreføres.`,
 };
 const escOm = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
