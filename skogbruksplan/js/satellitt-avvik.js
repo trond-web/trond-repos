@@ -318,7 +318,8 @@ export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () 
 export function endringer(b, f, { iAar = new Date().getFullYear() } = {}) {
   const aar = f.kilde === 's2' ? (f.hogstAar || f.aapenFra || f.aar) : f.dato ? Number(f.dato.slice(0, 4)) : null;
   if (f.type === 'svekket') return {}; // egenskapene er ukjente – et kontrolltiltak legges inn i stedet
-  if (f.type === 'hogd') return { hogstklasse: 1, alder: aar ? Math.max(0, iAar - aar) : 0, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: null };
+  // Ny hogstflate: I a. Foryngelsen skal være på plass innen fristen i forskriften, og tettheten vurderes i felt etterpå.
+  if (f.type === 'hogd') return { hogstklasse: 1, alder: aar ? Math.max(0, iAar - aar) : 0, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: 'a' };
   return { hoyde: f.middel };
 }
 const FELT = { hogstklasse: 'Hogstklasse', alder: 'Alder', volumDaa: 'Volum (m³/daa)', treantall: 'Treantall (per daa)', hoyde: 'Middelhøyde (m)', tetthetsklasse: 'Tetthet' };

@@ -3548,7 +3548,7 @@ test('Ajourføring fra HPR: hogd flate, deling, egenskaper, tiltak, rydding, nyt
   const [fa, fb] = res.forslag;
   assert.equal(fa.nr, '6'); assert.equal(fa.type, 'flatehogst'); assert.equal(fa.anbefalt, 'del'); assert.ok(fa.dekning > 0.45 && fa.dekning < 0.62, `dekning ${fa.dekning}`);
   assert.ok(fa.arealDel > 19 && fa.arealDel < 24 && Math.abs(fa.arealDel + fa.arealRest - 40) < 0.2, 'del + rest = bestandet');
-  assert.deepEqual(AJ.egenskaper(S, fa).map((x) => x.felt), ['hogstklasse', 'alder', 'volumDaa', 'treantall']);
+  assert.deepEqual(AJ.egenskaper(S, fa).map((x) => x.felt), ['hogstklasse', 'alder', 'volumDaa', 'treantall', 'tetthetsklasse']);
   assert.deepEqual(AJ.tiltakFor(fa).map((x) => `${x.handling}:${x.type}`), ['utfort:sluttavvirkning', 'ny:markberedning', 'ny:planting', 'ny:ungskogpleie']);
   // Velger brukeren «hele», ryddes også tiltak som ikke er aktuelle etter flatehogst (gjødsling).
   fa.valg = 'hele'; assert.ok(AJ.tiltakFor(fa).some((x) => x.handling === 'fjern' && x.type === 'gjodsling')); fa.valg = 'del';
@@ -5936,7 +5936,7 @@ test('Avvik fra satellitt: geometrien (også halve bestand), min. 4 daa, deling 
   assert.ok(f.areal > 8 && f.areal < 12, `areal ${f.areal}`); assert.ok(f.arealRest > 8 && f.arealRest < 12, `rest ${f.arealRest}`);
   assert.ok(f.andel > 0.4 && f.andel < 0.6);
   assert.match(SA.tekst(f), /ser hogd/);
-  assert.deepEqual(SA.endringsliste(b, f, { iAar: 2026 }).map((e) => e.felt).sort(), ['alder', 'hogstklasse', 'hoyde', 'treantall' in b ? 'treantall' : 'volumDaa'].filter((x, i, a) => a.indexOf(x) === i).sort());
+  assert.deepEqual(SA.endringsliste(b, f, { iAar: 2026 }).map((e) => e.felt).sort(), ['alder', 'hogstklasse', 'hoyde', 'tetthetsklasse', 'treantall' in b ? 'treantall' : 'volumDaa'].filter((x, i, a) => a.indexOf(x) === i).sort());
   const post = SA.anvend(S, f, { iAar: 2026 });
   assert.equal(S.bestand.length, 2); const nb = S.bestand.find((x) => x.id !== 'b1');
   assert.equal(nb.hogstklasse, 1); assert.equal(nb.volumDaa, 0); assert.equal(b.hogstklasse, 4); assert.equal(b.hoyde, 18);
@@ -5974,6 +5974,7 @@ test('Avvik fra satellitt: hogde områder som ligger for seg selv eller henger s
   let post = SA.anvend(S, f, { iAar: 2026 });
   assert.deepEqual(S.bestand.map((x) => [x.nr, x.hogstklasse]), [['1-27', 4], ['1-28', 1], ['1-29', 1]]); assert.ok(enkle(S), 'ingen multipolygoner');
   assert.match(post.logg[0], /de 2 hogde områdene .* er nye bestand 1-28, 1-29/);
+  { const { hkTekst } = await import('../js/tetthet.js'); assert.equal(hkTekst(S.bestand[1]), 'I a', 'ny hogstflate er I a'); assert.equal(hkTekst(S.bestand[0]), 'IV'); }
   assert.ok(angre(S, post.id)); assert.equal(S.bestand.length, 1); assert.equal(S.bestand[0].areal, 45);
   // To hogde felt som henger sammen gjennom en hals på ca. 20 m: to bestand. Resten over og under halsen ligger for seg
   // selv – den ene beholder nummeret, den andre blir eget bestand med de gamle egenskapene og tiltakene.
