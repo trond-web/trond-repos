@@ -12,6 +12,7 @@ import { geoTilUtm, utmTilGeo } from './proj.js';
 import { forenkle, mpTilUtm, arealUtm } from './sporlogg.js';
 import { startTilstand, nyId as lagId, TILTAKSTYPER } from './model.js';
 import { nyttNr } from './del.js';
+import { ryddRester } from './rester.js';
 
 export const STANDARD = {
   celle: 5,          // m – rutenett for hogd flate
@@ -164,8 +165,8 @@ export function oppsummer(f) {
 
 // ---------- bruk valgte endringer ----------
 // Gir { logg, angre } og lagrer angreinformasjonen i S.ajourforinger.
-export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().slice(0, 10), oppdrag = null } = {}) {
-  const for_ = new Map(); const nye = []; const logg = [];
+export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().slice(0, 10), oppdrag = null, PC = null, T = null } = {}) {
+  const for_ = new Map(); const nye = []; const logg = []; const deling = [];
   const husk = (b) => { if (!for_.has(b.id)) for_.set(b.id, kopi(b)); };
   const alle = () => S.bestand.map((x) => x.nr);
   for (const f of res.forslag) {
@@ -177,7 +178,7 @@ export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().s
       const nb = { ...kopi(b), id: nyId('b'), nr: nyttNr(b.nr, alle()), geometri: f.geo.del, areal: f.arealDel, tiltak: [], hogsthistorikk: [] };
       delete nb.oppdragId;
       b.geometri = f.geo.rest; b.areal = f.arealRest;
-      S.bestand.push(nb); nye.push(nb.id); maal = nb;
+      S.bestand.push(nb); nye.push(nb.id); maal = nb; deling.push({ fra: b.id, hogd: [nb.id], rest: [b.id], flate: f.type === 'flatehogst' });
       logg.push(`Bestand ${b.nr} delt: hogd del (${k(f.arealDel)} daa) er nytt bestand ${nb.nr}, resten (${k(f.arealRest)} daa) beholder ${b.nr}.`);
     }
     // Egenskaper
@@ -218,6 +219,8 @@ export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().s
     S.bestand.push(nb); nye.push(nb.id); logg.push(`Nytt bestand ${nb.nr} (${res.utenfor.areal} daa) av hogd flate utenfor bestandene.`);
   }
   const post = { id: `aj${Date.now().toString(36)}`, dato: idag, kilde: res.kilde, oppdragId: oppdrag?.id || null, logg, for: [...for_.values()], nye, m3: res.m3 };
+  // Rester av bestandene etter flatehogst fordeles (js/rester.js). Ved tynning står skogen, og grensene beholdes.
+  const flater = deling.filter((d) => d.flate); if (flater.length) { post.deling = flater; ryddRester(S, post, PC, { nyId, T }); }
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
   return post;
 }
