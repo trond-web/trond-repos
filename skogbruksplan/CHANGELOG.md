@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.72.2 – 〰 Glatte grenser etter ajourføring – ingen trappetrinn (2026-12-09)
+
+*Forbedret.* Nye bestandsgrenser etter ajourføring fra satellitt eller hogstmaskin fikk skarpe trappetrinn. Grunnen var at det hogde området bygges av ruter, 10 m fra satellitt og 5 m fra hogstmaskin. Nå glattes grensen, mens den ytre bestandsgrensen er uendret. Der en smal arm skilles ut, blir kuttet en rett linje i stedet for en bue.
+
 ## 2.72.1 – 🧹 Smale armer med skog som står, skilles ut ved ajourføring (2026-12-09)
 
 *Forbedret.* Når hele bestandet ajourføres etter hogst, fra satellitt eller hogstmaskin, ser SkogIQ nå etter smale armer av bestandet der skogen fortsatt står. De skilles ut langs bestandsgrensen og legges til et nabobestand med lik skog, ellers til hogstflaten. Før ble en smal stripe skog ved en hogstflate regnet som hogd, fordi satellittbildet ble glattet mot naboene. Lik skog tillater nå én hogstklasse forskjell når alderen er innenfor 15 år.

@@ -5992,6 +5992,21 @@ test('Avvik fra satellitt: hogde områder som ligger for seg selv eller henger s
   assert.equal(r.hogd.length, 1); assert.equal(r.rest.length, 1);
 });
 
+test('Glatte kanter: trappetrinn fra rutenettet (satellitt og hogstmaskin) fjernes, uten at lange kanter mister areal', async () => {
+  const { glattRing, arealUtm } = await import('../js/sporlogg.js');
+  // Trapp med trinn på 10 m langs diagonalen i et 100 × 100 m kvadrat.
+  const trapp = [[0, 0]]; for (let i = 0; i < 10; i++) trapp.push([(i + 1) * 10, i * 10], [(i + 1) * 10, (i + 1) * 10]); trapp.push([0, 100]);
+  const g = glattRing(trapp, 8);
+  const hjorner = g.filter((p, i) => { const a = g[(i + g.length - 1) % g.length]; const b = g[(i + 1) % g.length]; const v1 = Math.atan2(p[1] - a[1], p[0] - a[0]); const v2 = Math.atan2(b[1] - p[1], b[0] - p[0]); let d = Math.abs(v2 - v1); if (d > Math.PI) d = 2 * Math.PI - d; return d > Math.PI / 3; });
+  assert.ok(hjorner.length <= 3, `ingen trappetrinn igjen (${hjorner.length} skarpe hjørner)`);
+  // Trappa ligger et halvt trinn utenfor diagonalen; den glatte kanten følger diagonalen (trekanten er 5000 m²).
+  const A1 = arealUtm([[[...g, g[0]]]]);
+  assert.ok(Math.abs(A1 - 5000) / 5000 < 0.05, `arealet følger diagonalen (${A1})`);
+  // Et rektangel på 400 × 100 m mister bare hjørnene (høyst ca. 10 m inn), ikke en fjerdedel av kantene.
+  const R = glattRing([[0, 0], [400, 0], [400, 100], [0, 100]], 8);
+  assert.ok(arealUtm([[[...R, R[0]]]]) > 39500);
+});
+
 test('Rester etter ajourføring: smale striper til lik skog eller til hogstflaten, bred rest beholdes, og alt kan angres', async () => {
   let PC; let T; try { PC = (await import('polygon-clipping')).default; T = await import('@turf/turf'); } catch { return; }
   const { ryddRester, likSkog } = await import('../js/rester.js'); const { angre } = await import('../js/ajourforing.js');

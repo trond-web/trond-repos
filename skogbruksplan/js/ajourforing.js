@@ -9,7 +9,7 @@
 // Hver ajourføring lagres med en kopi av det som ble endret, slik at den kan angres.
 // Ingen DOM – kan testes i Node. polygon-clipping sendes inn som PC (som i flate-geometri.js).
 import { geoTilUtm, utmTilGeo } from './proj.js';
-import { forenkle, mpTilUtm, arealUtm } from './sporlogg.js';
+import { forenkle, glattRing, mpTilUtm, arealUtm } from './sporlogg.js';
 import { startTilstand, nyId as lagId, TILTAKSTYPER } from './model.js';
 import { nyttNr } from './del.js';
 import { ryddRester, staendeArmer } from './rester.js';
@@ -57,7 +57,9 @@ export function hogdFlate(stammer, PC, o = STANDARD) {
   for (let j = 0; j < ny; j++) { let s = -1; for (let i = 0; i <= nx; i++) { const v = i < nx ? g[j * nx + i] : 0; if (v) n++; if (v && s < 0) s = i; if (!v && s >= 0) { const a = x0 + s * c; const b = x0 + i * c; const yy = y0 + j * c; rekt.push([[[a, yy], [b, yy], [b, yy + c], [a, yy + c], [a, yy]]]); s = -1; } } }
   if (!rekt.length) return { mp: [], ruter: 0 };
   let mp = rekt.length === 1 ? [rekt[0]] : PC.union(...rekt);
-  mp = mp.map((poly) => poly.map((ring) => { const f = forenkle(ring.slice(0, -1), c * 0.45); return f.length >= 3 ? [...f, f[0]] : ring; })).filter((p) => p[0].length >= 4);
+  // Kantene glattes (ingen trappetrinn fra rutenettet), og polygonene renses med en union.
+  mp = mp.map((poly) => poly.map((ring) => { const f = glattRing(ring.slice(0, -1), c * 0.8); return f.length >= 3 ? [...f, f[0]] : ring; })).filter((p) => p[0].length >= 4);
+  try { mp = PC.union(mp); } catch { /* beholdes */ }
   return { mp, ruter: n };
 }
 

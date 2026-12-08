@@ -47,6 +47,26 @@ export function rensSpor(punkter, { maksNoyaktighet = 25, minAvstand = 2, maksFa
 }
 
 // Douglas–Peucker på UTM-punkter.
+// Glatter en lukket ring fra et rutenett (uten gjentatt sluttpunkt): trappetrinnene fjernes med Douglas–Peucker (tol,
+// ca. 0,8 rute), og hjørnene rundes med Chaikin (to runder, høyst maksKutt inn fra hjørnet). Gir ringen uten gjentatt sluttpunkt.
+export function glattRing(pts, tol, maksKutt = tol) {
+  if (pts.length < 4) return pts.slice();
+  // Lukket ring: deles ved punktet lengst fra startpunktet, og hver halvdel forenkles for seg.
+  let m = 0; let maks = -1; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]); if (d > maks) { maks = d; m = i; } }
+  let r = [...forenkle(pts.slice(0, m + 1), tol).slice(0, -1), ...forenkle([...pts.slice(m), pts[0]], tol).slice(0, -1)];
+  if (r.length < 3) return pts.slice();
+  for (let k = 0; k < 2; k++) {
+    const ny = [];
+    // Hjørnene kuttes en fjerdedel av kanten inn, men høyst maksKutt, så lange rette kanter ikke mister areal.
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i]; const b = r[(i + 1) % r.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9; const t = Math.min(0.25, maksKutt / L);
+      ny.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], [b[0] - t * (b[0] - a[0]), b[1] - t * (b[1] - a[1])]);
+    }
+    r = ny;
+  }
+  return r;
+}
+
 export function forenkle(pts, tol = 1) {
   if (pts.length < 3) return pts.slice();
   const behold = new Uint8Array(pts.length); behold[0] = 1; behold[pts.length - 1] = 1;

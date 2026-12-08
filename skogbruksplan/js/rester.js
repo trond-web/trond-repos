@@ -48,15 +48,34 @@ function fellesGrense(PC, a, b) {
 // posten (for, nye og logg), så angre virker som før. Gir antall rester som er flyttet.
 // Smale armer (under minBredde) skilles fra resten med Turf: bufferen inn og ut igjen («åpning») gir kjernen, og det
 // som faller bort, er armene. Bare armer på minst armDaa (0,25 daa) regnes; hjørner som rundes av, blir med kjernen.
+// Erstatter punktene i ringen som ikke ligger på bestandsgrensen (buen fra bufferen), med rette linjer.
+function rettKutt(ring, mp) {
+  const kx = 111320 * Math.cos((ring[0][1] * Math.PI) / 180); const ky = 110540;
+  const kanter = mp.flatMap((p) => p.flatMap((r) => r.slice(1).map((b, i) => [r[i], b])));
+  const avstand = ([x, y]) => { let m = Infinity; for (const [a, b] of kanter) { const ax = (a[0] - x) * kx; const ay = (a[1] - y) * ky; const bx = (b[0] - x) * kx; const by = (b[1] - y) * ky; const dx = bx - ax; const dy = by - ay; const L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0; m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy)); } return m; };
+  const pkt = ring.slice(0, -1); const paa = pkt.map((q) => avstand(q) < 0.5);
+  if (paa.every(Boolean) || !paa.some(Boolean)) return null;
+  const ut = pkt.filter((_, i) => paa[i]);
+  return ut.length >= 3 ? [...ut, ut[0]] : null;
+}
+
 function delIArmer(PC, T, mp, o) {
   if (!T) return [mp];
   let aapen; try { aapen = T.buffer(T.buffer({ type: 'Feature', properties: {}, geometry: geo(mp) }, -o.minBredde / 2, { units: 'meters' }), o.minBredde / 2, { units: 'meters' }); } catch { return [mp]; }
   if (!aapen?.geometry) return [mp];
   try {
-    const armer = PC.difference(mp, polys(aapen.geometry)).filter((p) => maal([p]).m2 / 1000 >= o.armDaa);
+    // Buen der armen møter resten, forenkles (ca. 5–9 m), så grensen ikke blir en sirkelbue.
+    // Buen der armen møter resten (fra bufferen), erstattes med en rett linje mellom punktene der buen treffer
+    // bestandsgrensen, så grensen ikke blir en sirkelbue.
+    const forenklet = (p) => { try { const r = rettKutt(p[0], mp); if (!r) return p; const k = PC.intersection(mp, [[r]]); return k.length === 1 ? k[0] : p; } catch { return p; } };
+    const armer = PC.difference(mp, polys(aapen.geometry)).filter((p) => maal([p]).m2 / 1000 >= o.armDaa).map(forenklet);
     if (!armer.length) return [mp];
-    const kjerne = PC.difference(mp, armer);
-    return [...kjerne.map((p) => [p]), ...armer.map((p) => [p])];
+    let kjerne = PC.difference(mp, armer); let ut = armer;
+    // Smuler etter forenklingen (under 100 m²) følger armene.
+    const smuler = kjerne.filter((p) => maal([p]).m2 < 100); kjerne = kjerne.filter((p) => !smuler.includes(p));
+    if (!kjerne.length) return [mp];
+    if (smuler.length) ut = PC.union(armer, smuler);
+    return [...kjerne.map((p) => [p]), ...ut.map((p) => [p])];
   } catch { return [mp]; }
 }
 
@@ -69,7 +88,7 @@ export function staendeArmer(PC, T, geometri, hogd, o = REST) {
   const deler = mp.flatMap((p) => delIArmer(PC, T, [p], o).slice(1)); // første del er kjernen
   const armer = [];
   for (const [arm] of deler) {
-    let a = arm; try { const f = T.simplify({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: arm } }, { tolerance: 0.00003, highQuality: true }); const k = PC.intersection(mp, [f.geometry.coordinates]); if (k.length === 1) a = k[0]; } catch { /* behold */ }
+    const a = arm; // allerede forenklet i delIArmer
     const m2 = maal([a]).m2; if (m2 / 1000 < o.armDaa) continue;
     let hogdM2 = 0; try { const x = PC.intersection([a], h); hogdM2 = x.length ? maal(x).m2 : 0; } catch { continue; }
     if (hogdM2 / m2 < 0.5) armer.push(a);
