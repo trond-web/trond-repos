@@ -23,6 +23,7 @@ import {
   rotnettoPerM3, hogstklasseFor, rettFeilHogd, tiltakKostnad, framskriv, foreslaaForEiendom, sammendrag, nyId, runde, HOGSTTYPER, hogstAndel, hogstNettoPerM3,hkGrenser, hogstklasseAvvik, framskrivTilAar, framskrivListe, framskrivTekst
 } from './model.js';
 import { lesFil, slaaSammen } from './importers.js';
+import { ryddLikeNaboer } from './rester.js';
 import { lagDemo } from './demo.js';
 import { lagre, hent, listPlaner, lagrePlan, hentPlan, slettPlan, hentVerdi, lagreVerdi } from './store.js';
 import { initFlereEiendommer } from './flere-eiendommer.js';
@@ -3049,6 +3050,13 @@ function rettHogdIPlan() {
   const n = rettFeilHogd(S.bestand);
   if (n) { lagreSnart(); setTimeout(() => melding(`${n} bestand var feilaktig satt som hogd (hogstklasse I). SR16 viser mange trær over 5 cm – de er rettet til glissen skog.`, 7000), 900); }
 }
+// Like naboer etter eldre ajourføringer slås sammen én gang (ryddLikeNaboer i rester.js).
+async function ryddLikeNaboerIPlan() {
+  if (S.likeNaboerRyddet || !(S.ajourforinger || []).length) return;
+  const planId = S.planId; const PC = await lastKlipping(); if (!PC || S.planId !== planId) return;
+  const post = ryddLikeNaboer(S, PC); lagreSnart();
+  if (post) { endret({ kart: true }); melding(`Bestand med like verdier som grenser mot hverandre, er slått sammen (${post.logg.length}). Se Data › Ajourføring – der kan det angres.`, 9000); }
+}
 
 // ---------- skylagring: planene lagres på serveren for brukeren og synkroniseres mellom alle enhetene (sky.js) ----------
 const skyKlient = lagSkyKlient({ token: gyldigToken, enhet: matchMedia('(pointer: coarse)').matches ? 'nettbrett/mobil' : 'PC' });
@@ -3257,7 +3265,7 @@ async function aapnePlan(id) {
   if (!plan) { melding('Fant ikke planen. Den kan være slettet.'); tegnPlanListe(); return; }
   await lagreAktivPlan();
   S = { ...plan, innstillinger: { ...klon(STANDARD_INNSTILLINGER), ...plan.innstillinger } };
-  framskrivPlanTilIAar(); rettHogdIPlan();
+  framskrivPlanTilIAar(); rettHogdIPlan(); setTimeout(ryddLikeNaboerIPlan, 1200);
   valgtId = null; forslag = []; avsluttGrenseRedigering();
   valgModus = false; valgteTiltak = new Set(); maalOppdrag = null; uthevet = new Set(); kartUtvalg = null; oppdragVisning?.lukk();
   tegnEiendom(); tegnInnstillinger(); tegnRegistreringer();
@@ -3884,7 +3892,7 @@ async function start() {
   initKart(); startStolper(); startJuletid(); // 🎄 bare 15. november – 23. desember
   kobleHendelser();
   const lagret = await hent();
-  if (lagret) { S = { ...S, ...lagret, innstillinger: { ...klon(STANDARD_INNSTILLINGER), ...lagret.innstillinger } }; framskrivPlanTilIAar(); rettHogdIPlan(); }
+  if (lagret) { S = { ...S, ...lagret, innstillinger: { ...klon(STANDARD_INNSTILLINGER), ...lagret.innstillinger } }; framskrivPlanTilIAar(); rettHogdIPlan(); setTimeout(ryddLikeNaboerIPlan, 1200); }
   tegnEiendom(); tegnInnstillinger(); tegnRegistreringer();
   endret({ kart: true, zoom: true });
   if (!lagret) lagreSnart();

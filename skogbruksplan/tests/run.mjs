@@ -6067,6 +6067,14 @@ test('Like bestand som grenser mot hverandre etter ajourføring, slås sammen', 
   const S2 = { bestand: [E, F], ajourforinger: [] }; const p2 = { id: 'p2', for: [JSON.parse(JSON.stringify(E))], nye: ['f'], logg: [] }; S2.ajourforinger.push(p2);
   slaaSammenLike(S2, p2, PC); assert.deepEqual(S2.bestand.map((b) => b.id), ['e']);
   assert.ok(angre(S2, 'p2')); assert.deepEqual(S2.bestand.map((b) => b.id), ['e']); assert.ok(Math.abs(T.area(S2.bestand[0].geometri) / 1000 - 10) < 0.2, 'angre gir tilbake det gamle bestandet');
+  // Planer ajourført før regelen: like naboer fra tidligere ajourføringer slås sammen én gang, og det kan angres.
+  const { ryddLikeNaboer } = await import('../js/rester.js');
+  const G = { id: 'g', nr: '1-79', ...hk1, geometri: R(0, 0, 100, 100) }; const H = { id: 'h', nr: '1-80', ...hk1, geometri: R(100, 0, 200, 100) }; const K = { id: 'k', nr: '1-9', ...hk1, alder: 40, hogstklasse: 4, geometri: R(200, 0, 300, 100) }; // ulik nabo
+  const S3 = { bestand: [G, H, K], ajourforinger: [{ id: 'q1', for: [], nye: ['g'], logg: [] }, { id: 'q2', for: [], nye: ['h'], logg: [] }] };
+  const p3 = ryddLikeNaboer(S3, PC, { id: 'q3' }); assert.ok(p3); assert.equal(S3.ajourforinger.at(-1), p3);
+  assert.deepEqual(S3.bestand.map((b) => b.id).sort(), ['g', 'k'], '1-79 og 1-80 fra to ajourføringer slås sammen, den ulike naboen står');
+  assert.equal(ryddLikeNaboer(S3, PC), null, 'bare én gang');
+  assert.ok(angre(S3, 'q3')); assert.deepEqual(S3.bestand.map((b) => b.id).sort(), ['g', 'h', 'k']);
 });
 
 test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår mot grunnlagsåret, nytt bestand', async () => {

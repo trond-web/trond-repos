@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.73.1 – 🔗 Like naboer slås også sammen i planer som er ajourført fra før (2026-12-09)
+
+*Forbedret.* Regelen om å slå sammen like bestand som grenser mot hverandre, gjaldt bare nye ajourføringer. Nå ryddes også planer som ble ajourført tidligere. Når planen åpnes, slås like naboer blant bestandene fra tidligere ajourføringer sammen én gang. Det vises som en egen ajourføring under Data › Ajourføring, og den kan angres.
+
 ## 2.73.0 – 🔗 Like bestand side om side slås sammen etter ajourføring (2026-12-09)
 
 *Forbedret.* Ajourføring fra satellitt eller hogstmaskin kunne gi to bestand som ligger inntil hverandre med helt like verdier, for eksempel to nye hogstflater. Nå slås de sammen til ett bestand. Like verdier betyr samme treslag, bonitet, hogstklasse, tetthetsklasse og miljøfigur, alder innenfor ett år, og volum, treantall og høyde innenfor 5 %. Bestandet som fantes fra før, beholdes, ellers det med lavest nummer. Tiltak og hogsthistorikk følger med, og alt kan angres.

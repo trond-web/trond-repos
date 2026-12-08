@@ -171,10 +171,10 @@ export function likeVerdier(a, b, o = LIKE) {
 }
 const nrTall = (nr) => String(nr).split(/\D+/).filter(Boolean).map(Number);
 const lavereNr = (a, b) => { const x = nrTall(a.nr); const y = nrTall(b.nr); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] ?? -1) !== (y[i] ?? -1)) return (x[i] ?? -1) < (y[i] ?? -1); } return String(a.nr) <= String(b.nr); };
-export function slaaSammenLike(S, post, PC, { o = LIKE } = {}) {
+export function slaaSammenLike(S, post, PC, { o = LIKE, ider = [] } = {}) {
   if (!PC || !post) return 0;
   const husk = (b) => { if (!post.nye.includes(b.id) && !post.for.some((x) => x.id === b.id)) post.for.push(kopi(b)); };
-  const berort = () => new Set([...post.nye, ...post.for.map((x) => x.id)]);
+  const berort = () => new Set([...ider, ...post.nye, ...post.for.map((x) => x.id)]);
   let antall = 0;
   for (let runde = 0; runde < 20; runde++) {
     let funnet = false;
@@ -202,5 +202,17 @@ export function slaaSammenLike(S, post, PC, { o = LIKE } = {}) {
     if (!funnet) break;
   }
   return antall;
+}
+
+// Planer som ble ajourført før regelen over fantes: like naboer blant bestandene som ajourføringene har laget eller
+// endret, slås sammen én gang når planen åpnes. Blir en egen ajourføring i historikken, så den kan angres.
+export function ryddLikeNaboer(S, PC, { dato = new Date().toISOString().slice(0, 10), id } = {}) {
+  if (!PC || S.likeNaboerRyddet || !(S.ajourforinger || []).length) return null;
+  S.likeNaboerRyddet = true;
+  const ider = new Set(S.ajourforinger.flatMap((p) => [...(p.nye || []), ...(p.for || []).map((b) => b.id)]));
+  const post = { id: id || `aj${Date.now().toString(36)}l`, dato, kilde: 'Sammenslåing av like naboer', oppdragId: null, logg: [], for: [], nye: [], m3: null };
+  if (!slaaSammenLike(S, post, PC, { ider: [...ider] })) return null;
+  S.ajourforinger.push(post);
+  return post;
 }
 
