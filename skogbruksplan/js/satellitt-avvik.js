@@ -91,6 +91,58 @@ const RUTE = {
 
 // Finner avvik i ett bestand. hentFlis(x, y) → Promise<Uint8Array | null> (256 × 256 på grunnlagets zoomnivå).
 // hentRef(x, y): samme sted i referansesommeren (bare Sentinel-2, for svekket skog).
+// Deler av et område som bare henger sammen gjennom en smal hals (1–2 ruter, ca. 10–20 m), skilles i hver sin gruppe:
+// ruter med alle fire naboer i området er «kjerne». Kjerner som ikke henger sammen, blir hver sin del, og de andre rutene
+// går til nærmeste kjerne. Deler under minRuter slås sammen med naboen igjen.
+export function delVedHals(celler, nx, ny, minRuter) {
+  const i = new Set(celler);
+  const nab = (v) => { const x = v % nx; const y = (v - x) / nx; const r = []; if (x > 0) r.push(v - 1); if (x < nx - 1) r.push(v + 1); if (y > 0) r.push(v - nx); if (y < ny - 1) r.push(v + nx); return r; };
+  const kjerne = new Set(celler.filter((v) => { const n = nab(v); return n.length === 4 && n.every((w) => i.has(w)); }));
+  const eier = new Map(); const str = [];
+  for (const s of kjerne) {
+    if (eier.has(s)) continue; const k = str.length; const ko = [s]; eier.set(s, k); let n = 0;
+    while (ko.length) { const v = ko.pop(); n++; for (const w of nab(v)) if (kjerne.has(w) && !eier.has(w)) { eier.set(w, k); ko.push(w); } }
+    str.push(n);
+  }
+  const minK = Math.max(3, minRuter / 4);
+  if (str.filter((n) => n >= minK).length < 2) return [celler];
+  for (const [v, k] of [...eier]) if (str[k] < minK) eier.delete(v);
+  let front = [...eier.keys()];
+  while (front.length) { const neste = []; for (const v of front) for (const w of nab(v)) if (i.has(w) && !eier.has(w)) { eier.set(w, eier.get(v)); neste.push(w); } front = neste; }
+  const grupper = new Map(); for (const v of celler) { const k = eier.get(v) ?? -1; if (!grupper.has(k)) grupper.set(k, []); grupper.get(k).push(v); }
+  // Små grupper (og ruter som ikke nås) slås sammen med gruppen de grenser mest mot.
+  let liste = [...grupper.values()];
+  for (let runde = 0; runde < 10; runde++) {
+    liste.sort((a, b) => a.length - b.length); const liten = liste.find((g) => g.length < minRuter); if (!liten || liste.length < 2) break;
+    const ls = new Set(liten); const tell = new Map();
+    liste.forEach((g, gi) => { if (g === liten) return; for (const v of g) for (const w of nab(v)) if (ls.has(w)) tell.set(gi, (tell.get(gi) || 0) + 1); });
+    const best = [...tell].sort((a, b) => b[1] - a[1])[0]; if (!best) break;
+    liste[best[0]].push(...liten); liste = liste.filter((g) => g !== liten);
+  }
+  return liste;
+}
+
+// Ingen småbiter og ingen flerdelte bestand: biter under SMAA_DAA (hogd eller rest) legges til den største biten de
+// grenser mot. En liten bit som ikke grenser mot noe (bestandet var flerdelt fra før), blir med den største restbiten.
+// Gir hogde biter og restbiter (største først) som multipolygoner i polygon-clipping-format (vanligvis én polygon hver).
+export const SMAA_DAA = 2;
+export function ryddBiter(hogd, rest, PC, daa) {
+  const biter = [...hogd.map((p) => ({ mp: [p], h: true, daa: daa(p) })), ...rest.map((p) => ({ mp: [p], h: false, daa: daa(p) }))];
+  const grenser = (a, b) => { try { return PC.union(a, b).length < a.length + b.length; } catch { return false; } };
+  const ensomme = [];
+  for (const b of biter.filter((x) => x.daa < SMAA_DAA).sort((x, y) => x.daa - y.daa)) {
+    if (b.daa >= SMAA_DAA || !biter.includes(b)) continue;
+    const mal = biter.filter((x) => x !== b && grenser(x.mp, b.mp)).sort((x, y) => y.daa - x.daa)[0];
+    if (!mal) { if (biter.some((x) => x !== b && !x.h)) { ensomme.push(b); biter.splice(biter.indexOf(b), 1); } continue; }
+    mal.mp = PC.union(mal.mp, b.mp); mal.daa += b.daa; biter.splice(biter.indexOf(b), 1);
+  }
+  const restListe = biter.filter((x) => !x.h).sort((x, y) => y.daa - x.daa);
+  if (!restListe.length) for (const b of ensomme.splice(0)) (b.h ? biter : restListe).push(b);
+  for (const b of ensomme) { restListe[0].mp = PC.union(restListe[0].mp, b.mp); restListe[0].daa += b.daa; }
+  return { hogd: biter.filter((x) => x.h).map((x) => x.mp), rest: restListe.sort((x, y) => y.daa - x.daa).map((x) => x.mp) };
+}
+const enkel = (g) => (g?.type === 'MultiPolygon' && g.coordinates.length === 1 ? { type: 'Polygon', coordinates: g.coordinates[0] } : g);
+
 export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null, kilde = 'hoyde', aar = null, hentRef = null, refAar = null } = {}) {
   const plan = planHoyde(b); if (plan == null || !b.geometri) return [];
   const zoom = KILDER[kilde].zoom; const N = 256 * 2 ** zoom;
@@ -147,25 +199,34 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
     }
     if (!deler.length) continue;
     const ruter = deler.flat();
-    // Ruter → rektangler per rad → union → klippet mot bestandet.
-    // Lokale koordinater (piksler fra bestandets hjørne) – polygon-clipping regner sikrere med små tall.
-    const rekt = []; const iSett = new Set(ruter);
-    for (let j = 0; j < ny; j++) { let s = -1; for (let i = 0; i <= nx; i++) { const v = i < nx && iSett.has(j * nx + i); if (v && s < 0) s = i; if (!v && s >= 0) { const ax = s * c; const bx = i * c; const yy = j * c; rekt.push([[[ax, yy], [bx, yy], [bx, yy + c], [ax, yy + c], [ax, yy]]]); s = -1; } } }
-    let del; let restMp;
-    try {
+    // Ruter → rektangler per rad → union → klippet mot bestandet, én gruppe om gangen (deler som bare henger sammen
+    // gjennom en smal hals, blir hver sin gruppe). Lokale koordinater (piksler fra bestandets hjørne) – polygon-clipping
+    // regner sikrere med små tall.
+    const tilMp = (celler) => {
+      const rekt = []; const iSett = new Set(celler);
+      for (let j = 0; j < ny; j++) { let s = -1; for (let i = 0; i <= nx; i++) { const v = i < nx && iSett.has(j * nx + i); if (v && s < 0) s = i; if (!v && s >= 0) { const ax = s * c; const bx = i * c; const yy = j * c; rekt.push([[[ax, yy], [bx, yy], [bx, yy + c], [ax, yy + c], [ax, yy]]]); s = -1; } } }
       let mp = rekt.length === 1 ? [rekt[0]] : PC.union(...rekt);
       mp = mp.map((poly) => poly.map((ring) => { const f = forenkle(ring.slice(0, -1), c * 0.45).map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]); return f.length >= 3 ? [...f, f[0]] : ring; })).filter((p) => p[0].length >= 4);
-      del = mp.length ? PC.intersection(lokal, mp) : [];
-      restMp = PC.difference(lokal, del);
+      return mp.length ? PC.intersection(lokal, mp) : [];
+    };
+    let del; let biter;
+    try {
+      const grupper = deler.flatMap((d) => delVedHals(d, nx, ny, minRuter));
+      let brukt = []; const hogd = [];
+      for (const g of grupper) { let mp = tilMp(g); if (brukt.length && mp.length) mp = PC.difference(mp, brukt); for (const p of mp) hogd.push(p); brukt = brukt.length ? PC.union(brukt, mp) : mp; }
+      biter = ryddBiter(hogd, PC.difference(lokal, brukt), PC, (p) => daaGeo(mpGeo([p], ox, oy, N)));
+      del = biter.hogd.flat();
     } catch { continue; } // sjelden: geometrien lot seg ikke klippe
-    const geo = mpGeo(del, ox, oy, N); const areal = r1(daaGeo(geo)); if (!geo || areal < minDaa) continue;
-    const rest = mpGeo(restMp, ox, oy, N); const arealRest = r1(daaGeo(rest));
+    const geo = enkel(mpGeo(del, ox, oy, N)); const areal = r1(daaGeo(geo)); if (!geo || areal < minDaa) continue;
+    const delGeo = (mp) => { const g = enkel(mpGeo(mp, ox, oy, N)); return { geo: g, areal: r1(daaGeo(g)) }; };
+    const restDeler = biter.rest.map(delGeo); const rest = restDeler.shift()?.geo || null; const arealRest = rest ? r1(daaGeo(rest)) : 0;
+    const hogdDeler = biter.hogd.length > 1 ? biter.hogd.map(delGeo) : null;
     const andel = arealB ? Math.min(1, areal / arealB) : 1;
     const kanDele = areal >= o.minDaa && arealRest >= o.minDaa;
     const hele = andel >= o.helBestand || !kanDele;
     const sat = ruter.map((k) => info.get(k)).filter(Boolean);
     const felles = { bestandId: b.id, nr: b.nr, type, kilde, areal, arealBestand: r1(arealB), arealRest, andel: Math.round(andel * 100) / 100, plan, dato, hele, kanDele, valg: hele || type === 'svekket' ? 'hele' : 'del', // svekket: kontrolltiltak i bestandet, deling bare om brukeren vil
-     geo, rest: kanDele ? rest : null, status: 'ny' };
+     geo, rest: kanDele ? rest : null, ...(kanDele && hogdDeler ? { deler: hogdDeler } : {}), ...(kanDele && restDeler.length ? { restDeler } : {}), status: 'ny' };
     if (kilde === 's2') {
       const nbrFor = type === 'svekket' ? median(sat.map((x) => x.nbrFor).filter((x) => x != null)) : null;
       funn.push({ id: `sa-${b.id}-s2-${type}`, ...felles, aar, nbr: Math.round(median(sat.map((x) => x.nbr)) * 100) / 100, ...(nbrFor != null ? { nbrFor: Math.round(nbrFor * 100) / 100, refAar } : {}), topp: null, middel: null, dekning: null });
@@ -295,14 +356,29 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   const for_ = [kopi(b)]; const nye = []; const logg = [];
   const ba = bildeAar(f); const kildeNavn = KILDER[f.kilde || 'hoyde'].kilde;
   const merk = (x) => { x.merknad = [x.merknad, `${TYPER[f.type].navn} på satellittbilde${ba ? ` ${ba}` : ''} (${f.kilde === 's2' ? 'Sentinel-2' : 'Meta/WRI'})${f.hogstAar ? `, trolig hogd ${f.hogstAar - 1}–${f.hogstAar}` : ''}${f.efda ? `; EFDA: ${AGENTER[f.efda.agent].navn} ${f.efda.aar}` : ''}`].filter(Boolean).join(' · '); };
-  let maal = b;
+  let maalListe = [b];
   if (valg === 'del' && f.kanDele && f.rest) {
-    const nb = { ...kopi(b), id: nyId('b'), nr: nyttNr(b.nr, S.bestand.map((x) => x.nr)), geometri: f.geo, areal: f.areal, tiltak: [], hogsthistorikk: [] };
-    delete nb.oppdragId; delete nb.trehoyde;
+    // Hver hogd del blir eget bestand, og løse rester av bestandet blir egne bestand med de gamle egenskapene,
+    // så ingen bestand blir flerdelte.
+    const alleNr = () => S.bestand.map((x) => x.nr);
+    const orig = kopi(b); maalListe = [];
+    for (const d of f.deler?.length ? f.deler : [{ geo: f.geo, areal: f.areal }]) {
+      const nb = { ...kopi(orig), id: nyId('b'), nr: nyttNr(b.nr, alleNr()), geometri: d.geo, areal: d.areal, tiltak: [], hogsthistorikk: [] };
+      delete nb.oppdragId; delete nb.trehoyde;
+      S.bestand.push(nb); nye.push(nb.id); maalListe.push(nb);
+    }
+    const restNr = [];
+    for (const d of f.restDeler || []) {
+      const nb = { ...kopi(orig), id: nyId('b'), nr: nyttNr(b.nr, alleNr()), geometri: d.geo, areal: d.areal, tiltak: (orig.tiltak || []).map((t) => ({ ...t, id: nyId('t') })) };
+      delete nb.oppdragId; delete nb.trehoyde;
+      nb.merknad = [nb.merknad, `Skilt ut fra bestand ${b.nr} – delen ligger for seg selv etter hogsten`].filter(Boolean).join(' · ');
+      S.bestand.push(nb); nye.push(nb.id); restNr.push(nb.nr);
+    }
     b.geometri = f.rest; b.areal = f.arealRest; delete b.trehoyde;
-    S.bestand.push(nb); nye.push(nb.id); maal = nb;
-    logg.push(`Bestand ${b.nr} delt: området (${komma(f.areal)} daa) er nytt bestand ${nb.nr}, resten (${komma(f.arealRest)} daa) beholder ${b.nr}.`);
+    const nyeNr = maalListe.map((x) => x.nr);
+    logg.push(`Bestand ${b.nr} delt: ${nyeNr.length === 1 ? `området (${komma(f.areal)} daa) er nytt bestand ${nyeNr[0]}` : `de ${nyeNr.length} hogde områdene (${komma(f.areal)} daa) er nye bestand ${nyeNr.join(', ')}`}, resten (${komma(f.arealRest)} daa) beholder ${b.nr}.${restNr.length ? ` Deler av resten som ligger for seg selv, er egne bestand: ${restNr.join(', ')}.` : ''}`);
   }
+  for (const maal of maalListe) {
   const e = endringer(maal, f, { iAar });
   if (e.hoyde !== undefined && maal.hoyde !== e.hoyde) maal.hoydeFor = maal.hoyde ?? null;
   Object.assign(maal, e); if (f.type === 'hogd') { delete maal.ungskog; maal.ekstra = { ...(maal.ekstra || {}), DATAAAR: bildeAar(f) || iAar }; }
@@ -311,6 +387,7 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   if (maal.hoydeKilde === undefined) delete maal.hoydeKilde;
   merk(maal);
   logg.push(f.type === 'svekket' ? `Bestand ${maal.nr} er merket som svekket skog, med tiltak: kontroller skogskade (${iAar}).` : f.type === 'hogd' ? (f.hogstAar ? `Bestand ${maal.nr} er satt til hogstklasse I (trolig hogd ${f.hogstAar - 1}–${f.hogstAar}).` : `Bestand ${maal.nr} er satt til hogstklasse I (hogd${ba ? ` før ${ba}` : ''}).`) : `Middelhøyden i bestand ${maal.nr} er satt til ${komma(f.middel)} m.`);
+  }
   const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: kildeNavn, oppdragId: null, logg, for: for_, nye, m3: null };
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
   f.status = 'brukt'; f.brukt = { valg: valg === 'del' && nye.length ? 'del' : 'hele', nytt: nye[0] || null, ajourforing: post.id };
