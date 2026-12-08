@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.72.1 – 🧹 Smale armer med skog som står, skilles ut ved ajourføring (2026-12-09)
+
+*Forbedret.* Når hele bestandet ajourføres etter hogst, fra satellitt eller hogstmaskin, ser SkogIQ nå etter smale armer av bestandet der skogen fortsatt står. De skilles ut langs bestandsgrensen og legges til et nabobestand med lik skog, ellers til hogstflaten. Før ble en smal stripe skog ved en hogstflate regnet som hogd, fordi satellittbildet ble glattet mot naboene. Lik skog tillater nå én hogstklasse forskjell når alderen er innenfor 15 år.
+
 ## 2.72.0 – 🧹 Rester etter hogst fordeles etter praktisk skogbruk (2026-12-08)
 
 *Forbedret.* Når et bestand deles etter hogst funnet av satellitt eller hogstmaskin, blir det ofte liggende igjen smale striper og små flekker av det gamle bestandet. Nå fordeler SkogIQ dem automatisk. En rest som grenser mot et bestand med lik skog, legges dit. Lik skog betyr samme treslag, bonitet innenfor én klasse, samme hogstklasse og alder innenfor 15 år. Ellers legges resten til hogstflaten med hogstklasse I a, og får merknad om å kontrollere gjenstående trær. Rester som er store og brede nok, minst 3 daa og i snitt 25 m, beholder bestandet. Ingen bestand blir flerdelte. Alt står i loggen for ajourføringen og kan angres.

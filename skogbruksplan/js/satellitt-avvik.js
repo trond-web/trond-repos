@@ -16,7 +16,7 @@ import { MIDDEL_AV_OVERHOYDE, planHoyde } from './relaskop.js';
 import { mpTilUtm, arealUtm, forenkle } from './sporlogg.js';
 import { nyId as lagId } from './model.js';
 import { nyttNr } from './del.js';
-import { ryddRester } from './rester.js';
+import { ryddRester, staendeArmer } from './rester.js';
 import { skaderI, aarsak, aarsakTekst, AGENTER } from './skogskade.js';
 
 export const STANDARD = {
@@ -133,8 +133,10 @@ export function ryddBiter(hogd, rest, PC, daa) {
   const ensomme = [];
   for (const b of biter.filter((x) => x.daa < SMAA_DAA).sort((x, y) => x.daa - y.daa)) {
     if (b.daa >= SMAA_DAA || !biter.includes(b)) continue;
-    const mal = biter.filter((x) => x !== b && grenser(x.mp, b.mp)).sort((x, y) => y.daa - x.daa)[0];
-    if (!mal) { if (biter.some((x) => x !== b && !x.h)) { ensomme.push(b); biter.splice(biter.indexOf(b), 1); } continue; }
+    // Små restbiter (skog som står) legges bare til andre restbiter – ikke til hogstflaten. Hvor de hører hjemme, avgjøres
+    // når funnet brukes (js/rester.js), der nabobestandene er kjent. Bare støy fra klippingen (under 0,1 daa) går til alt.
+    const mal = biter.filter((x) => x !== b && (b.h || !x.h || b.daa < 0.1) && grenser(x.mp, b.mp)).sort((x, y) => y.daa - x.daa)[0];
+    if (!mal) { if (b.h && biter.some((x) => x !== b && !x.h)) { ensomme.push(b); biter.splice(biter.indexOf(b), 1); } continue; }
     mal.mp = PC.union(mal.mp, b.mp); mal.daa += b.daa; biter.splice(biter.indexOf(b), 1);
   }
   const restListe = biter.filter((x) => !x.h).sort((x, y) => y.daa - x.daa);
@@ -185,6 +187,15 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
     for (let b2 = -1; b2 <= 1; b2++) for (let a = -1; a <= 1; a++) { const ii = i + a; const jj = j + b2; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue; const v = kl[jj * nx + ii]; if (v) tell[v] = (tell[v] || 0) + 1; }
     const best = Object.entries(tell).sort((p, q) => q[1] - p[1])[0]; if (best) glatt[k] = best[0];
   }
+  // Smale armer av bestandet (1–2 ruter, ca. 10–20 m) glattes ikke: der gjelder klassen i ruta selv, så en smal stripe
+  // skog som står igjen ved en hogstflate, ikke regnes som hogd fordi naboene er det.
+  {
+    const inne = new Set(verdier.keys());
+    const nab4 = (k) => { const i = k % nx; const j = (k - i) / nx; return [i > 0 ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, j > 0 ? k - nx : -1, j < ny - 1 ? k + nx : -1]; };
+    const kjerne = [...inne].filter((k) => nab4(k).every((w) => w >= 0 && inne.has(w)));
+    const aapen = new Set(kjerne); for (const k of kjerne) for (const w of nab4(k)) if (w >= 0 && inne.has(w)) aapen.add(w);
+    for (const k of inne) if (!aapen.has(k) && kl[k]) glatt[k] = kl[k];
+  }
   // Pikselstørrelse i meter (Web Mercator krymper med breddegraden).
   const lat = tilGeoZ(N)([0, (y0 + y1) / 2])[1]; const mPx = (40075016.686 / N) * Math.cos((lat * Math.PI) / 180);
   const arealB = daaGeo(b.geometri); const funn = [];
@@ -227,7 +238,7 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
     const hele = andel >= o.helBestand || !kanDele;
     const sat = ruter.map((k) => info.get(k)).filter(Boolean);
     const felles = { bestandId: b.id, nr: b.nr, type, kilde, areal, arealBestand: r1(arealB), arealRest, andel: Math.round(andel * 100) / 100, plan, dato, hele, kanDele, valg: hele || type === 'svekket' ? 'hele' : 'del', // svekket: kontrolltiltak i bestandet, deling bare om brukeren vil
-     geo, rest: kanDele ? rest : null, ...(kanDele && hogdDeler ? { deler: hogdDeler } : {}), ...(kanDele && restDeler.length ? { restDeler } : {}), status: 'ny' };
+     geo, rest, ...(kanDele && hogdDeler ? { deler: hogdDeler } : {}), ...(restDeler.length ? { restDeler } : {}), status: 'ny' };
     if (kilde === 's2') {
       const nbrFor = type === 'svekket' ? median(sat.map((x) => x.nbrFor).filter((x) => x != null)) : null;
       funn.push({ id: `sa-${b.id}-s2-${type}`, ...felles, aar, nbr: Math.round(median(sat.map((x) => x.nbr)) * 100) / 100, ...(nbrFor != null ? { nbrFor: Math.round(nbrFor * 100) / 100, refAar } : {}), topp: null, middel: null, dekning: null });
@@ -384,6 +395,18 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
     deling.push({ fra: b.id, hogd: maalListe.map((x) => x.id), rest: restIds });
     const nyeNr = maalListe.map((x) => x.nr);
     logg.push(`Bestand ${b.nr} delt: ${nyeNr.length === 1 ? `området (${komma(f.areal)} daa) er nytt bestand ${nyeNr[0]}` : `de ${nyeNr.length} hogde områdene (${komma(f.areal)} daa) er nye bestand ${nyeNr.join(', ')}`}, resten (${komma(f.arealRest)} daa) beholder ${b.nr}.${restNr.length ? ` Deler av resten som ligger for seg selv, er egne bestand: ${restNr.join(', ')}.` : ''}`);
+  }
+  // Hele bestandet: skog som står igjen (smale striper og flekker utenfor det hogde området), skilles ut og fordeles
+  // som rester (js/rester.js) – til nabobestand med lik skog, ellers tilbake til hogstflaten.
+  if (maalListe[0] === b && f.type === 'hogd' && PC && T) {
+    const sk = staendeArmer(PC, T, b.geometri, f.geo);
+    if (sk) {
+      const orig = kopi(b);
+      const tmp = { ...orig, id: nyId('b'), nr: b.nr, midlertidigRest: true, geometri: { type: 'MultiPolygon', coordinates: sk.armer }, tiltak: (orig.tiltak || []).map((t) => ({ ...t, id: nyId('t') })) };
+      delete tmp.oppdragId; delete tmp.trehoyde;
+      b.geometri = sk.kjerne; b.areal = r1(daaGeo(b.geometri)); delete b.trehoyde;
+      S.bestand.push(tmp); nye.push(tmp.id); deling.push({ fra: b.id, hogd: [b.id], rest: [tmp.id], hele: true });
+    }
   }
   for (const maal of maalListe) {
   const e = endringer(maal, f, { iAar });

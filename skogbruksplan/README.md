@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.72.0** (2026-12-08) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.72.1** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1608,10 +1608,12 @@ Hpr-fila fra hogstmaskinen (StanForD 2010) brukes til å ajourføre skogbrukspla
 - **Hogd flate utenfor bestandene** kan bli nytt bestand. Det er ikke valgt på forhånd.
 
 **Rester etter deling** (`ryddRester` i `js/rester.js`, grenser `REST`). Gjelder flatehogst fra hogstmaskin og hogst fra satellitt (`js/satellitt-avvik.js`):
-- **Smale armer:** først skilles smale armer (under 25 m) fra resten med buffer inn og ut igjen (Turf). Bare armer på minst 0,5 daa regnes.
+- **Smale armer:** først skilles smale armer (under 25 m) fra resten med buffer inn og ut igjen (Turf). Bare armer på minst 0,25 daa regnes.
+- **Når hele bestandet oppdateres** (`staendeArmer`): armer av bestandet der under halvparten er hogd, skilles ut etter bestandsgrensen. Buen der armen møter resten, forenkles. Armene fordeles som rester, men ingen får stå som eget bestand på forhånd. Rester som går tilbake til hogstflaten, logges ikke.
+- **Satellittrutene:** i smale armer av bestandet (1–2 ruter) glattes ikke klassen mot naboene. Ellers blir en smal stripe skog som står ved en hogstflate, regnet som hogd.
 - **Levedyktige rester:** en rest på minst 3 daa og i snitt minst 25 m bred (2 × areal / omkrets) beholder bestandet.
 - **Andre rester:**
-  1. Grenser resten mot **lik skog**, legges den dit. Lik skog er samme treslag, bonitet innenfor ±3, samme hogstklasse og alder innenfor 15 år.
+  1. Grenser resten mot **lik skog**, legges den dit. Lik skog er samme treslag, bonitet innenfor ±3, høyst én hogstklasse forskjell og alder innenfor 15 år.
   2. Ellers legges den til **hogstflaten** (HK I a), med merknad om å kontrollere gjenstående trær.
   3. Flekker under 1 daa som ikke henger fast i resten av bestandet, legges til naboen med lengst felles grense.
   4. Større rester uten slike naboer får stå.

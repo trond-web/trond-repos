@@ -12,10 +12,10 @@
 // Smale armer som henger fast i en større rest, skilles ut først (krever Turf, T).
 // Geometrien regnes med polygon-clipping (PC) og UTM-koordinater. Ingen DOM – kan testes i Node.
 import { mpTilUtm, arealUtm } from './sporlogg.js';
-import { nyId as lagId } from './model.js';
+import { nyId as lagId, hogstklasseFor } from './model.js';
 import { nyttNr } from './del.js';
 
-export const REST = { minDaa: 3, minBredde: 25, smaaDaa: 1, minFelles: 5, bonitet: 3, alder: 15, armDaa: 0.5 };
+export const REST = { minDaa: 3, minBredde: 25, smaaDaa: 1, minFelles: 5, bonitet: 3, alder: 15, armDaa: 0.25 };
 
 const kopi = (x) => JSON.parse(JSON.stringify(x));
 const komma = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -27,11 +27,14 @@ const maal = (mp) => { const u = mpTilUtm(geo(mp)); return { m2: arealUtm(u), om
 const bbox = (mp) => { let a = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of mp) for (const [x, y] of p[0]) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; return a; };
 const naer = (a, b, m = 0.0002) => a[0] <= b[2] + m && b[0] <= a[2] + m && a[1] <= b[3] + m && b[1] <= a[3] + m;
 
-// Lik skog: samme treslag, bonitet innenfor én klasse, samme hogstklasse og alder innenfor 15 år (ukjent teller ikke mot).
+// Lik skog: samme treslag, bonitet innenfor én klasse (±3), alder innenfor 15 år, og høyst én hogstklasse forskjell
+// (bestand på hver side av en klassegrense kan være like gamle). Ukjente verdier teller ikke mot.
+const hkAv = (b) => { try { return hogstklasseFor(b); } catch { return b.hogstklasse ?? null; } };
 export function likSkog(a, b, o = REST) {
   if (!a || !b || a.treslag !== b.treslag) return false;
   if (a.bonitet != null && b.bonitet != null && Math.abs(a.bonitet - b.bonitet) > o.bonitet) return false;
-  if (a.hogstklasse != null && b.hogstklasse != null && a.hogstklasse !== b.hogstklasse) return false;
+  const ha = hkAv(a); const hb = hkAv(b);
+  if (ha && hb && Math.abs(ha - hb) > 1) return false;
   if (a.alder != null && b.alder != null && Math.abs(a.alder - b.alder) > o.alder) return false;
   return true;
 }
@@ -44,7 +47,7 @@ function fellesGrense(PC, a, b) {
 // Fordeler restene etter delingene i en ajourføring (post.deling = [{ fra, hogd: [id], rest: [id] }]). Endrer S og
 // posten (for, nye og logg), så angre virker som før. Gir antall rester som er flyttet.
 // Smale armer (under minBredde) skilles fra resten med Turf: bufferen inn og ut igjen («åpning») gir kjernen, og det
-// som faller bort, er armene. Bare armer på minst armDaa regnes; hjørner som rundes av, blir med kjernen.
+// som faller bort, er armene. Bare armer på minst armDaa (0,25 daa) regnes; hjørner som rundes av, blir med kjernen.
 function delIArmer(PC, T, mp, o) {
   if (!T) return [mp];
   let aapen; try { aapen = T.buffer(T.buffer({ type: 'Feature', properties: {}, geometry: geo(mp) }, -o.minBredde / 2, { units: 'meters' }), o.minBredde / 2, { units: 'meters' }); } catch { return [mp]; }
@@ -55,6 +58,30 @@ function delIArmer(PC, T, mp, o) {
     const kjerne = PC.difference(mp, armer);
     return [...kjerne.map((p) => [p]), ...armer.map((p) => [p])];
   } catch { return [mp]; }
+}
+
+// Armer av et bestand der skogen står (hogd andel under halvparten), når hele bestandet er oppdatert etter hogst.
+// Gir { kjerne (geometri), armer (polygon-clipping) } eller null.
+// Armene tas fra bestandsgrensen (ikke fra satellittrutene), og buen der armen møter resten, forenkles (ca. 3 m).
+export function staendeArmer(PC, T, geometri, hogd, o = REST) {
+  if (!PC || !T || !geometri || !hogd) return null;
+  const mp = polys(geometri); const h = polys(hogd);
+  const deler = mp.flatMap((p) => delIArmer(PC, T, [p], o).slice(1)); // første del er kjernen
+  const armer = [];
+  for (const [arm] of deler) {
+    let a = arm; try { const f = T.simplify({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: arm } }, { tolerance: 0.00003, highQuality: true }); const k = PC.intersection(mp, [f.geometry.coordinates]); if (k.length === 1) a = k[0]; } catch { /* behold */ }
+    const m2 = maal([a]).m2; if (m2 / 1000 < o.armDaa) continue;
+    let hogdM2 = 0; try { const x = PC.intersection([a], h); hogdM2 = x.length ? maal(x).m2 : 0; } catch { continue; }
+    if (hogdM2 / m2 < 0.5) armer.push(a);
+  }
+  if (!armer.length) return null;
+  // Bestandet uten armene. Smuler som blir igjen etter forenklingen (under 0,1 daa), følger armen de grenser mot.
+  let kjerne; let ut = armer;
+  try { kjerne = PC.difference(mp, armer); } catch { return null; }
+  const smuler = kjerne.filter((p) => maal([p]).m2 < 100); kjerne = kjerne.filter((p) => !smuler.includes(p));
+  if (!kjerne.length) return null;
+  if (smuler.length) { try { ut = PC.union(armer, smuler); } catch { /* behold armene */ } }
+  return { kjerne: geo(kjerne), armer: ut };
 }
 
 export function ryddRester(S, post, PC, { nyId = lagId, o = REST, T = null } = {}) {
@@ -69,7 +96,8 @@ export function ryddRester(S, post, PC, { nyId = lagId, o = REST, T = null } = {
     for (const c of d.rest.map(finn).filter(Boolean)) {
       const biter = polys(c.geometri).flatMap((p) => delIArmer(PC, T, [p], o)).map((mp) => mp[0]).map((p) => { const m = maal([p]); return { mp: [p], daa: m.m2 / 1000, bredde: m.omkrets ? (2 * m.m2) / m.omkrets : 0 }; });
       if (!biter.length) continue;
-      const lev = (x) => x.daa >= o.minDaa && x.bredde >= o.minBredde;
+      // Når hele bestandet er oppdatert, er ingen rest et eget bestand på forhånd – alt fordeles om det kan.
+      const lev = (x) => !d.hele && x.daa >= o.minDaa && x.bredde >= o.minBredde;
       const beholdt = biter.filter(lev).sort((x, y) => y.daa - x.daa);
       const svake = biter.filter((x) => !lev(x)).sort((x, y) => x.daa - y.daa);
       const igjen = []; let flyttetHer = 0;
@@ -82,17 +110,18 @@ export function ryddRester(S, post, PC, { nyId = lagId, o = REST, T = null } = {
         // Små flekker: blir med resten av bestandet når de henger fast i den, ellers til naboen med lengst felles grense.
         if (!valg && bit.daa < o.smaaDaa && !biter.some((x) => x !== bit && fellesGrense(PC, bit.mp, x.mp) >= o.minFelles)) { valg = naboer[0]; grunn = 'naboen'; }
         if (!valg) { igjen.push(bit); continue; }
-        const n = valg.n; husk(n);
+        const n = valg.n; husk(n); const stille = d.hele && n.id === d.fra; // tilbake i bestandet som ble oppdatert
         let u; try { u = PC.union(polys(n.geometri), bit.mp); } catch { igjen.push(bit); continue; }
         n.geometri = geo(u); n.areal = Math.round((maal(u).m2 / 1000) * 100) / 100;
         const hva = `${bit.bredde < o.minBredde ? 'smal stripe' : 'liten flekk'} på ${komma(bit.daa)} daa av bestand ${c.nr}${c.hogstklasse ? ` (HK ${HK[c.hogstklasse]})` : ''}`;
-        n.merknad = [n.merknad, grunn === 'hogstflaten' ? `Rest etter hogsten (${hva}) er lagt til hogstflaten – kontroller gjenstående trær` : `Rest etter hogsten (${hva}) er lagt til – ${grunn}`].filter(Boolean).join(' · ');
-        post.logg.push(`${hva[0].toUpperCase()}${hva.slice(1)} er lagt til bestand ${n.nr} (${grunn}).`);
+        if (!stille) n.merknad = [n.merknad, grunn === 'hogstflaten' ? `Rest etter hogsten (${hva}) er lagt til hogstflaten – kontroller gjenstående trær` : `Rest etter hogsten (${hva}) er lagt til – ${grunn}`].filter(Boolean).join(' · ');
+        if (!stille) post.logg.push(`${hva[0].toUpperCase()}${hva.slice(1)} er lagt til bestand ${n.nr} (${grunn}).`);
         flyttet++; flyttetHer++;
       }
       // Det som er igjen av bestandet (deler som henger sammen, slås sammen igjen): største del beholder bestandet,
       // andre deler blir egne bestand.
-      if (!beholdt.length && !igjen.length) { post.logg.push(`Bestand ${c.nr} er borte – hele resten er fordelt på nabobestandene.`); fjern(c); continue; }
+      if (!beholdt.length && !igjen.length) { if (!c.midlertidigRest) post.logg.push(`Bestand ${c.nr} er borte – hele resten er fordelt på nabobestandene.`); fjern(c); continue; }
+      if (c.midlertidigRest) { const fra = c.nr; delete c.midlertidigRest; c.nr = nyttNr(fra, S.bestand.map((x) => x.nr)); post.logg.push(`Skog som står igjen etter hogsten i bestand ${fra}, er nytt bestand ${c.nr}.`); }
       let samlet; try { samlet = PC.union(...[...beholdt, ...igjen].map((x) => x.mp)); } catch { samlet = [...beholdt, ...igjen].map((x) => x.mp[0]); }
       const rest = samlet.map((p) => ({ mp: [p], daa: maal([p]).m2 / 1000 })).sort((x, y) => y.daa - x.daa);
       if (!flyttetHer && rest.length === 1 && polys(c.geometri).length === 1) continue; // uendret

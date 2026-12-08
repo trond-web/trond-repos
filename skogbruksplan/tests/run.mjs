@@ -6006,7 +6006,7 @@ test('Rester etter ajourføring: smale striper til lik skog eller til hogstflate
   const S = { bestand: [C, H, N1, N2], ajourforinger: [] };
   const post = { id: 'p1', for: [{ ...JSON.parse(JSON.stringify(C)), geometri: P([R(0, 0, 300, 150)]) }], nye: ['h'], logg: [], deling: [{ fra: 'c', hogd: ['h'], rest: ['c'] }] };
   S.ajourforinger.push(post);
-  assert.ok(likSkog(C, N1)); assert.ok(!likSkog(C, N2)); assert.ok(!likSkog(C, { ...N1, hogstklasse: 5 })); assert.ok(!likSkog(C, { ...N1, alder: 70 }));
+  assert.ok(likSkog(C, N1)); assert.ok(!likSkog(C, N2)); assert.ok(likSkog(C, { ...N1, hogstklasse: 5 }), 'én hogstklasse forskjell er lik skog'); assert.ok(!likSkog(C, { ...N1, hogstklasse: 2 })); assert.ok(!likSkog(C, { ...N1, alder: 70 }));
   assert.equal(ryddRester(S, post, PC, { T }), 2);
   const daa = (id) => T.area(S.bestand.find((b) => b.id === id).geometri) / 1000;
   assert.ok(Math.abs(daa('c') - 15) < 0.5, `østblokka beholder 1-27 (${daa('c')})`);
@@ -6019,6 +6019,14 @@ test('Rester etter ajourføring: smale striper til lik skog eller til hogstflate
   const C2 = { ...C, geometri: P(PC.difference([R(0, 0, 200, 150)], [R(0, 15, 200, 135)])) }; const H2 = { ...H };
   const S2 = { bestand: [C2, H2], ajourforinger: [] }; const p2 = { id: 'p2', for: [JSON.parse(JSON.stringify(C2))], nye: ['h'], logg: [], deling: [{ fra: 'c', hogd: ['h'], rest: ['c'] }] };
   ryddRester(S2, p2, PC, { T }); assert.deepEqual(S2.bestand.map((b) => b.id), ['h']); assert.match(p2.logg.at(-1), /1-27 er borte/);
+  // Hele bestandet oppdatert: en arm der skogen står (ikke i det hogde området), skilles ut og legges til lik skog.
+  const { staendeArmer } = await import('../js/rester.js');
+  const kropp = R(0, 0, 150, 150); const arm = R(150, 60, 230, 75); // arm på 80 × 15 m mot øst
+  const B = { type: 'Polygon', coordinates: PC.union([kropp], [arm])[0] };
+  const sk = staendeArmer(PC, T, B, P([kropp]));
+  assert.ok(sk && sk.armer.length === 1, 'armen er funnet'); assert.equal(sk.kjerne.type, 'Polygon');
+  assert.ok(Math.abs(T.area(sk.kjerne) / 1000 - 22.5) < 0.6, `kjernen ${T.area(sk.kjerne) / 1000}`);
+  assert.equal(staendeArmer(PC, T, B, B), null, 'armen er hogd – ingenting skilles ut');
 });
 
 test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår mot grunnlagsåret, nytt bestand', async () => {
