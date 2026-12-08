@@ -13,7 +13,7 @@
 // Ingen DOM – kan testes i Node. polygon-clipping sendes inn som PC.
 import { ZOOM, MIN_KRONE, tilPiksel } from './trehoyde.js';
 import { MIDDEL_AV_OVERHOYDE, planHoyde } from './relaskop.js';
-import { mpTilUtm, arealUtm, forenkle } from './sporlogg.js';
+import { mpTilUtm, arealUtm, glattRing } from './sporlogg.js';
 import { nyId as lagId } from './model.js';
 import { nyttNr } from './del.js';
 import { ryddRester, staendeArmer } from './rester.js';
@@ -218,7 +218,9 @@ export async function avvikIBestand(b, hentFlis, PC, { o = STANDARD, dato = null
       const rekt = []; const iSett = new Set(celler);
       for (let j = 0; j < ny; j++) { let s = -1; for (let i = 0; i <= nx; i++) { const v = i < nx && iSett.has(j * nx + i); if (v && s < 0) s = i; if (!v && s >= 0) { const ax = s * c; const bx = i * c; const yy = j * c; rekt.push([[[ax, yy], [bx, yy], [bx, yy + c], [ax, yy + c], [ax, yy]]]); s = -1; } } }
       let mp = rekt.length === 1 ? [rekt[0]] : PC.union(...rekt);
-      mp = mp.map((poly) => poly.map((ring) => { const f = forenkle(ring.slice(0, -1), c * 0.45).map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]); return f.length >= 3 ? [...f, f[0]] : ring; })).filter((p) => p[0].length >= 4);
+      // Kantene glattes (ingen trappetrinn fra rutene). Går klippingen galt med glatte kanter, brukes rutekantene.
+      const glatt = mp.map((poly) => poly.map((ring) => { const f = glattRing(ring.slice(0, -1), c * 0.8).map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]); return f.length >= 3 ? [...f, f[0]] : ring; })).filter((p) => p[0].length >= 4);
+      if (glatt.length) { try { return PC.intersection(lokal, PC.union(glatt)); } catch { /* rutekanter */ } }
       return mp.length ? PC.intersection(lokal, mp) : [];
     };
     let del; let biter;
