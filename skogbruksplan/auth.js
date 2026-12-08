@@ -90,7 +90,7 @@ export function lagBrukerlager({ fil = null, naa = () => Date.now() } = {}) {
 }
 
 // sendEpost({ til, emne, tekst }) → Promise: sender e-post (glemt passord). Uten den går forespørselen til administrator.
-export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', registrering = false, fil = null, admin = '', kode = '', dager = 30, naa = () => Date.now(), lager = null, sendEpost = null, ekstraBruker = null, vedSlett = null, eksport = null } = {}) {
+export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', registrering = false, fil = null, admin = '', kode = '', dager = 30, naa = () => Date.now(), lager = null, sendEpost = null, ekstraBruker = null, vedSlett = null, vedTom = null, eksport = null } = {}) {
   const enkel = !!(bruker && passord);
   const aktiv = enkel || !!registrering;
   const store = registrering ? (lager || lagBrukerlager({ fil, naa })) : null;
@@ -229,6 +229,14 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       store.slett(b.navn); try { vedSlett?.(b.navn, b); } catch (e) { console.error('Sletting av brukerdata feilet:', e.message); }
       return { ok: true };
     },
+    // Slett alle mine data, men behold kontoen: planene i skyen, oppdrag, produksjonsplan og tømmerprisbidrag. Krever
+    // passordet. Profil, nettverk, tilbakemeldinger og API-nøkler beholdes (slettes med kontoen).
+    tomMineData(u, passord) {
+      const b = store?.hent(u); if (!b) return { feil: 'Krever registrering', status: 400 };
+      if (!riktigPassord(String(passord || ''), b)) return { feil: 'Feil passord', status: 401 };
+      try { vedTom?.(b.navn, b); } catch (e) { console.error('Tømming av brukerdata feilet:', e.message); return { feil: 'Klarte ikke å slette alle dataene. Prøv igjen.', status: 500 }; }
+      return { ok: true, tomt: naa() };
+    },
     bruk(u, type, detalj) { if (store?.hent(u)) store.bruk(store.hent(u).navn, type, tekst(detalj, 40)); },
     // Profil: navn og kontaktinformasjon, rolle og gård/foretak. Lagres sammen med brukeren.
     hentProfil(u) { const b = store?.hent(u); return b ? { navn: b.visning || b.navn, epost: b.epost || '', ...(b.profil || {}) } : null; },
@@ -315,7 +323,7 @@ const TILLATT_OPPHAV = /^(https:\/\/(skogiq-production\.up\.railway\.app|trond-w
 export const corsFor = (req) => { const o = req.headers.origin; return o && TILLATT_OPPHAV.test(o) ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin' } : {}; };
 const ip = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || '?';
 const kapsel = (req, verdi, maxAlder) => `${OKT_NAVN}=${encodeURIComponent(verdi)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAlder}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
-const API_STIER = ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/bruk', '/api/admin/oversikt', '/api/admin/bruker', '/api/samtykke', '/api/konto/eksport', '/api/konto/slett', '/api/konto/innstillinger', '/api/skogen'];
+const API_STIER = ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/bruk', '/api/admin/oversikt', '/api/admin/bruker', '/api/samtykke', '/api/konto/eksport', '/api/konto/slett', '/api/konto/tom', '/api/konto/innstillinger', '/api/skogen'];
 // Lenke for nytt passord på samme adresse som forespørselen kom til (Railway), ikke en adresse klienten oppgir.
 const resetLenke = (req, token) => `${req.headers['x-forwarded-proto'] === 'https' || /railway\.app$/.test(req.headers.host || '') ? 'https' : 'http'}://${req.headers.host || 'localhost'}/logginn.html#tilbakestill=${token}`;
 
@@ -358,6 +366,7 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
     if (sti === '/api/passord') { const r = inn.byttPassord(okt.u, b.gammelt, b.nytt, b.epost); if (r.feil) return json(r.status || 400, { feil: r.feil }); return loggInn(okt.u); }
     if (sti === '/api/samtykke') { const r = inn.godtaVilkar(okt.u, b.versjon); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
     if (sti === '/api/konto/innstillinger') { const r = inn.innstillinger(okt.u, b); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
+    if (sti === '/api/konto/tom') { const r = inn.tomMineData(okt.u, b.passord); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
     if (sti === '/api/konto/slett') { const r = inn.slettMeg(okt.u, b.passord); if (r.feil) return json(r.status || 400, { feil: r.feil }); return json(200, { ok: true }, { 'Set-Cookie': kapsel(req, '', 0) }); }
     if (sti === '/api/bruk') { if (['aktiv', 'fane'].includes(b.type)) inn.bruk(okt.u, b.type, b.detalj); return json(200, { ok: true }); }
     if (sti === '/api/admin/bruker') {

@@ -233,6 +233,12 @@ export async function sporRoller() {
 }
 const rens = (v) => String(v ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const autHode = () => (gyldigToken() ? { Authorization: `Bearer ${gyldigToken()}` } : {});
+// «Slett alle mine data» (slett-data.js): sletter dataene på serveren, men beholder kontoen. Krever passordet.
+export async function tomMineData(passord) {
+  const f0 = brukFetch || window.fetch.bind(window); let r;
+  try { r = await f0(`${API}/api/konto/tom`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...autHode() }, credentials: 'same-origin', body: JSON.stringify({ passord }) }); } catch { return { feil: 'Ingen kontakt med serveren. Prøv igjen når du har nett.' }; }
+  const j = await r.json().catch(() => ({})); return r.ok ? j : { feil: j.feil || 'Klarte ikke å slette dataene' };
+}
 export async function minProfil() {
   const f0 = brukFetch || window.fetch.bind(window);
   let data = {};
@@ -266,7 +272,7 @@ export async function minProfil() {
       <div style="display:grid;gap:10px;margin-top:8px;font-size:14px">
       <p style="margin:0;color:#43544b">Du godtok vilkårene${meg?.vilkar?.godtatt ? ` (versjon ${rens(meg.vilkar.godtatt)}${meg.vilkar.tid ? `, ${new Date(meg.vilkar.tid).toLocaleDateString('nb-NO')}` : ''})` : ''}. <a href="personvern.html" target="_blank" rel="noopener" style="color:#1f6b4a">Les vilkår og personvernerklæring ↗</a></p>
       <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-pv-statistikk ${meg?.statistikk === false ? '' : 'checked'} style="width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:#1f6b4a"><span>Tillat bruksstatistikk <small style="color:#555;display:block">Hvilke faner som brukes og aktiv tid, så vi kan forbedre SkogIQ.ai. Slår du det av, slettes statistikken som er samlet inn.</small></span></label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-pv-eksport style="padding:9px 14px;border-radius:9px;border:1px solid #bbb;background:#fff;cursor:pointer">⬇ Last ned mine data</button><button type="button" data-pv-slett style="padding:9px 14px;border-radius:9px;border:1px solid #b4302f;background:#fff;color:#b4302f;cursor:pointer">Slett kontoen min …</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-pv-eksport style="padding:9px 14px;border-radius:9px;border:1px solid #bbb;background:#fff;cursor:pointer">⬇ Last ned mine data</button><button type="button" data-pv-tom style="padding:9px 14px;border-radius:9px;border:1px solid #b4302f;background:#fff;color:#b4302f;cursor:pointer">🗑 Slett alle mine data …</button><button type="button" data-pv-slett style="padding:9px 14px;border-radius:9px;border:1px solid #b4302f;background:#fff;color:#b4302f;cursor:pointer">Slett kontoen min …</button></div>
       <div data-pv-slett-boks hidden style="display:grid;gap:8px;padding:12px;border-radius:12px;background:#fbeaea">
         <b style="color:#b4302f">Slette kontoen for godt?</b><span>Profilen, skylagrede planer, koblinger og chatmeldinger og bruksstatistikken din slettes med en gang og kan ikke gjenopprettes. Planer som ligger lokalt på enhetene dine, blir liggende der. Last ned dataene dine først hvis du vil ta vare på dem.</span>
         <label style="display:grid;gap:3px;font-size:13px">Passordet ditt<input type="password" data-pv-passord autocomplete="current-password" style="${felt}"></label>
@@ -307,6 +313,7 @@ export async function minProfil() {
       const url = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = url; a.download = `skogiq-mine-data-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (x) { pvVis(x.message || 'Klarte ikke å hente dataene'); }
   });
+  d.querySelector('[data-pv-tom]').addEventListener('click', async () => { d.close(); d.remove(); (await import('./slett-data.js')).apneSlettAlleData(); });
   d.querySelector('[data-pv-slett]').addEventListener('click', () => { const b = d.querySelector('[data-pv-slett-boks]'); b.hidden = !b.hidden; if (!b.hidden) d.querySelector('[data-pv-passord]').focus(); });
   d.querySelector('[data-pv-slett-bekreft]').addEventListener('click', async () => {
     const p = d.querySelector('[data-pv-passord]').value; if (!p) { pvVis('Skriv passordet ditt for å slette kontoen.'); return; }

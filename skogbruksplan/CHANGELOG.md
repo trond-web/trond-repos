@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.69.0 – 🗑 Slett alle mine data – og nye brukere starter med å lage skogbruksplanen (2026-12-08)
+
+*Nytt.* Under Planer og i Min profil › Personvern finnes nå «Slett alle mine data». Den sletter for godt alle skogbruksplanene dine, både i skyen (med papirkurven og tidligere versjoner) og på enheten, sammen med oppdrag i SkogIQ Entreprenør, produksjonsplanen, bidragene til felles tømmerpriser, offline-kart og lokale innstillinger for planene. Du må skrive passordet ditt og krysse av for at du forstår at det ikke kan angres. Kontoen, profilen og nettverket beholdes. Andre enheter du er logget inn på, tømmes neste gang de kobler seg til, så planene ikke lastes opp igjen. Etterpå kommer du rett til «Lag skogbruksplan». Nye skogeiere uten data starter også der: resten av SkogIQ.ai åpner seg når den første planen er laget. Innkjøpere, entreprenører og rådgivere uten skogeierrolle kan bruke SkogIQ.ai uten egen plan.
+
 ## 2.68.0 – 📷 Relaskop og høydemåler lettere å finne i SkogIQ Felt (2026-12-07)
 
 *Forbedret.* Målingen med kameraet ligger nå rett i kartet i SkogIQ Felt: knappen «📷 Relaskop + høyde» nede til høyre åpner kamerarelaskopet med en gang, der du står. I bestandet finnes knappen «📷 Mål grunnflate og høyde». Flyten henger sammen: når du har talt trærne, tar «↕ Neste: mål høyden» deg til høydemåleren, og «✓ Ferdig – se resultatet» viser grunnflate, høyde og volum i skjemaet, klart til å lagres. Etter lagring spør SkogIQ om bestandet skal oppdateres. I relaskopskjemaet, både i Felt og i fullversjonen, ligger «📷 Mål med kameraet» nå øverst, med telleknappene for vanlig relaskop under.

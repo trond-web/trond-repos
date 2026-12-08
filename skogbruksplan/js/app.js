@@ -108,7 +108,7 @@ import { KART as PLAN_KART, GRUPPER as PLAN_GRUPPER, hent as hentArealplan, anal
 import * as NABO from './naboeiendommer.js';
 import * as NATUR from './naturdata.js';
 import * as KULTUR from './kulturminner.js';
-import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, mb as skyMb, merkSky } from './sky.js';
+import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, mb as skyMb, merkSky, erForTomt } from './sky.js';
 import { lagSatellittVisning, bestandStripeHtml, SATELLITT_AAR, SISTE_SATELLITTAAR } from './satellitt.js';
 
 const IAAR = new Date().getFullYear();
@@ -137,6 +137,8 @@ function hogstmodenAar(b) {
 function sortNr(a, b) { return String(a).localeCompare(String(b), 'nb', { numeric: true }); }
 
 let lagreTimer;
+let tommer = false; // «Slett alle mine data» pågår: ingen lagring eller synkronisering (slett-data.js)
+let maaLagePlan = false; // ny bruker uten data: bare «Lag skogbruksplan» (settMaaLagePlan)
 // SkogIQ Felt (mobilversjonen) og fullversjonen i andre faner varsler hverandre når en plan er endret.
 const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('skogiq') : null;
 let stilleLagring = false;
@@ -144,7 +146,7 @@ let stilleLagring = false;
 let skyTimer = null; let skySistAlle = 0;
 const sky = { aktiv: false, synker: false, sist: null, feil: null, bruk: null };
 function lagreSnart() {
-  clearTimeout(lagreTimer);
+  clearTimeout(lagreTimer); if (tommer) return;
   if (!stilleLagring) {
     S.endret = new Date().toISOString(); if (S.synk?.id) { clearTimeout(synkTimer); synkTimer = setTimeout(() => synkAktiv(), 10000); } // brukes når planen synkroniseres med mobilen
     if (sky.aktiv) { if (!S.eier) S.eier = innloggetBruker()?.bruker || undefined; clearTimeout(skyTimer); skyTimer = setTimeout(() => skyAktiv(), 5000); } // skylagring
@@ -838,8 +840,21 @@ function tegnOmrader() {
   const vis = (id, f) => { const el = $(`#${id}`); if (el && !el.closest('.fane').hidden) el.innerHTML = f(S, IAAR); };
   vis('jordOversikt', jordHtml); vis('husdyrOversikt', husdyrHtml); vis('gardOversikt', gardHtml);
 }
+// Ny bruker (eller etter «Slett alle mine data») uten planer: bare «Lag skogbruksplan» er tilgjengelig til en plan er laget.
+function settMaaLagePlan(paa) {
+  maaLagePlan = !!paa; document.body.classList.toggle('maa-lage-plan', maaLagePlan);
+  const el = $('#forstePlan'); if (el) el.hidden = !maaLagePlan;
+  if (maaLagePlan) { visFane('planer'); if (!erMobil()) setTimeout(() => $('#genKommune')?.focus({ preventScroll: true }), 50); }
+}
+const erSkogeierEllerUkjent = (meg) => { const r = meg?.roller?.length ? meg.roller : (meg?.profil?.roller || []); return !r.length || r.includes('skogeier'); };
+async function sjekkForstePlan(meg) {
+  if (!meg?.bruker || sky.feil || harInnhold(S) || S.eiendom?.grense) return;
+  if ((await minePlaner()).length || sky.bruk?.antall) return;
+  if (erSkogeierEllerUkjent(meg) || location.hash === '#ny-plan') settMaaLagePlan(true);
+}
 function visFane(navn, { under = null } = {}) {
   if (String(navn).includes(':')) [navn, under] = navn.split(':');
+  if (maaLagePlan && navn !== 'planer') { navn = 'planer'; under = null; } // ny bruker uten data: lag en plan først
   if (navn === 'skifteplan') {
     // Uten underfane: bli i området (Husdyr → Dyr og fjøs, ellers den aktive jord-underfanen).
     const naa = skifteplanVisning?.aktivUnderfane?.() || 'skifter';
@@ -2963,6 +2978,7 @@ function endret({ kart: kartEndret = false, zoom = false, bare = null } = {}) {
   if (bare === 'oppdrag') { lagreSnart(); if (!$('#fane-eudr').hidden) eudrVisning?.tegn(); return; }
   if (bare === 'arcgis') { lagreSnart(); return; }
   frResultat = null;
+  if (maaLagePlan && (harInnhold(S) || S.eiendom?.grense)) settMaaLagePlan(false);
   for (const b of S.bestand) for (const t of b.tiltak || []) if (!t.id) t.id = nyId('t'); // eldre importerte tiltak uten id
   lagreSnart();
   arcgisVisning?.vedEndring(); if (!$('#fane-data')?.hidden) arcgisVisning?.tegn();
@@ -3038,6 +3054,7 @@ async function lagreFraSky(plan) { const g = await hentPlan(plan.planId); await 
 // Resultatet for planen som er åpen: hent inn endringer fra andre enheter uten å miste det som er gjort her imens.
 async function brukSky(planId, endret0, r) {
   if (r.status === 'lik') return;
+  if (r.status === 'tomt') { await tomtAndreSteder(); return; }
   if (planId !== S.planId) { if (r.status !== 'slettet') await lagreFraSky(r.plan); return; }
   if (r.status === 'slettet') { melding('☁ Planen er slettet på en annen enhet. Den ligger i papirkurven i 30 dager – gjenopprett den under Planer hvis du vil beholde den.', 8000); return; }
   if (S.endret !== endret0) { S.sky = r.status === 'sendt' ? { ...r.plan.sky, hash: null } : { ...r.plan.sky, versjon: -1, hash: null }; await lagrePlan(S); return; } // endret underveis – tas neste gang
@@ -3068,10 +3085,17 @@ async function skyAlle({ stille = true, tving = false } = {}) {
     if (S.planId && harInnhold(S)) { clearTimeout(lagreTimer); await lagre(S); await lagrePlan(S); }
     const r = await skySynkAlle(skyKlient, { liste: listPlaner, hent: hentPlan, lagre: lagreFraSky, slett: slettPlan }, { aktivId: id0, eier: u, paaAktiv: (x) => brukSky(id0, e0, x) });
     sky.sist = new Date(); sky.bruk = r.bruk; sky.feil = r.feil.length ? r.feil : null;
+    if (r.tomtAktiv || (r.tomt && erForTomt(S, r.tomt))) { sky.synker = false; await tomtAndreSteder(); return; }
     const t = skyTekst(r); if (t && (!stille || r.nye || r.hentet || r.flettet || r.slettet)) melding(`☁ ${t}.`, 5000); else if (!stille) melding('☁ Alle planene er lagret i skyen.');
     // Ingen plan åpen (ny enhet): åpne den sist endrede planen.
     if (!harInnhold(S)) { const l = await minePlaner(); if (l[0]) { sky.synker = false; await aapnePlan(l[0].id); } }
   } catch (e) { sky.feil = [e.message]; if (!stille) melding(`☁ Synkronisering feilet: ${e.message}`, 6000); } finally { sky.synker = false; tegnPlanListe(); }
+}
+// «Slett alle mine data» på en annen enhet: tøm denne også og gå til «Lag skogbruksplan».
+async function tomtAndreSteder() {
+  if (tommer) return; tommer = true; sky.aktiv = false; clearTimeout(lagreTimer); clearTimeout(skyTimer);
+  melding('Alle dataene dine er slettet fra en annen enhet. Denne enheten tømmes også …', 4000);
+  (await import('./slett-data.js')).tomEnheten(innloggetBruker()?.bruker || null);
 }
 // Når brukeren er innlogget: skru på skylagringen. Har en annen bruker brukt enheten, åpnes ikke den brukerens plan.
 async function startSky(meg) {
@@ -3084,7 +3108,7 @@ async function startSky(meg) {
     valgtId = null; forslag = []; stilleLagring = true; await lagre(S);
     tegnEiendom(); tegnRegistreringer(); endret({ kart: true }); visFane('planer');
   }
-  tegnPlanListe(); skyAlle({ tving: true });
+  tegnPlanListe(); await skyAlle({ tving: true }); sjekkForstePlan(meg);
 }
 function tegnSkyStatus() {
   const el = $('#skyStatus'); if (!el) return;
@@ -3831,6 +3855,10 @@ function kobleHendelser() {
       tegnEiendom(); tegnRegistreringer(); visStart();
     } catch (e) { melding(`Kunne ikke hente planen: ${e.message}`); }
   }));
+  $('#slettMineDataBtn')?.addEventListener('click', async () => (await import('./slett-data.js')).apneSlettAlleData());
+  window.addEventListener('skogiq-tommer', () => { tommer = true; sky.aktiv = false; clearTimeout(lagreTimer); clearTimeout(skyTimer); clearTimeout(synkTimer); });
+  window.addEventListener('skogiq-tommer-avbrutt', () => { tommer = false; if (innloggetBruker()) sky.aktiv = true; });
+  kanal?.addEventListener('message', (m) => { if (m.data?.type === 'data-tomt') { tommer = true; sky.aktiv = false; clearTimeout(lagreTimer); setTimeout(() => { history.replaceState(null, '', 'index.html#ny-plan'); location.reload(); }, 600); } });
   $('#slettAltBtn').addEventListener('click', () => {
     if (!confirm('Slette alle bestand, tiltak og registreringer? Ta gjerne en sikkerhetskopi først.')) return;
     if (S.planId) { slettPlan(S.planId).then(tegnPlanListe); if (sky.aktiv) skyKlient.slett(S.planId).catch(() => {}); }

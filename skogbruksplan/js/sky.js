@@ -31,7 +31,7 @@ export function lagSkyKlient({ hent = (u, o) => fetch(u, o), api = API, token = 
     async last(planId, { versjon = null } = {}) { const d = await kall(`/api/sky/planer/${id(planId)}${versjon != null ? `?versjon=${versjon}` : ''}`); return { plan: { ...(await pakkUt(d)), planId }, info: d }; },
     async send(plan, { grunnVersjon = null, gjenopprett = false } = {}) {
       const { sky, ...uten } = plan; const p = await pakk(uten);
-      return kall(`/api/sky/planer/${id(plan.planId)}`, { metode: 'PUT', kropp: { ...p, navn: plan.eiendom?.navn || '', meta: planMeta(plan), grunnVersjon, enhet, ...(gjenopprett ? { gjenopprett: true } : {}) } });
+      return kall(`/api/sky/planer/${id(plan.planId)}`, { metode: 'PUT', kropp: { ...p, navn: plan.eiendom?.navn || '', meta: planMeta(plan), grunnVersjon, enhet, forrige: sky?.sist || null, ...(gjenopprett ? { gjenopprett: true } : {}) } });
     },
     slett: (planId) => kall(`/api/sky/planer/${id(planId)}`, { metode: 'DELETE' }),
     slettForGodt: (planId) => kall(`/api/sky/planer/${id(planId)}?forGodt=1`, { metode: 'DELETE' }),
@@ -44,6 +44,8 @@ export function lagSkyKlient({ hent = (u, o) => fetch(u, o), api = API, token = 
 
 // Merk planen med versjonen i skyen og et fingeravtrykk av innholdet som ble sendt/hentet.
 export const merkSky = (plan, info) => ({ ...plan, sky: { versjon: info.versjon, hash: planHash(plan), sist: new Date().toISOString() } });
+// Planen var i skyen før brukeren tømte alle dataene sine (tomt = tidspunktet fra serveren).
+export const erForTomt = (plan, tomt) => !!(tomt && plan?.sky?.sist && Date.parse(plan.sky.sist) < tomt);
 export const endretLokalt = (plan) => !plan.sky || planHash(plan) !== plan.sky.hash;
 
 // Synkroniser én plan. Gir { plan, status: 'lik' | 'sendt' | 'hentet' | 'flettet' | 'slettet' }.
@@ -55,7 +57,7 @@ export async function synkPlan(klient, plan, { skyInfo } = {}) {
   const lokalt = endretLokalt(plan);
   if (!info) {
     // Ny i skyen (eller glemt): last opp. Har en annen enhet rukket det (409), flettes planene.
-    try { return { plan: merkSky(plan, await klient.send(plan)), status: 'sendt' }; } catch (e) { if (e.status !== 409) throw e; }
+    try { return { plan: merkSky(plan, await klient.send(plan)), status: 'sendt' }; } catch (e) { if (e.status === 410 && e.data?.tomt) return { plan, status: 'tomt', tomt: e.data.tomt }; if (e.status !== 409) throw e; }
   } else if (plan.sky && info.versjon === plan.sky.versjon) {
     return lokalt ? { plan: merkSky(plan, await klient.send(plan, { grunnVersjon: info.versjon })), status: 'sendt' } : { plan, status: 'lik' };
   }
@@ -78,10 +80,13 @@ export async function synkAlle(klient, lokal, { aktivId = null, paaAktiv = null,
   const [{ planer, bruk }, { planer: slettede }] = await Promise.all([klient.liste(), klient.liste({ slettede: true })]);
   ut.bruk = bruk;
   const iSky = new Map(planer.map((p) => [p.id, p])); const iKurv = new Set(slettede.map((p) => p.id));
+  const tomt = bruk?.tomt || 0; if (tomt) ut.tomt = tomt;
   const lokale = (await lokal.liste()).filter((p) => !eier || !p.eier || p.eier === eier);
   for (const rad of lokale) {
     try {
       const plan = await lokal.hent(rad.id); if (!plan) continue;
+      // Brukeren har slettet alle dataene sine (på en annen enhet): planer som var i skyen før det, fjernes her også.
+      if (tomt && !iSky.has(rad.id) && !iKurv.has(rad.id) && erForTomt(plan, tomt)) { await lokal.slett(rad.id); ut.slettet++; if (rad.id === aktivId) ut.tomtAktiv = true; continue; }
       // Slettet på en annen enhet: fjern lokalt hvis planen ikke er endret her siden den sist var i skyen.
       if (iKurv.has(rad.id) && !iSky.has(rad.id)) {
         if (plan.sky && !endretLokalt(plan)) { if (rad.id !== aktivId) { await lokal.slett(rad.id); ut.slettet++; } continue; }

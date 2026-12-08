@@ -159,6 +159,10 @@
     <div class="panel-innhold">
     <!-- PLANER -->
     <div class="fane" id="fane-planer" hidden>
+      <div class="kort forste-plan" id="forstePlan" hidden>
+        <h3>🌲 Start med skogbruksplanen din</h3>
+        <p>Du har ingen data i SkogIQ.ai ennå. Skriv inn kommune, gårds- og bruksnummer under, så lager SkogIQ planen for eiendommen din. Resten av SkogIQ.ai åpner seg når planen er laget.</p>
+      </div>
       <a class="kort felt-lenke" href="produksjon.html" data-produksjon-lenke hidden><span class="felt-ikon" aria-hidden="true">📊</span><span><b>SkogIQ Produksjon – produksjonsplan for tømmer</b><span class="hint">For innkjøpere og entreprenører: maskinplan, velteplass, tømmerbil og leveranser til mottak i fullskjerm. Hogstoppdrag hentes inn som drifter.</span></span><span aria-hidden="true">›</span></a>
       <a class="kort felt-lenke bare-mobil" href="felt.html"><span class="felt-ikon" aria-hidden="true">📱</span><span><b>SkogIQ Felt – mobilversjonen</b><span class="hint">Kartet i fullskjerm, GPS, registreringer og tiltak. Fungerer uten nett og kan installeres på telefonen.</span></span><span aria-hidden="true">›</span></a>
       <div class="kort helt">
@@ -185,6 +189,11 @@
         <h3>Mine skogbruksplaner</h3>
         <div id="skyStatus"></div>
         <div id="planListe"></div>
+      </div>
+      <div class="kort slett-data-kort">
+        <h3>Slett alle mine data</h3>
+        <p class="hint">Sletter alle planene dine for godt – i skyen og på denne enheten – med oppdrag, produksjonsplan og tømmerprisbidrag. Kontoen og profilen beholdes, og du kommer tilbake hit for å lage en ny plan.</p>
+        <div class="knapperad" style="margin:0"><button class="knapp fare" id="slettMineDataBtn" type="button">🗑 Slett alle mine data …</button></div>
       </div>
       <footer class="om-app" data-om-app></footer>
     </div>
