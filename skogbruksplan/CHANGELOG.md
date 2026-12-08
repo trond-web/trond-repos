@@ -2,10 +2,6 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
-## 2.69.1 – 🌲 En personlig hilsen i «Om SkogIQ.ai» (2026-12-08)
-
-*Forbedret.* «Om SkogIQ.ai» forteller nå også den personlige historien bak løsningen, med en hilsen fra utvikleren.
-
 ## 2.69.0 – 🗑 Slett alle mine data – og nye brukere starter med å lage skogbruksplanen (2026-12-08)
 
 *Nytt.* Under Planer og i Min profil › Personvern finnes nå «Slett alle mine data». Den sletter for godt alle skogbruksplanene dine, både i skyen (med papirkurven og tidligere versjoner) og på enheten, sammen med oppdrag i SkogIQ Entreprenør, produksjonsplanen, bidragene til felles tømmerpriser, offline-kart og lokale innstillinger for planene. Du må skrive passordet ditt og krysse av for at du forstår at det ikke kan angres. Kontoen, profilen og nettverket beholdes. Andre enheter du er logget inn på, tømmes neste gang de kobler seg til, så planene ikke lastes opp igjen. Etterpå kommer du rett til «Lag skogbruksplan». Nye skogeiere uten data starter også der: resten av SkogIQ.ai åpner seg når den første planen er laget. Innkjøpere, entreprenører og rådgivere uten skogeierrolle kan bruke SkogIQ.ai uten egen plan.
