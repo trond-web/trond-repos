@@ -1,5 +1,5 @@
 // Versjon og opphav for SkogIQ.ai – én kilde for appen, rapportene og package.json (sjekkes i testene).
-export const VERSJON = '2.69.0';
+export const VERSJON = '2.69.1';
 export const UTGITT = '2026-12-08';
 export const UTVIKLER = 'Trond Harald Sand';
 export const APPNAVN = 'SkogIQ.ai';
@@ -12,6 +12,7 @@ export const OM = {
   tittel: `Om ${APPNAVN}`,
   avsnitt: [
     `${APPNAVN} er utviklet av ${UTVIKLER} og bygger på 25 års erfaring med digitalisering i skogbruket.`,
+    'Bak løsningen ligger også en personlig historie. Sist sommer mistet jeg søsteren min, altfor tidlig. Hun ble bare 43 år. Etterpå var det tungt å finne energien, og livet føltes vanskelig. Det som har hjulpet, er å trene og å bygge noe eget. Kveld etter kveld har arbeidet med SkogIQ.ai gitt meg et sted å legge tankene og en grunn til å se framover. Derfor betyr denne løsningen mer for meg enn kart og tall. Den er laget med savn, men også med håp. Takk for at du bruker den. – Trond',
     'Løsningen er utviklet på fritiden og uten kommersielle formål. Målet er å vise hvordan åpne data og moderne teknologi kan gjøre skogbruksplanlegging, skogsdrift og samarbeid i skogbruket enklere.',
     `Fordi ${APPNAVN} drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Ta derfor jevnlig eksport av planene dine.`,
   ],
