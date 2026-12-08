@@ -5769,7 +5769,7 @@ export const ORD = {
   "Spør AI om skogbruksplanen": "Ask AI about the forest management plan",
   "Spør AI, bare med din egen API-nøkkel": "Ask AI, only with your own API key",
   "Spør AI, SkogIQ-lederen og lesing av PDF med KI": "Ask AI, the SkogIQ leader and reading PDFs with AI",
-  "Spørsmål, innspill eller ønske om samarbeid? Kontakt Trond Harald Sand på": "Questions, input or interested in cooperation? Contact Trond Harald Sand at",
+  "Spørsmål eller tilbakemeldinger? Kontakt Trond Harald Sand på": "Questions or feedback? Contact Trond Harald Sand at",
   "Spørsmålet ditt og et sammendrag av planen (eiendom, bestand, tiltak, økonomi og profilteksten om gården). Fra SkogIQ-lederen også hvilket bestand du står i, helning og markfuktighet der. Uten AI-nøkkel svarer lederen fra planens data i nettleseren, og ingenting sendes.": "Your question and a summary of the plan (property, stands, measures, economy and the profile text about the farm). From the SkogIQ guide also which stand you are in, slope and soil moisture there. Without an AI key, the guide answers from the plan's data in the browser, and nothing is sent.",
   "Spørsmålet krever dokumentasjon": "The question requires documentation",
   "SR{0} · skogressurs": "SR{0} · forest resources",
