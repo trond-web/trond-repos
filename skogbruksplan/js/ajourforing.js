@@ -12,7 +12,7 @@ import { geoTilUtm, utmTilGeo } from './proj.js';
 import { forenkle, mpTilUtm, arealUtm } from './sporlogg.js';
 import { startTilstand, nyId as lagId, TILTAKSTYPER } from './model.js';
 import { nyttNr } from './del.js';
-import { ryddRester } from './rester.js';
+import { ryddRester, staendeArmer } from './rester.js';
 
 export const STANDARD = {
   celle: 5,          // m – rutenett for hogd flate
@@ -180,6 +180,16 @@ export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().s
       b.geometri = f.geo.rest; b.areal = f.arealRest;
       S.bestand.push(nb); nye.push(nb.id); maal = nb; deling.push({ fra: b.id, hogd: [nb.id], rest: [b.id], flate: f.type === 'flatehogst' });
       logg.push(`Bestand ${b.nr} delt: hogd del (${k(f.arealDel)} daa) er nytt bestand ${nb.nr}, resten (${k(f.arealRest)} daa) beholder ${b.nr}.`);
+    }
+    // Hele bestandet etter flatehogst: armer av bestandet der det ikke er hogd, skilles ut og fordeles som rester.
+    if (maal === b && f.type === 'flatehogst' && f.geo?.del && PC && T) {
+      const sk = staendeArmer(PC, T, b.geometri, f.geo.del);
+      if (sk) {
+        const tmp = { ...kopi(b), id: nyId('b'), midlertidigRest: true, geometri: { type: 'MultiPolygon', coordinates: sk.armer }, tiltak: (b.tiltak || []).map((t) => ({ ...kopi(t), id: nyId('t') })), hogsthistorikk: [] };
+        delete tmp.oppdragId;
+        b.geometri = sk.kjerne; b.areal = r(daa(mpTilUtm(b.geometri)), 2);
+        S.bestand.push(tmp); nye.push(tmp.id); deling.push({ fra: b.id, hogd: [b.id], rest: [tmp.id], flate: true, hele: true });
+      }
     }
     // Egenskaper
     if (f.egenskaperValgt !== false) { Object.assign(maal, maal === b ? f.etter.hele : f.etter.del); if (f.type === 'flatehogst') delete maal.ungskog; }
