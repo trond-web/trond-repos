@@ -1240,6 +1240,45 @@ test('Kantsoner og hull: smale SR16-rester slås sammen eller blir kantsone, hul
   assert.equal(r2.tilMarkslag, 1); assert.equal(b2.length, 0); assert.equal(m2.at(-1).kategori, 'kantsone'); assert.equal(m2.at(-1).nr, 'U2');
 });
 
+test('Småbiter: biter av flerdelte bestand og bestand under 2 daa eller 15 m legges til naboen med lengst felles grense', async () => {
+  let T = null; let pc = null;
+  try { T = await import('@turf/turf'); pc = (await import('polygon-clipping')).default; } catch { return; /* valgfritt i testmiljøet */ }
+  const { slaaSammenSmaabiter, SMAABIT } = await import('../js/generator.js');
+  assert.deepEqual(SMAABIT, { minDaa: 2, minBredde: 15 });
+  const g = (x, y) => utmTilGeo(300000 + x, 6700000 + y, 33);
+  const ring = (x0, x1, y0, y1) => [[g(x0, y0), g(x1, y0), g(x1, y1), g(x0, y1), g(x0, y0)]];
+  const rekt = (x0, x1, y0, y1) => ({ type: 'Polygon', coordinates: ring(x0, x1, y0, y1) });
+  const feat = (geometry) => ({ type: 'Feature', geometry, properties: {} });
+  const fraPC = (mp) => (mp && mp.length ? feat(mp.length === 1 ? { type: 'Polygon', coordinates: mp[0] } : { type: 'MultiPolygon', coordinates: mp }) : null);
+  const forening = (l) => fraPC(pc.union(...l.map((f) => f.geometry.coordinates)));
+  const snitt = (a, b) => fraPC(pc.intersection(a.geometry.coordinates, b.geometry.coordinates));
+  const trygg = (fn) => { try { return fn(); } catch { return null; } };
+  const arealM2 = (x) => (x ? T.area(x) : 0);
+  // A: 0–100 × 0–100 (10 daa). B: 100–200 × 0–100 (10 daa), men med en bit på 10 × 20 m (0,2 daa) inne ved A (–10–0 × 40–60)
+  // og en bit på 40 × 60 m (2,4 daa, 40 m bred) ved C som skal få stå. C: 0–100 × 100–200 (10 daa).
+  // D: 30 × 30 m (0,9 daa) mellom B og C (100–130 × 100–130) grenser mest mot C. E: 12 m bred stripe (200–212 × 0–100)
+  // langs B. F: liten skogholme (1 daa) for seg selv (500–525 × 500–540) får stå.
+  const bestand = [
+    { nr: '1-1', areal: 10, geometri: rekt(0, 100, 0, 100), merknad: '' },
+    { nr: '1-2', areal: 12.6, geometri: { type: 'MultiPolygon', coordinates: [ring(100, 200, 0, 100), ring(-10, 0, 40, 60), ring(-40, 0, 100, 160)] }, merknad: '' },
+    { nr: '1-3', areal: 10, geometri: rekt(0, 100, 100, 200), merknad: '' },
+    { nr: '1-4', areal: 0.9, geometri: rekt(100, 130, 100, 130), merknad: '' },
+    { nr: 'S1', areal: 1.2, geometri: rekt(200, 212, 0, 100), merknad: '' },
+    { nr: '1-5', areal: 1, geometri: rekt(500, 525, 500, 540), merknad: '' },
+  ];
+  const for0 = bestand.reduce((s, b) => s + arealM2(b.geometri) / 1000, 0);
+  const r = slaaSammenSmaabiter({ bestand, T, feat, arealM2, forening, snitt, trygg });
+  const nr = (n) => bestand.find((b) => b.nr === n);
+  assert.equal(r.biter, 1, 'biten på 0,2 daa'); assert.equal(r.bestand, 2, '1-4 og S1');
+  assert.deepEqual(bestand.map((b) => b.nr), ['1-1', '1-2', '1-3', '1-5']);
+  assert.ok(Math.abs(nr('1-1').areal - 10.2) < 0.1, `1-1 ${nr('1-1').areal}`);
+  assert.equal(nr('1-2').geometri.coordinates.length, 2, 'den store biten (2,4 daa, 40 m bred) får stå'); assert.match(nr('1-2').merknad, /Småbiter på 0,2 daa/);
+  assert.ok(Math.abs(nr('1-2').areal - (10 + 2.4 + 1.2)) < 0.1, `1-2 ${nr('1-2').areal}`); assert.match(nr('1-2').merknad, /S1 \(1,2 daa\)/);
+  assert.ok(Math.abs(nr('1-3').areal - 10.9) < 0.1, `1-3 ${nr('1-3').areal}`); assert.match(nr('1-3').merknad, /1-4 \(0,9 daa\) er slått sammen/);
+  assert.deepEqual(nr('1-5').geometri, rekt(500, 525, 500, 540), 'skogholme uten nabo får stå');
+  const sum = bestand.reduce((s, b) => s + arealM2(b.geometri) / 1000, 0); assert.ok(Math.abs(sum - for0) < 0.05, `arealet er bevart: ${sum} mot ${for0}`);
+});
+
 test('AR5: geometri fra SVG-utskriften (flater med ugyldig geometri i KML)', () => {
   // Boks 100 × 100 m tegnet i 1000 × 1000 px: ytre ring 10–90 m med hull 40–60 m, og en egen flate 92–98 m.
   const b = [300000, 6700000, 300100, 6700100];

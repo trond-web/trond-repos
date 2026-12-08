@@ -10,7 +10,7 @@ export const KAPITLER = [
     id: 'kom-i-gang', ikon: '🚀', tittel: 'Kom i gang',
     tekst: `<p>SkogIQ.ai er skogbruksplanen din i kart: bestand, tiltak, økonomi og oppdrag på ett sted – på PC, nettbrett og mobil.</p>
       ${steg([
-        '<b>Lag eller åpne en plan</b> under <b>Planer</b> i menyen til venstre. Skriv kommune og gårds-/bruksnummer, så henter SkogIQ eiendomsgrensen og skogdata (skogbruksplan, SR16 og markslag). Du kan også importere en plan (SOSI, GeoJSON, CSV) eller prøve <b>demoskogen</b>.',
+        '<b>Lag eller åpne en plan</b> under <b>Planer</b> i menyen til venstre. Skriv kommune og gårds-/bruksnummer, så henter SkogIQ eiendomsgrensen og skogdata (skogbruksplan, SR16 og markslag). Småbiter og bestand under 2 daa, eller smalere enn 15 m, legges til nabobestandet med lengst felles grense, så bestandene blir driftsmessig forsvarlige. Du kan også importere en plan (SOSI, GeoJSON, CSV) eller prøve <b>demoskogen</b>.',
         '<b>Se over bestandene</b> i <b>Oversikt</b> og <b>Bestand</b>. Trykk på et bestand i kartet for detaljer.',
         '<b>Lag tiltaksplanen</b> under <b>Tiltak</b> – med tiltaksmotoren eller for hånd.',
         '<b>Lag oppdrag</b> av det som skal gjøres, og følg arbeidsflyten: driftsveg, skiltplan, tilbud, maskin og sjekkliste.',

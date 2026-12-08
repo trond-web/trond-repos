@@ -81,6 +81,8 @@ function parseGml(tekst, lag) {
 
 // Grenser for kantsoner og hull (meter og dekar).
 export const KANT = { maksBredde: 15, smalBredde: 20, smalDaa: 2, minHull: 0.02, minFelles: 3 };
+// Minste driftsmessig forsvarlige bestand: under 2 daa, eller smalere enn 15 m i snitt (striper langs vei og bane).
+export const SMAABIT = { minDaa: 2, minBredde: 15 };
 
 // Middelbredde (m) for en flate: 2 × areal / omkrets – en smal stripe har lav middelbredde.
 function middelbreddeM(T, g, arealM2) {
@@ -182,10 +184,81 @@ export function ryddKanterOgHull({ bestand, markslag = [], eiendom, T, PC, feat,
     fjernet.add(b); tilMarkslag++;
   }
   for (let i = bestand.length - 1; i >= 0; i--) if (fjernet.has(bestand[i])) bestand.splice(i, 1);
-  if (kantsoner || tilMarkslag) fyllHull();
+  const smaa = slaaSammenSmaabiter({ bestand, T, feat, arealM2, forening, snitt, trygg });
+  if (kantsoner || tilMarkslag || smaa.biter || smaa.bestand) fyllHull();
   // SR16-bestand og nye bestand nummereres på nytt (S1, S2 …).
   let sNr = 0; for (const x of bestand) if (/^S\d*$/.test(x.nr)) x.nr = `S${++sNr}`;
-  return { kantsoner, tilMarkslag, hull, hullDaa, nyeBestand, detaljer };
+  return { kantsoner, tilMarkslag, hull, hullDaa, nyeBestand, detaljer, smaabiter: smaa.biter, smaabestand: smaa.bestand };
+}
+
+// Småbiter: biter av et bestand som ligger for seg selv (flerdelt bestand), og hele bestand under 2 daa eller smalere
+// enn 15 m i snitt, legges til nabobestandet med lengst felles grense, slik at bestandene blir driftsmessig
+// forsvarlige. Den største delen av et bestand beholdes alltid. Et lite bestand uten nabobestand (en skogholme ute på
+// jordet) får stå. Bruker turf (T) og polygon-clipping via forening/snitt. Endrer bestand på stedet.
+export function slaaSammenSmaabiter({ bestand, T, feat, arealM2, forening, snitt, trygg, grense = SMAABIT }) {
+  const bbox = (g) => T.bbox(g);
+  const overlapper = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+  const fellesGrense = (g, naboer) => {
+    const buf = trygg(() => T.buffer(feat(g), 2, { units: 'meters' })); if (!buf) return [];
+    const bb = bbox(buf);
+    return naboer.filter((n) => n.geometri && overlapper(bb, bbox(n.geometri)))
+      .map((n) => ({ n, m: arealM2(snitt(buf, feat(n.geometri))?.geometry) / 2 }))
+      .filter((x) => x.m >= KANT.minFelles).sort((a, b) => b.m - a.m);
+  };
+  const daaAv = (g) => arealM2(g) / 1000;
+  const liten = (g) => daaAv(g) < grense.minDaa || middelbreddeM(T, g, arealM2) < grense.minBredde;
+  const settGeometri = (b, g) => { b.geometri = g; b.areal = Math.round(daaAv(g) * 100) / 100; };
+  const antDeler = (geo) => (geo?.type === 'MultiPolygon' ? geo.coordinates.length : geo ? 1 : 0);
+  // Slå sammen. SR16-flater og plangrenser har ofte små glipper mellom seg; da lukkes glipper under 2 m (buffer ut og
+  // inn igjen), uten å gå inn i andre bestand, så biten blir en del av bestandet og ikke en løs flekk ved siden av.
+  const leggTil = (mal, g, fra) => {
+    let u = trygg(() => forening([feat(mal.geometri), feat(g)])); if (!u) return false;
+    if (antDeler(u.geometry) > antDeler(mal.geometri)) {
+      let lukket = trygg(() => T.buffer(T.buffer(u, 1, { units: 'meters' }), -1, { units: 'meters' }));
+      if (lukket?.geometry && antDeler(lukket.geometry) < antDeler(u.geometry)) {
+        const bb = bbox(lukket);
+        for (const n of bestand) if (n !== mal && n !== fra && n.geometri && overlapper(bb, bbox(n.geometri))) { const d = trygg(() => T.difference(T.featureCollection([lukket, feat(n.geometri)]))); if (d?.geometry) lukket = d; }
+        // Bare når lukkingen ikke mister areal (den skal bare fylle glipper).
+        if (lukket?.geometry && arealM2(lukket.geometry) >= arealM2(u.geometry) - 20) u = lukket;
+      }
+    }
+    settGeometri(mal, u.geometry); return true;
+  };
+  const notat = (b, t) => { b.merknad = [b.merknad, t].filter(Boolean).join('; '); };
+  let biter = 0; let antBestand = 0;
+  // Gjentas til ingenting endres (en sammenslåing kan gi nye løse biter), høyst tre ganger.
+  for (let runde = 0; runde < 3; runde++) {
+  const b0 = biter; const s0 = antBestand;
+  // 1. Biter av flerdelte bestand.
+  for (const b of [...bestand]) {
+    if (b.geometri?.type !== 'MultiPolygon' || b.geometri.coordinates.length < 2) continue;
+    const deler = b.geometri.coordinates.map((c) => ({ type: 'Polygon', coordinates: c })).sort((x, y) => arealM2(y) - arealM2(x));
+    const beholdt = [deler[0]]; let flyttetDaa = 0;
+    for (const d of deler.slice(1)) {
+      if (!liten(d)) { beholdt.push(d); continue; }
+      const nabo = fellesGrense(d, bestand.filter((x) => x !== b))[0];
+      if (nabo && leggTil(nabo.n, d, b)) { biter++; flyttetDaa += daaAv(d); continue; }
+      if (daaAv(d) < KANT.minHull) { biter++; continue; } // ubetydelig flekk uten nabo (under 20 m²)
+      beholdt.push(d);
+    }
+    if (beholdt.length === deler.length) continue;
+    settGeometri(b, beholdt.length === 1 ? beholdt[0] : { type: 'MultiPolygon', coordinates: beholdt.map((p) => p.coordinates) });
+    if (flyttetDaa >= 0.1) notat(b, `Småbiter på ${komma(flyttetDaa)} daa er lagt til nabobestandene`);
+  }
+  // 2. Hele bestand under grensen, minste først.
+  const fjernet = new Set();
+  for (const b of bestand.filter((x) => x.geometri && liten(x.geometri)).sort((x, y) => x.areal - y.areal)) {
+    const andre = bestand.filter((x) => x !== b && !fjernet.has(x));
+    const naboer = fellesGrense(b.geometri, andre); if (!naboer.length) continue;
+    const best = naboer.find((x) => !liten(x.n.geometri)) || naboer[0];
+    if (!leggTil(best.n, b.geometri, b)) continue;
+    notat(best.n, `${b.nr} (${komma(b.areal)} daa) er slått sammen med bestandet`);
+    fjernet.add(b); antBestand++;
+  }
+  for (let i = bestand.length - 1; i >= 0; i--) if (fjernet.has(bestand[i])) bestand.splice(i, 1);
+  if (biter === b0 && antBestand === s0) break;
+  }
+  return { biter, bestand: antBestand };
 }
 
 const tall = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
@@ -725,7 +798,7 @@ export async function genererPlan({ kommune, gnr, bnr, festenr = 0 }, { turf, kl
 
   const skogDaa = bestand.reduce((s, b) => s + b.areal, 0);
   const flagget = bestand.filter((b) => /hogd/.test(b.merknad)).length;
-  logg('bygg', 'ok', `${bestand.length} bestand på ${skogDaa.toFixed(0)} daa skog${flagget ? `, ${flagget} merket for kontroll` : ''}${kantInfo.kantsoner + kantInfo.tilMarkslag ? ` · ${kantInfo.kantsoner + kantInfo.tilMarkslag} kantsoner slått sammen eller skilt ut` : ''}${kantInfo.hull ? ` · ${kantInfo.hull} hull ved grensene (${komma(kantInfo.hullDaa)} daa) fylt inn${kantInfo.nyeBestand ? `, ${kantInfo.nyeBestand} som nye bestand` : ''}` : ''}`);
+  logg('bygg', 'ok', `${bestand.length} bestand på ${skogDaa.toFixed(0)} daa skog${flagget ? `, ${flagget} merket for kontroll` : ''}${kantInfo.kantsoner + kantInfo.tilMarkslag ? ` · ${kantInfo.kantsoner + kantInfo.tilMarkslag} kantsoner slått sammen eller skilt ut` : ''}${kantInfo.smaabiter + kantInfo.smaabestand ? ` · ${kantInfo.smaabiter + kantInfo.smaabestand} småbiter og småbestand lagt til naboen` : ''}${kantInfo.hull ? ` · ${kantInfo.hull} hull ved grensene (${komma(kantInfo.hullDaa)} daa) fylt inn${kantInfo.nyeBestand ? `, ${kantInfo.nyeBestand} som nye bestand` : ''}` : ''}`);
   if (!bestand.length) throw new Error('Fant ingen skogdata innenfor eiendommen. Er eiendommen skogkledd?');
 
   // 6. Vegetasjonstype per bestand: NIBIOs vegetasjonskart der det finnes, ellers anslag fra treslag, bonitet og
