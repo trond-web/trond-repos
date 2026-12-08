@@ -12,7 +12,7 @@ import { geoTilUtm, utmTilGeo } from './proj.js';
 import { forenkle, glattRing, mpTilUtm, arealUtm } from './sporlogg.js';
 import { startTilstand, nyId as lagId, TILTAKSTYPER } from './model.js';
 import { nyttNr } from './del.js';
-import { ryddRester, staendeArmer } from './rester.js';
+import { ryddRester, staendeArmer, slaaSammenLike } from './rester.js';
 
 export const STANDARD = {
   celle: 5,          // m – rutenett for hogd flate
@@ -233,6 +233,7 @@ export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().s
   const post = { id: `aj${Date.now().toString(36)}`, dato: idag, kilde: res.kilde, oppdragId: oppdrag?.id || null, logg, for: [...for_.values()], nye, m3: res.m3 };
   // Rester av bestandene etter flatehogst fordeles (js/rester.js). Ved tynning står skogen, og grensene beholdes.
   const flater = deling.filter((d) => d.flate); if (flater.length) { post.deling = flater; ryddRester(S, post, PC, { nyId, T }); }
+  slaaSammenLike(S, post, PC);
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
   return post;
 }

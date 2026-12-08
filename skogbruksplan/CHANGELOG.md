@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.73.0 – 🔗 Like bestand side om side slås sammen etter ajourføring (2026-12-09)
+
+*Forbedret.* Ajourføring fra satellitt eller hogstmaskin kunne gi to bestand som ligger inntil hverandre med helt like verdier, for eksempel to nye hogstflater. Nå slås de sammen til ett bestand. Like verdier betyr samme treslag, bonitet, hogstklasse, tetthetsklasse og miljøfigur, alder innenfor ett år, og volum, treantall og høyde innenfor 5 %. Bestandet som fantes fra før, beholdes, ellers det med lavest nummer. Tiltak og hogsthistorikk følger med, og alt kan angres.
+
 ## 2.72.2 – 〰 Glatte grenser etter ajourføring – ingen trappetrinn (2026-12-09)
 
 *Forbedret.* Nye bestandsgrenser etter ajourføring fra satellitt eller hogstmaskin fikk skarpe trappetrinn. Grunnen var at det hogde området bygges av ruter, 10 m fra satellitt og 5 m fra hogstmaskin. Nå glattes grensen, mens den ytre bestandsgrensen er uendret. Der en smal arm skilles ut, blir kuttet en rett linje i stedet for en bue.

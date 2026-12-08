@@ -16,7 +16,7 @@ import { MIDDEL_AV_OVERHOYDE, planHoyde } from './relaskop.js';
 import { mpTilUtm, arealUtm, glattRing } from './sporlogg.js';
 import { nyId as lagId } from './model.js';
 import { nyttNr } from './del.js';
-import { ryddRester, staendeArmer } from './rester.js';
+import { ryddRester, staendeArmer, slaaSammenLike } from './rester.js';
 import { skaderI, aarsak, aarsakTekst, AGENTER } from './skogskade.js';
 
 export const STANDARD = {
@@ -422,6 +422,7 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   }
   const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: kildeNavn, oppdragId: null, logg, for: for_, nye, m3: null, ...(deling.length ? { deling } : {}) };
   if (deling.length && f.type === 'hogd') ryddRester(S, post, PC, { nyId, T });
+  if (f.type === 'hogd') slaaSammenLike(S, post, PC);
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
   f.status = 'brukt'; f.brukt = { valg: valg === 'del' && nye.length ? 'del' : 'hele', nytt: post.nye[0] || null, ajourforing: post.id };
   // Andre funn i bestand som er delt eller har fått rester, passer ikke lenger med grensene.
