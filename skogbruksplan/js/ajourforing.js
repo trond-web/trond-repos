@@ -119,7 +119,7 @@ export function lagForslag(S, stammer, PC, { iAar = new Date().getFullYear(), o 
     // Egenskaper etter hogst (for den hogde delen ved deling, ellers hele bestandet).
     // Egenskaper etter hogst – for den hogde delen (ved deling) og for hele bestandet.
     const etterFor = (areal) => (type === 'flatehogst'
-      ? { hogstklasse: 1, alder: 0, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: null, takstAar: hogstAar }
+      ? { hogstklasse: 1, alder: 0, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: 'a', takstAar: hogstAar } // ny hogstflate: I a
       : { volumDaa: volFor != null ? Math.max(0, r(volFor - m3 / Math.max(areal, 0.1), 1)) : b.volumDaa ?? null, treantall: b.treantall ? Math.max(0, Math.round(b.treantall - her.length / Math.max(areal, 0.1))) : b.treantall ?? null });
     const etter = { del: etterFor(arealDel || arealB), hele: etterFor(arealB) };
     const tiltak = forslagTiltak({ b, type, hogstAar, iAar, m3, stammer: her.length, dato, eksisterende: b.tiltak });
@@ -214,7 +214,7 @@ export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().s
     }
   }
   if (res.utenfor?.valgt && res.utenfor.geo) {
-    const nb = { id: nyId('b'), nr: nyttNr(String(Math.max(0, ...S.bestand.map((x) => parseInt(x.nr, 10) || 0)) + 1), alle()), teig: '', areal: res.utenfor.areal, treslag: 'G', bonitet: null, hogstklasse: 1, alder: 0, volumDaa: 0, treantall: null, hoyde: null, miljo: false, merknad: `Hogd flate fra ${res.kilde} utenfor bestandene – kontroller treslag og bonitet`, ekstra: {}, tiltak: [], takstAar: Number(idag.slice(0, 4)), geometri: res.utenfor.geo };
+    const nb = { id: nyId('b'), nr: nyttNr(String(Math.max(0, ...S.bestand.map((x) => parseInt(x.nr, 10) || 0)) + 1), alle()), teig: '', areal: res.utenfor.areal, treslag: 'G', bonitet: null, hogstklasse: 1, tetthetsklasse: 'a', alder: 0, volumDaa: 0, treantall: null, hoyde: null, miljo: false, merknad: `Hogd flate fra ${res.kilde} utenfor bestandene – kontroller treslag og bonitet`, ekstra: {}, tiltak: [], takstAar: Number(idag.slice(0, 4)), geometri: res.utenfor.geo };
     S.bestand.push(nb); nye.push(nb.id); logg.push(`Nytt bestand ${nb.nr} (${res.utenfor.areal} daa) av hogd flate utenfor bestandene.`);
   }
   const post = { id: `aj${Date.now().toString(36)}`, dato: idag, kilde: res.kilde, oppdragId: oppdrag?.id || null, logg, for: [...for_.values()], nye, m3: res.m3 };

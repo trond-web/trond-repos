@@ -2366,7 +2366,7 @@ function saKortHtml() {
   const endr = b ? SA.endringsliste(maal, f, { iAar: IAAR }) : [];
   const ukjent = f.type === 'hogd' && f.motGrunnlag === 'ukjent';
   const kildeTekst = `Sentinel-2 · sommeren ${f.aar}`;
-  const v = (k, x) => (x == null ? '–' : k === 'hogstklasse' ? (HK_ROMERTALL?.[x] || x) : fmt(x, k === 'hoyde' || k === 'volumDaa' ? 1 : 0));
+  const v = (k, x) => (x == null ? '–' : typeof x === 'string' && k !== 'hogstklasse' ? x : k === 'hogstklasse' ? (HK_ROMERTALL?.[x] || x) : fmt(x, k === 'hoyde' || k === 'volumDaa' ? 1 : 0));
   return `<div class="sa-kort sa-${f.type}">
     <div class="sa-topp"><span class="sa-merke" style="--f:${t.farge}">${t.ikon} ${esc(t.navn)}</span><span class="hint">${i + 1} av ${liste.length}</span><button type="button" class="sa-x" data-sa="lukk" aria-label="Lukk">✕</button></div>
     <b>Bestand ${esc(f.nr)}</b> <span class="hint">${esc(TRESLAG[b?.treslag] || '')} · HK ${esc(HK_ROMERTALL?.[b?.hogstklasse] || b?.hogstklasse || '–')} · ${fmt(f.arealBestand, 1)} daa</span>

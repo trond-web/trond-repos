@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.71.1 – 🪓 Nye hogstflater får hogstklasse I a (2026-12-08)
+
+*Rettet.* Ajourføring etter hogst, fra satellitt eller hogstmaskin, satte bestandet til hogstklasse I b. Grunnen var at tettheten ble beregnet ut fra et tomt treantall. Nå får nye hogstflater I a. Tettheten kan endres under bestandet når foryngelsen er kontrollert. Bestand som allerede er ajourført, endres ikke.
+
 ## 2.71.0 – 🛰 Hogde områder fra satellitt blir egne bestand – ingen todelte bestand (2026-12-08)
 
 *Forbedret.* Når et bestand deles etter hogst funnet på satellittbildene, blir hvert hogde område nå et eget bestand. Det gjelder også områder som bare henger sammen gjennom en smal hals på opptil 20 m. Før ble alle de hogde områdene i bestandet til ett bestand med flere deler. Deler av resten som blir liggende for seg selv, blir også egne bestand, med de gamle egenskapene og tiltakene. Småbiter under 2 daa legges til nabobiten. Bestand som allerede er delt, endres ikke. Dem kan du dele med «Del i to» i bestandet.
