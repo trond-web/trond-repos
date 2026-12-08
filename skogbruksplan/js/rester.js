@@ -155,3 +155,52 @@ export function ryddRester(S, post, PC, { nyId = lagId, o = REST, T = null } = {
   }
   return flyttet;
 }
+
+// Like bestand som grenser mot hverandre, slås sammen etter ajourføringen. Ofte blir to nye hogstflater (fra samme eller
+// to funn, eller fra hogstmaskin) liggende inntil hverandre med de samme verdiene. Like verdier: samme treslag, bonitet,
+// hogstklasse, tetthetsklasse og miljøfigur, alder innenfor 1 år, og volum, treantall og høyde innenfor 5 % (eller
+// tomme begge steder). Felles grense minst LIKE.minFelles. Bestandet som fantes fra før (eller har lavest nummer),
+// beholdes. Endrer S og posten (for, nye og logg), så angre virker. Gir antall sammenslåinger.
+export const LIKE = { minFelles: 5, alder: 1, andel: 0.05 };
+const naerTall = (a, b, o) => (a == null || a === '' ? b == null || b === '' : b != null && b !== '' && Math.abs(a - b) <= Math.max(o.andel * Math.max(Math.abs(a), Math.abs(b)), 0.5));
+export function likeVerdier(a, b, o = LIKE) {
+  if (!a || !b || a.treslag !== b.treslag || (a.bonitet ?? null) !== (b.bonitet ?? null)) return false;
+  if (hkAv(a) !== hkAv(b) || (a.tetthetsklasse || null) !== (b.tetthetsklasse || null) || !!a.miljo !== !!b.miljo) return false;
+  if ((a.alder == null) !== (b.alder == null) || (a.alder != null && Math.abs(a.alder - b.alder) > o.alder)) return false;
+  return naerTall(a.volumDaa, b.volumDaa, o) && naerTall(a.treantall, b.treantall, o) && naerTall(a.hoyde, b.hoyde, o);
+}
+const nrTall = (nr) => String(nr).split(/\D+/).filter(Boolean).map(Number);
+const lavereNr = (a, b) => { const x = nrTall(a.nr); const y = nrTall(b.nr); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] ?? -1) !== (y[i] ?? -1)) return (x[i] ?? -1) < (y[i] ?? -1); } return String(a.nr) <= String(b.nr); };
+export function slaaSammenLike(S, post, PC, { o = LIKE } = {}) {
+  if (!PC || !post) return 0;
+  const husk = (b) => { if (!post.nye.includes(b.id) && !post.for.some((x) => x.id === b.id)) post.for.push(kopi(b)); };
+  const berort = () => new Set([...post.nye, ...post.for.map((x) => x.id)]);
+  let antall = 0;
+  for (let runde = 0; runde < 20; runde++) {
+    let funnet = false;
+    for (const a of S.bestand.filter((x) => berort().has(x.id) && x.geometri)) {
+      const pa = polys(a.geometri); const bb = bbox(pa);
+      const n = S.bestand.filter((x) => x !== a && x.geometri && naer(bb, bbox(polys(x.geometri))) && likeVerdier(a, x, o))
+        .map((x) => ({ x, m: fellesGrense(PC, pa, polys(x.geometri)) })).filter((x) => x.m >= o.minFelles).sort((p, q) => q.m - p.m)[0]?.x;
+      if (!n) continue;
+      let u; try { u = PC.union(pa, polys(n.geometri)); } catch { continue; }
+      if (u.length !== 1) continue;
+      // Behold bestandet som fantes fra før, ellers det med lavest nummer.
+      const aNy = post.nye.includes(a.id); const nNy = post.nye.includes(n.id);
+      const [behold, borte] = aNy !== nNy ? (aNy ? [n, a] : [a, n]) : lavereNr(a, n) ? [a, n] : [n, a];
+      husk(behold); husk(borte);
+      behold.geometri = geo(u); behold.areal = Math.round((maal(u).m2 / 1000) * 100) / 100;
+      const ider = new Set((behold.tiltak || []).map((t) => `${t.type}|${t.aar}|${t.status}`));
+      behold.tiltak = [...(behold.tiltak || []), ...(borte.tiltak || []).filter((t) => !ider.has(`${t.type}|${t.aar}|${t.status}`))];
+      if (borte.hogsthistorikk?.length) behold.hogsthistorikk = [...(behold.hogsthistorikk || []), ...borte.hogsthistorikk];
+      behold.merknad = [behold.merknad, `Bestand ${borte.nr} med like verdier er slått sammen med bestandet`].filter(Boolean).join(' · ');
+      for (const ob of S.oppdrag || []) for (const l of ob.linjer || []) if (l.bestandId === borte.id) l.bestandId = behold.id;
+      S.bestand = S.bestand.filter((x) => x !== borte); post.nye = post.nye.filter((id) => id !== borte.id);
+      post.logg.push(`Bestand ${borte.nr} og ${behold.nr} grenser mot hverandre og har like verdier – slått sammen til bestand ${behold.nr} (${komma(behold.areal)} daa).`);
+      antall++; funnet = true; break;
+    }
+    if (!funnet) break;
+  }
+  return antall;
+}
+

@@ -6044,6 +6044,31 @@ test('Rester etter ajourføring: smale striper til lik skog eller til hogstflate
   assert.equal(staendeArmer(PC, T, B, B), null, 'armen er hogd – ingenting skilles ut');
 });
 
+test('Like bestand som grenser mot hverandre etter ajourføring, slås sammen', async () => {
+  let PC; let T; try { PC = (await import('polygon-clipping')).default; T = await import('@turf/turf'); } catch { return; }
+  const { slaaSammenLike, likeVerdier } = await import('../js/rester.js'); const { angre } = await import('../js/ajourforing.js');
+  const lon0 = 10.5; const lat0 = 60.5; const mx = 1 / (111320 * Math.cos(lat0 * Math.PI / 180)); const my = 1 / 110540;
+  const R = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[lon0 + x0 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y0 * my]]] });
+  const hk1 = { treslag: 'G', bonitet: 17, hogstklasse: 1, tetthetsklasse: 'a', alder: 3, tiltak: [] };
+  const A = { id: 'a', nr: '1-80', ...hk1, geometri: R(0, 0, 100, 100), tiltak: [{ type: 'Markberedning', aar: 2027, status: 'planlagt' }] };
+  const B = { id: 'b', nr: '1-79', ...hk1, alder: 4, geometri: R(100, 0, 200, 100), tiltak: [{ type: 'Markberedning', aar: 2027, status: 'planlagt' }] };
+  const C = { id: 'c', nr: '1-81', ...hk1, bonitet: 11, geometri: R(200, 0, 300, 100) }; // ulik bonitet
+  const D = { id: 'd', nr: '1-82', ...hk1, geometri: R(0, 200, 100, 300) }; // lik, men grenser ikke
+  assert.ok(likeVerdier(A, B)); assert.ok(!likeVerdier(A, C)); assert.ok(!likeVerdier(A, { ...B, alder: 6 })); assert.ok(!likeVerdier(A, { ...B, hogstklasse: 2 }));
+  const S = { bestand: [A, B, C, D], ajourforinger: [], oppdrag: [{ linjer: [{ bestandId: 'a' }] }] };
+  const post = { id: 'p', for: [], nye: ['a', 'b'], logg: [] }; S.ajourforinger.push(post);
+  assert.equal(slaaSammenLike(S, post, PC), 1);
+  assert.deepEqual(S.bestand.map((b) => b.id).sort(), ['b', 'c', 'd'], 'lavest nummer beholdes');
+  const nb = S.bestand.find((b) => b.id === 'b'); assert.equal(nb.geometri.type, 'Polygon'); assert.ok(Math.abs(T.area(nb.geometri) / 1000 - 20) < 0.3);
+  assert.equal(nb.tiltak.length, 1, 'like tiltak dobles ikke'); assert.equal(S.oppdrag[0].linjer[0].bestandId, 'b');
+  assert.match(post.logg[0], /Bestand 1-80 og 1-79 grenser mot hverandre og har like verdier – slått sammen til bestand 1-79/);
+  // Et bestand som fantes fra før, beholdes framfor et nytt.
+  const E = { id: 'e', nr: '1-5', ...hk1, geometri: R(0, 0, 100, 100) }; const F = { id: 'f', nr: '1-2', ...hk1, geometri: R(100, 0, 200, 100) };
+  const S2 = { bestand: [E, F], ajourforinger: [] }; const p2 = { id: 'p2', for: [JSON.parse(JSON.stringify(E))], nye: ['f'], logg: [] }; S2.ajourforinger.push(p2);
+  slaaSammenLike(S2, p2, PC); assert.deepEqual(S2.bestand.map((b) => b.id), ['e']);
+  assert.ok(angre(S2, 'p2')); assert.deepEqual(S2.bestand.map((b) => b.id), ['e']); assert.ok(Math.abs(T.area(S2.bestand[0].geometri) / 1000 - 10) < 0.2, 'angre gir tilbake det gamle bestandet');
+});
+
 test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår mot grunnlagsåret, nytt bestand', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
