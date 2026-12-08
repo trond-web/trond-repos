@@ -5955,6 +5955,42 @@ test('Avvik fra satellitt: geometrien (også halve bestand), min. 4 daa, deling 
   assert.equal((await SA.avvikIBestand({ ...orig, geometri: geo0 }, lagFlis(0), PC)).length, 0);
 });
 
+test('Avvik fra satellitt: hogde områder som ligger for seg selv eller henger sammen gjennom en smal hals, blir hvert sitt bestand – ingen flerdelte bestand', async () => {
+  let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
+  const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
+  const { angre } = await import('../js/ajourforing.js');
+  const lon0 = 10.5; const lat0 = 60.5; const W = 300; const H = 150;
+  const dLon = W / (111320 * Math.cos(lat0 * Math.PI / 180)); const dLat = H / 110540;
+  const rekt = (a, b, c, d) => ({ type: 'Polygon', coordinates: [[[a, b], [c, b], [c, d], [a, d], [a, b]]] });
+  const [px0, py1] = TH.tilPiksel([lon0, lat0]); const [px1, py0] = TH.tilPiksel([lon0 + dLon, lat0 + dLat]);
+  // hogd(u, y): u = andel av bredden fra vest, y = meter fra nord.
+  const lagFlis = (hogd) => (fx, fy) => { const d = new Uint8Array(65536); for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) { const u = (fx * 256 + px + 0.5 - px0) / (px1 - px0); const v = (fy * 256 + py + 0.5 - py0) / (py1 - py0); d[py * 256 + px] = hogd(u, v * H) ? 0 : 20; } return Promise.resolve(d); };
+  const lag = () => ({ id: 'b1', nr: '1-27', treslag: 'G', hogstklasse: 4, alder: 70, hoyde: 18, volumDaa: 25, areal: 45, geometri: rekt(lon0, lat0, lon0 + dLon, lat0 + dLat), tiltak: [{ id: 't1', type: 'tynning', aar: 2027 }] });
+  const enkle = (S) => S.bestand.every((x) => x.geometri.type === 'Polygon');
+  // To hogde felt i hver ende: to nye bestand, resten i midten beholder nummeret.
+  let b = lag(); let S = { bestand: [b], ajourforinger: [] };
+  let f = (await SA.avvikIBestand(b, lagFlis((u) => u < 0.33 || u > 0.67), PC)).find((x) => x.type === 'hogd'); S.satAvvik = { funn: [f] };
+  assert.equal(f.deler.length, 2); assert.equal(f.valg, 'del');
+  let post = SA.anvend(S, f, { iAar: 2026 });
+  assert.deepEqual(S.bestand.map((x) => [x.nr, x.hogstklasse]), [['1-27', 4], ['1-28', 1], ['1-29', 1]]); assert.ok(enkle(S), 'ingen multipolygoner');
+  assert.match(post.logg[0], /de 2 hogde områdene .* er nye bestand 1-28, 1-29/);
+  assert.ok(angre(S, post.id)); assert.equal(S.bestand.length, 1); assert.equal(S.bestand[0].areal, 45);
+  // To hogde felt som henger sammen gjennom en hals på ca. 20 m: to bestand. Resten over og under halsen ligger for seg
+  // selv – den ene beholder nummeret, den andre blir eget bestand med de gamle egenskapene og tiltakene.
+  b = lag(); S = { bestand: [b], ajourforinger: [] };
+  f = (await SA.avvikIBestand(b, lagFlis((u, y) => u < 0.4 || u > 0.6 || (y > 62 && y < 84)), PC)).find((x) => x.type === 'hogd'); S.satAvvik = { funn: [f] };
+  assert.equal(f.deler.length, 2, 'delt ved halsen'); assert.equal(f.restDeler.length, 1);
+  post = SA.anvend(S, f, { iAar: 2026, valg: 'del' });
+  assert.deepEqual(S.bestand.map((x) => [x.nr, x.hogstklasse, x.tiltak.length]), [['1-27', 4, 1], ['1-28', 1, 0], ['1-29', 1, 0], ['1-30', 4, 1]]); assert.ok(enkle(S));
+  assert.notEqual(S.bestand[3].tiltak[0].id, 't1', 'tiltakene får nye id-er');
+  assert.ok(Math.abs(S.bestand.reduce((s, x) => s + x.areal, 0) - 45) < 1, 'arealet går opp');
+  assert.ok(angre(S, post.id)); assert.equal(S.bestand.length, 1);
+  // Småbiter under 2 daa legges til biten de grenser mot.
+  const sq = (x, y, w) => [[[x, y], [x + w, y], [x + w, y + w], [x, y + w], [x, y]]];
+  const r = SA.ryddBiter([sq(0, 0, 10)], [sq(10, 0, 10), sq(10, 10, 1)], PC, (p) => { const ring = p[0]; return Math.abs(ring.slice(0, -1).reduce((s, [x, y], i) => s + x * ring[i + 1][1] - ring[i + 1][0] * y, 0)) / 2 / 10; });
+  assert.equal(r.hogd.length, 1); assert.equal(r.rest.length, 1);
+});
+
 test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår mot grunnlagsåret, nytt bestand', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
