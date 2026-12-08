@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.68.0** (2026-12-07) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.69.0** (2026-12-08) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål, innspill eller ønske om samarbeid? Kontakt trond@strafferunden.no.
 >
@@ -929,6 +929,8 @@ Behandlingsgrunnlaget er i hovedsak **avtale** (art. 6 nr. 1 b), ikke samtykke. 
 **Brukerens rettigheter, under Min profil → Personvern og dine data:**
 - **Last ned mine data** (`GET /api/konto/eksport`, GDPR art. 15 og 20): konto uten passord-hash, godkjenninger, bruksstatistikk, planlisten i skyen og nettverk med chat.
 - **Bruksstatistikk av/på** (`POST /api/konto/innstillinger`, art. 21): slettes og telles ikke lenger.
+- **Slett alle mine data** (`POST /api/konto/tom`): krever passord. Sletter alle planene i skyen (også papirkurv og historikk), oppdrag, produksjonsplan og tømmerprisbidrag, og tømmer enheten (IndexedDB, offline-kart og lokale innstillinger for planene, `js/slett-data.js`). Kontoen, profilen og nettverket beholdes. Tidspunktet lagres (`tomt` i `bruk`), og andre enheter sletter planer som var i skyen før det i stedet for å laste dem opp igjen (410 fra `PUT /api/sky/planer/:id`). Etterpå åpnes «Lag skogbruksplan» (`index.html#ny-plan`).
+- **Første plan:** en innlogget skogeier (eller bruker uten roller) uten planer, lokalt og i skyen, ser bare «Lag skogbruksplan» til den første planen er laget (`body.maa-lage-plan`).
 - **Slett kontoen min** (`POST /api/konto/slett`, art. 17): krever passord og sletter konto, skylagring, nettverk og statistikk med en gang. Administratorer slettes av en annen administrator.
 
 **Holdes oppdatert** (se `CLAUDE.md`):

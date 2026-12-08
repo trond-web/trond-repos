@@ -3049,6 +3049,58 @@ test('Skylagring på serveren: versjoner, konflikt, historikk, papirkurv, kvote 
   }
 });
 
+test('Slett alle mine data: serveren tømmes, kontoen beholdes, og andre enheter tømmer seg i stedet for å laste opp igjen', async () => {
+  const http = await import('node:http');
+  const L = lagSkyLager({});
+  const srv = http.createServer((req, res) => { if (!skyApi(L, { bruker: (r) => (r.headers.authorization === 'Bearer kari' ? 'kari@x.no' : null), profil: { hent: () => ({}), lagre: () => ({ ok: true }) } }, req, res, new URL(req.url, 'http://x').pathname)) { res.writeHead(404); res.end(); } });
+  await new Promise((ok) => srv.listen(0, ok)); const api = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const klient = (navn) => SKY.lagSkyKlient({ api, token: () => 'kari', enhet: navn });
+    const enhet = () => { const m = new Map(); return { m, liste: async () => [...m.values()].map((p) => ({ id: p.planId, navn: p.eiendom?.navn, eier: p.eier || null })), hent: async (id) => (m.has(id) ? structuredClone(m.get(id)) : null), lagre: async (p) => { m.set(p.planId, structuredClone(p)); }, slett: async (id) => { m.delete(id); } }; };
+    const plan = (id, navn) => ({ planId: id, versjon: 1, eiendom: { navn }, bestand: [{ id: 'b1', nr: '1', areal: 10, tiltak: [] }], registreringer: [], endret: '2026-10-01T10:00:00Z' });
+    const pc = enhet(); const mob = enhet(); const kPc = klient('PC'); const kMob = klient('mobil');
+    await pc.lagre(plan('planA', 'Nordskogen')); await pc.lagre(plan('planB', 'Sørskogen'));
+    await SKY.synkAlle(kPc, pc, { eier: 'kari@x.no' }); await SKY.synkAlle(kMob, mob, { eier: 'kari@x.no' });
+    assert.equal(mob.m.size, 2); await L.slett('kari@x.no', 'planB');
+    await new Promise((ok) => setTimeout(ok, 5));
+    // PC-en sletter alle dataene: planene (også papirkurven) er borte, og tidspunktet huskes.
+    const tomt = L.tom('kari@x.no');
+    assert.deepEqual(L.liste('kari@x.no'), []); assert.deepEqual(L.liste('kari@x.no', { slettede: true }), []); assert.equal(L.bruk('kari@x.no').tomt, tomt); assert.equal(L.bruk('kari@x.no').antall, 0);
+    // Mobilen har fortsatt planene: den åpne planen kan ikke lastes opp igjen (410 med «tomt»)…
+    const gammel = await mob.hent('planA'); assert.ok(SKY.erForTomt(gammel, tomt));
+    const r1 = await SKY.synkPlan(kMob, gammel); assert.equal(r1.status, 'tomt'); assert.equal(r1.tomt, tomt); assert.equal(L.liste('kari@x.no').length, 0);
+    // …og ved full synkronisering fjernes de lokalt i stedet for å lastes opp.
+    const ny = { ...plan('planC', 'Ny skog'), eier: 'kari@x.no' }; await mob.lagre(ny); // laget etter tømmingen, aldri i skyen
+    const r = await SKY.synkAlle(kMob, mob, { eier: 'kari@x.no', aktivId: 'planA' });
+    assert.equal(r.tomt, tomt); assert.equal(r.tomtAktiv, true); assert.equal(r.slettet, 2); assert.deepEqual([...mob.m.keys()], ['planC']);
+    assert.deepEqual(L.liste('kari@x.no').map((p) => p.id), ['planC'], 'nye planer lastes opp som vanlig');
+    // Kontoen slettes: merket forsvinner også.
+    L.slettBruker('kari@x.no'); assert.equal(L.bruk('kari@x.no').tomt, undefined);
+  } finally { srv.close(); }
+  // Innloggingen: krever passordet, kaller vedTom og beholder kontoen.
+  const { lagInnlogging } = await import('../auth.js');
+  let tomtFor = null; let tid = 1_800_000_000_000;
+  const inn = lagInnlogging({ hemmelighet: 'x'.repeat(32), registrering: true, naa: () => tid, vedTom: (u) => { tomtFor = u; } });
+  const reg = inn.registrer('1.2.3.4', { bruker: 'per@x.no', passord: 'granskog-1', navn: 'Per', roller: ['skogeier'], vilkar: PV_VILKAR.versjon }); assert.ok(reg.ok, JSON.stringify(reg));
+  assert.equal(inn.tomMineData('per@x.no', 'feil-passord').status, 401); assert.equal(tomtFor, null);
+  assert.equal(inn.tomMineData('per@x.no', 'granskog-1').ok, true); assert.equal(tomtFor, 'per@x.no'); assert.ok(inn.lager.hent('per@x.no'), 'kontoen beholdes');
+  // Over HTTP: /api/konto/tom krever innlogging og passord.
+  const { innloggingApi } = await import('../auth.js'); tomtFor = null;
+  const kall = (kropp, token) => new Promise((ok) => { const h = {}; const q = { method: 'POST', url: '/api/konto/tom', headers: { host: 'skogiq.test', ...(token ? { authorization: `Bearer ${token}` } : {}) }, socket: { remoteAddress: '4.4.4.4' }, on: (e, f) => { h[e] = f; if (e === 'end') setTimeout(() => { h.data?.(Buffer.from(JSON.stringify(kropp))); f(); }, 0); }, destroy() {} }; const r = { writeHead(st) { r.status = st; }, end(b = '') { ok({ status: r.status, d: JSON.parse(b || '{}') }); } }; assert.ok(innloggingApi(inn, q, r, '/api/konto/tom')); });
+  assert.equal((await kall({ passord: 'granskog-1' })).status, 401); assert.equal(tomtFor, null);
+  const tok = inn.lagToken('per@x.no');
+  assert.equal((await kall({ passord: 'feil' }, tok)).status, 401);
+  const svar = await kall({ passord: 'granskog-1' }, tok); assert.equal(svar.status, 200); assert.equal(svar.d.ok, true); assert.equal(tomtFor, 'per@x.no');
+  const feilende = lagInnlogging({ hemmelighet: 'x'.repeat(32), registrering: true, vedTom: () => { throw new Error('disk'); } });
+  feilende.registrer('1.2.3.5', { bruker: 'ola@x.no', passord: 'granskog-1', navn: 'Ola', roller: ['skogeier'], vilkar: PV_VILKAR.versjon });
+  assert.equal(feilende.tomMineData('ola@x.no', 'granskog-1').status, 500);
+  // Lokalt: innstillinger for planene slettes, innlogging, språk og tema beholdes.
+  const lagret = new Map([['skogiq-okt', 't'], ['skogiq-tema', 'mork'], ['skogiq-felt-plan', 'p1'], ['skogiq-arcgis', '{}'], ['skogiq-velkommen-per@x.no', 'd'], ['annet', '1']]);
+  const { tomNettleserlager } = await import('../js/store.js');
+  assert.equal(tomNettleserlager({ get length() { return lagret.size; }, key: (i) => [...lagret.keys()][i] ?? null, removeItem: (k) => lagret.delete(k) }), 2);
+  assert.deepEqual([...lagret.keys()].sort(), ['annet', 'skogiq-okt', 'skogiq-tema', 'skogiq-velkommen-per@x.no']);
+});
+
 test('Skylagring: synkronisering mellom to enheter – opplasting, nye planer, fletting, sletting og profil (HTTP)', async () => {
   const http = await import('node:http');
   const L = lagSkyLager({});
@@ -4378,7 +4430,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {

@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.28', dato: '2026-12-06', kreverGodkjenning: '1.26' };
+export const VILKAR = { versjon: '1.29', dato: '2026-12-08', kreverGodkjenning: '1.26' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -120,7 +120,7 @@ export const TREDJEPARTER = [
 export const RETTIGHETER = [
   ['Innsyn og dataportabilitet', 'Under Min profil → Personvern kan du laste ned alle opplysningene SkogIQ.ai har om deg som en JSON-fil. Planene eksporterer du fra appen.'],
   ['Retting', 'Endre navn, kontaktinformasjon og roller under Min profil.'],
-  ['Sletting', 'Under Min profil → Personvern kan du slette kontoen. Da slettes profilen, skylagrede planer, koblinger og chatmeldinger og bruksstatistikken din med en gang. Krypterte sikkerhetskopier slettes fortløpende og er borte etter høyst 30 dager.'],
+  ['Sletting', 'Under Min profil → Personvern kan du slette kontoen. Da slettes profilen, skylagrede planer, koblinger og chatmeldinger og bruksstatistikken din med en gang. Vil du beholde kontoen, kan du i stedet velge «Slett alle mine data» (under Planer eller Min profil → Personvern): da slettes alle planene dine i skyen (også papirkurven og tidligere versjoner) og på enheten, oppdrag, produksjonsplanen og bidragene til felles tømmerpriser, mens kontoen, profilen og nettverket beholdes. Krypterte sikkerhetskopier slettes fortløpende og er borte etter høyst 30 dager.'],
   ['Protest', 'Under Min profil → Personvern kan du slå av bruksstatistikken for kontoen din. Da slettes også statistikken som er samlet inn.'],
   ['Klage', 'Du kan klage til Datatilsynet (datatilsynet.no) hvis du mener vi behandler opplysningene dine i strid med regelverket.'],
 ];

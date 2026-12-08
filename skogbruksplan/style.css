@@ -2196,3 +2196,11 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .rk-kameraknapp { width: 100%; font-size: 16px; padding: 13px 14px; }
 .rk-resultat.rk-nytt { animation: rk-nytt 2.4s ease-out; border-radius: 8px; }
 @keyframes rk-nytt { 0%, 40% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
+
+/* Ny bruker uten data: bare «Lag skogbruksplan» til den første planen er laget (app.js settMaaLagePlan). */
+body.maa-lage-plan .rail nav.faner:not(.faner-topp), body.maa-lage-plan .omrader, body.maa-lage-plan .kommandolinje,
+body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .slett-data-kort { display: none !important; }
+.forste-plan { border: 2px solid var(--accent); background: var(--accent-soft); }
+.forste-plan h3 { margin-top: 0; }
+.forste-plan p { margin-bottom: 0; }
+.slett-data-kort h3 { color: var(--danger); }

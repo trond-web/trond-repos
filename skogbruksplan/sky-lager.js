@@ -27,6 +27,7 @@ function rensMeta(m = {}) {
 
 export function lagSkyLager({ mappe = null, naa = () => Date.now(), kvote = KVOTE, maksAntall = MAKS_ANTALL, historikk = HISTORIKK } = {}) {
   const minne = new Map(); // bruker → Map(id → post), og `${bruker}|h|${id}` → [tidligere poster]
+  const tomtMinne = new Map(); // bruker → tidspunkt da brukeren tømte alle dataene sine (uten mappe)
   const brukerMappe = (b) => path.join(mappe, mappeFor(b));
   const skrivFil = (fil, data) => { mkdirSync(path.dirname(fil), { recursive: true }); writeFileSync(`${fil}.tmp`, JSON.stringify(data)); renameSync(`${fil}.tmp`, fil); };
   const lesFil = (fil) => { try { return JSON.parse(readFileSync(fil, 'utf8')); } catch { return null; } };
@@ -73,12 +74,16 @@ export function lagSkyLager({ mappe = null, naa = () => Date.now(), kvote = KVOT
       return v ? { ...info(v), plan: v.plan, gzip: v.gzip, gjeldendeVersjon: p.versjon } : null;
     },
     // Lagre en ny versjon. grunnVersjon er versjonen enheten bygget på (null for en ny plan).
-    lagre(bruker, id, { plan, gzip = true, navn = '', meta = {}, grunnVersjon = null, enhet = '', gjenopprett = false } = {}) {
+    lagre(bruker, id, { plan, gzip = true, navn = '', meta = {}, grunnVersjon = null, enhet = '', gjenopprett = false, forrige = null } = {}) {
       if (!GYLDIG_PLAN_ID.test(String(id))) return { feil: 'Ugyldig plan-id', status: 400 };
       if (typeof plan !== 'string' || !plan.length) return { feil: 'Mangler plan', status: 400 };
       if (plan.length > MAKS_PLAN) return { feil: 'Planen er for stor (maks 25 MB)', status: 413 };
       if (!/^[A-Za-z0-9+/=]+$/.test(plan.slice(0, 2000))) return { feil: 'Ugyldig plan', status: 400 };
       const alle = poster(bruker); const gml = alle.get(id) || null;
+      // Brukeren har tømt alle dataene sine: en enhet som fortsatt har en plan som var i skyen før det (forrige =
+      // sist synkronisert), skal ikke laste den opp igjen. Enheten tømmer seg selv når den får 410 med «tomt».
+      const tomt = this.tomt(bruker);
+      if (!gml && tomt && forrige && Date.parse(forrige) < tomt) return { feil: 'Alle dataene dine er slettet', status: 410, tomt };
       if (gml && !gml.slettet && grunnVersjon !== gml.versjon) return { feil: 'Planen er endret på en annen enhet', status: 409, gjeldende: info(gml) };
       // En slettet plan kommer ikke tilbake fordi en annen enhet fortsatt har den – bare ved uttrykkelig gjenoppretting.
       if (gml?.slettet && !gjenopprett) return { feil: 'Planen er slettet', status: 410, gjeldende: info(gml) };
@@ -98,8 +103,12 @@ export function lagSkyLager({ mappe = null, naa = () => Date.now(), kvote = KVOT
       const p = GYLDIG_PLAN_ID.test(String(id)) ? hentPost(bruker, id) : null; if (!p) return null;
       return [p, ...historikkListe(bruker, id)].map((x) => ({ versjon: x.versjon, endret: x.endret, enhet: x.enhet, storrelse: x.plan.length, meta: x.meta || {} }));
     },
-    bruk(bruker) { const alle = poster(bruker); const aktive = [...alle.values()].filter((p) => !p.slettet); return { antall: aktive.length, papirkurv: alle.size - aktive.length, bytes: [...alle.values()].reduce((s, p) => s + p.plan.length, 0), kvote, sist: Math.max(0, ...aktive.map((p) => p.endret)) || null }; },
-    slettBruker(bruker) { if (mappe) rmSync(brukerMappe(bruker), { recursive: true, force: true }); else { minne.delete(bruker); for (const k of [...minne.keys()]) if (k.startsWith(`${bruker}|h|`)) minne.delete(k); } },
+    bruk(bruker) { const alle = poster(bruker); const aktive = [...alle.values()].filter((p) => !p.slettet); const tomt = this.tomt(bruker); return { antall: aktive.length, papirkurv: alle.size - aktive.length, bytes: [...alle.values()].reduce((s, p) => s + p.plan.length, 0), kvote, sist: Math.max(0, ...aktive.map((p) => p.endret)) || null, ...(tomt ? { tomt } : {}) }; },
+    slettBruker(bruker) { tomtMinne.delete(bruker); if (mappe) rmSync(brukerMappe(bruker), { recursive: true, force: true }); else { minne.delete(bruker); for (const k of [...minne.keys()]) if (k.startsWith(`${bruker}|h|`)) minne.delete(k); } },
+    // «Slett alle mine data»: alle planene (også papirkurven og historikken) fjernes for godt, og tidspunktet huskes
+    // slik at andre enheter som fortsatt har planene, tømmer seg i stedet for å laste dem opp igjen.
+    tom(bruker) { this.slettBruker(bruker); const t = naa(); if (mappe) skrivFil(path.join(brukerMappe(bruker), 'tomt.merke'), { tomt: t }); else tomtMinne.set(bruker, t); return t; },
+    tomt(bruker) { return (mappe ? lesFil(path.join(brukerMappe(bruker), 'tomt.merke'))?.tomt : tomtMinne.get(bruker)) || null; },
   };
 }
 

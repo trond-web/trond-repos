@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.28 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.29 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -92,6 +92,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 - **Lagringsbegrensning:**
   - Faste lagringstider for delingslenker, mellomlagre og statistikk.
   - Sletting av konto sletter skylagring, nettverk og chat med en gang.
+  - «Slett alle mine data» (fra versjon 1.29) sletter planene i skyen med papirkurv og historikk, oppdrag, produksjonsplan og tømmerprisbidrag, men beholder kontoen. Andre enheter tømmer seg ved neste synkronisering.
   - Sikkerhetskopier roteres. Slettede data er borte fra dem etter høyst 30 dager.
 - **Riktighet:** Brukeren retter selv profil og roller, og kan registrere målte verdier.
 - **Åpenhet:** Personvernerklæringen godtas ved registrering, og på nytt ved vesentlige endringer. Godkjenningene logges.

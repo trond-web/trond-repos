@@ -43,7 +43,7 @@ import * as NATUR from './naturdata.js';
 import * as KULTUR from './kulturminner.js';
 import { overlapper } from './pefc.js';
 import { misFigurer, misKartlag } from './miljokart.js';
-import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst } from './sky.js';
+import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, erForTomt } from './sky.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,6 +97,7 @@ const skyKlient = lagSkyKlient({ token: gyldigToken, enhet: 'mobil (Felt)' });
 const minePlaner = async () => { const u = innloggetBruker()?.bruker; return (await listPlaner()).filter((p) => !u || !p.eier || p.eier === u); };
 async function lagreFraSky(plan) { const g = await hentPlan(plan.planId); await lagrePlan(g?.synk ? { ...plan, synk: g.synk } : plan); }
 async function brukSky(snap, endret0, r) {
+  if (r.status === 'tomt') { tomtAndreSteder(); return; }
   if (r.status === 'lik' || r.status === 'slettet') return;
   if (P !== snap) { await lagreFraSky(r.plan); return; } // byttet plan underveis
   if (P.endret !== endret0) { P.sky = r.status === 'sendt' ? { ...r.plan.sky, hash: null } : { ...r.plan.sky, versjon: -1, hash: null }; await lagrePlan(P); return; }
@@ -111,12 +112,16 @@ async function skyNaa() {
   sky.synker = true; const snap = P; const e0 = P.endret;
   try { const r = await skySynkPlan(skyKlient, P.eier ? P : { ...P, eier: innloggetBruker()?.bruker }); await brukSky(snap, e0, r); sky.sist = new Date(); sky.feil = null; } catch (e) { sky.feil = e.message; } finally { sky.synker = false; }
 }
+// «Slett alle mine data» på en annen enhet: tøm Felt også (slett-data.js).
+let tommer = false;
+async function tomtAndreSteder() { if (tommer) return; tommer = true; sky.aktiv = false; melding('Alle dataene dine er slettet fra en annen enhet. Denne enheten tømmes også …', 4000); (await import('./slett-data.js')).tomEnheten(innloggetBruker()?.bruker || null); }
 async function skyAlle({ stille = true } = {}) {
   if (!sky.aktiv || sky.synker || !navigator.onLine || (stille && Date.now() - sky.sistAlle < 30000)) return;
   sky.synker = true; sky.sistAlle = Date.now(); const snap = P; const e0 = P?.endret;
   try {
     const r = await skySynkAlle(skyKlient, { liste: listPlaner, hent: hentPlan, lagre: lagreFraSky, slett: slettPlan }, { aktivId: P?.planId || null, eier: innloggetBruker()?.bruker, paaAktiv: (x) => brukSky(snap, e0, x) });
     sky.sist = new Date(); sky.bruk = r.bruk; sky.feil = r.feil.length ? r.feil[0] : null;
+    if (r.tomtAktiv || (r.tomt && erForTomt(P, r.tomt))) { tomtAndreSteder(); return; }
     const t = skyTekst(r); if (t && (!stille || r.nye || r.hentet || r.flettet)) melding(`☁ ${t}.`, 4500); else if (!stille) melding('☁ Alle planene er lagret i skyen.');
     if (!P) { const l = await minePlaner(); if (l[0]) { sky.synker = false; await velgPlan(l[0].id); lukkArk(); } }
   } catch (e) { sky.feil = e.message; if (!stille) melding(`☁ Synkronisering feilet: ${e.message}`, 6000); } finally { sky.synker = false; }
@@ -1051,6 +1056,9 @@ function kobleHendelser() {
   window.addEventListener('online', nettStatus); window.addEventListener('offline', nettStatus);
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installHendelse = e; if (visning === 'mer') visMer(); });
   // Fullversjonen i en annen fane endret planen: last den inn igjen (når ingen registrering pågår).
+  kanal?.addEventListener('message', (m) => { if (m.data?.type === 'data-tomt') { tommer = true; sky.aktiv = false; setTimeout(() => location.reload(), 600); } });
+  window.addEventListener('skogiq-tommer', () => { tommer = true; sky.aktiv = false; });
+  window.addEventListener('skogiq-tommer-avbrutt', () => { tommer = false; if (innloggetBruker()) sky.aktiv = true; });
   kanal?.addEventListener('message', (m) => { if (m.data?.type === 'plan-endret' && m.data.fra !== 'felt' && m.data.planId === P?.planId && !regPagar) velgPlan(P.planId, { zoom: false }); });
 }
 
