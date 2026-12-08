@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.71.1** (2026-12-08) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.72.0** (2026-12-08) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1606,6 +1606,18 @@ Hpr-fila fra hogstmaskinen (StanForD 2010) brukes til å ajourføre skogbrukspla
   - Tiltak som ikke er aktuelle **fjernes**: etter flatehogst tynning, lukket hogst, sluttavvirkning, ungskogpleie, stammekvisting og gjødsling, og etter tynning ny tynning innen 8 år.
   - **Nye** tiltak etter flatehogst: markberedning og planting året etter (foryngelsesplikt innen tre år), eller kontroll av naturlig foryngelse for furu på bonitet 11 og lavere, og ungskogpleie etter 12 år (8 år for lauv).
 - **Hogd flate utenfor bestandene** kan bli nytt bestand. Det er ikke valgt på forhånd.
+
+**Rester etter deling** (`ryddRester` i `js/rester.js`, grenser `REST`). Gjelder flatehogst fra hogstmaskin og hogst fra satellitt (`js/satellitt-avvik.js`):
+- **Smale armer:** først skilles smale armer (under 25 m) fra resten med buffer inn og ut igjen (Turf). Bare armer på minst 0,5 daa regnes.
+- **Levedyktige rester:** en rest på minst 3 daa og i snitt minst 25 m bred (2 × areal / omkrets) beholder bestandet.
+- **Andre rester:**
+  1. Grenser resten mot **lik skog**, legges den dit. Lik skog er samme treslag, bonitet innenfor ±3, samme hogstklasse og alder innenfor 15 år.
+  2. Ellers legges den til **hogstflaten** (HK I a), med merknad om å kontrollere gjenstående trær.
+  3. Flekker under 1 daa som ikke henger fast i resten av bestandet, legges til naboen med lengst felles grense.
+  4. Større rester uten slike naboer får stå.
+- **Felles grense** regnes som (omkrets A + omkrets B − omkrets A∪B) / 2.
+- **Etterpå:** deler som henger sammen, slås sammen igjen, og deler som ligger for seg selv, blir egne bestand. Ingen bestand blir flerdelte.
+- **Angre:** nabobestand som får rester, tas med i ajourføringen, så «Angre» setter alt tilbake.
 
 **Angre:** Hver ajourføring lagres i `S.ajourforinger` med kopi av bestandene før endringen. Den siste kan angres: grenser, egenskaper, tiltak og oppdragslinjer settes tilbake, nye bestand fjernes, og oppdrag som var satt til utført går tilbake til «pågår».
 

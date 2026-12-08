@@ -10,7 +10,7 @@ const tall = (v, d = 0) => (v == null || v === '' ? '–' : Number(v).toLocaleSt
 const FELT = { hogstklasse: ['Hogstklasse', (v) => (v ? HK_ROMERTALL[v] || v : '–')], alder: ['Alder', (v) => tall(v)], volumDaa: ['Volum', (v) => (v == null ? '–' : `${tall(v, 1)} m³/daa`)], treantall: ['Treantall', (v) => (v == null ? '–' : `${tall(v)} per daa`)], hoyde: ['Høyde', (v) => (v == null ? '–' : `${tall(v, 1)} m`)], tetthetsklasse: ['Tetthet', (v) => v || '–'] };
 const HANDLING = { utfort: ['✓', 'Utført'], registrer: ['✓', 'Registreres'], fjern: ['✕', 'Fjernes'], ny: ['＋', 'Nytt'] };
 
-export function lagAjourforingUi({ hentPlan, endret, melding, visKart, lastPC, visBestander = () => {}, iAar = new Date().getFullYear() }) {
+export function lagAjourforingUi({ hentPlan, endret, melding, visKart, lastPC, lastTurf = null, visBestander = () => {}, iAar = new Date().getFullYear() }) {
   const S = () => hentPlan();
   let aktiv = null; // { kontekst, res, stammer, kilde, navn, spor, tegn, etterBruk, apen:Set }
   let arbeider = '';
@@ -28,7 +28,7 @@ export function lagAjourforingUi({ hentPlan, endret, melding, visKart, lastPC, v
       if (!stammer.some((s) => s.pos)) throw new Error('Stammene i fila har ingen posisjon. Ajourføring av grenser krever koordinater (hpr-fila fra hogstmaskinen).');
       const res = AJ.lagForslag(S(), stammer, PC, { iAar, kilde });
       if (!res.forslag.length && !res.utenfor) throw new Error('Ingen av stammene ligger i bestandene i planen.');
-      aktiv.res = res; aktiv.apen = new Set(res.forslag.slice(0, 1).map((f) => f.id));
+      aktiv.res = res; aktiv.PC = PC; aktiv.T = lastTurf ? await lastTurf().catch(() => null) : null; aktiv.apen = new Set(res.forslag.slice(0, 1).map((f) => f.id));
       arbeider = ''; tegn(); kartFor();
     } catch (e) { arbeider = ''; aktiv = null; tegn(); melding(e.message || 'Klarte ikke å lage endringsforslag.', 'feil'); }
   }
@@ -75,7 +75,7 @@ export function lagAjourforingUi({ hentPlan, endret, melding, visKart, lastPC, v
 
   function bruk() {
     const r = aktiv.res; const plan = S();
-    const post = AJ.anvend(plan, r, { idag: new Date().toISOString().slice(0, 10) });
+    const post = AJ.anvend(plan, r, { idag: new Date().toISOString().slice(0, 10), PC: aktiv.PC, T: aktiv.T });
     AJ.lagreKart(plan, { id: post.id, navn: aktiv.navn, stammer: aktiv.stammer, hogd: r.hogd, spor: aktiv.spor, dato: post.dato });
     const etter = aktiv.etterBruk; const tegn = aktiv.tegn; aktiv = null;
     etter(post); endret({ kart: true }); tegn();

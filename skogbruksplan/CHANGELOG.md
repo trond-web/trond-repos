@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.72.0 – 🧹 Rester etter hogst fordeles etter praktisk skogbruk (2026-12-08)
+
+*Forbedret.* Når et bestand deles etter hogst funnet av satellitt eller hogstmaskin, blir det ofte liggende igjen smale striper og små flekker av det gamle bestandet. Nå fordeler SkogIQ dem automatisk. En rest som grenser mot et bestand med lik skog, legges dit. Lik skog betyr samme treslag, bonitet innenfor én klasse, samme hogstklasse og alder innenfor 15 år. Ellers legges resten til hogstflaten med hogstklasse I a, og får merknad om å kontrollere gjenstående trær. Rester som er store og brede nok, minst 3 daa og i snitt 25 m, beholder bestandet. Ingen bestand blir flerdelte. Alt står i loggen for ajourføringen og kan angres.
+
 ## 2.71.1 – 🪓 Nye hogstflater får hogstklasse I a (2026-12-08)
 
 *Rettet.* Ajourføring etter hogst, fra satellitt eller hogstmaskin, satte bestandet til hogstklasse I b. Grunnen var at tettheten ble beregnet ut fra et tomt treantall. Nå får nye hogstflater I a. Tettheten kan endres under bestandet når foryngelsen er kontrollert. Bestand som allerede er ajourført, endres ikke.

@@ -16,6 +16,7 @@ import { MIDDEL_AV_OVERHOYDE, planHoyde } from './relaskop.js';
 import { mpTilUtm, arealUtm, forenkle } from './sporlogg.js';
 import { nyId as lagId } from './model.js';
 import { nyttNr } from './del.js';
+import { ryddRester } from './rester.js';
 import { skaderI, aarsak, aarsakTekst, AGENTER } from './skogskade.js';
 
 export const STANDARD = {
@@ -352,12 +353,12 @@ function tekstUten(f) {
 }
 
 // Bruker ett funn. valg: 'hele' | 'del'. Gir posten som lagres i S.ajourforinger (kan angres).
-export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().toISOString().slice(0, 10), iAar = new Date().getFullYear() } = {}) {
+export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().toISOString().slice(0, 10), iAar = new Date().getFullYear(), PC = null, T = null } = {}) {
   const b = S.bestand.find((x) => x.id === f.bestandId); if (!b) return null;
   const for_ = [kopi(b)]; const nye = []; const logg = [];
   const ba = bildeAar(f); const kildeNavn = KILDER[f.kilde || 'hoyde'].kilde;
   const merk = (x) => { x.merknad = [x.merknad, `${TYPER[f.type].navn} på satellittbilde${ba ? ` ${ba}` : ''} (${f.kilde === 's2' ? 'Sentinel-2' : 'Meta/WRI'})${f.hogstAar ? `, trolig hogd ${f.hogstAar - 1}–${f.hogstAar}` : ''}${f.efda ? `; EFDA: ${AGENTER[f.efda.agent].navn} ${f.efda.aar}` : ''}`].filter(Boolean).join(' · '); };
-  let maalListe = [b];
+  let maalListe = [b]; const deling = [];
   if (valg === 'del' && f.kanDele && f.rest) {
     // Hver hogd del blir eget bestand, og løse rester av bestandet blir egne bestand med de gamle egenskapene,
     // så ingen bestand blir flerdelte.
@@ -368,14 +369,19 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
       delete nb.oppdragId; delete nb.trehoyde;
       S.bestand.push(nb); nye.push(nb.id); maalListe.push(nb);
     }
-    const restNr = [];
-    for (const d of f.restDeler || []) {
+    const restNr = []; const restIds = [b.id];
+    // Med geometribiblioteket fordeler ryddRester restene (js/rester.js); da samles de i bestandet først.
+    const samleRester = !!PC && f.type === 'hogd' && f.restDeler?.length;
+    if (samleRester) b.geometri = { type: 'MultiPolygon', coordinates: [f.rest, ...f.restDeler.map((d) => d.geo)].flatMap((g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)) };
+    for (const d of samleRester ? [] : f.restDeler || []) {
       const nb = { ...kopi(orig), id: nyId('b'), nr: nyttNr(b.nr, alleNr()), geometri: d.geo, areal: d.areal, tiltak: (orig.tiltak || []).map((t) => ({ ...t, id: nyId('t') })) };
       delete nb.oppdragId; delete nb.trehoyde;
       nb.merknad = [nb.merknad, `Skilt ut fra bestand ${b.nr} – delen ligger for seg selv etter hogsten`].filter(Boolean).join(' · ');
-      S.bestand.push(nb); nye.push(nb.id); restNr.push(nb.nr);
+      S.bestand.push(nb); nye.push(nb.id); restNr.push(nb.nr); restIds.push(nb.id);
     }
-    b.geometri = f.rest; b.areal = f.arealRest; delete b.trehoyde;
+    if (!samleRester) b.geometri = f.rest;
+    b.areal = f.arealRest; delete b.trehoyde;
+    deling.push({ fra: b.id, hogd: maalListe.map((x) => x.id), rest: restIds });
     const nyeNr = maalListe.map((x) => x.nr);
     logg.push(`Bestand ${b.nr} delt: ${nyeNr.length === 1 ? `området (${komma(f.areal)} daa) er nytt bestand ${nyeNr[0]}` : `de ${nyeNr.length} hogde områdene (${komma(f.areal)} daa) er nye bestand ${nyeNr.join(', ')}`}, resten (${komma(f.arealRest)} daa) beholder ${b.nr}.${restNr.length ? ` Deler av resten som ligger for seg selv, er egne bestand: ${restNr.join(', ')}.` : ''}`);
   }
@@ -389,11 +395,13 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   merk(maal);
   logg.push(f.type === 'svekket' ? `Bestand ${maal.nr} er merket som svekket skog, med tiltak: kontroller skogskade (${iAar}).` : f.type === 'hogd' ? (f.hogstAar ? `Bestand ${maal.nr} er satt til hogstklasse I (trolig hogd ${f.hogstAar - 1}–${f.hogstAar}).` : `Bestand ${maal.nr} er satt til hogstklasse I (hogd${ba ? ` før ${ba}` : ''}).`) : `Middelhøyden i bestand ${maal.nr} er satt til ${komma(f.middel)} m.`);
   }
-  const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: kildeNavn, oppdragId: null, logg, for: for_, nye, m3: null };
+  const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: kildeNavn, oppdragId: null, logg, for: for_, nye, m3: null, ...(deling.length ? { deling } : {}) };
+  if (deling.length && f.type === 'hogd') ryddRester(S, post, PC, { nyId, T });
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
-  f.status = 'brukt'; f.brukt = { valg: valg === 'del' && nye.length ? 'del' : 'hele', nytt: nye[0] || null, ajourforing: post.id };
-  // Andre funn i samme bestand passer ikke lenger med grensene.
-  if (nye.length) for (const g of S.satAvvik?.funn || []) if (g !== f && g.bestandId === b.id && g.status === 'ny') { g.status = 'utgatt'; g.utgattAv = post.id; }
+  f.status = 'brukt'; f.brukt = { valg: valg === 'del' && nye.length ? 'del' : 'hele', nytt: post.nye[0] || null, ajourforing: post.id };
+  // Andre funn i bestand som er delt eller har fått rester, passer ikke lenger med grensene.
+  const endret = new Set(nye.length ? post.for.map((x) => x.id) : []);
+  for (const g of S.satAvvik?.funn || []) if (g !== f && endret.has(g.bestandId) && g.status === 'ny') { g.status = 'utgatt'; g.utgattAv = post.id; }
   return post;
 }
 
@@ -421,7 +429,7 @@ export function automatiskPlan(S) {
 // Automatisk ajourføring: bruker hogstfunnene som åpenbart er etter grunnlagsåret, med SkogIQ sitt forslag (nytt
 // bestand der bare en del er hogd, ellers hele bestandet). Andre funn hoppes over og må gås gjennom manuelt. Alt
 // lagres som ÉN ajourføring, så alt kan angres med ett trykk.
-export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date().toISOString().slice(0, 10), nyId = lagId } = {}) {
+export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date().toISOString().slice(0, 10), nyId = lagId, PC = null, T = null } = {}) {
   const { bruk, manuelt } = automatiskPlan(S); const eldre = manuelt;
   const rekke = bruk.slice();
   const forFor = new Map(); const nye = []; const logg = []; const brukt = []; let utgatt = 0; const forPoster = new Set((S.ajourforinger || []).map((x) => x.id));
@@ -429,14 +437,15 @@ export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date
     if (f.status !== 'ny') { utgatt++; continue; } // bestandet ble delt av et tidligere funn
     const b = S.bestand.find((x) => x.id === f.bestandId); if (!b) continue;
     if (!forFor.has(b.id) && !nye.includes(b.id)) forFor.set(b.id, kopi(b));
-    const p = anvend(S, f, { valg: f.valg === 'del' && f.kanDele ? 'del' : 'hele', iAar, idag, nyId });
+    const p = anvend(S, f, { valg: f.valg === 'del' && f.kanDele ? 'del' : 'hele', iAar, idag, nyId, PC, T });
     if (!p) continue;
+    for (const x of p.for) if (!forFor.has(x.id) && !nye.includes(x.id)) forFor.set(x.id, x); // nabobestand som fikk rester
     nye.push(...p.nye); logg.push(...p.logg); brukt.push(f);
   }
   // Slå sammen til én post.
   const egne = (S.ajourforinger || []).filter((x) => !forPoster.has(x.id));
   if (!egne.length) return { post: null, brukt, eldre, manuelt: eldre, utgatt };
-  const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: 'Satellitt – automatisk ajourføring', oppdragId: null, logg, for: [...forFor.values()], nye, m3: null, automatisk: true };
+  const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: 'Satellitt – automatisk ajourføring', oppdragId: null, logg, for: [...forFor.values()], nye, m3: null, automatisk: true, deling: egne.flatMap((x) => x.deling || []) };
   S.ajourforinger = [...(S.ajourforinger || []).filter((x) => forPoster.has(x.id)), post].slice(-10);
   for (const f of brukt) f.brukt.ajourforing = post.id;
   for (const g of S.satAvvik?.funn || []) if (g.utgattAv && egne.some((x) => x.id === g.utgattAv)) g.utgattAv = post.id;

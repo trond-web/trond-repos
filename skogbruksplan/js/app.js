@@ -2205,11 +2205,11 @@ function saManueltTekst(pl) {
   return d.join(' ');
 }
 // Automatisk ajourføring: hogst etter grunnlagsåret, med SkogIQ sitt forslag, som én ajourføring som kan angres.
-function saAuto({ sporr = true } = {}) {
+async function saAuto({ sporr = true } = {}) {
   const pl = SA.automatiskPlan(S);
   if (!pl.bruk.length) { melding(pl.manuelt.length ? `Ingen avvik å ajourføre automatisk. ${saManueltTekst(pl)}` : 'Ingen avvik å ajourføre.', 9000); return; }
   if (sporr && !confirm(`SkogIQ ajourfører ${pl.bestand} bestand automatisk der skogen er hogd etter grunnlagsåret${pl.nye ? `, og lager opptil ${pl.nye} nye bestand der bare en del av bestandet er hogd` : ''}.${pl.manuelt.length ? ` ${saManueltTekst(pl)}` : ''}\n\nAlt lagres som én ajourføring og kan angres. Fortsette?`)) return;
-  const res = SA.anvendAlle(S, { iAar: IAAR });
+  const res = SA.anvendAlle(S, { iAar: IAAR, PC: await lastKlipping().catch(() => null), T: await lastTurf().catch(() => null) });
   if (!res.post) { melding('Ingen endringer ble gjort.'); return; }
   saSiste = res.post.id; saAapen = null; endret({ kart: true }); if (valgtId) visDetalj();
   const berort = S.bestand.filter((b) => res.post.for.some((x) => x.id === b.id) || res.post.nye.includes(b.id));
@@ -2409,7 +2409,7 @@ async function saKlikk(e) {
     saSiste = null; saSynk(); endret({ kart: true }); visDetalj(); tegnSatAvvik(); melding('Endringen er angret.'); return;
   }
   if (k === 'bruk' && f) {
-    const post = SA.anvend(S, f, { valg: f.valg, iAar: IAAR });
+    const post = SA.anvend(S, f, { valg: f.valg, iAar: IAAR, PC: await lastKlipping().catch(() => null), T: await lastTurf().catch(() => null) });
     if (!post) return;
     saSiste = post.id; endret({ kart: true });
     // Ny trehøyde for bestandene som ble endret.
@@ -3603,7 +3603,7 @@ function kobleHendelser() {
   hprVisning = initHprSr16({ hentPlan: () => S, endret, melding, visKartlag: visStanfordLag, visBestand: (id) => { if (S.bestand.some((b) => b.id === id)) velgBestand(id); } });
   // Ajourføring av planen fra hogstmaskindata (ajourforing-ui.js) – i Data-fanen og i oppdragets Maskin-fane.
   ajourVisning = lagAjourforingUi({
-    hentPlan: () => S, endret, melding, iAar: IAAR, lastPC: lastKlipping, visKart: visHogstdataLag,
+    hentPlan: () => S, endret, melding, iAar: IAAR, lastPC: lastKlipping, lastTurf, visKart: visHogstdataLag,
     visBestander: (ider) => { const lag = ider.map((id) => lagPerBestand.get(id)).filter(Boolean); if (lag.length && erMobil()) settArk('halv'); },
   });
   tegnAjourPanel();

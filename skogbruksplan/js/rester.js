@@ -1,0 +1,109 @@
+// Rester etter ajourføring (satellitt eller hogstmaskin). Når et bestand deles etter hogst, blir det ofte liggende
+// igjen smale striper og små flekker av det gamle bestandet langs hogstflaten. De er ikke driftsmessig forsvarlige
+// som egne bestand, og fordeles slik det er vanlig i praktisk skogbruk:
+//   1. Grenser resten mot et bestand med lik skog – samme treslag, bonitet innenfor én klasse (±3), samme hogstklasse
+//      og alder innenfor 15 år – legges den dit. Skogen er den samme og skjøttes sammen.
+//   2. Ellers legges den til hogstflaten (hogstklasse I a). En smal stripe gammelskog langs en hogstflate blåser
+//      gjerne ned og tas normalt sammen med hogsten, og kantsoner registreres som en del av flaten.
+//   3. Små flekker (under 1 daa) uten slike naboer legges til naboen med lengst felles grense.
+//   4. Større rester uten naboer får stå som eget bestand.
+// En rest regnes som levedyktig (beholdes) når den er minst REST.minDaa og i snitt minst REST.minBredde bred
+// (2 × areal / omkrets). Flere levedyktige deler av samme bestand blir egne bestand, så ingen bestand blir flerdelte.
+// Smale armer som henger fast i en større rest, skilles ut først (krever Turf, T).
+// Geometrien regnes med polygon-clipping (PC) og UTM-koordinater. Ingen DOM – kan testes i Node.
+import { mpTilUtm, arealUtm } from './sporlogg.js';
+import { nyId as lagId } from './model.js';
+import { nyttNr } from './del.js';
+
+export const REST = { minDaa: 3, minBredde: 25, smaaDaa: 1, minFelles: 5, bonitet: 3, alder: 15, armDaa: 0.5 };
+
+const kopi = (x) => JSON.parse(JSON.stringify(x));
+const komma = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const HK = ['', 'I', 'II', 'III', 'IV', 'V'];
+const polys = (g) => (g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : []);
+const geo = (mp) => (mp.length === 1 ? { type: 'Polygon', coordinates: mp[0] } : { type: 'MultiPolygon', coordinates: mp });
+const omkrets = (mpUtm) => mpUtm.reduce((s, p) => s + p.reduce((t, ring) => { let l = 0; for (let k = 1; k < ring.length; k++) l += Math.hypot(ring[k][0] - ring[k - 1][0], ring[k][1] - ring[k - 1][1]); return t + l; }, 0), 0);
+const maal = (mp) => { const u = mpTilUtm(geo(mp)); return { m2: arealUtm(u), omkrets: omkrets(u) }; };
+const bbox = (mp) => { let a = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of mp) for (const [x, y] of p[0]) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; return a; };
+const naer = (a, b, m = 0.0002) => a[0] <= b[2] + m && b[0] <= a[2] + m && a[1] <= b[3] + m && b[1] <= a[3] + m;
+
+// Lik skog: samme treslag, bonitet innenfor én klasse, samme hogstklasse og alder innenfor 15 år (ukjent teller ikke mot).
+export function likSkog(a, b, o = REST) {
+  if (!a || !b || a.treslag !== b.treslag) return false;
+  if (a.bonitet != null && b.bonitet != null && Math.abs(a.bonitet - b.bonitet) > o.bonitet) return false;
+  if (a.hogstklasse != null && b.hogstklasse != null && a.hogstklasse !== b.hogstklasse) return false;
+  if (a.alder != null && b.alder != null && Math.abs(a.alder - b.alder) > o.alder) return false;
+  return true;
+}
+
+// Felles grense i meter: (omkrets A + omkrets B − omkrets A∪B) / 2.
+function fellesGrense(PC, a, b) {
+  try { const u = PC.union(a, b); if (u.length >= a.length + b.length) return 0; return Math.max(0, (maal(a).omkrets + maal(b).omkrets - maal(u).omkrets) / 2); } catch { return 0; }
+}
+
+// Fordeler restene etter delingene i en ajourføring (post.deling = [{ fra, hogd: [id], rest: [id] }]). Endrer S og
+// posten (for, nye og logg), så angre virker som før. Gir antall rester som er flyttet.
+// Smale armer (under minBredde) skilles fra resten med Turf: bufferen inn og ut igjen («åpning») gir kjernen, og det
+// som faller bort, er armene. Bare armer på minst armDaa regnes; hjørner som rundes av, blir med kjernen.
+function delIArmer(PC, T, mp, o) {
+  if (!T) return [mp];
+  let aapen; try { aapen = T.buffer(T.buffer({ type: 'Feature', properties: {}, geometry: geo(mp) }, -o.minBredde / 2, { units: 'meters' }), o.minBredde / 2, { units: 'meters' }); } catch { return [mp]; }
+  if (!aapen?.geometry) return [mp];
+  try {
+    const armer = PC.difference(mp, polys(aapen.geometry)).filter((p) => maal([p]).m2 / 1000 >= o.armDaa);
+    if (!armer.length) return [mp];
+    const kjerne = PC.difference(mp, armer);
+    return [...kjerne.map((p) => [p]), ...armer.map((p) => [p])];
+  } catch { return [mp]; }
+}
+
+export function ryddRester(S, post, PC, { nyId = lagId, o = REST, T = null } = {}) {
+  if (!PC || !post?.deling?.length) return 0;
+  const finn = (id) => S.bestand.find((x) => x.id === id);
+  const husk = (b) => { if (!post.nye.includes(b.id) && !post.for.some((x) => x.id === b.id)) post.for.push(kopi(b)); };
+  const fjern = (b) => { S.bestand = S.bestand.filter((x) => x !== b); post.nye = post.nye.filter((id) => id !== b.id); };
+  let flyttet = 0;
+  for (const d of post.deling) {
+    const hogd = d.hogd.map(finn).filter(Boolean); if (!hogd.length) continue;
+    const hogdIds = new Set(hogd.map((x) => x.id));
+    for (const c of d.rest.map(finn).filter(Boolean)) {
+      const biter = polys(c.geometri).flatMap((p) => delIArmer(PC, T, [p], o)).map((mp) => mp[0]).map((p) => { const m = maal([p]); return { mp: [p], daa: m.m2 / 1000, bredde: m.omkrets ? (2 * m.m2) / m.omkrets : 0 }; });
+      if (!biter.length) continue;
+      const lev = (x) => x.daa >= o.minDaa && x.bredde >= o.minBredde;
+      const beholdt = biter.filter(lev).sort((x, y) => y.daa - x.daa);
+      const svake = biter.filter((x) => !lev(x)).sort((x, y) => x.daa - y.daa);
+      const igjen = []; let flyttetHer = 0;
+      for (const bit of svake) {
+        const bb = bbox(bit.mp);
+        const naboer = S.bestand.filter((n) => n !== c && n.geometri && naer(bb, bbox(polys(n.geometri))))
+          .map((n) => ({ n, m: fellesGrense(PC, bit.mp, polys(n.geometri)) })).filter((x) => x.m >= o.minFelles).sort((x, y) => y.m - x.m);
+        let valg = naboer.find((x) => !hogdIds.has(x.n.id) && likSkog(c, x.n, o)); let grunn = 'lik skog';
+        if (!valg) { valg = naboer.find((x) => hogdIds.has(x.n.id)); grunn = 'hogstflaten'; }
+        // Små flekker: blir med resten av bestandet når de henger fast i den, ellers til naboen med lengst felles grense.
+        if (!valg && bit.daa < o.smaaDaa && !biter.some((x) => x !== bit && fellesGrense(PC, bit.mp, x.mp) >= o.minFelles)) { valg = naboer[0]; grunn = 'naboen'; }
+        if (!valg) { igjen.push(bit); continue; }
+        const n = valg.n; husk(n);
+        let u; try { u = PC.union(polys(n.geometri), bit.mp); } catch { igjen.push(bit); continue; }
+        n.geometri = geo(u); n.areal = Math.round((maal(u).m2 / 1000) * 100) / 100;
+        const hva = `${bit.bredde < o.minBredde ? 'smal stripe' : 'liten flekk'} på ${komma(bit.daa)} daa av bestand ${c.nr}${c.hogstklasse ? ` (HK ${HK[c.hogstklasse]})` : ''}`;
+        n.merknad = [n.merknad, grunn === 'hogstflaten' ? `Rest etter hogsten (${hva}) er lagt til hogstflaten – kontroller gjenstående trær` : `Rest etter hogsten (${hva}) er lagt til – ${grunn}`].filter(Boolean).join(' · ');
+        post.logg.push(`${hva[0].toUpperCase()}${hva.slice(1)} er lagt til bestand ${n.nr} (${grunn}).`);
+        flyttet++; flyttetHer++;
+      }
+      // Det som er igjen av bestandet (deler som henger sammen, slås sammen igjen): største del beholder bestandet,
+      // andre deler blir egne bestand.
+      if (!beholdt.length && !igjen.length) { post.logg.push(`Bestand ${c.nr} er borte – hele resten er fordelt på nabobestandene.`); fjern(c); continue; }
+      let samlet; try { samlet = PC.union(...[...beholdt, ...igjen].map((x) => x.mp)); } catch { samlet = [...beholdt, ...igjen].map((x) => x.mp[0]); }
+      const rest = samlet.map((p) => ({ mp: [p], daa: maal([p]).m2 / 1000 })).sort((x, y) => y.daa - x.daa);
+      if (!flyttetHer && rest.length === 1 && polys(c.geometri).length === 1) continue; // uendret
+      husk(c); c.geometri = geo(rest[0].mp); c.areal = Math.round(rest[0].daa * 100) / 100;
+      for (const bit of rest.slice(1)) {
+        const nb = { ...kopi(c), id: nyId('b'), nr: nyttNr(c.nr, S.bestand.map((x) => x.nr)), geometri: geo(bit.mp), areal: Math.round(bit.daa * 100) / 100, tiltak: (c.tiltak || []).map((t) => ({ ...kopi(t), id: nyId('t') })) };
+        delete nb.oppdragId; delete nb.trehoyde;
+        S.bestand.push(nb); post.nye.push(nb.id);
+        post.logg.push(`Del av bestand ${c.nr} som ligger for seg selv (${komma(bit.daa)} daa), er nytt bestand ${nb.nr}.`);
+      }
+    }
+  }
+  return flyttet;
+}

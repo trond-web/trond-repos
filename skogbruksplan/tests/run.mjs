@@ -5992,6 +5992,35 @@ test('Avvik fra satellitt: hogde områder som ligger for seg selv eller henger s
   assert.equal(r.hogd.length, 1); assert.equal(r.rest.length, 1);
 });
 
+test('Rester etter ajourføring: smale striper til lik skog eller til hogstflaten, bred rest beholdes, og alt kan angres', async () => {
+  let PC; let T; try { PC = (await import('polygon-clipping')).default; T = await import('@turf/turf'); } catch { return; }
+  const { ryddRester, likSkog } = await import('../js/rester.js'); const { angre } = await import('../js/ajourforing.js');
+  const lon0 = 10.5; const lat0 = 60.5; const mx = 1 / (111320 * Math.cos(lat0 * Math.PI / 180)); const my = 1 / 110540;
+  const R = (x0, y0, x1, y1) => [[[lon0 + x0 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y0 * my]]];
+  const P = (mp) => (mp.length === 1 ? { type: 'Polygon', coordinates: mp[0] } : { type: 'MultiPolygon', coordinates: mp });
+  // Bestand 1-27 (300 × 150 m) er hogd i 0–200 × 15–135 m. Igjen: en 15 m stripe i nord og i sør, og en bred blokk i øst.
+  const C = { id: 'c', nr: '1-27', treslag: 'G', bonitet: 17, hogstklasse: 4, alder: 50, geometri: P(PC.difference([R(0, 0, 300, 150)], [R(0, 15, 200, 135)])), tiltak: [] };
+  const H = { id: 'h', nr: '1-80', treslag: 'G', bonitet: 17, hogstklasse: 1, tetthetsklasse: 'a', alder: 0, geometri: P([R(0, 15, 200, 135)]) };
+  const N1 = { id: 'n1', nr: '1-30', treslag: 'G', bonitet: 20, hogstklasse: 4, alder: 58, geometri: P([R(0, 150, 200, 250)]) }; // lik skog i nord
+  const N2 = { id: 'n2', nr: '1-31', treslag: 'F', bonitet: 11, hogstklasse: 2, alder: 15, geometri: P([R(0, -100, 200, 0)]) }; // ulik skog i sør
+  const S = { bestand: [C, H, N1, N2], ajourforinger: [] };
+  const post = { id: 'p1', for: [{ ...JSON.parse(JSON.stringify(C)), geometri: P([R(0, 0, 300, 150)]) }], nye: ['h'], logg: [], deling: [{ fra: 'c', hogd: ['h'], rest: ['c'] }] };
+  S.ajourforinger.push(post);
+  assert.ok(likSkog(C, N1)); assert.ok(!likSkog(C, N2)); assert.ok(!likSkog(C, { ...N1, hogstklasse: 5 })); assert.ok(!likSkog(C, { ...N1, alder: 70 }));
+  assert.equal(ryddRester(S, post, PC, { T }), 2);
+  const daa = (id) => T.area(S.bestand.find((b) => b.id === id).geometri) / 1000;
+  assert.ok(Math.abs(daa('c') - 15) < 0.5, `østblokka beholder 1-27 (${daa('c')})`);
+  assert.ok(Math.abs(daa('n1') - 23) < 0.5, 'nordstripa til lik skog'); assert.ok(Math.abs(daa('h') - 27) < 0.5, 'sørstripa til hogstflaten');
+  assert.ok(Math.abs(daa('n2') - 20) < 0.2, 'ulik skog får ingenting');
+  assert.ok(S.bestand.every((b) => b.geometri.type === 'Polygon'), 'ingen flerdelte bestand');
+  assert.match(post.logg.join(' '), /lagt til bestand 1-30 \(lik skog\).*lagt til bestand 1-80 \(hogstflaten\)/);
+  assert.ok(angre(S, 'p1')); assert.ok(Math.abs(daa('n1') - 20) < 0.2); assert.ok(Math.abs(daa('c') - 45) < 0.5); assert.ok(!S.bestand.some((b) => b.id === 'h'));
+  // Bare smale rester: bestandet forsvinner, alt går til hogstflaten.
+  const C2 = { ...C, geometri: P(PC.difference([R(0, 0, 200, 150)], [R(0, 15, 200, 135)])) }; const H2 = { ...H };
+  const S2 = { bestand: [C2, H2], ajourforinger: [] }; const p2 = { id: 'p2', for: [JSON.parse(JSON.stringify(C2))], nye: ['h'], logg: [], deling: [{ fra: 'c', hogd: ['h'], rest: ['c'] }] };
+  ryddRester(S2, p2, PC, { T }); assert.deepEqual(S2.bestand.map((b) => b.id), ['h']); assert.match(p2.logg.at(-1), /1-27 er borte/);
+});
+
 test('Avvik fra satellitt med de nyeste bildene (Sentinel-2): hogd halve bestand, hogstår mot grunnlagsåret, nytt bestand', async () => {
   let PC; try { PC = (await import('polygon-clipping')).default; } catch { return; }
   const SA = await import('../js/satellitt-avvik.js'); const TH = await import('../js/trehoyde.js');
