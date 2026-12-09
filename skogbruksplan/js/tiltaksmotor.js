@@ -6,11 +6,13 @@ import { ungskogData, pleieDekning } from './ungskog.js';
 import { STANDARD_INNSTILLINGER, startTilstand, laavesteHogstalder, beregnetHogstklasse, hogstklasseFor, foryngelse, arligTilvekstDaa, hogstAndel, hogstNettoPerM3, tiltakKostnad, nyId, TILTAKSTYPER, hkGrenser } from './model.js';
 import { pefcAlder, avstand } from './pefc.js';
 import { misForBestand } from './mis-bestand.js';
-import { bestandsverdi, STANDARD_VERDI } from './verdi.js';
+import { bestandsverdi, verdiVedAar, STANDARD_VERDI } from './verdi.js';
+import * as MARKA from './markaforskrift.js';
+import { planleggFlater, naboGraf, aapneNaa, planlagteFlater } from './flater.js';
 import { risikoPerBestand } from './skade.js';
 import { KILDER as SKJOTSEL_KILDER, treslagValg, plantetallVoksested, suppleringsgrense, treantallEtterPleie, forsteTynningSenest, sisteTynningHo, overhoyde, maksUttak, overholdtGran, raateAndel, RAATE_SKIFTE, ROTSTOP_TEKST, SKOGFOND_MIN_DAA } from './skjotselsregler.js';
 
-export const MOTOR_VERSJON = 1;
+export const MOTOR_VERSJON = 2;
 
 export const KILDER = {
   forskrift: { navn: 'Forskrift om bærekraftig skogbruk §§ 6–7: foryngelsesplikt og tilrådd plantetall per bonitet', url: 'https://lovdata.no/dokument/SF/forskrift/2006-06-07-593' },
@@ -24,6 +26,7 @@ export const KILDER = {
   karbonOmlop: { navn: 'Verra VM0045 (IFM): kreditter for økt karbonlager mot en referanse – utsatt hogst, redusert hogst, avsetning, gjødsling og bedre foryngelse', url: 'https://verra.org/documents/vm0045-improved-forest-management-using-dynamic-matched-baselines-from-national-forest-inventories-v1-2' },
   klimatiltak: { navn: 'Landbruksdirektoratet: tilskudd til klimatiltak i skog – gjødsling 40 %, tettere planting 30 %, suppleringsplanting 30 %', url: 'https://www.landbruksdirektoratet.no/nb/skogbruk/ordninger-for-skogbruk/tilskudd-til-tettere-skogplanting-som-klimatiltak' },
   torv: { navn: 'NIBIO: Hogst og grøfting på torvmark gir utslipp av CO₂ fra nedbrytning av torv', url: 'https://www.nibio.no/' },
+  markaforskrift: MARKA.KILDE,
   okonomi: { navn: 'Faustmann – forventningsverdi og optimalt hogsttidspunkt (SkogIQ verdiberegning med dine priser og rente)', url: null },
   ...SKJOTSEL_KILDER,
 };
@@ -33,6 +36,7 @@ export const PRINSIPPER = {
   balansert: { navn: 'Balansert', beskrivelse: 'Økonomisk optimalt hogsttidspunkt, lukket hogst der det passer biologisk, jevn avvirkning rundt tilveksten.', hogstFaktor: 1.25, lukket: 0, forlengelse: 0 },
   okonomi: { navn: 'Økonomi først', beskrivelse: 'Hogst ved økonomisk optimum, flatehogst med planting på god bonitet, større rom for å ta ut hogstmoden skog tidlig.', hogstFaktor: 1.6, lukket: -1, forlengelse: 0 },
   biologi: { navn: 'Biologi og miljø først', beskrivelse: 'Mer lukket hogst, 10 år lengre omløp, avvirkning under tilveksten og mer naturlig foryngelse.', hogstFaktor: 0.9, lukket: 2, forlengelse: 10 },
+  marka: { navn: 'Marka og friluftsliv', beskrivelse: 'Etter markaforskriften: hogstflater på høyst 30 eller 50 daa medregnet ungskog under 2 m, frøtre-, skjerm- og lukket hogst der skogen foryngres naturlig, søknad til kommunen før hogst og ingen plantevernmidler. Innenfor reglene legges hogstene og flatene der de gir best økonomi for skogeieren.', hogstFaktor: 1.25, lukket: 1, forlengelse: 0, marka: true },
   karbon: { navn: 'Karbon og klima', beskrivelse: 'For skog som skal gi karbonkreditter: 20 år lengre omløp, avvirkning godt under tilveksten, ingen flatehogst på torv, tett foryngelse med foredlede planter og gjødsling før hogst. Stormutsatt skog hogges før den blåser ned.', hogstFaktor: 0.6, lukket: 1, forlengelse: 20, karbon: true },
 };
 
@@ -103,9 +107,11 @@ function miljohensyn(S, b) {
 }
 
 // Velger hogstform for et hogstmodent bestand. Gir { form, for, mot, tekst }.
-function velgHogstform(S, b, risiko, prinsipp) {
+function velgHogstform(S, b, risiko, prinsipp, marka = false) {
   const s = startTilstand(b); const bo = s.h40; const ts = b.treslag || 'G';
   const forL = []; const motL = []; let poeng = PRINSIPPER[prinsipp].lukket;
+  if (prinsipp === 'marka') forL.push('prinsippet «Marka og friluftsliv»');
+  else if (marka) { poeng += 1; forL.push('bestandet ligger i Marka (markaforskriften § 4)'); }
   if (prinsipp === 'biologi') forL.push('prinsippet «biologi og miljø først»');
   if (prinsipp === 'okonomi') motL.push('prinsippet «økonomi først»');
   if (prinsipp === 'karbon') forL.push(iKarbonprosjekt(S, b) ? 'bestandet er med i karbonprosjektet' : 'prinsippet «karbon og klima»');
@@ -121,6 +127,7 @@ function velgHogstform(S, b, risiko, prinsipp) {
   if (ts === 'L') { poeng -= 1; motL.push('lauvskog foryngres best med flatehogst'); }
   if (poeng >= 3) return { form: 'lukket', tekst: `Lukket hogst valgt: ${forL.join(', ')}${motL.length ? ` (vurdert mot: ${motL.join(', ')})` : ''}.` };
   const vurdert = forL.length ? ` Lukket hogst er vurdert (${forL.join(', ')}), men ${motL.length ? motL.join(', ') : 'samlet sett gir flatehogst bedre resultat her'}.` : motL.length ? ` ${motL[0][0].toUpperCase()}${motL.join(', ').slice(1)}.` : '';
+  if (marka && ts === 'F' && bo <= 17 && risiko?.storm?.nivaa?.id !== 'hoy') return { form: 'frotre', tekst: `Frøtrestilling: furu foryngres godt naturlig med 5–10 frøtrær/daa og markberedning. ${MARKA.TEKST.foryngelse}${vurdert}` };
   if (ts === 'F' && bo <= 14) return { form: 'frotre', tekst: `Frøtrestilling: furu på middels/lav bonitet foryngres godt naturlig med 5–10 frøtrær/daa og markberedning.${vurdert}` };
   if (ts === 'L') return { form: 'flate-naturlig', tekst: `Flatehogst med naturlig foryngelse av lauv.${vurdert}` };
   return { form: 'flate', tekst: `Flatehogst med planting.${vurdert}` };
@@ -143,6 +150,7 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
     ut.push({ b, type, aar: Math.max(iAar, Math.round(aar)), prioritet, kommentar, begrunnelse, kilder, periode: aar < iAar + 10 ? 'kort' : 'lang', regel: ekstra.regel || type, ...ekstra });
   };
   const hogstKandidater = [];
+  let tynningSpredt = 0;
   const utvalg = S.bestand.filter((b) => !bestandIder || bestandIder.includes(b.id));
 
   // Foryngelseskjede etter hogst (flate) eller for hogstflater uten foryngelse.
@@ -262,6 +270,8 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
           const uttakDaa = volDa * hogstAndel('tynning', inn);
           if (uttakDaa >= 3) {
             const netto = uttakDaa * (b.areal || 0) * hogstNettoPerM3('tynning', b, inn);
+            // Marka: tynning som skulle vært gjort, spres over de tre første årene (jevnere drift og færre søknader på én gang).
+            if (P.marka && om === 0) om = (tynningSpredt++) % 3;
             legg(b, 'tynning', iAar + om, om === 0 ? 1 : 2, `${forste ? 'Første' : 'Andre'}gangstynning ved ${fra}–${til} m (ca. ${Math.round(uttakDaa * (b.areal || 0))} m³)`, `Overhøyde om lag ${hDa.toFixed(0)} m i ${iAar + om}. ${forste ? `Første tynning bør skje senest ved ${forsteTynningSenest(ts, bo)} m overhøyde. ` : ''}Tynning tar ut ${Math.round(hogstAndel('tynning', inn) * 100)} % (maks ${Math.round(maksUttak(forste) * 100)} % av grunnflata for stabilitet) og gir grovere, mer verdifulle trær. Anslått netto ${kr(netto)}.${ts === 'G' ? ` ${ROTSTOP_TEKST}` : ''}`, ['tynning', 'storm'], { regel: 'tynning' });
           }
         }
@@ -292,24 +302,64 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
 
   // Bærekraft: hogstvolum fordeles slik at hver femårsperiode holder seg innenfor tilveksten × faktor.
   const tilvekst = S.bestand.reduce((x, b) => x + arligTilvekstDaa(b) * (b.areal || 0), 0);
-  const tak = Math.max(1, tilvekst * 5 * P.hogstFaktor);
+  // Marka: jevn avvirkning år for år (ett års perioder), ellers femårsperioder.
+  const PL = P.marka ? 1 : 5;
+  const tak = Math.max(1, tilvekst * PL * P.hogstFaktor);
   const periodeVolum = new Map();
-  const periode = (aar) => Math.floor((aar - iAar) / 5);
+  const periode = (aar) => Math.floor((aar - iAar) / PL);
   hogstKandidater.sort((a, c) => a.maalAar - c.maalAar || c.s.alder - a.s.alder);
+  const markaB = (b) => MARKA.gjelder(S, b, prinsipp);
+  const plasserte = [];
   for (const k of hogstKandidater) {
-    const { b, s, opt } = k; const ts = b.treslag || 'G'; const bo = s.h40;
-    const valg = velgHogstform(S, b, k.risiko, prinsippFor(b));
-    const andel = valg.form === 'lukket' ? hogstAndel('lukkethogst', inn) : 1;
+    const { b, s } = k;
+    k.marka = markaB(b);
+    k.valg = velgHogstform(S, b, k.risiko, prinsippFor(b), k.marka);
+    const andel = k.valg.form === 'lukket' ? hogstAndel('lukkethogst', inn) : 1;
     let aar = k.maalAar;
     const vol = (a) => s.volumDaa * (1 + 0.015 * Math.max(0, a - iAar)) * (b.areal || 0) * andel;
     if (balanser) {
-      while (aar <= slutt && (periodeVolum.get(periode(aar)) || 0) + vol(aar) > tak && (periodeVolum.get(periode(aar)) || 0) > 0) aar += 5 - ((aar - iAar) % 5);
+      while (aar <= slutt && (periodeVolum.get(periode(aar)) || 0) + vol(aar) > tak && (periodeVolum.get(periode(aar)) || 0) > 0) aar += PL - ((aar - iAar) % PL);
       if (aar > slutt) continue;
       periodeVolum.set(periode(aar), (periodeVolum.get(periode(aar)) || 0) + vol(aar));
     }
+    k.aar = aar; k.balansertAar = aar;
+    plasserte.push(k);
+  }
+
+  // Markaforskriften § 3: flater (flatehogst og frøtrestilling) planlegges slik at ingen sammenhengende flate – hogd
+  // areal pluss ungskog under 2 m – blir større enn 30/50 daa. Store bestand deles i flere flater over tid; kan en hogst
+  // ikke legges innen 15 år etter planen (ungskogen på naboflata må nå 2 m først), blir den lukket hogst (som ikke omfattes av arealgrensa).
+  const grense = MARKA.gjelderPlan(S, prinsipp) ? MARKA.flategrense(S) : null;
+  const markaPlan = new Map();
+  if (grense) {
+    const flater = plasserte.filter((k) => k.marka && k.valg.form !== 'lukket');
+    if (flater.length) {
+      const nedre = (k) => iAar + Math.max(0, Math.ceil((pefcAlder(k.s.h40)?.nedre ?? 0) - k.s.alder));
+      const ider = new Set(flater.map((k) => k.b.id));
+      const res = planleggFlater(S, flater.map((k) => ({ b: k.b, aar: k.aar, nedreAar: nedre(k), tidlig: k.tidlig })), {
+        iAar, slutt, grense: grense.daa,
+        graf: naboGraf(S.bestand),
+        hendelser: [...aapneNaa(S, { iAar, inn }), ...planlagteFlater(S, { iAar, filter: (t, b) => !ider.has(b.id) })],
+        verdi: (b, a) => verdiVedAar(b, a, inn, vInn, { iAar }),
+        flytteKost: Number(S.markaFlate?.flytteKost) || MARKA.MARKAFORSKRIFT.flytteKost,
+        rente: vInn.rente,
+      });
+      for (const [id, p] of res.plan) markaPlan.set(id, p);
+      for (const b of res.tilLukket) { const k = flater.find((x) => x.b === b); k.valg = { form: 'lukket', tekst: `Lukket hogst valgt: en flatehogst her ville gitt en sammenhengende flate over ${grense.daa} daa med naboflater og ungskog i mer enn 15 år framover (markaforskriften § 3). Lukket hogst omfattes ikke av arealgrensa.` }; k.tilLukket = true; }
+    }
+  }
+
+  for (const k of plasserte) {
+    const { b, s, opt } = k; const ts = b.treslag || 'G'; const bo = s.h40;
+    const valg = k.valg;
+    const andel = valg.form === 'lukket' ? hogstAndel('lukkethogst', inn) : 1;
+    const vol = (a) => s.volumDaa * (1 + 0.015 * Math.max(0, a - iAar)) * (b.areal || 0) * andel;
+    const mp = markaPlan.get(b.id);
+    const aar = mp ? mp.deler[0].aar : k.aar;
     const m3 = vol(aar);
     if (aar - iAar >= 8) gjodsling(b, aar - 10);
-    const utsatt = aar > k.maalAar ? ` Utsatt fra ${k.maalAar} for jevn avvirkning innenfor tilveksten.` : '';
+    const utsatt = k.balansertAar > k.maalAar ? ` Utsatt fra ${k.maalAar} for jevn avvirkning innenfor tilveksten.` : '';
+    const markaTekst = !mp ? '' : `${mp.utsatt > 0 ? ` Markaforskriften § 3: utsatt ${mp.utsatt} år (fra ${k.balansertAar}) så flata ikke blir større enn ${grense.daa} daa sammen med naboflater og ungskog under 2 m.` : ` Flata holder seg innenfor ${grense.daa} daa (markaforskriften § 3) sammen med naboflater og ungskog under 2 m.`}${mp.samdrift.length && mp.gevinst ? ` Hogges sammen med nabobestand (samdrift) – sparer en flytting av maskinene, anslått gevinst ${kr(mp.gevinst)} i nåverdi.` : mp.samdrift.length ? ' Nabobestand hogges samtidig (samdrift).' : ''}`;
     const tidligTekst = {
       overholdt: ` Bestandet er eldre enn yngste alder for hogstklasse V + 10 %. ${ts === 'G' ? 'Gammel gran får mer råte, også i neste omløp, og står dårlig mot vind' : 'Furu kan stå lenger der trærne vokser inn i bedre betalte sortiment, men tynning av så gammel furu lønner seg sjelden'}.`,
       raate: ` ${k.raate} % råte i grana – råten gran bør hogges tidlig, gjerne alt i hogstklasse IV, før verdien faller mer.`,
@@ -325,12 +375,33 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
       legg(b, 'lukkethogst', aar, aar <= iAar + 2 ? 1 : 2, `Lukket hogst (plukk-/gruppehogst), uttak ca. ${Math.round(andel * 100)} % – ca. ${Math.round(m3)} m³`, `${valg.tekst} Mer enn 15 trær/daa står igjen, åpninger under 2 daa, og ny generasjon kommer naturlig. Anslått netto ${kr(netto)} (inkl. ${inn.lukketTillegg ?? 40} kr/m³ høyere driftskostnad).${okonomi}${karbonTekst}${utsatt}`, Pk.karbon ? ['lukket', 'lukketDef', 'pefc', 'okonomi', 'karbonOmlop'] : ['lukket', 'lukketDef', 'pefc', 'okonomi'], { regel: 'lukket', hogstform: 'selektiv', uttak: andel });
       for (let n = aar + 15; n <= slutt; n += 15) legg(b, 'lukkethogst', n, 3, `Nytt lukket hogstinngrep (ca. ${Math.round(andel * 100)} %)`, 'Lukket hogst gjentas med 15–20 års mellomrom mens skogen holdes kontinuerlig dekket.', ['lukket', 'lukketDef'], { regel: 'lukket-gjentak', hogstform: 'selektiv', uttak: andel });
     } else {
-      const netto = m3 * hogstNettoPerM3('sluttavvirkning', b, inn);
       const formTekst = valg.form === 'frotre' ? 'frøtrestilling (5–10 frøtrær/daa)' : 'flatehogst';
-      legg(b, 'sluttavvirkning', aar, aar <= iAar + 2 ? 1 : 2, `Sluttavvirkning – ${formTekst}, ca. ${Math.round(m3)} m³`, `${valg.tekst} Alder ${Math.round(s.alder)} år, laveste hogstalder etter PEFC er ${pefcAlder(bo)?.nedre ?? '–'} år. Anslått netto ${kr(netto)}. Behold minst 10 livsløpstrær/daa og kantsoner mot vann (PEFC).${tidligTekst}${vinterTekst} Sett av nok skogfond til ny skog – normalt minst ${SKOGFOND_MIN_DAA.toLocaleString('nb-NO')} kr/daa ved flatehogst.${okonomi}${karbonTekst}${utsatt}`, Pk.karbon ? ['okonomi', 'pefc', 'karbonOmlop'] : ['okonomi', 'pefc'], { regel: 'sluttavvirkning', hogstform: valg.form === 'frotre' ? 'frotre' : 'flatehogst', ...(k.tidlig ? { tidlig: k.tidlig } : {}) });
-      foryngelseKjede(b, aar, valg.form);
+      const delListe = mp && mp.n > 1 ? mp.deler : [null];
+      for (const del of delListe) {
+        const aarD = del ? del.aar : aar;
+        const m3d = vol(aarD) * (del ? del.daa / (b.areal || 1) : 1);
+        const nettoD = m3d * hogstNettoPerM3('sluttavvirkning', b, inn);
+        legg(b, 'sluttavvirkning', aarD, aarD <= iAar + 2 ? 1 : 2, `Sluttavvirkning – ${formTekst}${del ? ` – flate ${del.nr} av ${del.av} (ca. ${String(Math.round(del.daa * 10) / 10).replace('.', ',')} daa)` : ''}, ca. ${Math.round(m3d)} m³`, `${valg.tekst} Alder ${Math.round(s.alder)} år, laveste hogstalder etter PEFC er ${pefcAlder(bo)?.nedre ?? '–'} år. Anslått netto ${kr(nettoD)}. Behold minst 10 livsløpstrær/daa og kantsoner mot vann (PEFC).${tidligTekst}${vinterTekst} Sett av nok skogfond til ny skog – normalt minst ${SKOGFOND_MIN_DAA.toLocaleString('nb-NO')} kr/daa ved flatehogst.${okonomi}${karbonTekst}${utsatt}${markaTekst}${del ? ` Bestandet er større enn ${grense.daa} daa og deles i ${del.av} flater som hogges etter hverandre når ungskogen på forrige flate har nådd 2 m.` : ''}`, Pk.karbon ? ['okonomi', 'pefc', 'karbonOmlop'] : ['okonomi', 'pefc'], { regel: 'sluttavvirkning', hogstform: valg.form === 'frotre' ? 'frotre' : 'flatehogst', ...(k.tidlig ? { tidlig: k.tidlig } : {}), ...(del ? { arealDaa: Math.round(del.daa * 10) / 10 } : {}) });
+        const fra = ut.length;
+        foryngelseKjede(b, aarD, valg.form);
+        if (del) for (const f of ut.slice(fra)) f.arealDaa = Math.round(del.daa * 10) / 10;
+      }
     }
   }
+  // Marka: tilpass tekstene og legg inn søknad til kommunen før hver hogst (markaforskriften §§ 4–7).
+  const soknader = [];
+  for (const f of ut) {
+    if (!markaB(f.b)) continue;
+    const kilde = () => { if (!f.kilder.includes('markaforskrift')) f.kilder = [...f.kilder, 'markaforskrift']; };
+    if (f.type === 'markberedning') { f.begrunnelse = `${f.begrunnelse} ${MARKA.TEKST.markberedning}`; kilde(); }
+    if (f.type === 'planting' || f.type === 'suppleringsplanting') { f.begrunnelse = `${f.begrunnelse.replace('bruk behandlede eller skjermede planter mot snutebiller', 'bruk mekanisk beskyttede planter mot snutebiller')} ${MARKA.TEKST.planting}`; kilde(); }
+    if (['sluttavvirkning', 'lukkethogst', 'tynning'].includes(f.type)) {
+      f.begrunnelse = `${f.begrunnelse} ${MARKA.TEKST.drift}`; f.marka = true; kilde();
+      if (f.aar >= iAar + 10) continue; // søknaden er gyldig i 2 år – søknader på lang sikt legges inn når planen rulleres
+      soknader.push({ b: f.b, type: 'annet', aar: Math.max(iAar, f.aar - 1), prioritet: 1, kommentar: `Søk kommunen om godkjenning av ${TILTAKSTYPER[f.type]?.navn?.toLowerCase() || f.type} ${f.aar} (markaforskriften § 7)`, begrunnelse: MARKA.TEKST.soknad, kilder: ['markaforskrift'], periode: f.periode, regel: 'marka-soknad', soknadFor: f.aar });
+    }
+  }
+  ut.push(...soknader);
   return ut.sort((a, c) => a.aar - c.aar || a.prioritet - c.prioritet);
 }
 

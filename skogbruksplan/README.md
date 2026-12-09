@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.74.0** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.75.0** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -580,10 +580,39 @@ Andre skogbruksplaner kan vises i kartet sammen med planen som er åpen (`js/fle
 | Tynning | Første tynning ved 12–14 m overhøyde (gran G14+, furu F11+), andre i furu ved 16–18 m. Bare når uttaket er minst 3 m³/daa. | NIBIO: Tynning og skogproduksjon |
 
 - **Bærekraft:** sluttavvirkning og lukket hogst fordeles slik at hver femårsperiode holder seg nær tilveksten. Miljøfigurer, nøkkelbiotoper og verneområder får ingen tiltak.
-- **Prinsipper:** «balansert», «økonomi først» (mer flatehogst, større rom for tidlig hogst), «biologi og miljø først» (mer lukket hogst, 10 år lengre omløp, avvirkning under tilveksten) og «karbon og klima» (se Karbon under). Bestand i et aktivt karbonprosjekt får alltid karbonreglene.
+- **Prinsipper:** «balansert», «økonomi først» (mer flatehogst, større rom for tidlig hogst), «biologi og miljø først» (mer lukket hogst, 10 år lengre omløp, avvirkning under tilveksten) , «Marka og friluftsliv» (markaforskriften, se under) og «karbon og klima» (se Karbon under). Bestand i et aktivt karbonprosjekt får alltid karbonreglene.
 - **Begrunnelse:** hvert tiltak har en begrunnelse og kilder («Hvorfor?») og er merket som automatisk. Manuelle tiltak endres aldri.
 - **Endringer:** når et bestand endres (alder, volum, høyde, treantall, treslag, bonitet, areal eller utførte tiltak), varsler appen i bestandsdetaljen, i Tiltak-fanen og under Innsikt. Du kan oppdatere tiltakene med ett klikk eller beholde dem som de er.
 - **Lukket hogst** er en egen tiltakstype. Den er med i framskriving, økonomi, hogstprognose, verdiberegning og PEFC-klarering.
+
+### Marka og friluftsliv – markaforskriften (`js/markaforskrift.js`, `js/flater.js`, `js/flater-ui.js`)
+
+Prinsippet «Marka og friluftsliv» kan velges når planen lages og i Tiltak-fanen, sammen med de andre prinsippene. Ligger bestand innenfor markagrensa, gjelder reglene for disse bestandene uansett prinsipp, fordi de er lov. Reglene kommer fra [markaforskriften (FOR-2021-09-10-2698)](https://lovdata.no/dokument/LF/forskrift/2021-09-10-2698), sist endret 1.7.2024:
+
+- **§ 3 Flatestørrelse:** en sammenhengende flate kan være høyst 30 daa i Oslo, Asker, Bærum, Østmarka, Sørmarka, Gjelleråsmarka og Nittedal vest for rv. 4, og 50 daa i resten av Marka.
+  - Hogd areal og ungskog under 2 m middelhøyde som grenser mot hverandre, regnes som én flate når den er over 2 daa.
+  - Grensa velges ut fra kommunen. I Nittedal avgjør plasseringen i forhold til rv. 4. Grensa kan også settes for planen i motorkortet.
+  - Lukket hogst omfattes ikke av grensa.
+- **Flateplanleggeren** legger hogstene år for år:
+  - Først kommer hogst som haster. Deretter går hogsten som taper mest på å vente ett år (nåverdi med dine priser og rente) foran.
+  - En hogst utsettes når flata, med naboflater og ungskog, ville blitt for stor.
+  - Bestand over grensa deles i flere flater. Neste flate hogges når ungskogen på den forrige har nådd 2 m, anslått ut fra boniteten (ca. 11–16 år).
+  - Kan en flatehogst ikke legges innen 15 år, blir den lukket hogst.
+  - Hogsten fordeles år for år rundt tilveksten, ikke per femårsperiode.
+- **Samdrift:** et nabobestand som ellers ville blitt hogd innen 5 år, tas i samme drift når to vilkår er oppfylt:
+  - flata holder seg innenfor grensa
+  - sparte flyttekostnader (standard 15 000 kr per drift, kan endres) er større enn tapet ved å hogge tidligere
+- **§ 4 Foryngelse:** frøtrestilling for furu opp til bonitet 17 der stormrisikoen ikke er høy, og sterkere vekt på lukket hogst. Markberedning skal være flekk eller hauging, fordi sammenhengende striper og plogfurer krever løyve. Det skal ikke plantes på stier, løyper, setervoller eller innmark.
+- **§ 5:** ingen plantevernmidler. Bruk mekanisk beskyttede planter.
+- **§ 6:** ikke kjør på stier og løyper, og reparer kjøreskader raskt.
+- **§ 7:** motoren legger inn «Søk kommunen om godkjenning» året før hver hogst de første 10 årene. Godkjenningen er gyldig i 2 år.
+- **Hogstflater år for år** (Tiltak-fanen, og «Farge etter → Hogstflater år for år» i kartet):
+  - hogstkvantum per år (flatehogst, lukket hogst og tynning) mot tilveksten
+  - største sammenhengende åpne flate per år mot grensa
+  - en glider for å velge år, med flatene og bestandene som hogges det året
+  - Forslag fra motoren vises før de er lagt til.
+- Delvis sluttavvirkning (tiltaksareal mindre enn bestandet) tar bare ut volumet på delen i framskrivingen.
+- Markaforskriften overvåkes i kildesjekken (`verktoy/kildesjekk.mjs`), slik at endringer i forskriften fanges opp.
 
 ## Merkedager (banner på dagen)
 

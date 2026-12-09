@@ -134,6 +134,19 @@ export function bestandsverdi(b, inn, vInn = STANDARD_VERDI, { iAar = new Date()
   return { perDaa: best.verdi, slaktPerDaa: slakt, hogstAar: iAar + best.s, alderVedHogst: Math.round(s.alder + best.s), lev, volumVedHogst: V(s.alder + best.s) };
 }
 
+// Nåverdi per daa (i år iAar) av å sluttavvirke bestandet i år «aar» og så drive videre (jordforventningsverdi).
+// Brukes for å regne tapet ved å utsette eller framskynde en hogst, f.eks. når markaforskriften begrenser flatene.
+export function verdiVedAar(b, aar, inn, vInn = STANDARD_VERDI, { iAar = new Date().getFullYear() } = {}) {
+  const s = startTilstand(b);
+  const treslag = b.treslag || 'G';
+  const netto = rotnettoPerM3(treslag, inn);
+  const { lev } = jordverdi(treslag, s.h40, inn, vInn);
+  const r = r100(vInn.rente);
+  const t = Math.max(0, aar - iAar);
+  const V = volumMot(s.alder, s.volumDaa, s.h40, treslag);
+  return (V(s.alder + t) * netto + lev) / (1 + r) ** t;
+}
+
 export function verdiberegning(S, vInn = STANDARD_VERDI, { iAar = new Date().getFullYear(), utenProduksjonIder = new Set() } = {}) {
   const inn = S.innstillinger;
   const r = r100(vInn.rente);

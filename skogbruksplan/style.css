@@ -2221,3 +2221,18 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 }
 .sa-serie { margin: 4px 0 8px; }
 .sa-serie figcaption { font-size: 12px; margin-top: 2px; }
+
+/* Hogstflater år for år og markaforskriften i tiltaksmotoren */
+.marka-motor { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 13px; line-height: 1.45; }
+.marka-motor .verktoyrad { margin: 8px 0 6px; }
+.marka-motor a { font-size: 12px; }
+.flater-tall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.flater-tall div { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+.flater-tall b { display: block; font: 600 17px var(--font-display); }
+.flater-tall small { color: var(--muted); font-size: 11.5px; }
+.flater-varsel { background: var(--signal-soft); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.flater-h { margin: 12px 0 4px; font-size: 13px; color: var(--text-2); }
+.flater-aar { font-size: 13px; line-height: 1.5; margin-top: 6px; }
+.flater-aar ul { margin: 4px 0 0; padding-left: 18px; }
+.flater-aar li.over { color: var(--danger); font-weight: 600; }
+@media (max-width: 520px) { .flater-tall b { font-size: 15px; } }

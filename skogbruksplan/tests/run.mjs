@@ -6461,3 +6461,87 @@ test('Fôrplan: grovfôrlager, rasjon for melkeku og sau, hønsefôr og budsjett
   assert.ok(k.some((x) => x.nivaa === 'avvik' && /rekker ikke/.test(x.tittel))); assert.ok(k.some((x) => /siloen/.test(x.tittel)));
   assert.deepEqual(F.kontrollerForplan({ dyr: [{ slag: 'hest', antall: 2 }] }), [], 'bare for melkeku, sau og høns');
 });
+
+test('Markaforskriften: flategrense etter kommune, Nittedal ved rv. 4 og valgt grense', async () => {
+  const M = await import('../js/markaforskrift.js');
+  assert.equal(M.flategrense({ eiendom: { kommunenr: '3203' } }).daa, 30); // Asker
+  assert.equal(M.flategrense({ eiendom: { kommunenr: '0301' } }).daa, 30); // Oslo
+  assert.equal(M.flategrense({ eiendom: { kommune: 'Lunner' } }).daa, 50);
+  assert.equal(M.flategrense({ eiendom: { kommunenr: 3036 } }).daa, 50); // Nannestad (gammelt nr.)
+  const pt = (lon, lat) => ({ eiendom: { kommune: 'Nittedal' }, bestand: [{ geometri: { type: 'Point', coordinates: [lon, lat] } }] });
+  assert.equal(M.flategrense(pt(10.83, 60.05)).daa, 30); assert.equal(M.flategrense(pt(10.95, 60.1)).daa, 50); assert.equal(M.flategrense(pt(10.95, 59.95)).daa, 30);
+  assert.ok(M.flategrense(pt(10.95, 60.1)).usikker);
+  assert.deepEqual([M.flategrense({ eiendom: { kommune: 'Lunner' }, markaFlate: { grense: 30 } }).daa, M.flategrense({ eiendom: { kommune: 'Lunner' }, markaFlate: { grense: 30 } }).kilde], [30, 'valgt']);
+  assert.ok(M.aarTil2m(17) < M.aarTil2m(11) && M.aarTil2m(17, 'F') > M.aarTil2m(17, 'G'));
+  assert.ok(M.gjelder({}, { id: 'x' }, 'marka')); assert.ok(!M.gjelder({}, { id: 'x' }, 'balansert'));
+  assert.ok(M.gjelder({ marka: { iMarka: true, bestand: { x: 0.4 } } }, { id: 'x' }, 'balansert'));
+  assert.ok(!M.gjelder({ marka: { iMarka: true, bestand: {} } }, { id: 'y' }, 'balansert'));
+});
+
+test('Hogstflater: planleggeren holder sammenhengende flater under grensa, deler store bestand og slår sammen naboer', async () => {
+  const F = await import('../js/flater.js');
+  const lon0 = 10.5; const lat0 = 59.9; const mx = 1 / (111320 * Math.cos(lat0 * Math.PI / 180)); const my = 1 / 110540;
+  const R = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[lon0 + x0 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y0 * my]]] });
+  const moden = { treslag: 'G', bonitet: 17, alder: 90, volumDaa: 30, tiltak: [] };
+  // Fire hogstmodne bestand på rad (20 daa hver, 200 × 100 m) og ett stort på 70 daa lenger unna.
+  const S = { bestand: [0, 1, 2, 3].map((i) => ({ id: `b${i}`, nr: `${i}`, areal: 20, ...moden, geometri: R(i * 200, 0, i * 200 + 200, 100) })) };
+  S.bestand.push({ id: 'stor', nr: 'S', areal: 70, ...moden, geometri: R(0, 1000, 700, 1100) });
+  const graf = F.naboGraf(S.bestand);
+  assert.ok(graf.get('b0').has('b1') && graf.get('b1').has('b2') && !graf.get('b0').has('b2') && !graf.get('b0').has('stor'));
+  const res = F.planleggFlater(S, S.bestand.map((b) => ({ b, aar: 2027, nedreAar: 2027 })), { iAar: 2027, slutt: 2056, grense: 30, graf, flytteKost: 0 });
+  const hend = res.hendelser;
+  for (let aar = 2027; aar <= 2056; aar++) for (const k of F.klynger(graf, hend, aar)) assert.ok(k.daa <= 30 + 1e-6, `flate ${k.daa} daa i ${aar}`);
+  assert.equal(res.plan.get('stor').n, 3); assert.equal(res.plan.get('stor').deler.length, 3);
+  const aar = res.plan.get('stor').deler.map((d) => d.aar); assert.ok(aar[1] - aar[0] >= 10 && aar[2] - aar[1] >= 10, `delene må vente på 2 m: ${aar}`);
+  assert.equal(res.plan.get('b0').deler[0].aar, 2027); assert.equal(res.plan.get('b2').deler[0].aar, 2027); // annenhver kan tas med en gang
+  assert.ok(res.plan.get('b1').deler[0].aar > 2027);
+  // Med en ungskogflate på 15 daa ved siden av b0 blir b0 utsatt (20 + 15 > 30).
+  const S2 = { bestand: [...S.bestand, { id: 'ung', nr: 'U', areal: 15, treslag: 'G', bonitet: 17, alder: 3, hogstklasse: 1, tiltak: [], geometri: R(-150, 0, 0, 100) }] };
+  const g2 = F.naboGraf(S2.bestand);
+  const r2 = F.planleggFlater(S2, [{ b: S2.bestand[0], aar: 2027, nedreAar: 2027 }], { iAar: 2027, slutt: 2056, grense: 30, graf: g2, hendelser: F.aapneNaa(S2, { iAar: 2027 }) });
+  assert.ok(r2.plan.get('b0').deler[0].aar > 2027 && r2.plan.get('b0').utsatt > 0);
+  // Samdrift: to små naboer (10 + 12 daa) der den ene ellers hogges om 3 år, tas sammen når flyttekostnaden er høy.
+  const S3 = { bestand: [{ id: 'x', nr: 'X', areal: 10, ...moden, geometri: R(0, 0, 100, 100) }, { id: 'y', nr: 'Y', areal: 12, ...moden, geometri: R(100, 0, 220, 100) }] };
+  const g3 = F.naboGraf(S3.bestand);
+  const kand = [{ b: S3.bestand[0], aar: 2027, nedreAar: 2027 }, { b: S3.bestand[1], aar: 2030, nedreAar: 2027 }];
+  const r3 = F.planleggFlater(S3, kand, { iAar: 2027, slutt: 2056, grense: 30, graf: g3, flytteKost: 20000, verdi: () => 0 });
+  assert.equal(r3.plan.get('y').deler[0].aar, 2027); assert.deepEqual(r3.plan.get('y').samdrift, ['x']);
+  const r4 = F.planleggFlater(S3, kand, { iAar: 2027, slutt: 2056, grense: 20, graf: g3, flytteKost: 20000, verdi: () => 0 });
+  assert.notEqual(r4.plan.get('y').deler[0].aar, 2027, 'samdrift ikke når flata blir for stor');
+});
+
+test('Framskriving: sluttavvirkning av en del av bestandet tar ut volumet på delen', async () => {
+  const { framskriv } = await import('../js/model.js');
+  const b = { id: 'a', treslag: 'G', bonitet: 17, alder: 90, volumDaa: 30, areal: 60, tiltak: [{ type: 'sluttavvirkning', aar: 2027, status: 'planlagt', arealDaa: 30 }, { type: 'sluttavvirkning', aar: 2040, status: 'planlagt' }] };
+  const { aarRader } = framskriv([b], 15, undefined, { startAar: 2027 });
+  assert.ok(Math.abs(aarRader[0].avvirkning - 900) < 1, `halve volumet: ${aarRader[0].avvirkning}`);
+  assert.equal(aarRader[0].avvType.flate, aarRader[0].avvirkning);
+  assert.ok(aarRader[13].avvirkning > 0 && aarRader[14].staaende < aarRader[12].staaende / 5);
+});
+
+test('Tiltaksmotor «Marka og friluftsliv»: søknad før hogst, ingen plantevernmidler og flater innenfor 30 daa', async () => {
+  const M = await import('../js/tiltaksmotor.js'); const F = await import('../js/flater.js');
+  const lon0 = 10.5; const lat0 = 59.9; const mx = 1 / (111320 * Math.cos(lat0 * Math.PI / 180)); const my = 1 / 110540;
+  const R = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[lon0 + x0 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y0 * my]]] });
+  const S = { eiendom: { kommune: 'Bærum' }, innstillinger: {}, bestand: [0, 1, 2, 3, 4].map((i) => ({ id: `b${i}`, nr: `1-${i}`, areal: 20, treslag: 'G', bonitet: 20, alder: 85, volumDaa: 35, tiltak: [], geometri: R(i * 200, 0, i * 200 + 200, 100) })) };
+  assert.ok(M.PRINSIPPER.marka);
+  const f = M.genererTiltak(S, { iAar: 2027, horisont: 30, prinsipp: 'marka' });
+  const hogst = f.filter((x) => x.type === 'sluttavvirkning');
+  assert.ok(hogst.length >= 3);
+  assert.ok(hogst.every((x) => x.kilder.includes('markaforskrift')));
+  assert.ok(f.some((x) => x.regel === 'marka-soknad' && /§ 7/.test(x.kommentar)));
+  assert.ok(f.filter((x) => x.type === 'planting').every((x) => /plantevernmidler er ikke tillatt/.test(x.begrunnelse)));
+  const kopi = { ...S, bestand: S.bestand.map((b) => ({ ...b, tiltak: f.filter((x) => x.b.id === b.id).map(M.tilTiltak) })) };
+  const t = F.flateTidslinje(kopi, { iAar: 2027, horisont: 30, grense: 30 });
+  assert.ok(t.aar.every((r) => r.maksFlate <= 30 + 1e-6), `største flate ${Math.max(...t.aar.map((r) => r.maksFlate))}`);
+  assert.ok(t.aar.some((r) => r.flate > 0) && t.aar[0].tilvekst > 0);
+  // Uten Marka (balansert, utenfor markagrensa) kommer ingen søknader.
+  const g = M.genererTiltak(S, { iAar: 2027, horisont: 30, prinsipp: 'balansert' });
+  assert.ok(!g.some((x) => x.regel === 'marka-soknad'));
+  // Innenfor markagrensa gjelder reglene uansett prinsipp.
+  const h = M.genererTiltak({ ...S, marka: { iMarka: true, bestand: Object.fromEntries(S.bestand.map((b) => [b.id, 1])) } }, { iAar: 2027, horisont: 30, prinsipp: 'okonomi' });
+  assert.ok(h.some((x) => x.regel === 'marka-soknad'));
+  const ui = await import('../js/flater-ui.js');
+  const html = ui.flaterKortHtml(t, { valgt: 2027, grenseInfo: { tekst: '30 daa (Bærum)' } });
+  assert.ok(/<svg/.test(html) && /grense 30 daa/.test(html) && /id="flAar"/.test(html));
+});
