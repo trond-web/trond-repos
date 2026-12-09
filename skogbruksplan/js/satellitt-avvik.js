@@ -35,7 +35,15 @@ export const STANDARD = {
   svekketFor: 0.55,  // … og var frisk skog (NBR minst dette) i referansesommeren
   svekketAarFor: 2,  // referansesommeren: så mange år før de nyeste bildene
   minSvekketDaa: 2,  // svekket skog markeres fra 2 daa (tørre trær og barkbilleangrep kommer ofte i små flekker)
+  // Tidligere hogst: flater som ble hogd etter 2017 og har grodd til igjen, ser ut som skog på de nyeste bildene.
+  // Laveste NBR i en sommer etter 2017 under aapenNbr, og skog (minst skogFor) sommeren 2017.
+  skogFor: 0.55,     // NBR sommeren 2017: det sto skog
+  motstridAar: 10,   // planens alder er minst så mange år høyere enn årene siden hogsten: planen har ikke fått med hogsten
+  ungskogAar: 5,     // så mange år etter hogsten, og grønt igjen (NBR minst ungskogNbr), regnes flaten som ungskog (HK II)
+  ungskogNbr: 0.5,
 };
+// Økes når søket finner mer enn før, så planer som er sjekket med en eldre utgave, sjekkes på nytt (nyereBilder).
+export const METODE = 2;
 export const KILDER = {
   s2: { navn: 'Nyeste satellittbilder (Sentinel-2)', zoom: 14, kilde: 'Satellitt (Sentinel-2)' },
   hoyde: { navn: 'Trehøyde fra satellitt (Meta/WRI)', zoom: 16, kilde: 'Satellitt (Meta/WRI)' },
@@ -83,7 +91,9 @@ const RUTE = {
   // referansesommeren – tørre eller døende trær, barkbiller, vindfall i bestandet eller tynning). ref: verdiene samme sted før.
   s2: (l, plan, o, ref) => {
     const v = l.filter((x) => x !== S2_INGEN); if (v.length < l.length / 2) return { info: null, klasse: null };
-    const nbr = nbrFra(median(v)); if (plan >= o.minPlanS2 && nbr < o.aapenNbr) return { info: { nbr }, klasse: 'hogd' };
+    const nbr = nbrFra(median(v));
+    if (o.historisk) { const rv = (ref || []).filter((x) => x != null && x !== S2_INGEN); const nbrFor = rv.length >= l.length / 2 ? nbrFra(median(rv)) : null; return { info: { nbr, nbrFor }, klasse: nbr < o.aapenNbr && nbrFor != null && nbrFor >= o.skogFor ? 'hogd' : 'ok' }; }
+    if (plan >= o.minPlanS2 && nbr < o.aapenNbr) return { info: { nbr }, klasse: 'hogd' };
     const rv = (ref || []).filter((x) => x != null && x !== S2_INGEN); const nbrFor = rv.length >= l.length / 2 ? nbrFra(median(rv)) : null;
     const svekket = plan >= o.minPlanS2 && nbrFor != null && nbrFor >= o.svekketFor && nbrFor - nbr >= o.svekketFall;
     return { info: { nbr, nbrFor }, klasse: svekket ? 'svekket' : 'ok' };
@@ -303,6 +313,13 @@ export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () 
   const liste = (S.bestand || []).filter((b) => b.geometri); const ut = []; let i = 0;
   const s2dato = datoer?.length ? datoer.at(-1) : `${aar}`;
   if (!hentS2) return { laget: new Date().toISOString().slice(0, 10), funn: [] };
+  { const ras = hentS2; const mem = new Map(); hentS2 = (y, x, z) => { const k = `${y}/${x}/${z}`; if (!mem.has(k)) { mem.set(k, Promise.resolve(ras(y, x, z)).catch(() => null)); if (mem.size > 400) mem.delete(mem.keys().next().value); } return mem.get(k); }; }
+  // Laveste verdi per piksel over somrene etter 2017 (tidligere hogst som har grodd til igjen).
+  const minFlis = async (x, y) => {
+    let m = null;
+    for (let aa = S2_FORSTE_AAR + 1; aa <= aar; aa++) { const d = await hentS2(aa, x, y); if (!d) continue; if (!m) { m = Uint8Array.from(d); continue; } for (let i = 0; i < m.length; i++) if (d[i] !== S2_INGEN && (m[i] === S2_INGEN || d[i] < m[i])) m[i] = d[i]; }
+    return m;
+  };
   for (const b of liste) {
     i++; if (i % 5 === 1) framdrift(`Leter etter hogst og skade på satellittbildene … ${i} av ${liste.length} bestand`);
     try {
@@ -317,6 +334,7 @@ export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () 
         }
         behold.push(f);
       }
+      if (o.skogFor != null && !behold.some((f) => f.type === 'hogd')) behold.push(...await tidligereHogst(b, { o, aar, iAar, hentS2, minFlis, PC, dato: s2dato, G }));
       if (hentEfda) for (const f of behold) { const a = aarsak(await skaderI(f.geo, hentEfda).catch(() => null)); if (a) f.efda = a; }
       ut.push(...behold);
     } catch { /* ett bestand som feiler, stopper ikke resten */ }
@@ -325,7 +343,31 @@ export async function finnAvvik(S, hentFlis, PC, { o = STANDARD, framdrift = () 
   const ignorert = new Set((S.satAvvik?.funn || []).filter((f) => f.status === 'ignorert').map((f) => `${f.id}|${Math.round(f.areal)}`));
   for (const f of ut) if (ignorert.has(`${f.id}|${Math.round(f.areal)}`)) f.status = 'ignorert';
   const orden = (f) => ({ hogd: 0, svekket: 1 }[f.type] ?? 2);
-  return { laget: new Date().toISOString().slice(0, 10), funn: ut.sort((a, b) => orden(a) - orden(b) || String(a.nr).localeCompare(String(b.nr), 'nb', { numeric: true })) };
+  return { laget: new Date().toISOString().slice(0, 10), metode: METODE, funn: ut.sort((a, b) => orden(a) - orden(b) || String(a.nr).localeCompare(String(b.nr), 'nb', { numeric: true })) };
+}
+
+// Tidligere hogst i ett bestand: områder som var skog sommeren 2017, var åpne en sommer etter det, og som planen
+// fortsatt har som eldre skog (alderen i planen er minst motstridAar høyere enn årene siden hogsten). Flaten kan ha
+// grodd til igjen, så de nyeste bildene alene viser den ikke. Hogståret er første sommer flaten var åpen.
+export async function tidligereHogst(b, { o = STANDARD, aar, iAar = new Date().getFullYear(), hentS2, minFlis, PC, dato = null, G = null }) {
+  if (b.alder == null || aar <= S2_FORSTE_AAR + 1) return [];
+  if (b.alder < o.motstridAar + 1) return []; // ung skog i planen: en hogst etter 2017 kan ikke gi stor motstrid
+  const funn = await avvikIBestand(b, minFlis, PC, { o: { ...o, historisk: true }, kilde: 's2', aar, dato, hentRef: (x, y) => hentS2(S2_FORSTE_AAR, x, y) });
+  const ut = [];
+  for (const f of funn.filter((x) => x.type === 'hogd')) {
+    const serie = {}; for (let aa = S2_FORSTE_AAR + 1; aa <= aar; aa++) serie[aa] = await nbrI(f.geo, aa, hentS2).catch(() => null);
+    const h = Object.keys(serie).map(Number).find((aa) => serie[aa] != null && serie[aa] < o.aapenNbr + 0.05); if (h == null) continue;
+    const nbrMin = Math.min(...Object.values(serie).filter((x) => x != null));
+    // En hogstflate gror sakte til: den er åpen flere somre på rad. Én enkelt sommer med lav verdi (skyer, tørke,
+    // ungskogpleie) regnes ikke. Tydelig: åpen (under 0,5) de tre første somrene, eller alle somrene siden hogsten.
+    const etter = [h, h + 1, h + 2].filter((aa) => aa <= aar).map((aa) => serie[aa]);
+    if (h < aar && !(serie[h + 1] != null && serie[h + 1] < o.aapenNbr + 0.1)) continue;
+    const tydelig = etter.every((x) => x != null && x < 0.5);
+    const siden = iAar - h; if (b.alder - siden < o.motstridAar) continue; // planen har allerede ung skog her
+    const nbrNaa = await nbrI(f.geo, aar, hentS2).catch(() => null);
+    ut.push({ ...f, id: `sa-${b.id}-s2-tidligere`, historisk: true, tydelig, nbrSerie: Object.entries(serie).filter(([, v]) => v != null).map(([k, v]) => [Number(k), Math.round(v * 100) / 100]), hogstAar: h, nbrMin: nbrMin != null ? Math.round(nbrMin * 100) / 100 : null, nbrNaa: nbrNaa != null ? Math.round(nbrNaa * 100) / 100 : null, planAlder: b.alder, grunnlagAar: G, motGrunnlag: hogstMotGrunnlag({ hogstAar: h }, G) });
+  }
+  return ut;
 }
 
 // Hva som endres i bestandet (eller den nye delen) når funnet brukes.
@@ -333,6 +375,8 @@ export function endringer(b, f, { iAar = new Date().getFullYear() } = {}) {
   const aar = f.kilde === 's2' ? (f.hogstAar || f.aapenFra || f.aar) : f.dato ? Number(f.dato.slice(0, 4)) : null;
   if (f.type === 'svekket') return {}; // egenskapene er ukjente – et kontrolltiltak legges inn i stedet
   // Ny hogstflate: I a. Foryngelsen skal være på plass innen fristen i forskriften, og tettheten vurderes i felt etterpå.
+  // Tidligere hogst som har grodd til: ungskog (HK II) når det er gått noen år og flaten er grønn igjen.
+  if (f.type === 'hogd' && f.historisk && aar && iAar - aar >= STANDARD.ungskogAar && (f.nbrNaa ?? 0) >= STANDARD.ungskogNbr) return { hogstklasse: 2, alder: iAar - aar, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: null };
   if (f.type === 'hogd') return { hogstklasse: 1, alder: aar ? Math.max(0, iAar - aar) : 0, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: 'a' };
   return { hoyde: f.middel };
 }
@@ -352,6 +396,12 @@ function tekstUten(f) {
     const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
     const fall = f.nbrFor != null ? ` Vegetasjonsindeksen (NBR) har falt fra ${komma(f.nbrFor)} til ${komma(f.nbr)} siden sommeren ${f.refAar}.` : '';
     return `${omfang} ser svekket ut på de nyeste satellittbildene (Sentinel-2, sommeren ${f.aar}): skogen står fortsatt, men er tydelig tørrere eller glissere enn før.${fall} Det kan være tørre eller døende trær, barkbiller, vindfall i bestandet eller en tynning. Kontroller i felt.`;
+  }
+  if (f.kilde === 's2' && f.historisk) {
+    const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
+    const gront = f.nbrNaa != null && f.nbrNaa >= STANDARD.ungskogNbr ? ` Flaten har grodd til igjen (NBR ${komma(f.nbrNaa)} sommeren ${f.aar}), så den ser ut som skog på de nyeste bildene alene.` : '';
+    const usikker = f.tydelig ? '' : ' Flaten grodde raskt til igjen, så det kan også ha vært en tynning eller ungskogpleie. Kontroller før du oppdaterer.';
+    return `${omfang} ble trolig hogd mellom sommeren ${f.hogstAar - 1} og sommeren ${f.hogstAar}: satellittbildene (Sentinel-2) viser skog i 2017 og en åpen flate fra ${f.hogstAar} (NBR ned til ${komma(f.nbrMin)}). Planen har ${f.planAlder} år gammel skog her, men hogsten er bare omtrent ${Math.max(0, f.aar - f.hogstAar)} år gammel.${gront}${usikker}`;
   }
   if (f.kilde === 's2') {
     const omfang = f.andel >= 0.95 ? `Hele bestandet (${komma(f.areal)} daa)` : `${komma(f.areal)} daa (${Math.round(f.andel * 100)} % av bestandet)`;
@@ -418,7 +468,7 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   maal.hoydeKilde = f.type === 'hogd' ? undefined : f.type === 'svekket' ? maal.hoydeKilde : `${kildeNavn}${ba ? `, bilde ${ba}` : ''}`;
   if (maal.hoydeKilde === undefined) delete maal.hoydeKilde;
   merk(maal);
-  logg.push(f.type === 'svekket' ? `Bestand ${maal.nr} er merket som svekket skog, med tiltak: kontroller skogskade (${iAar}).` : f.type === 'hogd' ? (f.hogstAar ? `Bestand ${maal.nr} er satt til hogstklasse I (trolig hogd ${f.hogstAar - 1}–${f.hogstAar}).` : `Bestand ${maal.nr} er satt til hogstklasse I (hogd${ba ? ` før ${ba}` : ''}).`) : `Middelhøyden i bestand ${maal.nr} er satt til ${komma(f.middel)} m.`);
+  logg.push(f.type === 'svekket' ? `Bestand ${maal.nr} er merket som svekket skog, med tiltak: kontroller skogskade (${iAar}).` : f.type === 'hogd' ? (f.historisk && endringer(maal, f, { iAar }).hogstklasse === 2 ? `Bestand ${maal.nr} er satt til hogstklasse II, ${iAar - f.hogstAar} år (trolig hogd ${f.hogstAar - 1}–${f.hogstAar}, nå ungskog).` : f.hogstAar ? `Bestand ${maal.nr} er satt til hogstklasse I (trolig hogd ${f.hogstAar - 1}–${f.hogstAar}).` : `Bestand ${maal.nr} er satt til hogstklasse I (hogd${ba ? ` før ${ba}` : ''}).`) : `Middelhøyden i bestand ${maal.nr} er satt til ${komma(f.middel)} m.`);
   }
   const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: kildeNavn, oppdragId: null, logg, for: for_, nye, m3: null, ...(deling.length ? { deling } : {}) };
   if (deling.length && f.type === 'hogd') ryddRester(S, post, PC, { nyId, T });
@@ -441,7 +491,8 @@ export function kontrollTiltak(f, { nyId = lagId, iAar = new Date().getFullYear(
 export const ventende = (S) => (S.satAvvik?.funn || []).filter((f) => f.status === 'ny' && f.kilde === 's2' && (f.type === 'hogd' || f.type === 'svekket'));
 
 // Kan funnet ajourføres automatisk? Bare hogst som åpenbart er etter grunnlagsåret.
-export const automatisk = (f) => f.type === 'hogd' && f.motGrunnlag === 'etter';
+// Tidligere hogst brukes automatisk: planens alder strider tydelig mot hogsten (se tidligereHogst).
+export const automatisk = (f) => f.type === 'hogd' && (f.historisk ? !!f.tydelig : f.motGrunnlag === 'etter');
 // Hvorfor funnet må gås gjennom manuelt (eller null).
 export const manuellGrunn = (f) => (automatisk(f) ? null : f.type === 'svekket' ? 'svekket' : 'ukjent');
 
@@ -449,7 +500,7 @@ export const manuellGrunn = (f) => (automatisk(f) ? null : f.type === 'svekket' 
 export function automatiskPlan(S) {
   const liste = ventende(S); const bruk = liste.filter(automatisk); const manuelt = liste.filter((f) => !automatisk(f));
   const bestand = new Set(bruk.map((f) => f.bestandId));
-  return { bruk, manuelt, ukjent: manuelt.filter((f) => f.type === 'hogd'), svekket: manuelt.filter((f) => f.type === 'svekket'), bestand: bestand.size, nye: bruk.filter((f) => f.valg === 'del' && f.kanDele).length };
+  return { bruk, manuelt, ukjent: manuelt.filter((f) => f.type === 'hogd' && !f.historisk), usikker: manuelt.filter((f) => f.type === 'hogd' && f.historisk), svekket: manuelt.filter((f) => f.type === 'svekket'), bestand: bestand.size, nye: bruk.filter((f) => f.valg === 'del' && f.kanDele).length };
 }
 
 // Automatisk ajourføring: bruker hogstfunnene som åpenbart er etter grunnlagsåret, med SkogIQ sitt forslag (nytt
@@ -482,6 +533,7 @@ export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date
 export function nyereBilder(S, { aar, sisteDato = null } = {}) {
   const sa = S.satAvvik; if (!sa) return null;
   if (aar > (sa.aar || 0)) return { grunn: 'aar', aar };
+  if ((sa.metode || 1) < METODE && sa.kilde !== 'hoyde') return { grunn: 'metode', aar };
   const brukt = sa.datoer?.at(-1);
   // En scene som fantes alt da søket ble kjørt, er ikke ny – den ble valgt bort (f.eks. skyer over eiendommen), og
   // ville blitt valgt bort igjen. Nye scener legges ut på AWS noen dager etter opptaket, derfor 5 dagers margin.

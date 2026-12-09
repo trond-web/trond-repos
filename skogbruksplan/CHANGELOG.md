@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.74.0 – 🛰 Satellitten finner også eldre hogst som har grodd til igjen (2026-12-09)
+
+*Nytt.* Hogstflater grønner til igjen etter noen år, så de nyeste satellittbildene alene viser dem ikke. Nå går SkogIQ gjennom bildene fra alle somrene siden 2017. Den finner flater som var skog i 2017, ble åpne et senere år og fortsatt står med eldre skog i planen. Tydelige hogster ajourføres automatisk: flaten får hogstklasse II og riktig alder når den har grodd til, ellers hogstklasse I a. Kort med raskt gjengrodde flater, som kan være tynning eller ungskogpleie, legges fram for gjennomgang. Kortet viser vegetasjonsindeksen for hver sommer som en kurve. Planer som allerede er sjekket, sjekkes på nytt neste gang de åpnes, og du ser gjennom funnene før noe endres.
+
 ## 2.73.2 – 🎅 God jul fra SkogIQ (2026-12-09)
 
 *Forbedret.* Fram til 6. januar har logoen nisselue og ønsker god jul. På mobil sitter lua på Planer-knappen. Hold musepekeren over den for en hilsen fra satellitten.

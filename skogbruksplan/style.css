@@ -2219,3 +2219,5 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
   .jul-mobil { position: relative; }
   .jul-lue-liten { display: block; width: 18px; height: 14px; top: 1px; right: calc(50% - 20px); }
 }
+.sa-serie { margin: 4px 0 8px; }
+.sa-serie figcaption { font-size: 12px; margin-top: 2px; }

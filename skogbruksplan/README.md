@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.73.2** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.74.0** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1957,6 +1957,9 @@ Kartverket lager hver sommer en skyfri mosaikk av Norge fra Sentinel-2. Bildene 
   - Bildene lastes først når delen åpnes.
 - **Begrensninger:** Mosaikken kommer én gang i året, og 10 m oppløsning viser flatehogst og stormfall, men sjelden tynning. Bildene viser endringer, ikke volum eller høyde (det gir taksten og SR16).
 - **Kreditering:** «Inneholder modifiserte Copernicus Sentinel-data <år>, prosessert av Kartverket».
+
+
+**Tidligere hogst som har grodd til igjen** (`tidligereHogst` i `js/satellitt-avvik.js`): en hogstflate får grønn vegetasjon igjen etter noen år, så de nyeste bildene alene viser den ikke. SkogIQ ser derfor også på den laveste verdien (NBR) hver sommer siden 2017. Et område regnes som tidligere hogst når det var skog sommeren 2017 (NBR minst 0,55), var åpent (under 0,45) en sommer etter det og fortsatt den neste sommeren, og planen har skog som er minst 10 år eldre enn hogsten. Hogståret er første sommer flaten var åpen. Er flaten åpen (NBR under 0,5) de tre første somrene, er funnet tydelig og brukes automatisk; grodde den raskere til, kan det være tynning eller ungskogpleie, og funnet må gås gjennom manuelt. Er det gått minst 5 år og flaten er grønn igjen (NBR minst 0,5), blir bestandet hogstklasse II med alder lik årene siden hogsten; ellers hogstklasse I a. Kortet viser NBR per sommer som en liten kurve. Planer som er sjekket med en eldre utgave av søket (`METODE`), sjekkes på nytt neste gang de åpnes, og funnene legges fram for gjennomgang før noe endres.
 
 ## Takst eller SR16 – urørt eller endret siden taksten?
 
