@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.75.0** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.75.1** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -611,6 +611,12 @@ Prinsippet «Marka og friluftsliv» kan velges når planen lages og i Tiltak-fan
   - største sammenhengende åpne flate per år mot grensa
   - en glider for å velge år, med flatene og bestandene som hogges det året
   - Forslag fra motoren vises før de er lagt til.
+- **Hogst du legger inn selv** (planlagt sluttavvirkning som ikke er fra motoren) flyttes aldri. Motoren planlegger rundt den:
+  - Markberedning, planting og ungskogpleie legges inn etter hogsten, på den hogde delen når flaten er tegnet.
+  - I Marka legges søknad til kommunen inn året før.
+  - Resten av bestandet planlegges som egen hogst (flatehogst eller lukket hogst) når flata ikke blir for stor sammen med den første delen.
+  - Nabobestand venter til flata har grodd til.
+  - Gir egen hogst en flate over grensa, varsler «Hogstflater år for år» om det.
 - Delvis sluttavvirkning (tiltaksareal mindre enn bestandet) tar bare ut volumet på delen i framskrivingen.
 - Markaforskriften overvåkes i kildesjekken (`verktoy/kildesjekk.mjs`), slik at endringer i forskriften fanges opp.
 

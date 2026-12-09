@@ -6545,3 +6545,29 @@ test('Tiltaksmotor «Marka og friluftsliv»: søknad før hogst, ingen plantever
   const html = ui.flaterKortHtml(t, { valgt: 2027, grenseInfo: { tekst: '30 daa (Bærum)' } });
   assert.ok(/<svg/.test(html) && /grense 30 daa/.test(html) && /id="flAar"/.test(html));
 });
+
+test('Tiltaksmotor: hogst skogeieren har lagt inn selv får foryngelse, søknad i Marka og videre drift av resten', async () => {
+  const M = await import('../js/tiltaksmotor.js'); const F = await import('../js/flater.js');
+  const lon0 = 10.5; const lat0 = 59.9; const mx = 1 / (111320 * Math.cos(lat0 * Math.PI / 180)); const my = 1 / 110540;
+  const R = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[lon0 + x0 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y0 * my]]] });
+  const moden = { treslag: 'G', bonitet: 20, alder: 85, volumDaa: 35 };
+  const S = { eiendom: { kommune: 'Bærum' }, innstillinger: {}, bestand: [
+    { id: 'a', nr: '1', areal: 40, ...moden, geometri: R(0, 0, 400, 100), tiltak: [{ id: 'e1', type: 'sluttavvirkning', aar: 2027, status: 'planlagt', arealDaa: 20 }] },
+    { id: 'b', nr: '2', areal: 15, ...moden, geometri: R(0, 500, 150, 600), tiltak: [{ id: 'e2', type: 'sluttavvirkning', aar: 2028, status: 'planlagt' }] },
+  ] };
+  const f = M.genererTiltak(S, { iAar: 2027, horisont: 30, prinsipp: 'marka' });
+  const fa = f.filter((x) => x.b.id === 'a'); const fb = f.filter((x) => x.b.id === 'b');
+  assert.ok(fa.some((x) => x.type === 'planting' && x.arealDaa === 20 && x.aar === 2028 && /Etter hogsten du har lagt inn i 2027/.test(x.begrunnelse)));
+  assert.ok(fb.some((x) => x.type === 'planting' && x.aar === 2029 && x.arealDaa == null));
+  assert.ok(fa.some((x) => x.regel === 'marka-soknad' && x.soknadFor === 2027) && fb.some((x) => x.regel === 'marka-soknad' && x.soknadFor === 2028));
+  const rest = fa.find((x) => ['sluttavvirkning', 'lukkethogst'].includes(x.type) && x.kilde !== 'egen');
+  assert.ok(rest && rest.arealDaa === 20 && rest.aar >= 2028, 'resten av bestandet planlegges');
+  if (rest.type === 'sluttavvirkning') assert.ok(rest.aar >= 2027 + 10, `resten må vente til den første delen har nådd 2 m (20 + 20 > 30 daa): ${rest.aar}`);
+  assert.ok(!f.some((x) => x.b.id === 'b' && x.type === 'sluttavvirkning'), 'ingen ny hogst der hele bestandet alt er lagt inn');
+  // Egen hogst over grensa varsles i «Hogstflater år for år».
+  const S2 = { ...S, bestand: [{ ...S.bestand[0], tiltak: [{ id: 'e3', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }] }] };
+  const t = F.flateTidslinje(S2, { iAar: 2027, horisont: 5, grense: 30 });
+  assert.deepEqual(t.aar[0].over[0].egne, ['a']);
+  const ui = await import('../js/flater-ui.js');
+  assert.ok(/Hogst du har lagt inn selv gir en sammenhengende flate på 40,0 daa i 2027/.test(ui.flaterKortHtml(t, { valgt: 2027, nr: (id) => id })));
+});

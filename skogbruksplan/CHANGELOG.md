@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.75.1 – 🪓 Legg inn hogsten du har tenkt – tiltaksmotoren planlegger videre drift (2026-12-09)
+
+*Forbedret.* Legg inn hogsten du planlegger nå som et tiltak på bestandet, gjerne med flaten tegnet i kartet hvis bare en del skal hogges. Tiltaksmotoren flytter den ikke, men planlegger rundt den. Etter hogsten legges markberedning, planting og ungskogpleie inn på den hogde delen. I Marka kommer i tillegg søknad til kommunen året før. Resten av bestandet får sin egen hogst senere, når flata sammen med den første delen ikke blir større enn grensa i markaforskriften. Nabobestand venter også til flata har grodd til. Gir hogsten du har lagt inn en flate over 30 eller 50 daa, varsler «Hogstflater år for år» om det.
+
 ## 2.75.0 – 🌲 Tiltaksmotor for Marka – markaforskriften og hogstflater år for år (2026-12-09)
 
 *Nytt.* Det nye prinsippet «Marka og friluftsliv» lager tiltaksplanen etter markaforskriften. Du kan velge det når planen lages og i Tiltak-fanen, på samme måte som økonomi og karbon. Ligger bestand innenfor markagrensa, gjelder reglene for dem uansett prinsipp. Ingen sammenhengende flate blir større enn 30 daa (Oslo, Asker, Bærum, Østmarka, Sørmarka, Gjelleråsmarka og Nittedal vest for rv. 4) eller 50 daa i resten av Marka. Ungskog under 2 m som grenser til flata, regnes med. Innenfor grensa legges hogstene der de gir best økonomi for skogeieren. Det som taper mest på å vente, hogges først, og store bestand deles i flere flater. Nabobestand tas i samme drift når det sparer mer enn det koster. Motoren velger frøtre- og lukket hogst der skogen foryngres naturlig, legger inn søknad til kommunen før hver hogst og anbefaler planter uten plantevernmidler. Under Tiltak viser «Hogstflater år for år» hogstkvantum mot tilveksten og den største flata hvert år, og kartet kan farges etter hogstflatene i et valgt år.
