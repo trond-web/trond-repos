@@ -279,9 +279,10 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
       }
     }
 
-    // 3b. Hogst skogeieren selv har lagt inn (planlagt, ikke fra motoren): foryngelse etterpå, søknad i Marka og
+    // 3b. Marka-prinsippet: hogst skogeieren selv har lagt inn (planlagt, ikke fra motoren): foryngelse etterpå, søknad i Marka og
     // videre drift av resten av bestandet når bare en del skal hogges (tiltaksareal mindre enn bestandet).
-    const egen = (b.tiltak || []).filter((t) => t.type === 'sluttavvirkning' && t.status !== 'utfort' && t.kilde !== 'motor' && t.aar >= iAar).sort((a, c) => a.aar - c.aar)[0];
+    // Gjelder bare når prinsippet «Marka og friluftsliv» er valgt.
+    const egen = prinsipp === 'marka' && (b.tiltak || []).filter((t) => t.type === 'sluttavvirkning' && t.status !== 'utfort' && t.kilde !== 'motor' && t.aar >= iAar).sort((a, c) => a.aar - c.aar)[0];
     let restDaa = 0;
     if (egen) {
       const delDaa = egen.arealDaa > 0 && egen.arealDaa < (b.areal || 0) - 0.05 ? egen.arealDaa : null;

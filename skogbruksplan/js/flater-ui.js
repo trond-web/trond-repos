@@ -66,7 +66,7 @@ export function flateSvg(t, valgt) {
 }
 
 // Hele kortet. t = flateTidslinje(...), valgt = år, nr(id) = bestandsnummer, grenseInfo = flategrense(S) eller null.
-export function flaterKortHtml(t, { valgt, nr = (id) => id, grenseInfo = null, esc = (x) => String(x), aapen = false } = {}) {
+export function flaterKortHtml(t, { valgt, nr = (id) => id, grenseInfo = null, esc = (x) => String(x), aapen = false, egneVarsel = true } = {}) {
   if (!t?.aar?.length) return '';
   const r = t.aar.find((x) => x.aar === valgt) || t.aar[0];
   const snittHogst = t.aar.reduce((s, x) => s + x.flate + x.lukket + x.tynning, 0) / t.aar.length;
@@ -81,7 +81,7 @@ export function flaterKortHtml(t, { valgt, nr = (id) => id, grenseInfo = null, e
       <div><b>${fmt(snittTv)} m³</b><small>tilvekst per år i snitt</small></div>
       <div><b>${fmt(verst.maksFlate, 1)} daa</b><small>største flate (${verst.aar})</small></div>
     </div>
-    ${(() => { const egne = over.filter((x) => x.over.some((k) => k.egne.length)); if (!egne.length) return ''; const f = egne[0]; const k = f.over.find((x) => x.egne.length); return `<p class="flater-varsel">⚠ Hogst du har lagt inn selv gir en sammenhengende flate på ${fmt(k.daa, 1)} daa i ${f.aar} (bestand ${navn([...new Set(k.egne)])}), over grensa på ${t.grense} daa. Tiltaksmotoren flytter ikke hogst du har lagt inn – del hogsten (tegn flaten i tiltaket), eller flytt den til et senere år.</p>`; })()}
+    ${(() => { if (!egneVarsel) return ''; const egne = over.filter((x) => x.over.some((k) => k.egne.length)); if (!egne.length) return ''; const f = egne[0]; const k = f.over.find((x) => x.egne.length); return `<p class="flater-varsel">⚠ Hogst du har lagt inn selv gir en sammenhengende flate på ${fmt(k.daa, 1)} daa i ${f.aar} (bestand ${navn([...new Set(k.egne)])}), over grensa på ${t.grense} daa. Tiltaksmotoren flytter ikke hogst du har lagt inn – del hogsten (tegn flaten i tiltaket), eller flytt den til et senere år.</p>`; })()}
     ${over.length ? `<p class="flater-varsel">⚠ ${over.length} år har en sammenhengende flate over ${t.grense} daa (${over.slice(0, 4).map((x) => x.aar).join(', ')}${over.length > 4 ? ' …' : ''}). Kjør tiltaksmotoren med prinsippet «Marka og friluftsliv», eller flytt hogster i tiltakslisten.</p>` : t.grense ? `<p class="hint">✓ Ingen sammenhengende flate blir større enn ${t.grense} daa i planperioden.</p>` : ''}
     <h4 class="flater-h">Hogstkvantum per år mot tilvekst</h4>
     ${kvantumSvg(t, r.aar)}

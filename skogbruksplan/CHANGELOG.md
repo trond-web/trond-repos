@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.75.2 – 🌲 Videre drift etter egen hogst gjelder prinsippet «Marka og friluftsliv» (2026-12-09)
+
+*Forbedret.* Foryngelse, søknad og videre drift av resten av bestandet etter hogst du har lagt inn selv, gjelder nå bare når du velger prinsippet «Marka og friluftsliv» i tiltaksmotoren. Det samme gjelder varselet når den hogsten gir en for stor flate. Med de andre prinsippene virker motoren som før.
+
 ## 2.75.1 – 🪓 Legg inn hogsten du har tenkt – tiltaksmotoren planlegger videre drift (2026-12-09)
 
 *Forbedret.* Legg inn hogsten du planlegger nå som et tiltak på bestandet, gjerne med flaten tegnet i kartet hvis bare en del skal hogges. Tiltaksmotoren flytter den ikke, men planlegger rundt den. Etter hogsten legges markberedning, planting og ungskogpleie inn på den hogde delen. I Marka kommer i tillegg søknad til kommunen året før. Resten av bestandet får sin egen hogst senere, når flata sammen med den første delen ikke blir større enn grensa i markaforskriften. Nabobestand venter også til flata har grodd til. Gir hogsten du har lagt inn en flate over 30 eller 50 daa, varsler «Hogstflater år for år» om det.

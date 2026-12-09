@@ -6546,7 +6546,7 @@ test('Tiltaksmotor «Marka og friluftsliv»: søknad før hogst, ingen plantever
   assert.ok(/<svg/.test(html) && /grense 30 daa/.test(html) && /id="flAar"/.test(html));
 });
 
-test('Tiltaksmotor: hogst skogeieren har lagt inn selv får foryngelse, søknad i Marka og videre drift av resten', async () => {
+test('Tiltaksmotor «Marka»: hogst skogeieren har lagt inn selv får foryngelse, søknad og videre drift av resten', async () => {
   const M = await import('../js/tiltaksmotor.js'); const F = await import('../js/flater.js');
   const lon0 = 10.5; const lat0 = 59.9; const mx = 1 / (111320 * Math.cos(lat0 * Math.PI / 180)); const my = 1 / 110540;
   const R = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[lon0 + x0 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y0 * my], [lon0 + x1 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y1 * my], [lon0 + x0 * mx, lat0 + y0 * my]]] });
@@ -6564,10 +6564,17 @@ test('Tiltaksmotor: hogst skogeieren har lagt inn selv får foryngelse, søknad 
   assert.ok(rest && rest.arealDaa === 20 && rest.aar >= 2028, 'resten av bestandet planlegges');
   if (rest.type === 'sluttavvirkning') assert.ok(rest.aar >= 2027 + 10, `resten må vente til den første delen har nådd 2 m (20 + 20 > 30 daa): ${rest.aar}`);
   assert.ok(!f.some((x) => x.b.id === 'b' && x.type === 'sluttavvirkning'), 'ingen ny hogst der hele bestandet alt er lagt inn');
+  // Bare med prinsippet «Marka og friluftsliv» – også når bestandene ligger i Marka og et annet prinsipp er valgt.
+  for (const prinsipp of ['balansert', 'okonomi']) {
+    const g = M.genererTiltak({ ...S, marka: { iMarka: true, bestand: { a: 1, b: 1 } } }, { iAar: 2027, horisont: 30, prinsipp });
+    assert.ok(!g.some((x) => x.etterEgenHogst || x.soknadFor === 2027 || x.soknadFor === 2028), prinsipp);
+    assert.ok(!g.some((x) => x.b.id === 'a' && ['sluttavvirkning', 'lukkethogst'].includes(x.type)), `${prinsipp}: ingen restdrift`);
+  }
   // Egen hogst over grensa varsles i «Hogstflater år for år».
   const S2 = { ...S, bestand: [{ ...S.bestand[0], tiltak: [{ id: 'e3', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }] }] };
   const t = F.flateTidslinje(S2, { iAar: 2027, horisont: 5, grense: 30 });
   assert.deepEqual(t.aar[0].over[0].egne, ['a']);
   const ui = await import('../js/flater-ui.js');
   assert.ok(/Hogst du har lagt inn selv gir en sammenhengende flate på 40,0 daa i 2027/.test(ui.flaterKortHtml(t, { valgt: 2027, nr: (id) => id })));
+  assert.ok(!/Hogst du har lagt inn selv/.test(ui.flaterKortHtml(t, { valgt: 2027, nr: (id) => id, egneVarsel: false })));
 });
