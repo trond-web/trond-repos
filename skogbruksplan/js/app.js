@@ -14,6 +14,9 @@ import { ER_EGET_LAG } from './egne-lag.js';
 import { lagVelkomst } from './velkommen.js';
 import { visTema } from './merkedager-ui.js';
 import * as MARKA from './marka.js';
+import * as MARKAFORSKRIFT from './markaforskrift.js';
+import { flateTidslinje, statusIAar as flateStatus } from './flater.js';
+import { flaterKortHtml, KART_FARGER as FLATE_FARGER } from './flater-ui.js';
 import { lagArcgisUi } from './arcgis-ui.js';
 import { arealM2, punktIGeometri, bbox, fraWgs84, etikettPunkt, utmTilGeo, geoTilUtm } from './proj.js';
 import { lagSosi } from './sosi.js';
@@ -333,6 +336,11 @@ function fargeFor(b) {
     const d = terrengCache?.get(b.id)?.meter;
     return d === undefined || !Number.isFinite(d) ? null : rampe(d, 0, 1000);
   }
+  if (modus === 'flater') {
+    const t = flaterTidslinje(); if (!t) return null;
+    const st = flateStatus(t.plan || S, t, b.id, flAarValgt);
+    return st ? FLATE_FARGER[st] : null;
+  }
   if (modus === 'framskrevet') {
     const fr = sikreFramskriving();
     const aar = Number($('#frAar').value);
@@ -362,6 +370,7 @@ function tegnLegend() {
   else if (modus === 'terreng') html = '<b>Avstand til bilvei</b>' + [0, 250, 500, 750, 1000].map((v) => rad(rampe(v, 0, 1000), v === 1000 ? '1000 m +' : `${v} m`)).join('') + rad('transparent;border:1px solid #999', 'Ingen veier registrert');
   else if (/risiko$/.test(modus)) html = `<b>${$('#fargeEtter').selectedOptions[0].textContent}</b>` + [...RISIKONIVAA].reverse().map((n) => rad(n.farge, n.navn)).join('') + '<div class="hint" style="font-size:11px">Se Skogbrand → Forebygging</div>';
   else if (modus === 'skjotsel') html = '<b>Skjøtselsbehov</b>' + rad(SKJOTSEL_FARGER.ungskog, 'Ungskogpleie (HK II)') + rad(SKJOTSEL_FARGER.tynning, 'Tynning (HK III–IV)') + rad('transparent;border:1px solid #999', 'Ikke behov, eller tiltak er planlagt');
+  else if (modus === 'flater') { const t = flaterTidslinje(); const r = t?.aar.find((x) => x.aar === flAarValgt); html = `<b>Hogstflater ${flAarValgt}</b>` + rad(FLATE_FARGER.hogd, 'Hogges dette året') + rad(FLATE_FARGER.aapen, 'Åpen flate (hogd, ungskog under 2 m)') + rad(FLATE_FARGER.lukket, 'Lukket hogst dette året') + (r ? `<div class="hint" style="font-size:11px">Største flate ${fmt(r.maksFlate, 1)} daa${t.grense ? ` (grense ${t.grense} daa)` : ''}. Velg år under Tiltak → Hogstflater år for år.</div>` : ''); }
   else if (modus === 'tiltak') html = '<b>Første planlagte tiltak</b>' + rad(TILTAK_FARGER.hogst, 'Hogst') + rad(TILTAK_FARGER.kultur, 'Skogkultur') + rad(TILTAK_FARGER.annet, 'Annet') + rad('transparent;border:1px solid #999', 'Ingen');
   const kat = [...new Set((S.markslag || []).map((f) => f.kategori))];
   const mis = misFigurer(S);
@@ -1679,7 +1688,7 @@ function tegnTiltak() {
     return `<div class="tiltak-aar"><h4>${aar}${aar < IAAR && status !== 'utfort' ? ' ⚠️ forfalt' : ''}<span>${m3 ? `${fmt(m3)} m³ · ` : ''}netto ${fmt(netto)} kr${fond ? ` · skogfond ${fmt(fond)} kr` : ''}</span></h4>${ts.map((t) => tiltakRadHtml(t, { velg: valgModus })).join('')}</div>`;
   }).join('') || (alleTiltak().length ? '<div class="tom">Ingen tiltak i utvalget. Prøv «Alle» eller «Alle typer» i filtrene over.</div>' : `<div class="tom tom-veiledning"><b>Ingen tiltak i planen ennå</b><ol><li><b>Tiltaksmotor</b> foreslår hogst, tynning, planting og ungskogpleie for alle bestand – velg prinsipp og trykk «Lag forslag».</li><li>Eller åpne et bestand (Bestand-fanen eller trykk i kartet) og legg til tiltak der.</li><li>Når tiltakene er i planen, lager du <b>oppdrag</b> for det som skal bestilles.</li></ol><button type="button" class="knapp liten" data-hjelp="tiltak">Les mer i brukerveiledningen</button></div>`);
   tegnValgLinje();
-  $('#motorPanel').innerHTML = motorKortHtml() + endringerHtml();
+  $('#motorPanel').innerHTML = `${motorKortHtml()}${endringerHtml()}<div id="flaterBoks">${flaterHtml()}</div>`;
   const motor = forslag.some((f) => f.motorForslag);
   const gruppe = (navn, liste) => (liste.length ? `<h4 class="forslag-gruppe">${navn} <span class="hint">${liste.length} tiltak</span></h4>${liste.map(tiltakRadHtml).join('')}` : '');
   const o = motor ? motorOppsummer(forslag.map((f) => ({ ...f, b: f.bestand })), S) : null;
@@ -1725,12 +1734,46 @@ function motorKortHtml() {
   return `<details class="kort motor-kort" ${S.motor ? '' : 'open'}><summary><b>Tiltaksmotor</b> <span class="hint">${S.motor ? `sist kjørt ${esc(S.motor.kjort)} (${esc(PRINSIPPER[S.motor.prinsipp]?.navn || '')})` : 'lag tiltak automatisk ut fra biologi, bærekraft og økonomi'}</span></summary>
     <p class="hint">Motoren foreslår flatehogst eller lukket hogst, tynning, markberedning, planting og ungskogpleie for hvert bestand, på kort (0–10 år) og lang sikt. Den bruker bonitet, treslag, alder, høyde, treantall, PEFC-hensyn, stormrisiko og forventningsverdi, og fordeler hogsten slik at avvirkningen holder seg nær tilveksten.</p>
     <div class="motor-prinsipper">${Object.entries(PRINSIPPER).map(([k, p]) => `<label class="motor-prinsipp"><input type="radio" name="motorPrinsipp" value="${k}" ${v.prinsipp === k ? 'checked' : ''}><span><b>${esc(p.navn)}</b><small>${esc(p.beskrivelse)}</small></span></label>`).join('')}</div>
+    ${markaMotorHtml(v.prinsipp)}
     <div class="verktoyrad"><label>Horisont <select id="motorHorisont">${[10, 20, 30].map((a) => `<option value="${a}" ${Number(v.horisont) === a ? 'selected' : ''}>${a} år</option>`).join('')}</select></label>
       <label class="avkrysning"><input type="checkbox" id="motorErstatt" checked> Erstatt tidligere automatiske tiltak</label>
       <button class="knapp primar" id="motorKjor" type="button">Lag forslag</button></div>
     <details class="motor-kilder"><summary>Faglig grunnlag</summary><ul>${Object.values(MOTOR_KILDER).map((k) => `<li>${k.url ? `<a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.navn)}</a>` : esc(k.navn)}</li>`).join('')}</ul></details>
   </details>`;
 }
+
+// Markaforskriften i tiltaksmotoren: grensa for flatestørrelse (30/50 daa) og flyttekostnad for samdrift.
+function markaMotorHtml(prinsipp) {
+  if (!MARKAFORSKRIFT.gjelderPlan(S, prinsipp) && !S.markaFlate) return '';
+  const g = MARKAFORSKRIFT.flategrense(S); const v = S.markaFlate?.grense || '';
+  return `<div class="marka-motor"><b>🌲 Markaforskriften</b> ${S.marka?.iMarka ? 'gjelder for bestandene i Marka uansett prinsipp' : 'brukes fordi prinsippet «Marka og friluftsliv» er valgt'}: største hogstflate <b>${esc(g.tekst)}</b>${g.usikker && !v ? ' – kontroller grensa med kommunen' : ''}.
+    <div class="verktoyrad"><label>Største flate <select id="markaGrense"><option value="" ${!v ? 'selected' : ''}>Automatisk (kommune)</option><option value="30" ${Number(v) === 30 ? 'selected' : ''}>30 daa</option><option value="50" ${Number(v) === 50 ? 'selected' : ''}>50 daa</option></select></label>
+    <label title="Sparte kostnader når nabobestand hogges i samme drift">Flyttekostnad per drift <input type="text" inputmode="numeric" id="markaFlytte" size="7" value="${esc(String(S.markaFlate?.flytteKost ?? MARKAFORSKRIFT.MARKAFORSKRIFT.flytteKost))}"> kr</label></div>
+    <a href="${MARKAFORSKRIFT.MARKAFORSKRIFT.url}" target="_blank" rel="noopener">Markaforskriften (Lovdata)</a></div>`;
+}
+
+// Hogstflater år for år: planen slik den er, pluss forslag fra tiltaksmotoren som ikke er lagt til ennå.
+let flaterCache = { nokkel: '', t: null }; let flAarValgt = IAAR; let flaterApen = false;
+function flaterTidslinje() {
+  const mf = forslag.filter((f) => f.motorForslag);
+  const nokkel = `${S.bestand.map((b) => `${b.id}:${(b.tiltak || []).map((t) => `${t.type}${t.aar}${t.status}${t.arealDaa ?? ''}`).join(',')}`).join('|')}#${mf.map((f) => `${f.bestand.id}${f.type}${f.aar}`).join(',')}#${S.markaFlate?.grense || ''}`;
+  if (nokkel === flaterCache.nokkel) return flaterCache.t;
+  const erstatt = mf.length && motorForhand?.erstatt;
+  const plan = mf.length ? { ...S, bestand: S.bestand.map((b) => ({ ...b, tiltak: [...(b.tiltak || []).filter((t) => !(erstatt && t.kilde === 'motor' && t.status !== 'utfort')), ...mf.filter((f) => f.bestand.id === b.id).map((f) => tilTiltak({ ...f, b }))] })) } : S;
+  const grense = MARKAFORSKRIFT.gjelderPlan(S, (mf.length ? motorForhand?.prinsipp : S.motor?.prinsipp)) ? MARKAFORSKRIFT.flategrense(S).daa : null;
+  let t = null;
+  try { t = flateTidslinje(plan, { iAar: IAAR, horisont: 30, grense }); t.plan = plan; t.forslag = !!mf.length; } catch (e) { console.warn('Hogstflater', e); }
+  flaterCache = { nokkel, t };
+  return t;
+}
+function flaterHtml() {
+  const harHogst = S.bestand.some((b) => (b.tiltak || []).some((t) => t.status !== 'utfort' && ['sluttavvirkning', 'lukkethogst', 'tynning'].includes(t.type))) || forslag.some((f) => f.motorForslag);
+  if (!harHogst) return '';
+  const t = flaterTidslinje(); if (!t) return '';
+  const g = t.grense ? MARKAFORSKRIFT.flategrense(S) : null;
+  return `${t.forslag ? '<p class="hint" style="margin:8px 0 0">Viser planen med forslagene fra tiltaksmotoren.</p>' : ''}${flaterKortHtml(t, { valgt: flAarValgt, nr: (id) => finnBestand(id)?.nr ?? id, grenseInfo: g, esc, aapen: flaterApen })}`;
+}
+function tegnFlater() { const boks = $('#flaterBoks'); if (boks) boks.innerHTML = flaterHtml(); if ($('#fargeEtter').value === 'flater') { oppdaterStiler(); tegnLegend(); } }
 
 // Endringer på bestand siden motoren sist kjørte.
 let endringCache = { nokkel: '', liste: [] };
@@ -3736,7 +3779,7 @@ function kobleHendelser() {
     const g = e.target.closest('[data-gaa]'); if (g) { e.preventDefault(); if (g.classList.contains('logo')) visStart(); else visFane(g.dataset.gaa); }
     const v = e.target.closest('[data-vis]'); if (v) { e.preventDefault(); velgBestand(v.dataset.vis); visFane('bestand'); }
   });
-  $('#fargeEtter').addEventListener('change', () => { if ($('#fargeEtter').value === 'framskrevet') visFane('framskriving'); oppdaterStiler(); });
+  $('#fargeEtter').addEventListener('change', () => { const v = $('#fargeEtter').value; if (v === 'framskrevet') visFane('framskriving'); if (v === 'flater') { flaterApen = true; visFane('tiltak'); } oppdaterStiler(); });
   $('#melding').addEventListener('click', () => { $('#melding').hidden = true; clearTimeout(meldingTimer); });
   $('#kartLegend').addEventListener('click', (e) => { if (e.target.closest('.legend-knapp')) { legendLukket = !legendLukket; try { localStorage.setItem(LEGEND_LS, legendLukket ? 'lukket' : 'apen'); } catch { /* privat modus */ } tegnLegend(); } });
   L.DomEvent.disableClickPropagation($('#kartLegend'));
@@ -3812,6 +3855,20 @@ function kobleHendelser() {
   $('#motorPanel').addEventListener('click', (e) => {
     if (e.target.id === 'motorKjor') kjorMotor({ prinsipp: $('[name="motorPrinsipp"]:checked')?.value || 'balansert', horisont: Number($('#motorHorisont').value), erstatt: $('#motorErstatt').checked });
     handterEndring(e);
+    const fa = e.target.closest('[data-fl-aar]'); if (fa) { flAarValgt = Number(fa.dataset.flAar); tegnFlater(); }
+    if (e.target.closest('[data-fl-kart]')) { $('#fargeEtter').value = 'flater'; oppdaterStiler(); tegnLegend(); if (erMobil()) settArk('lav'); }
+  });
+  $('#motorPanel').addEventListener('toggle', (e) => { if (e.target.classList?.contains('flater-kort')) flaterApen = e.target.open; }, true);
+  $('#motorPanel').addEventListener('input', (e) => {
+    if (e.target.id === 'flAar') { const t = flaterCache.t; if (t) { flAarValgt = t.aar[Number(e.target.value)]?.aar ?? IAAR; tegnFlater(); $('#flAar')?.focus(); } }
+  });
+  $('#motorPanel').addEventListener('change', (e) => {
+    if (e.target.id === 'markaGrense' || e.target.id === 'markaFlytte') {
+      const g = Number($('#markaGrense').value) || null; const k = Number(String($('#markaFlytte').value).replace(/\s/g, ''));
+      S.markaFlate = { ...(S.markaFlate || {}), grense: g, flytteKost: Number.isFinite(k) && k >= 0 ? k : MARKAFORSKRIFT.MARKAFORSKRIFT.flytteKost };
+      endret(); melding('Lagret. Kjør tiltaksmotoren på nytt for å bruke de nye verdiene.');
+    }
+    if (e.target.name === 'motorPrinsipp') { motorForhand = { horisont: Number($('#motorHorisont')?.value) || 30, erstatt: $('#motorErstatt')?.checked ?? true, ...(motorForhand || S.motor || {}), prinsipp: e.target.value }; tegnTiltak(); }
   });
   ['#tiltakListe', '#forslagListe', '#nesteTiltak', '#bestandDetalj'].forEach((s) => $(s).addEventListener('click', handterTiltakKlikk));
   // Faner i bestandspanelet: bytt uten å tegne på nytt (skjemaer og fokus beholdes). Fanen huskes mellom bestand.

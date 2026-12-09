@@ -1,6 +1,7 @@
 // Oslomarka og markagrensa (markaloven, LOV-2009-06-05-35): om eiendommen og bestandene ligger innenfor lovens
 // virkeområde, og hva det betyr for skogeieren – byggeforbud (også veier), motorferdsel og friluftsliv. Skogbehandling
-// og hogst er unntatt fra loven (§ 2 annet ledd bokstav a) og følger skogbruksloven og PEFC.
+// og hogst er unntatt fra markaloven (§ 2 annet ledd bokstav a), men følger markaforskriften (FOR-2021-09-10-2698,
+// skogbruksloven § 13): søknadsplikt, flatestørrelse og foryngelse – se js/markaforskrift.js.
 // Grensa hentes fra Kartverkets WFS (Klima- og miljødepartementet, Geonorge), klippes til et område rundt eiendommen
 // og lagres i planen (S.marka), slik at punkt- og linjesjekk virker uten nett. Ingen DOM – kan testes i Node.
 
@@ -16,6 +17,7 @@ export const HJEMMEL = {
   motor: { navn: 'Markaloven § 10 (motorferdsel)', url: `${LOV}/§10` },
   disp: { navn: 'Markaloven § 15 (dispensasjon)', url: `${LOV}/§15` },
   forskrift: { navn: 'Markalovforskriften', url: 'https://lovdata.no/dokument/SF/forskrift/2015-09-04-1032' },
+  skogforskrift: { navn: 'Markaforskriften (skogbehandling og skogsdrift i Marka)', url: 'https://lovdata.no/dokument/LF/forskrift/2021-09-10-2698' },
   kart: { navn: 'Markagrensen (Kartverket / Klima- og miljødepartementet)', url: 'https://kartkatalog.geonorge.no/metadata/45e9ba77-388c-40eb-87df-e34e9d9ab300' },
 };
 const MARGIN = 0.03; // grader rundt eiendommen (ca. 1,7–3 km) – nok for velteplasser og veier til eiendommen
@@ -148,7 +150,7 @@ export function oppdaterBestand(m, bestand, punktIGeometri) {
 
 // Det skogeieren må vite, med hjemmel. Til panelet, bestandsdetaljer og oppdrag.
 export const REGLER = [
-  { id: 'skog', ikon: '🌲', tittel: 'Hogst og skogkultur er tillatt', tekst: 'Skogbehandling, hogst og drift av jordbruksarealer er unntatt fra markaloven. De følger skogbruksloven, bærekraftforskriften og PEFC – med ekstra vekt på friluftslivet i Marka.', hjemmel: HJEMMEL.unntak },
+  { id: 'skog', ikon: '🌲', tittel: 'Hogst etter markaforskriften', tekst: 'Skogbruk er unntatt fra markaloven, men følger markaforskriften: all planlagt hogst skal godkjennes av kommunen (gyldig i 2 år), hogstflater kan være høyst 30 daa (Oslo, Asker, Bærum, Østmarka, Sørmarka, Gjelleråsmarka og Nittedal vest for rv. 4) eller 50 daa ellers – medregnet ungskog under 2 m som grenser til flata. Frøtre-, skjerm- og lukket hogst skal brukes der skogen foryngres naturlig, og plantevernmidler er ikke tillatt. Velg prinsippet «Marka og friluftsliv» i tiltaksmotoren.', hjemmel: HJEMMEL.skogforskrift },
   { id: 'bygg', ikon: '🚧', tittel: 'Byggeforbud – også skogsveier', tekst: 'Bygge- og anleggstiltak er forbudt, også anlegg av vei og parkeringsplass. Tiltak i landbruket, som bygninger og terrenginngrep, kan bare tillates når en kommunal plan åpner for det (§ 6), ellers kreves dispensasjon (§ 15). Avklar alltid nye skogsbilveier og traktorveier med kommunen før du planlegger dem.', hjemmel: HJEMMEL.bygg },
   { id: 'motor', ikon: '🚜', tittel: 'Motorferdsel etter markaloven', tekst: 'Motorferdsel i utmark er forbudt, og motorferdselloven gjelder ikke. Transport i jord- og skogbruksnæringen er unntatt (§ 10 bokstav c), men ikke jakt, fiske og bærplukking. Grusvei og vei som ikke brøytes, regnes som utmark. Grunneieren kan selv forby eller begrense motorferdsel på eiendommen.', hjemmel: HJEMMEL.motor },
   { id: 'friluft', ikon: '🥾', tittel: 'Friluftsliv', tekst: 'Marka er til for friluftsliv, naturopplevelse og idrett. Hold stier og løyper åpne under og etter drift, rydd hogstavfall av stiene, sett opp informasjon ved hogst nær stier og turmål, og unngå drift i helger og ferier der det går mye folk.', hjemmel: HJEMMEL.lov },
@@ -161,7 +163,7 @@ export function vurdering(m) {
   return {
     niva: 'hensyn',
     tittel: helt ? 'Hele eiendommen ligger i Marka' : `${Math.round(m.andel * 100)} % av eiendommen ligger i Marka`,
-    tekst: 'Eiendommen ligger innenfor markagrensa (markaloven). Det gir begrensninger på bygging, veier og motorferdsel, mens vanlig skogbruk er tillatt.',
+    tekst: 'Eiendommen ligger innenfor markagrensa (markaloven). Det gir begrensninger på bygging, veier og motorferdsel. Skogbruk er tillatt etter markaforskriften: søknad om hogst og flater på høyst 30/50 daa.',
     regler: REGLER,
   };
 }

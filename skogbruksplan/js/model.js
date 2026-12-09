@@ -499,13 +499,14 @@ export function tiltakKostnad(type, arealDaa, inn = STANDARD_INNSTILLINGER) {
 // ---------- Framskriving ----------
 // Simulerer hele eiendommen år for år. Med folgPlan = true utføres planlagte sluttavvirkninger og tynninger.
 export function framskriv(bestandListe, aarFrem, inn = STANDARD_INNSTILLINGER, { folgPlan = true, startAar = new Date().getFullYear() } = {}) {
-  const tilstand = bestandListe.map((b) => ({ b, ...startTilstand(b) }));
+  const tilstand = bestandListe.map((b) => ({ b, ...startTilstand(b), rest: b.areal || 0 }));
   const aarRader = [];
   const perBestand = new Map(bestandListe.map((b) => [b.id, []]));
 
   for (let t = 0; t <= aarFrem; t++) {
     const aar = startAar + t;
     let staaende = 0; let tilvekst = 0; let avvirkning = 0; let inntekt = 0; let kostnad = 0;
+    const avvType = { flate: 0, lukket: 0, tynning: 0 };
     for (const s of tilstand) {
       const { b } = s;
       const areal = b.areal || 0;
@@ -514,21 +515,28 @@ export function framskriv(bestandListe, aarFrem, inn = STANDARD_INNSTILLINGER, {
       if (folgPlan) {
         for (const tk of b.tiltak || []) {
           if (tk.status === 'utfort' || tk.aar !== aar) continue;
-          if (tk.type === 'sluttavvirkning' && s.volumDaa > 0) {
-            const m3 = s.volumDaa * areal;
-            avvirkning += m3;
+          if (tk.type === 'sluttavvirkning' && s.volumDaa > 0 && tk.arealDaa > 0 && tk.arealDaa < s.rest - 0.05) {
+            // Del av bestandet (f.eks. flate delt etter markaforskriften): volumet på delen tas ut, resten står videre.
+            const andel = tk.arealDaa / s.rest;
+            const m3 = s.volumDaa * areal * andel;
+            avvirkning += m3; avvType.flate += m3;
             inntekt += m3 * rotnettoPerM3(b, inn);
-            s.volumDaa = 0; s.alder = 0;
+            s.volumDaa *= (1 - andel); s.rest -= tk.arealDaa;
+          } else if (tk.type === 'sluttavvirkning' && s.volumDaa > 0) {
+            const m3 = s.volumDaa * areal;
+            avvirkning += m3; avvType.flate += m3;
+            inntekt += m3 * rotnettoPerM3(b, inn);
+            s.volumDaa = 0; s.alder = 0; s.rest = areal;
           } else if (tk.type === 'lukkethogst' && s.volumDaa > 0) {
             // Lukket hogst: en del av volumet tas ut, skogen står videre (alderen beholdes, ny generasjon kommer inn under).
             const andel = hogstAndel('lukkethogst', inn, tk);
             const m3 = s.volumDaa * areal * andel;
-            avvirkning += m3;
+            avvirkning += m3; avvType.lukket += m3;
             inntekt += m3 * hogstNettoPerM3('lukkethogst', b, inn);
             s.volumDaa *= (1 - andel);
           } else if (tk.type === 'tynning' && s.volumDaa > 0) {
             const m3 = s.volumDaa * areal * inn.tynningUttak;
-            avvirkning += m3;
+            avvirkning += m3; avvType.tynning += m3;
             inntekt += m3 * rotnettoPerM3(b, inn, true);
             s.volumDaa *= (1 - inn.tynningUttak);
           } else {
@@ -543,7 +551,7 @@ export function framskriv(bestandListe, aarFrem, inn = STANDARD_INNSTILLINGER, {
       s.volumDaa = neste;
       s.alder += 1;
     }
-    aarRader.push({ aar, staaende, tilvekst, avvirkning, inntekt, kostnad, co2: tilvekst * inn.co2PerM3 });
+    aarRader.push({ aar, staaende, tilvekst, avvirkning, avvType, inntekt, kostnad, co2: tilvekst * inn.co2PerM3 });
   }
   return { aarRader, perBestand };
 }

@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.75.0 – 🌲 Tiltaksmotor for Marka – markaforskriften og hogstflater år for år (2026-12-09)
+
+*Nytt.* Det nye prinsippet «Marka og friluftsliv» lager tiltaksplanen etter markaforskriften. Du kan velge det når planen lages og i Tiltak-fanen, på samme måte som økonomi og karbon. Ligger bestand innenfor markagrensa, gjelder reglene for dem uansett prinsipp. Ingen sammenhengende flate blir større enn 30 daa (Oslo, Asker, Bærum, Østmarka, Sørmarka, Gjelleråsmarka og Nittedal vest for rv. 4) eller 50 daa i resten av Marka. Ungskog under 2 m som grenser til flata, regnes med. Innenfor grensa legges hogstene der de gir best økonomi for skogeieren. Det som taper mest på å vente, hogges først, og store bestand deles i flere flater. Nabobestand tas i samme drift når det sparer mer enn det koster. Motoren velger frøtre- og lukket hogst der skogen foryngres naturlig, legger inn søknad til kommunen før hver hogst og anbefaler planter uten plantevernmidler. Under Tiltak viser «Hogstflater år for år» hogstkvantum mot tilveksten og den største flata hvert år, og kartet kan farges etter hogstflatene i et valgt år.
+
 ## 2.74.0 – 🛰 Satellitten finner også eldre hogst som har grodd til igjen (2026-12-09)
 
 *Nytt.* Hogstflater grønner til igjen etter noen år, så de nyeste satellittbildene alene viser dem ikke. Nå går SkogIQ gjennom bildene fra alle somrene siden 2017. Den finner flater som var skog i 2017, ble åpne et senere år og fortsatt står med eldre skog i planen. Tydelige hogster ajourføres automatisk: flaten får hogstklasse II og riktig alder når den har grodd til, ellers hogstklasse I a. Kort med raskt gjengrodde flater, som kan være tynning eller ungskogpleie, legges fram for gjennomgang. Kortet viser vegetasjonsindeksen for hver sommer som en kurve. Planer som allerede er sjekket, sjekkes på nytt neste gang de åpnes, og du ser gjennom funnene før noe endres.
