@@ -1771,7 +1771,7 @@ function flaterHtml() {
   if (!harHogst) return '';
   const t = flaterTidslinje(); if (!t) return '';
   const g = t.grense ? MARKAFORSKRIFT.flategrense(S) : null;
-  return `${t.forslag ? '<p class="hint" style="margin:8px 0 0">Viser planen med forslagene fra tiltaksmotoren.</p>' : ''}${flaterKortHtml(t, { valgt: flAarValgt, nr: (id) => finnBestand(id)?.nr ?? id, grenseInfo: g, esc, aapen: flaterApen })}`;
+  return `${t.forslag ? '<p class="hint" style="margin:8px 0 0">Viser planen med forslagene fra tiltaksmotoren.</p>' : ''}${flaterKortHtml(t, { valgt: flAarValgt, nr: (id) => finnBestand(id)?.nr ?? id, grenseInfo: g, esc, aapen: flaterApen, egneVarsel: (t.forslag ? motorForhand?.prinsipp : S.motor?.prinsipp) === 'marka' })}`;
 }
 function tegnFlater() { const boks = $('#flaterBoks'); if (boks) boks.innerHTML = flaterHtml(); if ($('#fargeEtter').value === 'flater') { oppdaterStiler(); tegnLegend(); } }
 
