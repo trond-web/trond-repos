@@ -52,7 +52,7 @@ export function planlagteFlater(S, { iAar = new Date().getFullYear(), filter = (
     const s = startTilstand(b); const L = aarTil2m(s.h40, b.treslag);
     for (const t of b.tiltak || []) {
       if (t.type !== 'sluttavvirkning' || t.status === 'utfort' || !(t.aar >= iAar) || !filter(t, b)) continue;
-      ut.push({ id: b.id, fra: t.aar, til: t.aar + L, daa: t.arealDaa ?? b.areal ?? 0, kilde: 'plan', tiltak: t.id });
+      ut.push({ id: b.id, fra: t.aar, til: t.aar + L, daa: t.arealDaa ?? b.areal ?? 0, kilde: 'plan', tiltak: t.id, egen: t.kilde !== 'motor' });
     }
   }
   return ut;
@@ -100,7 +100,7 @@ export function planleggFlater(S, kandidater, { iAar, slutt, grense, graf = nabo
   const plan = new Map(); const tilLukket = [];
   const deler = [];
   for (const k of kandidater) {
-    const areal = k.b.areal || 0; const L = k.L || aarTil2m(startTilstand(k.b).h40, k.b.treslag);
+    const areal = k.areal ?? k.b.areal ?? 0; const L = k.L || aarTil2m(startTilstand(k.b).h40, k.b.treslag);
     const n = Math.max(1, Math.ceil(areal / grense - 1e-9));
     const p = { k, L, n, deler: [], utsatt: 0, samdrift: [] };
     plan.set(k.b.id, p);
@@ -153,7 +153,7 @@ export function flateTidslinje(S, { iAar = new Date().getFullYear(), horisont = 
   const aar = aarRader.map((r) => {
     const k = klynger(graf, hend, r.aar);
     const hogd = hend.filter((h) => h.fra === r.aar && h.kilde === 'plan').map((h) => h.id);
-    return { aar: r.aar, flate: r.avvType?.flate || 0, lukket: r.avvType?.lukket || 0, tynning: r.avvType?.tynning || 0, tilvekst: r.tilvekst, klynger: k, maksFlate: k[0]?.daa || 0, hogd, over: grense ? k.filter((x) => x.daa > grense + 1e-6) : [] };
+    return { aar: r.aar, flate: r.avvType?.flate || 0, lukket: r.avvType?.lukket || 0, tynning: r.avvType?.tynning || 0, tilvekst: r.tilvekst, klynger: k, maksFlate: k[0]?.daa || 0, hogd, over: grense ? k.filter((x) => x.daa > grense + 1e-6).map((x) => ({ ...x, egne: x.ider.filter((id) => hend.some((h) => h.egen && h.id === id && h.fra <= r.aar && r.aar < h.til)) })) : [] };
   });
   return { aar, grense, hendelser: hend };
 }
