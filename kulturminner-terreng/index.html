@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kulturminner i terrenget</title>
+<meta name="description" content="Markoverflatekart fra laserdata (skyggerelieff og lokalt relieff) med automatisk påviste mulige kulturminner og registrerte kulturminner fra Askeladden.">
+<meta name="theme-color" content="#5a3e1b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topp">
+  <a class="merke" href="./" aria-label="Kulturminner i terrenget – start">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 24c4-1 6-8 10-8s5 5 8 5 4-3 10-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="13" cy="11" rx="6" ry="3.4" fill="currentColor"/></svg>
+    <span>Kulturminner i terrenget</span>
+  </a>
+  <form id="sok" class="sok" role="search" autocomplete="off">
+    <label class="skjult" for="sokefelt">Sted, adresse eller koordinat</label>
+    <input id="sokefelt" type="search" placeholder="Sted, adresse eller «60.35, 10.50»" enterkeyhint="search">
+    <ul id="forslag" class="forslag" role="listbox" hidden></ul>
+  </form>
+</header>
+
+<main class="flate">
+  <section class="kartkolonne">
+    <div id="kart" aria-label="Kart. Klikk for å flytte analyseområdet."></div>
+    <div class="tegnforklaring" id="tegnforklaring" aria-label="Tegnforklaring"></div>
+  </section>
+
+  <aside class="panel">
+    <section class="kort">
+      <h2>1. Velg område</h2>
+      <p class="hint">Klikk i kartet for å flytte ruta, eller søk etter et sted. Analysen bruker høydemodellen fra laserskanning (1 m).</p>
+      <div class="rad">
+        <label for="storrelse">Størrelse</label>
+        <select id="storrelse">
+          <option value="300">300 × 300 m</option>
+          <option value="500">500 × 500 m</option>
+          <option value="700" selected>700 × 700 m</option>
+          <option value="1000">1 × 1 km</option>
+        </select>
+      </div>
+      <button id="analyser" class="knapp" type="button">Analyser området</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="kort" id="visningKort">
+      <h2>2. Markoverflatekart</h2>
+      <div class="valg" role="radiogroup" aria-label="Visning">
+        <label><input type="radio" name="visning" value="kombinert" checked> Kombinert</label>
+        <label><input type="radio" name="visning" value="skygge"> Skyggerelieff</label>
+        <label><input type="radio" name="visning" value="lrm"> Lokalt relieff</label>
+      </div>
+      <div class="rad"><label for="gjennomsikt">Dekkevne</label><input id="gjennomsikt" type="range" min="0" max="100" value="90"></div>
+      <p class="hint"><b>Lokalt relieff</b> viser terrenget minus de store formene: <span class="rod">rødt</span> = forhøyning, <span class="bla">blått</span> = forsenkning.</p>
+    </section>
+
+    <section class="kort" id="resultatKort" hidden>
+      <h2>3. Mulige kulturminner</h2>
+      <div class="rad"><label for="minPoeng">Minste sikkerhet</label><input id="minPoeng" type="range" min="30" max="90" step="5" value="55"><output id="minPoengUt">55</output></div>
+      <div id="typefilter" class="typefilter"></div>
+      <label class="avkrysning"><input type="checkbox" id="bareNye"> Vis bare de som ikke er registrert</label>
+      <p id="oppsummering" class="oppsummering"></p>
+      <ol id="liste" class="liste"></ol>
+      <button id="lastNed" class="knapp-lys" type="button">Last ned (GeoJSON)</button>
+    </section>
+
+    <section class="kort forbehold">
+      <h2>Viktig å vite</h2>
+      <ul>
+        <li>Treffene er <b>automatiske forslag</b> ut fra form og størrelse i terrenget. Mange er naturlige koller, steiner, groper eller moderne inngrep. Bare feltkontroll avgjør.</li>
+        <li>Kulturminner eldre enn reformasjonen (1537) og samiske kulturminner eldre enn 100 år er <b>automatisk fredet</b> (kulturminneloven § 4). Ikke grav, bruk metallsøker eller kjør over dem.</li>
+        <li>Tror du at du har funnet et nytt kulturminne? Meld fra til kulturarvavdelingen i <b>fylkeskommunen</b>, eller registrer i <a href="https://www.kulturminnesok.no/" target="_blank" rel="noopener">Kulturminnesøk</a>.</li>
+        <li>Registrerte kulturminner kan ha unøyaktig posisjon, særlig gamle registreringer.</li>
+      </ul>
+      <p class="kilder">Data: <a href="https://hoydedata.no/" target="_blank" rel="noopener">Kartverket, Nasjonal detaljert høydemodell</a> · <a href="https://www.riksantikvaren.no/" target="_blank" rel="noopener">Riksantikvaren, Askeladden</a> · Kartverket topografiske kart</p>
+    </section>
+  </aside>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

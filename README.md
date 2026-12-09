@@ -2,6 +2,7 @@
 
 - [`skogbruksplan/`](skogbruksplan/) – SkogIQ.ai: forvaltning av skogbruksplandata: kart, bestand, tiltaksplan, framskriving og feltregistrering
 - [`nannestad-naering/`](nannestad-naering/) – Næringsmuligheter Nannestad: kart over muligheter for næringsutvikling på en eiendom (arealtyper, kommuneplan, flystøy, grunnforhold), rangerte bærekraftige tiltak med økonomikalkyle, og alle utbyggingsområder i kommuneplanen
+- [`kulturminner-terreng/`](kulturminner-terreng/) – Kulturminner i terrenget: markoverflatekart fra laserdata (skyggerelieff og lokalt relieff) med automatisk påviste mulige gravhauger, rydningsrøyser, kullgroper, fangstgroper og hulveier i et valgt område, sammenlignet med registrerte kulturminner i Askeladden
 - [`sefrak-eiendom/`](sefrak-eiendom/) – SEFRAK-oppslag: slå opp en eiendom og se SEFRAK-info, vernestatus, planbestemmelser og hva som gjelder for vedlikehold og oppussing
 - [`tretetthet-flyfoto/`](tretetthet-flyfoto/) – estimat av tretetthet fra flyfoto
 - [`fox-classic-2026/`](fox-classic-2026/) – påmeldingsløsning for Fox Classic 2026
