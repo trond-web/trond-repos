@@ -30,9 +30,10 @@ Hauger og groper finnes fra topp- og bunnpunkter: fra hvert punkt måles avstand
 ligger tett i gravfelt. Poenget (0–100) bygger på hvor rund og lukket formen er, høyden/dybden og hvor bratt det er
 rundt (bratt terreng gir mange falske treff).
 
-**Treffsikkerhet:** Testet mot 83 registrerte gravhauger og røyser i fem områder i Gran fant analysen ca. 45 % av
-dem med standard sikkerhet, og omtrent tre ganger så mange treff nær registrerte hauger som tilfeldige punkter
-ville gitt. Mange treff er naturlige koller, steiner, moderne fyllinger eller groper. Bruk kartet som en
+**Treffsikkerhet:** Testet mot 83 registrerte gravhauger og røyser i fem områder i Gran (5 × 0,64 km²) fant analysen
+22 av dem med standard minste sikkerhet (55) og 34 med sikkerhet 45 (da med ca. 140 treff per km²). Det er omtrent
+tre ganger så mange treff nær registrerte hauger som tilfeldige punkter ville gitt, men mange treff er naturlige
+koller, steiner, moderne fyllinger eller groper, og gamle registreringer har ofte unøyaktig posisjon. Bruk kartet som en
 **leteliste for feltkontroll**, ikke som fasit.
 
 ## Datakilder
