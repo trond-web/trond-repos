@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.73.2 – 🎅 God jul fra SkogIQ (2026-12-09)
+
+*Forbedret.* Fram til 6. januar har logoen nisselue og ønsker god jul. På mobil sitter lua på Planer-knappen. Hold musepekeren over den for en hilsen fra satellitten.
+
 ## 2.73.1 – 🔗 Like naboer slås også sammen i planer som er ajourført fra før (2026-12-09)
 
 *Forbedret.* Regelen om å slå sammen like bestand som grenser mot hverandre, gjaldt bare nye ajourføringer. Nå ryddes også planer som ble ajourført tidligere. Når planen åpnes, slås like naboer blant bestandene fra tidligere ajourføringer sammen én gang. Det vises som en egen ajourføring under Data › Ajourføring, og den kan angres.

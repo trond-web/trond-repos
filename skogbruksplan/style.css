@@ -2205,3 +2205,17 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 .forste-plan h3 { margin-top: 0; }
 .forste-plan p { margin-bottom: 0; }
 .slett-data-kort h3 { color: var(--danger); }
+
+/* Julepynt (js/jul.js): nisselue på logoen og en liten hilsen, 1. desember–6. januar */
+.logo.jul { position: relative; }
+.jul-lue { position: absolute; top: -9px; right: -7px; width: 30px; height: 23px; transform: rotate(18deg); pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.jul-tekst { font: 600 10px/1.1 var(--font-body, system-ui); color: #f2c3c6; text-align: center; margin: -6px 0 8px; white-space: nowrap; cursor: default; }
+@media (prefers-reduced-motion: no-preference) { .logo.jul:hover .jul-lue { animation: jul-vipp .6s ease-in-out; } }
+@keyframes jul-vipp { 50% { transform: rotate(30deg) translateY(-2px); } }
+
+.jul-lue-liten { display: none; }
+@media (max-width: 860px) {
+  .jul-tekst { display: none; }
+  .jul-mobil { position: relative; }
+  .jul-lue-liten { display: block; width: 18px; height: 14px; top: 1px; right: calc(50% - 20px); }
+}

@@ -24,6 +24,7 @@ import {
 } from './model.js';
 import { lesFil, slaaSammen } from './importers.js';
 import { ryddLikeNaboer } from './rester.js';
+import { visJul } from './jul.js';
 import { lagDemo } from './demo.js';
 import { lagre, hent, listPlaner, lagrePlan, hentPlan, slettPlan, hentVerdi, lagreVerdi } from './store.js';
 import { initFlereEiendommer } from './flere-eiendommer.js';
@@ -3996,3 +3997,4 @@ async function visVelkomst(meg, { tving = false } = {}) {
 }
 
 start();
+try { visJul(); } catch { /* bare pynt */ }
