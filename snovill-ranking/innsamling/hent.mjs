@@ -220,7 +220,11 @@ async function lagKommendeRenn() {
         const rennFil = path.join(DATA, "kommende", "sc-renn.json");
         let scRenn = await skiclassics.finnKommende({ fra: I_DAG, til });
         if (scRenn.length) await skrivJson(rennFil, scRenn);
-        else if (skiclassics.erBlokkert()) scRenn = (await lesJson(rennFil, [])).filter((r) => r.dato >= I_DAG);
+        else {
+          // Ingen Pro Tour-renn funnet: enten botsjekk, eller at Ski Classics har endret sidene sine
+          if (!skiclassics.erBlokkert()) logg("ADVARSEL: fant ingen kommende Pro Tour-renn hos Ski Classics – har sidene endret seg? Bruker siste lagrede kalender.");
+          scRenn = (await lesJson(rennFil, [])).filter((r) => r.dato >= I_DAG);
+        }
         const proRenn = scRenn.filter(
           (r) => !nye.some((n) => sammeNavn(n.navn, r.navn) && Math.abs(Date.parse(n.dato) - Date.parse(r.dato)) <= 86_400_000),
         );
