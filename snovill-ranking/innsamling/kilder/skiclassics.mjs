@@ -5,7 +5,8 @@ import { hent, avkodHtml, tidTilTideler, logg } from "../felles.mjs";
 
 const ROT = "https://skiclassics.com";
 const AJAX = `${ROT}/wp-admin/admin-ajax.php`;
-export const SERIER = { "pro-tour": "pro", challengers: "challengers" };
+// Ski Classics kalte Pro Tour "pro-tour" fram til desember 2026, nå "world-championship"
+export const SERIER = { "world-championship": "pro", challengers: "challengers" };
 
 const MANEDER = { JANUARY: 1, FEBRUARY: 2, MARCH: 3, APRIL: 4, MAY: 5, JUNE: 6, JULY: 7, AUGUST: 8, SEPTEMBER: 9, OCTOBER: 10, NOVEMBER: 11, DECEMBER: 12 };
 
@@ -24,14 +25,10 @@ export async function finnLop({ til }) {
   const sesong = til.slice(0, 4); // Ski Classics nummererer sesongen etter vinteråret
   const ut = [];
   for (const [serie, kort] of Object.entries(SERIER)) {
-    const svar = await ajax({ season: sesong, series: serie, agent: "series" });
-    const start = svar?.gopp?.race_id;
-    if (!start) continue;
-    const html = await side(start);
-    const valgt = html?.match(/<option value="(\d{4})" selected="selected">Season/)?.[1];
-    if (valgt !== sesong) continue; // sesongen finnes ikke ennå
-    const nedtrekk = html.match(/<select[^>]*name="races"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? "";
-    for (const m of nedtrekk.matchAll(/data-post-id="(\d+)" value="(\d+)"[^>]*>([^<]+)</g)) {
+    // Med kjønn i forespørselen svarer Ski Classics med løpslisten (herrenes løps-ID-er; damene hentes fra
+    // herreløpets side). Uten kjønn kommer en tom liste.
+    const svar = await ajax({ season: sesong, series: serie, gender: "M", agent: "series" });
+    for (const m of String(svar?.html ?? "").matchAll(/data-post-id="(\d+)" value="(\d+)"[^>]*>([^<]+)</g)) {
       ut.push({ id: `sc-${m[2]}`, kilde: "skiclassics", serie: kort, scSerie: serie, sesong, postId: m[1], raceId: m[2], navn: avkodHtml(m[3]) });
     }
   }
@@ -113,7 +110,8 @@ export async function finnKommende({ fra, til }) {
   const lenker = new Set();
   for (const side of [`${ROT}/events/?world-championship`, `${ROT}/live-center/`, `${ROT}/`]) {
     const html = await sideRolig(side);
-    for (const m of html?.matchAll(/href="(https:\/\/skiclassics\.com\/events\/pro-tour\/[a-z0-9-]+\/)"/g) ?? []) lenker.add(m[1]);
+    // Rennsidene ligger under /events/world-championship/ (tidligere /events/pro-tour/)
+    for (const m of html?.matchAll(/href="(https:\/\/skiclassics\.com\/events\/(?:world-championship|pro-tour)\/[a-z0-9-]+\/)"/g) ?? []) lenker.add(m[1]);
   }
   const ut = [];
   for (const url of lenker) {
