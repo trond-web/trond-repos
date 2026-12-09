@@ -6044,6 +6044,12 @@ test('Rester etter ajourføring: smale striper til lik skog eller til hogstflate
   assert.equal(staendeArmer(PC, T, B, B), null, 'armen er hogd – ingenting skilles ut');
 });
 
+test('Julepynt: vises bare fra 1. desember til og med 6. januar', async () => {
+  const { erJul } = await import('../js/jul.js');
+  assert.ok(erJul(new Date(2026, 11, 1))); assert.ok(erJul(new Date(2026, 11, 24))); assert.ok(erJul(new Date(2027, 0, 6)));
+  assert.ok(!erJul(new Date(2027, 0, 7))); assert.ok(!erJul(new Date(2026, 10, 30))); assert.ok(!erJul(new Date(2026, 6, 1)));
+});
+
 test('Like bestand som grenser mot hverandre etter ajourføring, slås sammen', async () => {
   let PC; let T; try { PC = (await import('polygon-clipping')).default; T = await import('@turf/turf'); } catch { return; }
   const { slaaSammenLike, likeVerdier } = await import('../js/rester.js'); const { angre } = await import('../js/ajourforing.js');
