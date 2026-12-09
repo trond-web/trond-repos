@@ -2203,6 +2203,7 @@ async function kjorAvvik({ auto = false } = {}) {
 function saManueltTekst(pl) {
   const d = [];
   if (pl.ukjent.length) d.push(pl.ukjent.length === 1 ? '1 hogd område ligger i et bestand uten kjent grunnlagsår og må gås gjennom manuelt.' : `${pl.ukjent.length} hogde områder ligger i bestand uten kjent grunnlagsår og må gås gjennom manuelt.`);
+  if (pl.usikker?.length) d.push(pl.usikker.length === 1 ? '1 eldre hogst er usikker (flaten grodde raskt til, kan være tynning eller ungskogpleie) og må gås gjennom manuelt.' : `${pl.usikker.length} eldre hogster er usikre (flatene grodde raskt til, kan være tynning eller ungskogpleie) og må gås gjennom manuelt.`);
   if (pl.svekket.length) d.push(pl.svekket.length === 1 ? '1 område med svekket skog må gås gjennom manuelt.' : `${pl.svekket.length} områder med svekket skog må gås gjennom manuelt.`);
   return d.join(' ');
 }
@@ -2277,6 +2278,8 @@ async function sjekkNyeBilder() {
     const info = await r.json(); const siste = (info.scener || []).map((x) => x.dato).sort().at(-1) || null;
     const ny = SA.nyereBilder(S, { aar: S2AAR, sisteDato: siste }); if (!ny) return;
     saNyere = ny;
+    // Ny utgave av søket (f.eks. eldre hogst som har grodd til): sjekk planen på nytt, men la eieren se gjennom før noe endres.
+    if (ny.grunn === 'metode') { await kjorAvvik({ auto: false }); return; }
     if (S.satAvvikAuto) { melding(`Nyere satellittbilder (${ny.dato ? ny.dato.split('-').reverse().join('.') : `sommeren ${ny.aar}`}). SkogIQ ajourfører planen automatisk …`, 6000); await kjorAvvik({ auto: true }); return; }
     melding(`Det finnes nyere satellittbilder (${ny.dato ? ny.dato.split('-').reverse().join('.') : `sommeren ${ny.aar}`}) enn de som ble brukt sist. Slå på «🛰 Avvik fra satellitt» og trykk «Oppdater med nye bilder».`, 9000);
     oppdaterSaKontroll();
@@ -2359,6 +2362,13 @@ function oppdaterSaKontroll() {
     ${n ? `<b>🛰 ${n} ${n === 1 ? 'avvik' : 'avvik'} fra satellitt</b><div class="sa-to-valg"><button type="button" class="knapp primar sa-start" data-sa="start" title="Se hvert avvik og velg selv">🔍 Gå gjennom manuelt</button><button type="button" class="knapp sa-auto" data-sa="auto" title="SkogIQ bruker forslagene sine – kan angres">⚡ Ajourfør automatisk</button></div>` : `<span class="hint">Ingen avvik å gå gjennom.</span>`}${saSiste ? '<button type="button" class="knapp liten" data-sa="angre">↶ Angre siste</button>' : ''}
     <label class="sa-autovalg"><input type="checkbox" data-sa-autovalg ${S.satAvvikAuto ? 'checked' : ''}> Ajourfør hogst automatisk når det kommer nye satellittbilder</label></div>`;
 }
+// Vegetasjonsindeksen (NBR) per sommer for en tidligere hogst: fallet og gjenveksten som en liten kurve.
+function saSerieHtml(f) {
+  const d = f.nbrSerie; const W = 260; const H = 76; const x = (i) => 10 + (i * (W - 20)) / (d.length - 1); const y = (v) => 6 + ((0.8 - Math.max(0.1, Math.min(0.8, v))) / 0.7) * (H - 24);
+  const sti = d.map(([, v], i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const ih = d.findIndex(([a]) => a === f.hogstAar);
+  return `<figure class="sa-serie" aria-label="Vegetasjonsindeks per sommer"><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}"><line x1="8" x2="${W - 8}" y1="${y(SA.STANDARD.aapenNbr).toFixed(1)}" y2="${y(SA.STANDARD.aapenNbr).toFixed(1)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 3"/><path d="${sti}" fill="none" stroke="#2e7d4f" stroke-width="2"/>${ih >= 0 ? `<circle cx="${x(ih).toFixed(1)}" cy="${y(d[ih][1]).toFixed(1)}" r="4" fill="#d9480f"/>` : ''}${d.map(([a], i) => ((i === 0 && ih > 1) || i === d.length - 1 || i === ih ? `<text x="${x(i).toFixed(1)}" y="${H - 4}" font-size="10" text-anchor="${i === 0 ? 'start' : i === d.length - 1 ? 'end' : 'middle'}" fill="currentColor" opacity=".7">${a}</text>` : '')).join('')}</svg><figcaption class="hint">NBR per sommer – stiplet linje: åpen flate. Rødt: hogsten.</figcaption></figure>`;
+}
 function saKortHtml() {
   const liste = SA.ventende(S); const i = liste.findIndex((x) => x.id === saAapen); const f = liste[i];
   if (!f) return `<div class="sa-kort"><b>✅ Ingen flere avvik å gå gjennom.</b><p class="hint">Endringene er lagret som en ajourføring og kan angres under Data › Ajourføring.</p><div class="knapper">${saSiste ? '<button type="button" class="knapp liten" data-sa="angre">↶ Angre siste</button>' : ''}<button type="button" class="knapp liten" data-sa="lukk">Lukk</button></div></div>`;
@@ -2372,7 +2382,7 @@ function saKortHtml() {
   return `<div class="sa-kort sa-${f.type}">
     <div class="sa-topp"><span class="sa-merke" style="--f:${t.farge}">${t.ikon} ${esc(t.navn)}</span><span class="hint">${i + 1} av ${liste.length}</span><button type="button" class="sa-x" data-sa="lukk" aria-label="Lukk">✕</button></div>
     <b>Bestand ${esc(f.nr)}</b> <span class="hint">${esc(TRESLAG[b?.treslag] || '')} · HK ${esc(HK_ROMERTALL?.[b?.hogstklasse] || b?.hogstklasse || '–')} · ${fmt(f.arealBestand, 1)} daa</span>
-    <p>${esc(SA.tekst(f, { medEfda: false }))}</p>${f.efda ? `<p class="sa-efda">${esc(SA.aarsakTekst(f.efda))}</p>` : ''}
+    <p>${esc(SA.tekst(f, { medEfda: false }))}</p>${f.historisk && f.nbrSerie?.length > 2 ? saSerieHtml(f) : ''}${f.efda ? `<p class="sa-efda">${esc(SA.aarsakTekst(f.efda))}</p>` : ''}
     <p class="sa-kildelinje"><span class="sa-kildemerke ${f.kilde === 's2' ? 'ny' : ''}">${esc(kildeTekst)}</span>${f.efda ? ` <span class="sa-kildemerke efda" title="European Forest Disturbance Atlas (Landsat, 1985–2024)">${f.efda.agent === 'brann' ? '🔥' : '🌪'} ${esc(f.efda.agent === 'brann' ? 'Brann' : 'Vindfall/barkbiller')} ${esc(f.efda.aar)}</span>` : ''} <button type="button" class="lenkeknapp" data-sa="bilde">${kart.hasLayer(s2Lag) ? `Skjul bildet fra ${S2AAR}` : `Vis bildet fra ${S2AAR}`}</button></p>
     ${ukjent ? `<p class="sa-varsel">⚠️ Bestandet har ikke kjent grunnlagsår (SR16 eller takst), så SkogIQ vet ikke om hogsten er med i planen fra før. Kontroller i felt eller på flyfoto før du oppdaterer.</p>` : ''}
     ${f.kanDele ? `<fieldset class="sa-valg"><label><input type="radio" name="saValg" value="del" ${valg === 'del' ? 'checked' : ''}> ${f.deler?.length > 1 ? `Lag ${f.deler.length} nye bestand av områdene (${f.deler.map((d) => fmt(d.areal, 1)).join(' + ')} daa)` : `Lag nytt bestand av området (${fmt(f.areal, 1)} daa)`} – resten (${fmt(f.arealRest, 1)} daa) beholder bestand ${esc(f.nr)}${f.restDeler?.length ? ` <span class="hint">${f.restDeler.length === 1 ? '(+ en del som ligger for seg selv, blir eget bestand)' : `(+ ${f.restDeler.length} deler som ligger for seg selv, blir egne bestand)`}</span>` : ''}</label><label><input type="radio" name="saValg" value="hele" ${valg === 'hele' ? 'checked' : ''}> Oppdater hele bestandet</label></fieldset>`
