@@ -3,7 +3,38 @@
 En leken og lettfattelig opplæring i **tilgangsstyring** for systemansvarlige i Gran kommune. Alt ligger i én
 fil (`index.html`): ingen server, ingen innlogging og ingen sporing. Framdriften lagres bare i nettleseren.
 
-Åpne `index.html` i en nettleser, eller vis den på storskjerm (trykk **A+** for større tekst).
+Lekestua er laget for å **presenteres** av én person fra egen maskin. Den deles ikke med deltakerne.
+
+## Slik presenterer du
+
+1. Åpne `index.html` i Chrome eller Edge og koble til projektoren som **utvidet skjerm**.
+2. Trykk **T** for talerkortet. Det åpnes i et eget vindu som du drar over på din egen skjerm. Tillat
+   popup-vinduer hvis nettleseren spør.
+3. Dra Lekestua over til projektoren og trykk **F** for fullskjerm.
+4. Bla med **→ / PageDown**, eller med en presentasjonsklikker. Siden blar ett steg om gangen og går videre til neste
+   rom når du er nederst.
+
+Talerkortet viser for hvert rom: mål, hva du bør si, spørsmål til salen, en morsom replikk og overgangen til
+neste rom. Det viser også klokka, brukt tid og om du ligger foran eller bak tidsplanen (ca. 70 minutter).
+Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hele manuset på papir.
+
+| Tast | Funksjon |
+|---|---|
+| → / PageDown | Neste steg |
+| ← / PageUp | Forrige steg |
+| Shift + → / ← | Neste / forrige rom |
+| 1–9, 0 | Rom 1–10 |
+| H / J | Forsiden / jukselappen |
+| T | Talerkort i eget vindu |
+| N | Notater nederst på skjermen (bare hvis du har én skjerm og salen ikke ser) |
+| F | Fullskjerm |
+| P | Kaffepause med nedtelling (↑/↓ endrer minutter) |
+| B | Svart skjerm |
+| ? | Hurtigtaster, og **Ny økt** for å nullstille før neste kurs |
+| Esc | Lukk pause, svart skjerm og hjelp |
+
+I spillene svarer salen, og du klikker på det flertallet sier. Diplomet lages til hele gruppa
+(«Systemansvarlige i Gran kommune»), men du kan skrive inn et annet navn.
 
 ## Rommene
 
@@ -22,7 +53,7 @@ fil (`index.html`): ingen server, ingen innlogging og ingen sporing. Framdriften
 
 I tillegg finnes en **jukselapp** som kan skrives ut, med sjekklister og ordliste.
 
-Giv-meteret øverst stiger for hvert rom som fullføres, fra «Lett skeptisk» til «STORT GIV!».
+Giv-meteret øverst stiger for hvert rom dere fullfører, fra «Lett skeptisk» til «STORT GIV!».
 
 Lekestua er opplæringsmateriell. Kommunens egne rutiner, internkontroll og avtaler gjelder alltid foran det som
 står her. Personer og systemnavn i oppgavene er oppdiktet.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="nb" class="stor">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,14 +15,14 @@
 }
 *{box-sizing:border-box}
 html{font-size:17px}
-html.stor{font-size:21px}
+html.stor{font-size:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.55}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
   background-image:radial-gradient(#f1e3c8 1.2px,transparent 1.2px);background-size:22px 22px;z-index:-1}
 a{color:var(--teal)}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
 /* Topplinje */
 header.top{position:sticky;top:0;z-index:20;background:rgba(255,248,236,.92);backdrop-filter:blur(6px);border-bottom:2px dashed var(--line)}
@@ -176,6 +176,28 @@ input.tekst{font:inherit;border:2px solid var(--ink);border-radius:10px;padding:
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:60;transition:transform .35s cubic-bezier(.3,1.4,.5,1);box-shadow:4px 4px 0 var(--coral)}
 .toast.vis{transform:translateX(-50%) translateY(0)}
 
+/* Presentatørverktøy */
+.overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:30px}
+.overlay.vis{display:flex}
+#pause{background:var(--teal);color:#fff;text-align:center;flex-direction:column}
+#pause .stor-emo{font-size:7rem;animation:vippe 3s ease-in-out infinite}
+#pause h2{font-size:3.2rem;margin:.2em 0}
+#pause .nedtelling{font-size:5rem;font-weight:900;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:20px;padding:0 30px;box-shadow:6px 6px 0 var(--sun);margin:16px 0}
+#pause p{font-size:1.3rem;max-width:760px}
+#svart{background:#000;cursor:none}
+#hjelp{background:rgba(31,42,55,.55)}
+#hjelp .card{max-width:760px;width:100%;max-height:92vh;overflow:auto;font-size:.82rem}
+#hjelp h3{font-size:1.1rem}
+#hjelp table{width:100%;border-collapse:collapse}
+#hjelp td{padding:5px 6px;border-bottom:1.5px dashed var(--line)}
+kbd{display:inline-block;min-width:1.7em;text-align:center;font:800 .85em ui-monospace,Consolas,monospace;background:#fff;border:2px solid var(--ink);border-bottom-width:4px;border-radius:7px;padding:1px 6px}
+#notatPanel{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;max-height:42vh;overflow:auto;background:#1f2a37;color:#fff;border-radius:16px;padding:14px 18px;font-size:.85rem;display:none;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#notatPanel.vis{display:block}
+#notatPanel h4{margin:.6em 0 .2em;color:var(--sun)}
+#notatPanel ul{margin:.2em 0;padding-left:1.2em}
+.min-merke{font-size:.75rem;font-weight:900;color:var(--muted)}
+body.skjul-peker, body.skjul-peker *{cursor:none!important}
+
 @media (max-width:760px){
   .hero{grid-template-columns:1fr}
   .hero .lekekasse{height:170px}
@@ -211,7 +233,10 @@ input.tekst{font:inherit;border:2px solid var(--ink);border-radius:10px;padding:
     </div>
     <div class="verktoy">
       <a class="chip" href="#/jukselapp">📋 Jukselapp</a>
-      <button class="chip" id="storTekst" title="Større tekst for storskjerm" aria-pressed="false">A+</button>
+      <button class="chip" id="storTekst" title="Større tekst for storskjerm" aria-pressed="true">A+</button>
+      <button class="chip" id="fullskjermKnapp" title="Fullskjerm (F)">⛶</button>
+      <button class="chip" id="talerkortKnapp" title="Talerkort i eget vindu (T)">🗒️ Talerkort</button>
+      <button class="chip" id="hjelpKnapp" title="Hurtigtaster (?)">?</button>
     </div>
   </div>
 </header>
@@ -220,12 +245,44 @@ input.tekst{font:inherit;border:2px solid var(--ink);border-radius:10px;padding:
 <canvas id="konfetti" aria-hidden="true"></canvas>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<div class="overlay" id="pause" aria-hidden="true">
+  <div class="stor-emo" aria-hidden="true">☕</div>
+  <h2 id="pauseTittel">Kaffepause!</h2>
+  <div class="nedtelling" id="pauseTid">10:00</div>
+  <p id="pauseTekst">Ugla Ulla passer på tilgangene imens. Ingen får admin mens vi er borte. 🦉</p>
+</div>
+<div class="overlay" id="svart" aria-hidden="true"></div>
+<div class="overlay" id="hjelp" aria-hidden="true">
+  <div class="card">
+    <h3>🎤 Hurtigtaster for presentatøren</h3>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>PgDn</kbd></td><td>Neste steg (blar nedover, og videre til neste rom når du er nederst). Fungerer med de fleste presentasjonsklikkere.</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Forrige steg</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>→</kbd> / <kbd>←</kbd></td><td>Hopp rett til neste/forrige rom</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Gå til rom 1–10</td></tr>
+      <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Forsiden / jukselappen</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Talerkort i eget vindu – dra det over på din egen skjerm</td></tr>
+      <tr><td><kbd>N</kbd></td><td>Notater nederst på skjermen (bare når du har én skjerm og salen ikke ser)</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Fullskjerm av/på</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Kaffepause med nedtelling (<kbd>↑</kbd>/<kbd>↓</kbd> endrer minutter)</td></tr>
+      <tr><td><kbd>B</kbd></td><td>Svart skjerm</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Lukk pause, svart skjerm og denne boksen</td></tr>
+    </table>
+    <div class="rad" style="margin-top:14px">
+      <button class="btn korall" id="nyOkt">🔄 Ny økt (nullstill framdrift og klokke)</button>
+      <button class="btn lys" id="lukkHjelp">Lukk</button>
+    </div>
+  </div>
+</div>
+<aside id="notatPanel" aria-live="polite"></aside>
+
 <script>
 "use strict";
 /* ============================================================
    Lekestue Gran kommune – tilgangsstyring for systemansvarlige
-   Alt i én fil: ingen server, ingen sporing. Framdrift lagres
-   bare i nettleseren (localStorage).
+   Laget for å presenteres fra én maskin. Alt i én fil: ingen
+   server, ingen sporing. Framdrift lagres bare i nettleseren.
+   Trykk ? for hurtigtaster, T for talerkort i eget vindu.
    ============================================================ */
 
 const LAGER = "lekestue-gran-v1";
@@ -303,11 +360,10 @@ function visForside(){
     <div>
       <span class="tag">For systemansvarlige i Gran kommune</span>
       <h1>Velkommen til Lekestua! 🧸</h1>
-      <p style="font-size:1.1rem">Her lærer du alt om å <b>administrere tilganger</b> – hvem som skal få komme inn hvor, når de skal ut igjen, og hva du gjør når noen har rotet seg inn på feil rom.</p>
-      <p class="muted">Ti rom, ca. 45 minutter, null kjedelige PowerPoint-ark. Du kan gå i hvilken rekkefølge du vil, men Ugla Ulla anbefaler å starte i Garderoben.</p>
+      <p style="font-size:1.1rem">I dag skal vi lære alt om å <b>administrere tilganger</b> – hvem som skal få komme inn hvor, når de skal ut igjen, og hva vi gjør når noen har rotet seg inn på feil rom.</p>
+      <p class="muted">Ti rom, ca. en time, null kjedelige PowerPoint-ark. Dere svarer, jeg klikker – og Ugla Ulla holder styr på poengene.</p>
       <div class="rad" style="margin-top:16px">
-        <a class="btn korall" href="#/${forste ? forste.id : "eksamen"}">${n === 0 ? "Start leken →" : forste ? "Fortsett der du slapp →" : "Se diplomet ditt 🎓"}</a>
-        <a class="btn lys" href="#/jukselapp">📋 Bare gi meg jukselappen</a>
+        <a class="btn korall" href="#/${forste ? forste.id : "eksamen"}">${n === 0 ? "Start leken →" : forste ? "Fortsett der vi slapp →" : "Se diplomet 🎓"}</a>
       </div>
     </div>
     <div class="lekekasse" aria-hidden="true">
@@ -319,7 +375,7 @@ function visForside(){
     </div>
   </section>
 
-  ${ulla(`Hei! Jeg er Ulla, Lekestuas ugle. Jeg har sett mye rart: sommervikarer som fortsatt har tilgang i 2031, passord på gule lapper og en viss Gunnar som har tilgang til <i>absolutt alt</i>. Sammen skal vi sørge for at du aldri blir den som sier <i>«det har alltid vært sånn»</i>. 🦉`)}
+  ${ulla(`Hei! Jeg er Ulla, Lekestuas ugle. Jeg har sett mye rart: sommervikarer som fortsatt har tilgang i 2031, passord på gule lapper og en viss Gunnar som har tilgang til <i>absolutt alt</i>. Sammen skal vi sørge for at ingen av dere blir den som sier <i>«det har alltid vært sånn»</i>. 🦉`)}
 
   <h2>Rommene i Lekestua</h2>
   <div class="grid g3">
@@ -329,18 +385,11 @@ function visForside(){
         <span class="ikon" aria-hidden="true">${r.ikon}</span>
         <h3>${r.tittel}</h3>
         <span class="muted">${r.under}</span>
+        <span class="min-merke">ca. ${NOTATER[r.id].min} min</span>
       </a>`).join("")}
   </div>
 
-  <div class="card" style="margin-top:28px;background:#eaf5f4">
-    <h3>💡 Slik bruker du Lekestua</h3>
-    <ul class="sjekk">
-      <li><b>På storskjerm i et møte:</b> trykk <b>A+</b> oppe til høyre for større tekst, og la salen rope ut svarene i spillene.</li>
-      <li><b>Alene:</b> gå gjennom rommene i ditt eget tempo. Framdriften huskes i denne nettleseren.</li>
-      <li><b>Etterpå:</b> skriv ut jukselappen og heng den ved skjermen. Ingen vil le. (Kanskje litt.)</li>
-    </ul>
-    <p class="muted" style="font-size:.85rem">Lekestua er laget for opplæring. Gran kommunes egne rutiner, internkontroll og avtaler gjelder alltid foran det som står her. ${n > 0 ? `<button class="chip" id="nullstill" style="margin-left:6px">Nullstill framdrift</button>` : ""}</p>
-  </div>`;
+  <p class="muted" style="font-size:.8rem;margin-top:24px">Lekestua er laget for opplæring. Gran kommunes egne rutiner, internkontroll og avtaler gjelder alltid foran det som står her.</p>`;
 }
 
 /* ---------- Rom 1: Garderoben ---------- */
@@ -436,7 +485,7 @@ const OPPGAVER = [
 function romRoller(rom){
   return romRamme(rom, `
   ${ulla(`Tilgangsstyring er lagspill. Hvis alle tror at «noen andre» har ansvaret, har <b>ingen</b> det. Her er laget:`)}
-  <div class="grid g3">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
     ${Object.values(ROLLER).map(r => `<div class="card"><h3><span aria-hidden="true">${r.emo}</span> ${r.navn}</h3><p style="font-size:.95rem">${r.b}</p></div>`).join("")}
   </div>
   <div class="advarsel"><b>Gylden regel:</b> Den som <b>bestiller</b> (leder), den som <b>godkjenner</b> (leder/systemeier) og den som <b>utfører</b> (systemansvarlig) bør ikke være samme person. Da blir det ingen «kompis-tilganger».</div>
@@ -856,7 +905,7 @@ const QUIZ = [
 ];
 function romEksamen(rom){
   return romRamme(rom, `
-  ${ulla(`Siste rom! Ni spørsmål. Får du minst sju riktige, blir du offisielt utnevnt til <b>Tilgangsmester i Gran kommune</b>. Ingen stress – Lekestua har ubegrenset med omprøver. 🎓`)}
+  ${ulla(`Siste rom! Ni spørsmål til hele salen. Rekk opp hånda for svaret dere tror på – flertallet bestemmer. Får dere minst sju riktige, blir dere offisielt utnevnt til <b>Tilgangsmestere i Gran kommune</b>. Ingen stress – Lekestua har ubegrenset med omprøver. 🎓`)}
   <div id="quiz">
     ${QUIZ.map((s, i) => `
       <div class="card sak" data-i="${i}">
@@ -886,29 +935,31 @@ function initEksamen(rom){
 
   function ferdigQuiz(r){
     tilstand.poeng[rom.id] = Math.max(tilstand.poeng[rom.id] || 0, r); lagre();
-    if (r >= 7){ fullfor(rom.id, "Bestått! Du er Tilgangsmester 🎓"); visDiplomSkjema(); }
-    else $("#diplomSone").innerHTML = ulla(`${r} av ${QUIZ.length} – nesten! Se over forklaringene i rommene og prøv igjen. Ulla tror på deg. 💪`);
+    if (r >= 7){ fullfor(rom.id, "Bestått! Dere er tilgangsmestere 🎓"); visDiplomSkjema(); }
+    else $("#diplomSone").innerHTML = ulla(`${r} av ${QUIZ.length} – nesten! Vi tar en runde til – Ulla tror på dere. 💪`);
   }
 }
+const DIPLOMNAVN = "Systemansvarlige i Gran kommune";
+const diplomTittel = navn => (!navn || navn === DIPLOMNAVN || /,| og /.test(navn)) ? "Tilgangsmestere 🔑" : "Tilgangsmester 🔑";
 function visDiplomSkjema(){
   $("#diplomSone").innerHTML = `
     <div class="card ikke-print" style="background:#eaf5f4">
-      <h3>🎉 Gratulerer! Skriv inn navnet ditt for å lage diplomet</h3>
-      <div class="rad"><label for="navnFelt" class="muted">Navn</label><input class="tekst" id="navnFelt" value="${esc(tilstand.navn || "")}" placeholder="F.eks. Kari Nordmann"><button class="btn sol" id="skrivUt">🖨️ Skriv ut diplom</button></div>
+      <h3>🎉 Gratulerer! Navnet på diplomet</h3>
+      <div class="rad"><label for="navnFelt" class="muted">Navn</label><input class="tekst" id="navnFelt" value="${esc(tilstand.navn || "")}" placeholder="${DIPLOMNAVN}"><button class="btn sol" id="skrivUt">🖨️ Skriv ut diplom</button></div>
     </div>
     <div class="diplom" style="margin-top:18px" id="diplom">
       <div style="font-size:3rem" aria-hidden="true">🏆</div>
       <div class="tag">Lekestue Gran kommune</div>
       <h2>Diplom</h2>
       <p>Det bekreftes herved at</p>
-      <div class="navn" id="diplomNavn">${esc(tilstand.navn || "Ditt navn her")}</div>
+      <div class="navn" id="diplomNavn">${esc(tilstand.navn || DIPLOMNAVN)}</div>
       <p style="margin-top:14px">har gjennomført alle rom i Lekestua og er utnevnt til</p>
-      <p style="font-size:1.5rem;font-weight:900;color:var(--coral);margin:.2em 0">Tilgangsmester 🔑</p>
+      <p style="font-size:1.5rem;font-weight:900;color:var(--coral);margin:.2em 0" id="diplomTittel">${diplomTittel(tilstand.navn)}</p>
       <p class="muted">med rett til å si «Har du en godkjent bestilling på det?» med et lurt smil.</p>
       <p class="muted" style="font-size:.85rem;margin-top:18px">Utstedt ${new Date().toLocaleDateString("nb-NO", { day:"numeric", month:"long", year:"numeric" })} · Signert: Ugla Ulla 🦉</p>
       <div class="stempel">Godkjent ✔<br>Ugla Ulla</div>
     </div>`;
-  $("#navnFelt").addEventListener("input", e => { tilstand.navn = e.target.value; lagre(); $("#diplomNavn").textContent = e.target.value || "Ditt navn her"; });
+  $("#navnFelt").addEventListener("input", e => { tilstand.navn = e.target.value; lagre(); $("#diplomNavn").textContent = e.target.value || DIPLOMNAVN; $("#diplomTittel").textContent = diplomTittel(e.target.value); });
   $("#skrivUt").addEventListener("click", () => window.print());
 }
 
@@ -975,6 +1026,309 @@ function visJukselapp(){
   <p class="muted" style="font-size:.85rem;margin-top:16px">Lekestue Gran kommune · Opplæringsmateriell. Kommunens egne rutiner og internkontroll gjelder alltid.</p>`;
 }
 
+/* ============================================================
+   Presentatørverktøy: talerkort, tidsplan, navigering, pause
+   ============================================================ */
+const NOTATER = {
+  forside: { tittel:"Forsiden – velkommen", min:3,
+    mal:"Sett stemningen: dette skal være trygt, nyttig og litt morsomt.",
+    si:["Presenter deg selv og hvorfor dere er her: tilganger er nøklene til innbyggernes mest private opplysninger.",
+        "Dette er ikke en kontroll av hvem som har gjort feil. Alle har gitt en tilgang «bare for å bli ferdig».",
+        "Forklar opplegget: ti rom, salen svarer, du klikker. Giv-meteret øverst fylles opp underveis.",
+        "Fortell at alle får en jukselapp til slutt, så ingen trenger å notere."],
+    sporr:"«Rekk opp hånda: hvem har noen gang fått en tilgangsbestilling på Teams, e-post eller i kantina?» (Rekk opp din egen hånd først.)",
+    humor:"«Det finnes ingen fasit-politi her. Bortsett fra Ulla. Hun er ugle. Hun ser alt.»",
+    videre:"«Vi starter der man alltid starter i en lekestue: i garderoben.» Trykk → eller Start leken." },
+  garderoben: { tittel:"1. Garderoben", min:5,
+    mal:"Alle forstår <b>hvorfor</b> tilgangsstyring betyr noe, før vi snakker om <b>hvordan</b>.",
+    si:["Nøkkel-bildet: konto = nøkkelknippet, rolle = hvilke dører den passer i, logg = gjesteboka.",
+        "De tre tabbene: for mye (Gunnar), for lenge (spøkelseskontoer), feil person (gule lapper).",
+        "Innbyggerne har ikke valgt å gi oss opplysningene sine – de må. Derfor må vi passe ekstra godt på.",
+        "Lovverket bare kort: ingen trenger paragrafene, men alle må kjenne setningen «riktig person, riktig tilgang, riktig tid – og spor av alt»."],
+    sporr:"«Hvem her kjenner en Gunnar?» (Alle gjør det. Ikke be om navn.)",
+    humor:"Om «Sommer2024!»: «Hvis noen i salen rødmet nå, er det helt greit. Vi bytter passord i pausen.»",
+    videre:"«Nå vet vi hvorfor. La oss se på nøklene vi har å jobbe med.»" },
+  nokkelknippet: { tittel:"2. Nøkkelknippet", min:5,
+    mal:"De seks reglene sitter, og salen kobler dem til egen hverdag.",
+    si:["La salen velge hvilket kort du snur. Når alle seks er snudd, fullføres rommet automatisk.",
+        "Be om ett eksempel fra hverdagen per kort – gjerne fra noen som ikke har sagt noe ennå.",
+        "Tjenstlig behov og minste privilegium er grunnmuren. Resten bygger på dem.",
+        "Rolle, ikke person: aldri «gi henne det samme som han»."],
+    sporr:"«Hvilken av de seks reglene tror dere vi bryter oftest hos oss?» (Ofte: tidsbegrensning eller rolle, ikke person.)",
+    humor:"«Teskje, ikke suppeøse. Ingen har noen gang trengt en suppeøse med lesetilgang.»",
+    videre:"«Reglene er klare. Men hvem har egentlig ansvaret for å følge dem?»" },
+  rollespillet: { tittel:"3. Rollespillet", min:7,
+    mal:"Alle vet hvem som bestiller, godkjenner og utfører, og hva systemansvarlig har ansvaret for.",
+    si:["Gå raskt gjennom de seks rollene. Stopp ved systemansvarlig: «Det er dere!»",
+        "Spillet: les oppgaven høyt, la salen rope ut rollen, og klikk på det flertallet sier.",
+        "Hovedpoeng: bestiller, godkjenner og utfører bør være tre ulike personer.",
+        "Hvis kommunen har en annen fordeling i internkontrollen, si det her."],
+    sporr:"«Vet alle her hvem som er systemeier for systemet dere har ansvar for?» Er svaret nei, er det dagens første oppgave.",
+    humor:"«Når alle har ansvaret, har ingen det. Akkurat som oppvasken på personalrommet.»",
+    videre:"«Nå vet vi hvem som gjør hva. Men folk står ikke stille – de starter, bytter jobb og slutter.»" },
+  livetsgang: { tittel:"4. Livets gang", min:6,
+    mal:"Starter, bytter og slutter håndteres riktig. Det er der de fleste feilene skjer.",
+    si:["Klikk deg gjennom Sindre (starter), Hilde (bytter) og Lars (slutter) på tidslinja.",
+        "Starter: bestilles før dag 1, standardrolle, sluttdato ved midlertidig ansettelse, tofaktor.",
+        "Bytter: det er en slutt pluss en start. De gamle tilgangene skal ut.",
+        "Slutter: stengt senest ved slutten av siste arbeidsdag. Ved konflikt: før samtalen er ferdig.",
+        "Nevn spesialtilfellene kort: permisjon, lærlinger, innleide."],
+    sporr:"«Hvordan får dere vite i dag at noen har sluttet?» (Svaret avslører ofte et behov for varsling fra HR.)",
+    humor:"«‘I går’ er ikke en bestillingsfrist. Det er et rop om hjelp.»",
+    videre:"«Da åpner vi luka og ser hvordan bestillingene faktisk kommer inn.»" },
+  bestillingsluka: { tittel:"5. Bestillingsluka", min:10,
+    mal:"Salen kan bruke sjekklisten på ekte bestillinger og tør å si nei eller sende tilbake.",
+    si:["Vis sjekklisten først, og la den stå som støtte mens dere tar sakene.",
+        "Del gjerne salen i to lag som stemmer på hver sak – laget med flest riktige vinner æren.",
+        "Les saken høyt med innlevelse (spesielt Gunnar-saken og felleskontoen).",
+        "Hovedpoeng: riktig bestiller, riktig kanal, tjenstlig behov, arbeidsdeling, sluttdato.",
+        "Det er lov å si nei. Det er til og med lov å si nei hyggelig."],
+    sporr:"Etter sak 3: «Hvordan sier dere nei til en kollega uten å bli upopulær?» (Tips: vis til rutinen, ikke til deg selv.)",
+    humor:"«Bestillinger i kantina er som karaoke på julebordet: det føles lurt der og da, men ingen husker detaljene dagen etter.»",
+    videre:"«Noen kontoer er mer spesielle enn andre. De har superkrefter.»" },
+  superhelt: { tittel:"6. Superhelt-hjørnet", min:6,
+    mal:"Salen kjenner reglene for admin-, service-, leverandør- og felleskontoer og for nødtilgang.",
+    si:["Admin: egen konto, alltid tofaktor, så få som mulig.",
+        "Servicekontoer: navngitt eier og formål, ingen vanlig innlogging.",
+        "Leverandører: åpne ved behov, steng etterpå, logg alt.",
+        "Felleskontoer: nei takk. Nødtilgang: alltid kontroll etterpå.",
+        "Sant eller usant: tommel opp eller ned i salen, så klikker du."],
+    sporr:"«Hvor mange av dere har en egen admin-konto som er atskilt fra den daglige kontoen?»",
+    humor:"«Admin-kontoen er kappa. Den tas på når du skal redde verden – ikke når du skal lese lunsjmenyen.»",
+    videre:"«Det er april, fuglene synger, og det er tid for vårrengjøring.»" },
+  varrengjoring: { tittel:"7. Vårrengjøringen", min:7,
+    mal:"Salen vet hvordan man gjør den periodiske gjennomgangen, og hva som er varseltegn.",
+    si:["Gå rad for rad: salen roper «behold» eller «fjern», du klikker.",
+        "Diskusjonsrader: Gunnar (aktiv, men feil sted) og Mona (permisjon – behold).",
+        "Lever gjennomgangen og vis forklaringene.",
+        "Minst årlig, oftere for helse, barnevern, økonomi og admin. Ledere bekrefter, ikke-bekreftet fjernes."],
+    sporr:"«Når gjorde dere sist en gjennomgang av systemet deres?» Foreslå at alle legger den inn i årshjulet i dag.",
+    humor:"«test123 har vært admin siden 2022. Den har overlevd tre omorganiseringer og en pandemi. I dag er det slutt.»",
+    videre:"«Gjennomgangen viser hvem som har tilgang. Loggen viser hva de faktisk gjorde.»" },
+  loggboka: { tittel:"8. Loggboka", min:6,
+    mal:"Alle forstår at logging bare virker hvis noen leser loggene, og vet hva de skal se etter.",
+    si:["La salen peke ut linjene de synes er mistenkelige. Marker dem, og trykk «Sjekk loggen».",
+        "Se etter: oppslag på seg selv, familie, naboer og kjente personer, natt og masseoppslag.",
+        "Faste stikkprøver etter en rutine. Fortell ansatte at det logges – det forebygger mye.",
+        "Nødtilgangen kl. 10.30 var riktig, men skal likevel kontrolleres."],
+    sporr:"«Hvem leser loggene i systemene våre i dag – og hvor ofte?»",
+    humor:"«Snoking i kjendiser er så vanlig at man nesten kunne laget et eget tv-program. Det skal vi ikke.»",
+    videre:"«Og hva gjør vi når loggen faktisk viser noe galt? Da er det brannøvelse.»" },
+  brannovelse: { tittel:"9. Brannøvelsen", min:5,
+    mal:"Alle vet de seks stegene ved et avvik, og at det er trygt å melde.",
+    si:["Les scenarioet med Gunnar og barnevernssystemet.",
+        "La salen si rekkefølgen, og klikk stegene inn. «Start på nytt» hvis det blir feil.",
+        "Viktigst: steng først, så si fra, og ikke slett noe.",
+        "72-timersfristen gjelder fra kommunen ble kjent med bruddet – derfor haster det å si fra.",
+        "Avvikskultur: den som melder, skal få et takk, ikke et sukk."],
+    sporr:"«Hvor melder vi avvik hos oss – og vet alle hvordan?»",
+    humor:"«Den som melder sin egen tabbe, fortjener kake. Det står ikke i loven, men det burde det.»",
+    videre:"«Nå er dere klare for den store eksamen. Ingen stress – Lekestua har ubegrensede omprøver.»" },
+  eksamen: { tittel:"10. Eksamen og diplom", min:8,
+    mal:"Repetisjon gjennom quiz, og alle går ut med en følelse av mestring.",
+    si:["Les hvert spørsmål, la salen rekke opp hånda for hvert alternativ, og klikk på det flertallet velger.",
+        "Ved feil svar: le, forklar kort, gå videre.",
+        "Sju riktige eller mer gir diplom til hele gruppa. Under sju: «Ta eksamen på nytt» med et smil.",
+        "Skriv inn navnet på diplomet (standard er gruppa) og vis det fram. Skriv det gjerne ut og heng det opp."],
+    sporr:"Etter quizen: «Hva er det ene dere tar med dere tilbake til jobben i morgen?»",
+    humor:"«Med diplomet følger retten til å spørre «Har du en godkjent bestilling på det?» med et lurt smil. Bruk den med måte.»",
+    videre:"«Til slutt: jukselappen, som dere får med dere.» Trykk J eller →." },
+  jukselapp: { tittel:"Jukselappen og avslutning", min:2,
+    mal:"Alt oppsummert på én side, og salen går ut med stort giv.",
+    si:["Del ut utskrevne jukselapper, eller send fila etterpå.",
+        "Pek på den øverste linja: riktig person, riktig tilgang, riktig tid – og spor av alt.",
+        "Åpne for spørsmål.",
+        "Avslutt med å takke – og minn om den ene tingen hver skulle ta med seg."],
+    sporr:"«Er det noe dere er usikre på, som vi bør lage en rutine for?»",
+    humor:"«Heng jukselappen ved skjermen. Ingen vil le. Kanskje litt. Men mest av misunnelse.»",
+    videre:"Takk for i dag! 🎉" },
+};
+const REKKE = ["forside", ...ROM.map(r => r.id), "jukselapp"];
+const gjeldende = () => { const id = location.hash.replace(/^#\/?/, ""); return REKKE.includes(id) ? id : "forside"; };
+const lenke = id => id === "forside" ? "#/" : "#/" + id;
+const planStart = id => REKKE.slice(0, REKKE.indexOf(id)).reduce((s, k) => s + NOTATER[k].min, 0);
+const PLAN_TOTAL = REKKE.reduce((s, k) => s + NOTATER[k].min, 0);
+
+function notatHTML(id){
+  const n = NOTATER[id], neste = REKKE[REKKE.indexOf(id) + 1];
+  return `
+    <h3>${n.tittel} <small>· ca. ${n.min} min · planlagt start etter ${planStart(id)} min</small></h3>
+    <h4>🎯 Mål</h4><p>${n.mal}</p>
+    <h4>🗣️ Si dette</h4><ul>${n.si.map(x => `<li>${x}</li>`).join("")}</ul>
+    <h4>❓ Spør salen</h4><p>${n.sporr}</p>
+    <h4>😄 Morsomt</h4><p>${n.humor}</p>
+    <h4>➡️ Overgang</h4><p>${n.videre}${neste ? ` <i>(Neste: ${NOTATER[neste].tittel})</i>` : ""}</p>`;
+}
+
+/* --- Klokke og status mot plan --- */
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function klokkeStatus(){
+  const id = gjeldende();
+  if (!tilstand.klokkeStart) return { brukt:"–", status:"Klokka starter i Garderoben", klasse:"" };
+  const brukt = Date.now() - tilstand.klokkeStart, plan = planStart(id) * 60000, slutt = (planStart(id) + NOTATER[id].min) * 60000;
+  let status, klasse;
+  if (brukt < plan - 120000){ status = `${Math.round((plan - brukt) / 60000)} min foran plan`; klasse = "ok"; }
+  else if (brukt > slutt + 60000){ status = `${Math.round((brukt - slutt) / 60000)} min bak plan`; klasse = "bak"; }
+  else { status = "I rute 👍"; klasse = "ok"; }
+  return { brukt: `${mmss(brukt)} av ${PLAN_TOTAL}:00`, status, klasse };
+}
+
+/* --- Talerkort i eget vindu --- */
+const TALER_CSS = `
+  body{margin:0;font:17px/1.5 "Nunito","Segoe UI",system-ui,sans-serif;background:#fff8ec;color:#1f2a37}
+  .topp{position:sticky;top:0;display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:10px;padding:12px 16px;background:#1f2a37;color:#fff}
+  .lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;opacity:.7;font-weight:800}
+  .tall{font-size:1.45rem;font-weight:900;font-variant-numeric:tabular-nums}
+  .tall.ok{color:#8fd6bf}.tall.bak{color:#ffb4a2}
+  .knapper{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-bottom:2px dashed #eadfcb}
+  button{font:inherit;font-weight:800;border:2px solid #1f2a37;background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer}
+  button.hoved{background:#11585b;color:#fff;font-size:1.1rem;padding:9px 18px}
+  main{padding:4px 22px 30px}
+  h3{font-size:1.5rem;margin:.6em 0 .2em}
+  h3 small{font-size:.8rem;color:#5b6675;font-weight:700}
+  h4{margin:1em 0 .2em;color:#11585b}
+  p,li{font-size:1.05rem}
+  ul{padding-left:1.2em;margin:.2em 0}
+  .hint{font-size:.8rem;color:#5b6675;padding:0 22px 20px}
+  #alt{display:none}
+  @media print{.topp,.knapper,main,.hint{display:none}#alt{display:block;padding:0 10px}#alt article{break-inside:avoid;border-bottom:1px solid #ccc;padding-bottom:8px}}`;
+let talerVindu = null;
+function apneTalerkort(){
+  if (talerVindu && !talerVindu.closed){ talerVindu.focus(); return; }
+  talerVindu = window.open("", "lekestue-talerkort", "width=760,height=900");
+  if (!talerVindu){ toast("Nettleseren stoppet vinduet. Tillat popup-vinduer – eller trykk N for notater her."); return; }
+  const d = talerVindu.document;
+  d.open();
+  d.write(`<!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"><title>🗒️ Talerkort – Lekestue Gran kommune</title><style>${TALER_CSS}</style></head><body>
+    <div class="topp"><div><div class="lbl">Klokka</div><div class="tall" id="naa"></div></div>
+      <div><div class="lbl">Brukt tid</div><div class="tall" id="brukt"></div></div>
+      <div><div class="lbl">Mot plan</div><div class="tall" id="status"></div></div></div>
+    <div class="knapper"><button id="forr">← Forrige</button><button id="nest" class="hoved">Neste →</button>
+      <button id="pause">☕ Pause</button><button id="klokke">⏱️ Start klokka nå</button><button id="manus">🖨️ Skriv ut manus</button></div>
+    <main id="notat"></main>
+    <p class="hint">Dette vinduet ser bare du. Dra det over på din egen skjerm, og vis Lekestua i fullskjerm på projektoren (F). Piltastene og klikkeren virker også her.</p>
+    <section id="alt"><h1>Manus – Lekestue Gran kommune</h1><p>Ca. ${PLAN_TOTAL} minutter totalt.</p>${REKKE.map(id => `<article>${notatHTML(id)}</article>`).join("")}</section>
+  </body></html>`);
+  d.close();
+  d.getElementById("forr").onclick = () => steg(-1);
+  d.getElementById("nest").onclick = () => steg(1);
+  d.getElementById("pause").onclick = () => visPause();
+  d.getElementById("klokke").onclick = () => { tilstand.klokkeStart = Date.now(); lagre(); oppdaterKlokke(); };
+  d.getElementById("manus").onclick = () => talerVindu.print();
+  d.addEventListener("keydown", tastatur);
+  oppdaterNotater();
+}
+function oppdaterNotater(){
+  const id = gjeldende();
+  $("#notatPanel").innerHTML = `<b style="color:var(--sun)">🔒 Bare for presentatøren – trykk N for å skjule</b>${notatHTML(id)}`;
+  if (talerVindu && !talerVindu.closed) talerVindu.document.getElementById("notat").innerHTML = notatHTML(id);
+  oppdaterKlokke();
+}
+function oppdaterKlokke(){
+  if (talerVindu && !talerVindu.closed){
+    const d = talerVindu.document, k = klokkeStatus();
+    d.getElementById("naa").textContent = new Date().toLocaleTimeString("nb-NO", { hour:"2-digit", minute:"2-digit" });
+    d.getElementById("brukt").textContent = k.brukt;
+    const st = d.getElementById("status"); st.textContent = k.status; st.className = "tall " + k.klasse;
+  }
+  if (pauseSlutt){
+    const igjen = pauseSlutt - Date.now();
+    $("#pauseTid").textContent = igjen > 0 ? mmss(igjen) : "0:00";
+    if (igjen <= 0) $("#pauseTittel").textContent = "Vi starter igjen! 🔔";
+  }
+}
+setInterval(oppdaterKlokke, 1000);
+
+/* --- Steg for steg med piltaster og klikker --- */
+let sisteMaal = null, sisteTid = 0;
+function steg(dir){
+  lukkOverlays();
+  const topp = $("header.top").offsetHeight + 12;
+  const naa = Date.now() - sisteTid < 700 && sisteMaal !== null ? sisteMaal : scrollY;
+  const maks = document.documentElement.scrollHeight - innerHeight;
+  const app = $("#app");
+  const pos = [...new Set([...app.children, ...$$(".grid > *, .sak", app)]
+      .filter(el => el.offsetParent !== null)
+      .map(el => Math.round(el.getBoundingClientRect().top + scrollY - topp)))]
+    .filter(y => y > 0).sort((a, b) => a - b);
+  let mal;
+  if (dir > 0){
+    if (naa >= maks - 5) return hoppRom(1);
+    const y = pos.find(y => y > naa + 30);
+    mal = Math.min(y === undefined ? maks : y, naa + innerHeight * .8, maks);
+  } else {
+    if (naa <= 5) return hoppRom(-1);
+    const y = pos.filter(y => y < naa - 30).pop();
+    mal = Math.max(y === undefined ? 0 : y, naa - innerHeight * .8, 0);
+  }
+  sisteMaal = mal; sisteTid = Date.now();
+  window.scrollTo({ top: mal, behavior: "smooth" });
+}
+function hoppRom(dir){
+  const i = REKKE.indexOf(gjeldende()), ny = REKKE[i + dir];
+  sisteMaal = null;
+  if (ny) location.hash = lenke(ny);
+}
+
+/* --- Pause, svart skjerm, hjelp, fullskjerm --- */
+const PAUSETEKSTER = [
+  "Ugla Ulla passer på tilgangene imens. Ingen får admin mens vi er borte. 🦉",
+  "Husk: kaffetrakteren har tjenstlig behov for deg. Det har ikke Gunnars konto.",
+  "Bruk pausen til å strekke på beina – ikke til å gi noen tilgang i kantina. 😉",
+  "Minste privilegium gjelder ikke kaker. Forsyn dere.",
+];
+let pauseSlutt = 0;
+function visPause(min = 10){
+  pauseSlutt = Date.now() + min * 60000;
+  $("#pauseTittel").textContent = "Kaffepause!";
+  $("#pauseTekst").textContent = PAUSETEKSTER[Math.floor(Math.random() * PAUSETEKSTER.length)];
+  $("#pause").classList.add("vis"); oppdaterKlokke();
+}
+function justerPause(d){ pauseSlutt = Math.max(Date.now(), pauseSlutt + d * 60000); $("#pauseTittel").textContent = "Kaffepause!"; oppdaterKlokke(); }
+function lukkOverlays(){ pauseSlutt = 0; ["#pause", "#svart", "#hjelp"].forEach(s => $(s).classList.remove("vis")); }
+function fullskjerm(){
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => toast("Fullskjerm er ikke tillatt her – prøv F11"));
+}
+function nyOkt(){
+  if (!confirm("Starte en ny økt? Framdrift, poeng, diplomnavn og klokke nullstilles.")) return;
+  tilstand.ferdig = {}; tilstand.poeng = {}; tilstand.navn = ""; tilstand.klokkeStart = 0; lagre();
+  oppdaterGiv(); lukkOverlays();
+  if (location.hash === "#/" || !location.hash) ruter(); else location.hash = "#/";
+}
+
+function tastatur(e){
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k === "Escape"){ lukkOverlays(); return; }
+  if ($("#pause").classList.contains("vis") && (k === "ArrowUp" || k === "ArrowDown")){ e.preventDefault(); justerPause(k === "ArrowUp" ? 1 : -1); return; }
+  if (k === "ArrowRight" || k === "PageDown"){ e.preventDefault(); e.shiftKey ? hoppRom(1) : steg(1); return; }
+  if (k === "ArrowLeft" || k === "PageUp"){ e.preventDefault(); e.shiftKey ? hoppRom(-1) : steg(-1); return; }
+  if (/^[0-9]$/.test(k)){ location.hash = lenke(ROM[k === "0" ? 9 : +k - 1].id); return; }
+  if (k === "F5"){ e.preventDefault(); fullskjerm(); return; }
+  switch (k.toLowerCase()){
+    case "h": location.hash = "#/"; break;
+    case "j": location.hash = "#/jukselapp"; break;
+    case "f": fullskjerm(); break;
+    case "t": apneTalerkort(); break;
+    case "n": $("#notatPanel").classList.toggle("vis"); break;
+    case "p": $("#pause").classList.contains("vis") ? lukkOverlays() : visPause(); break;
+    case "b": case ".": $("#svart").classList.toggle("vis"); break;
+    case "?": $("#hjelp").classList.toggle("vis"); break;
+    default: return;
+  }
+  e.preventDefault();
+}
+
+/* Skjul musepekeren i fullskjerm når den ikke brukes */
+let pekerTimer;
+addEventListener("mousemove", () => {
+  document.body.classList.remove("skjul-peker"); clearTimeout(pekerTimer);
+  pekerTimer = setTimeout(() => { if (document.fullscreenElement) document.body.classList.add("skjul-peker"); }, 2500);
+});
+
 /* ---------- Ruter ---------- */
 const RENDER = {
   garderoben:[romGarderoben], nokkelknippet:[romNokkel, initNokkel], rollespillet:[romRoller, initRoller],
@@ -997,10 +1351,10 @@ function ruter(){
   } else {
     app.innerHTML = visForside();
     document.title = "Lekestue Gran kommune – tilgangsstyring for systemansvarlige";
-    const n = $("#nullstill");
-    if (n) n.addEventListener("click", () => { if (confirm("Nullstille all framdrift i Lekestua?")){ tilstand.ferdig = {}; tilstand.poeng = {}; lagre(); oppdaterGiv(); ruter(); } });
   }
+  if (rom && rom.id === "garderoben" && !tilstand.klokkeStart){ tilstand.klokkeStart = Date.now(); lagre(); }
   window.scrollTo(0, 0);
+  oppdaterNotater();
   app.focus({ preventScroll:true });
 }
 
@@ -1030,6 +1384,13 @@ $("#storTekst").addEventListener("click", e => {
   const på = document.documentElement.classList.toggle("stor");
   e.currentTarget.setAttribute("aria-pressed", på);
 });
+$("#fullskjermKnapp").addEventListener("click", fullskjerm);
+$("#talerkortKnapp").addEventListener("click", apneTalerkort);
+$("#hjelpKnapp").addEventListener("click", () => $("#hjelp").classList.add("vis"));
+$("#lukkHjelp").addEventListener("click", lukkOverlays);
+$("#nyOkt").addEventListener("click", nyOkt);
+$$(".overlay").forEach(o => o.addEventListener("click", e => { if (e.target === o) lukkOverlays(); }));
+addEventListener("keydown", tastatur);
 addEventListener("hashchange", () => ruter());
 oppdaterGiv();
 ruter();
