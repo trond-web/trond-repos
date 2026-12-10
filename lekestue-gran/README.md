@@ -26,6 +26,7 @@ Manuset lages fra notatene i `index.html` med skriptet `lag-manus.js`, slik at n
 | 1–5 | Rom 1–5 i hovedløpet |
 | H / J | Forsiden / jukselappen |
 | F | Fullskjerm |
+| M | Lyd av/på (🔊 øverst). Lydene lages i nettleseren: et skikkelig smell med risting og konfetti når dere går inn i Garderoben første gang, pling ved riktig svar, «bwomp» ved feil, fanfare når et rom er ferdig og ved diplom, dørsmell i Lars-demoen og tastatur i Samsvar-eksemplet |
 | + / − | Tekststørrelse: A, A+ (storskjerm) og A++ (stor sal) |
 | P | Kaffepause med nedtelling (↑/↓ endrer minutter) |
 | B | Svart skjerm |

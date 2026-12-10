@@ -223,6 +223,11 @@ input.tekst{font:inherit;border:2px solid var(--ink);border-radius:10px;padding:
 .ordliste dd{margin:0 0 0 0;color:var(--ink)}
 
 #konfetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+#blits{position:fixed;inset:0;pointer-events:none;z-index:49;background:radial-gradient(circle,#fff 0%,#ffe9a8 40%,rgba(255,201,60,0) 75%);opacity:0}
+#blits.vis{animation:blits .9s ease-out}
+@keyframes blits{0%{opacity:1}100%{opacity:0}}
+body.rist #app,body.rist header{animation:rist .6s cubic-bezier(.36,.07,.19,.97)}
+@keyframes rist{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(5px,-3px)}30%,50%,70%{transform:translate(-9px,4px) rotate(-.6deg)}40%,60%{transform:translate(9px,-4px) rotate(.6deg)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:60;transition:transform .35s cubic-bezier(.3,1.4,.5,1);box-shadow:4px 4px 0 var(--coral)}
 .toast.vis{transform:translateX(-50%) translateY(0)}
 
@@ -341,6 +346,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <a class="chip" href="#/jukselapp">📋 Jukselapp</a>
       <button class="chip" id="storTekst" title="Større tekst for storskjerm" aria-pressed="true">A+</button>
       <button class="chip" id="fullskjermKnapp" title="Fullskjerm (F)">⛶</button>
+      <button class="chip" id="lydKnapp" title="Lyd av/på (M)" aria-pressed="true">🔊</button>
       <button class="chip" data-nyokt data-tekst="🔄" id="nyOktTopp" title="Start Lekestua på nytt (nullstiller framdrift og klokke)" aria-label="Start Lekestua på nytt">🔄</button>
       <button class="chip" id="hjelpKnapp" title="Hurtigtaster (?)">?</button>
     </div>
@@ -349,6 +355,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
 
 <main class="wrap" id="app" tabindex="-1"></main>
 <canvas id="konfetti" aria-hidden="true"></canvas>
+<div id="blits" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="overlay" id="pause" aria-hidden="true">
@@ -367,6 +374,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>Shift</kbd>+<kbd>→</kbd> / <kbd>←</kbd></td><td>Hopp rett til neste/forrige rom</td></tr>
       <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Gå til rom 1–5 (ekstrarommene åpnes fra forsiden)</td></tr>
       <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Forsiden / jukselappen</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Lyd av/på (🔊 øverst). Smellet kommer når dere går inn i Garderoben første gang.</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fullskjerm av/på</td></tr>
       <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Større / mindre tekst (A, A+, A++ for stor sal)</td></tr>
       <tr><td><kbd>P</kbd></td><td>Kaffepause med nedtelling (<kbd>↑</kbd>/<kbd>↓</kbd> endrer minutter)</td></tr>
@@ -458,7 +466,7 @@ function oppdaterGiv(){
 function fullfor(id, melding){
   const ny = !tilstand.ferdig[id];
   tilstand.ferdig[id] = true; lagre(); oppdaterGiv();
-  if (ny){ toast(melding || "Rommet er ryddet! Giv-meteret stiger 📈"); konfetti(ny && ROM.every(r => tilstand.ferdig[r.id]) ? 260 : 90); }
+  if (ny){ lyd(id === "eksamen" ? "diplom" : "fullfort"); toast(melding || "Rommet er ryddet! Giv-meteret stiger 📈"); konfetti(ny && ROM.every(r => tilstand.ferdig[r.id]) ? 260 : 90); }
   const knapp = $("#ferdigKnapp"); if (knapp){ knapp.textContent = "✔ Ferdig – godt jobba!"; knapp.disabled = true; }
 }
 
@@ -669,7 +677,7 @@ function initRoller(rom){
     $$("button", kort).forEach(b => b.addEventListener("click", () => {
       const ok = b.dataset.r === o.r;
       $$("button", kort).forEach(x => { x.disabled = true; if (x.dataset.r === o.r) x.classList.add("riktig"); });
-      if (!ok) b.classList.add("feil");
+      if (!ok) b.classList.add("feil"); lyd(ok ? "riktig" : "feil");
       const svar = $(".svar", kort);
       svar.className = "svar vis " + (ok ? "ok" : "nei");
       svar.innerHTML = (ok ? "✅ Riktig! " : `❌ Nesten! Det er <b>${ROLLER[o.r].navn}</b>. `) + o.f;
@@ -826,7 +834,7 @@ function romEntra(rom){
 function initEntra(rom){
   const fyll = $("#samsvarFyll");
   if (fyll) fyll.addEventListener("click", () => {
-    const f = $("#samsvarFelt"); f.classList.remove("tom"); f.textContent = 'Egen brukeradministrasjon i Nøkkelhuset. Innlogging med kommunekontoen (Entra, single sign-on) og tofaktor med Microsoft Authenticator. Brukere og roller opprettes av systemansvarlig etter skriftlig bestilling fra nærmeste leder. Rollene er Sykepleier, Helsefagarbeider og Leser. Kontoen stenges og rollene fjernes senest siste arbeidsdag. Rutine for tilgangsstyring ligger i kvalitetssystemet.';
+    const f = $("#samsvarFelt"); f.classList.remove("tom"); lyd("skriv"); f.textContent = 'Egen brukeradministrasjon i Nøkkelhuset. Innlogging med kommunekontoen (Entra, single sign-on) og tofaktor med Microsoft Authenticator. Brukere og roller opprettes av systemansvarlig etter skriftlig bestilling fra nærmeste leder. Rollene er Sykepleier, Helsefagarbeider og Leser. Kontoen stenges og rollene fjernes senest siste arbeidsdag. Rutine for tilgangsstyring ligger i kvalitetssystemet.';
     fyll.disabled = true; fyll.textContent = "✔ Slik ser hjemmeleksa ut";
   });
   let steg = 0;
@@ -842,7 +850,7 @@ function initEntra(rom){
         ${steg ? `<button class="chip" id="entraNull">↺ Start på nytt</button>` : ""}</div>
       <p class="muted" style="margin-bottom:0">${steg === 0 ? "Alt er åpent – Lars jobber fortsatt." : ENTRA_STEG[steg - 1].tekst}
         ${steg === 1 ? " <b>Hvor mange dører tror dere lukker seg av seg selv?</b>" : ""}${steg === 2 ? " <b>Se: automatikken lukket bare én av fem dører helt. Resten er systemansvarlig sin jobb.</b>" : ""}${steg === 4 ? " <b>Ferdig! Automatikken tok én dør – systemansvarlig tok resten.</b>" : ""}</p>`;
-    $$("#entraDemo [data-st]").forEach(b => b.addEventListener("click", () => { steg++; tegn(); if (steg === 4) fullfor(rom.id, "Alle dørene er lukket! 🔒"); }));
+    $$("#entraDemo [data-st]").forEach(b => b.addEventListener("click", () => { steg++; lyd("dor"); tegn(); if (steg === 4) fullfor(rom.id, "Alle dørene er lukket! 🔒"); }));
     const n = $("#entraNull"); if (n) n.addEventListener("click", () => { steg = 0; tegn(); });
   };
   tegn();
@@ -917,7 +925,7 @@ function initBestilling(rom){
     $$("button", kort).forEach(b => b.addEventListener("click", () => {
       const ok = +b.dataset.j === s.riktig;
       $$("button", kort).forEach(x => { x.disabled = true; if (+x.dataset.j === s.riktig) x.classList.add("riktig"); });
-      if (!ok) b.classList.add("feil");
+      if (!ok) b.classList.add("feil"); lyd(ok ? "riktig" : "feil");
       const svar = $(".svar", kort);
       svar.className = "svar vis " + (ok ? "ok" : "nei");
       svar.innerHTML = (ok ? "✅ " : "❌ ") + s.f;
@@ -983,7 +991,7 @@ function initSuper(rom){
     $$("button", kort).forEach(b => b.addEventListener("click", () => {
       const ok = (b.dataset.v === "1") === q.s;
       $$("button", kort).forEach(x => { x.disabled = true; if ((x.dataset.v === "1") === q.s) x.classList.add("riktig"); });
-      if (!ok) b.classList.add("feil");
+      if (!ok) b.classList.add("feil"); lyd(ok ? "riktig" : "feil");
       const svar = $(".svar", kort);
       svar.className = "svar vis " + (ok ? "ok" : "nei");
       svar.innerHTML = (ok ? "✅ " : "❌ ") + `<b>${q.s ? "Sant" : "Usant"}.</b> ` + q.f;
@@ -1115,6 +1123,7 @@ function initLogg(rom){
       $(".fork", b).innerHTML = `${l.m ? "🚩 Mistenkelig" : "🟢 OK"} – ${l.f}`;
     });
     $("#sjekkLogg").disabled = true;
+    lyd(riktige === LOGG.length ? "riktig" : "feil");
     $("#loggRes").textContent = `${riktige} av ${LOGG.length} riktig vurdert ${riktige === LOGG.length ? "– Sherlock Holmes er sjalu! 🕵️" : ""}`;
     tilstand.poeng[rom.id] = riktige;
     fullfor(rom.id, "Loggdetektiv-merket er ditt 🔍");
@@ -1203,7 +1212,7 @@ function initEksamen(rom){
     $$("button", kort).forEach(b => b.addEventListener("click", () => {
       const ok = +b.dataset.j === s.r;
       $$("button", kort).forEach(x => { x.disabled = true; if (+x.dataset.j === s.r) x.classList.add("riktig"); });
-      if (!ok) b.classList.add("feil");
+      if (!ok) b.classList.add("feil"); lyd(ok ? "riktig" : "feil");
       besvart++; if (ok) riktige++;
       $("#quizPoeng").textContent = `${riktige} / ${QUIZ.length}`;
       if (besvart === QUIZ.length) ferdigQuiz(riktige);
@@ -1744,7 +1753,7 @@ const NOTATER = {
         "Alle får jukselappen til slutt – ingen trenger å notere."],
     sporr:"«Rekk opp hånda: hvem har fått en tilgangsbestilling muntlig – på Teams eller i kantina?» (Rekk opp din egen hånd først.)",
     humor:"«Det finnes ingen fasit-politi her. Bortsett fra Ulla. Hun er ugle. Hun ser alt.»",
-    videre:"«Vi starter i garderoben.» Trykk →." },
+    videre:"«Vi starter i garderoben – hold dere fast.» Trykk → (det smeller! 💥)." },
   garderoben: { tittel:"Garderoben", min:4,
     mal:"Hvorfor – og at ALLE systemansvarlige skal lage en rutine for tilgangsstyring.",
     si:["Nøkkelbildet og de tre tabbene: for mye (Gunnar), for lenge (spøkelseskontoer), feil person (gule lapper). Bare pek – ikke les.",
@@ -2261,6 +2270,7 @@ function tastatur(e){
     case "h": location.hash = "#/"; break;
     case "j": location.hash = "#/jukselapp"; break;
     case "f": fullskjerm(); break;
+    case "m": settLyd(!lydPaa()); break;
     case "p": $("#pause").classList.contains("vis") ? lukkOverlays() : visPause(); break;
     case "b": case ".": $("#svart").classList.toggle("vis"); break;
     case "s": tilstand.rull = !tilstand.rull; lagre(); ruter(); toast(tilstand.rull ? "Vanlig rulling" : "Sidevisning – ingen rulling"); break;
@@ -2307,12 +2317,92 @@ function ruter(){
     app.innerHTML = visForside();
     document.title = "Lekestue Gran kommune – tilgangsstyring for systemansvarlige";
   }
-  if (rom && rom.id === "garderoben" && !tilstand.klokkeStart){ tilstand.klokkeStart = Date.now(); lagre(); }
+  if (rom && rom.id === "garderoben" && !tilstand.klokkeStart){ tilstand.klokkeStart = Date.now(); lagre(); oppstartSmell(); }
   window.scrollTo(0, 0);
   lagSider();
   oppdaterNotater();
   app.focus({ preventScroll:true });
   meldRom();
+}
+
+/* ---------- Lyd (lages i nettleseren, ingen lydfiler) ---------- */
+let lydKtx = null, lydUt = null;
+const lydPaa = () => tilstand.lyd !== false;
+function lydStart(){
+  if (!lydPaa()) return null;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!lydKtx){
+    lydKtx = new AC();
+    const komp = lydKtx.createDynamicsCompressor(); komp.threshold.value = -10; komp.ratio.value = 6;
+    lydUt = lydKtx.createGain(); lydUt.gain.value = .9; lydUt.connect(komp); komp.connect(lydKtx.destination);
+  }
+  if (lydKtx.state === "suspended") lydKtx.resume();
+  return lydKtx;
+}
+function stoy(sek){
+  const k = lydKtx, b = k.createBuffer(1, Math.floor(k.sampleRate * sek), k.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = k.createBufferSource(); src.buffer = b; return src;
+}
+function tone(frek, start, varighet, { type = "sine", vol = .3, til = null, ut = lydUt } = {}){
+  const k = lydKtx, o = k.createOscillator(), g = k.createGain();
+  o.type = type; o.frequency.setValueAtTime(frek, start);
+  if (til) o.frequency.exponentialRampToValueAtTime(til, start + varighet);
+  g.gain.setValueAtTime(.0001, start); g.gain.exponentialRampToValueAtTime(vol, start + .015);
+  g.gain.exponentialRampToValueAtTime(.0001, start + varighet);
+  o.connect(g); g.connect(ut); o.start(start); o.stop(start + varighet + .05);
+}
+function fanfare(t, noter, steg = .12, lengde = .5, vol = .22){
+  noter.forEach((f, i) => { tone(f, t + i * steg, lengde + (i === noter.length - 1 ? .6 : 0), { type:"triangle", vol }); tone(f * 2, t + i * steg, lengde * .6, { type:"square", vol: vol * .18 }); });
+}
+const LYD = {
+  smell(){
+    const k = lydStart(); if (!k) return; const t = k.currentTime + .02;
+    // knall: kort, skarp støy
+    const knall = stoy(.08), hp = k.createBiquadFilter(), gk = k.createGain();
+    hp.type = "highpass"; hp.frequency.value = 1200; gk.gain.setValueAtTime(.9, t); gk.gain.exponentialRampToValueAtTime(.001, t + .08);
+    knall.connect(hp); hp.connect(gk); gk.connect(lydUt); knall.start(t);
+    // drønn: støy gjennom lavpass som lukker seg
+    const bom = stoy(2.6), lp = k.createBiquadFilter(), gb = k.createGain();
+    lp.type = "lowpass"; lp.frequency.setValueAtTime(6000, t); lp.frequency.exponentialRampToValueAtTime(120, t + 1.8);
+    gb.gain.setValueAtTime(1.0, t); gb.gain.exponentialRampToValueAtTime(.001, t + 2.5);
+    bom.connect(lp); lp.connect(gb); gb.connect(lydUt); bom.start(t);
+    // basstrøkk i magen
+    tone(140, t, 1.1, { vol: .75, til: 32 });
+    tone(70, t, 1.6, { vol: .55, til: 25, type:"triangle" });
+    // og så: fanfare!
+    fanfare(t + .9, [392, 523.25, 659.25, 783.99, 1046.5], .11, .35, .2);
+  },
+  riktig(){ const k = lydStart(); if (!k) return; const t = k.currentTime; tone(880, t, .18, { vol:.4 }); tone(1318.5, t + .1, .35, { vol:.4 }); },
+  feil(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
+    const f = k.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900; f.connect(lydUt);
+    tone(311, t, .3, { type:"sawtooth", vol:.3, til:294, ut:f }); tone(277, t + .3, .55, { type:"sawtooth", vol:.3, til:220, ut:f }); },
+  fullfort(){ const k = lydStart(); if (!k) return; fanfare(k.currentTime, [523.25, 659.25, 783.99, 1046.5], .09, .25, .3); },
+  diplom(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
+    fanfare(t, [392, 392, 392, 523.25], .16, .2, .3); fanfare(t + .7, [523.25, 659.25, 783.99, 1046.5, 1318.5], .1, .4, .3); },
+  dor(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
+    const n = stoy(.25), lp = k.createBiquadFilter(), g = k.createGain(); lp.type = "lowpass"; lp.frequency.value = 500;
+    g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); n.connect(lp); lp.connect(g); g.connect(lydUt); n.start(t);
+    tone(110, t, .3, { vol:1, til:60 }); tone(1800, t + .02, .08, { type:"square", vol:.05 }); },
+  skriv(antall = 18){ const k = lydStart(); if (!k) return; const t = k.currentTime;
+    for (let i = 0; i < antall; i++){ const s0 = t + i * .055 + Math.random() * .02, n = stoy(.03), hp = k.createBiquadFilter(), g = k.createGain();
+      hp.type = "bandpass"; hp.frequency.value = 2500 + Math.random() * 1500; g.gain.setValueAtTime(.5, s0); g.gain.exponentialRampToValueAtTime(.001, s0 + .03);
+      n.connect(hp); hp.connect(g); g.connect(lydUt); n.start(s0); }
+    tone(2093, t + antall * .055 + .05, .5, { vol:.15 }); },
+};
+function lyd(navn, ...a){ try { if (lydPaa() && LYD[navn]) LYD[navn](...a); } catch {} }
+function oppstartSmell(){
+  lyd("smell");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.body.classList.remove("rist"); void document.body.offsetWidth; document.body.classList.add("rist");
+  const blits = $("#blits"); blits.classList.remove("vis"); void blits.offsetWidth; blits.classList.add("vis");
+  setTimeout(() => konfetti(260), 120);
+}
+function settLyd(paa){
+  tilstand.lyd = paa; lagre();
+  const k = $("#lydKnapp"); if (k){ k.textContent = paa ? "🔊" : "🔇"; k.setAttribute("aria-pressed", paa ? "true" : "false"); }
+  toast(paa ? "Lyd på 🔊" : "Lyd av 🔇");
+  if (paa) lyd("riktig");
 }
 
 /* ---------- Småmoro ---------- */
@@ -2353,6 +2443,8 @@ $("#fullskjermKnapp").addEventListener("click", fullskjerm);
 $("#hjelpKnapp").addEventListener("click", () => $("#hjelp").classList.add("vis"));
 $("#lukkHjelp").addEventListener("click", lukkOverlays);
 document.addEventListener("click", e => { const kn = e.target.closest("[data-nyokt]"); if (kn) nyOkt(kn); });
+$("#lydKnapp").addEventListener("click", () => settLyd(!lydPaa()));
+if (!lydPaa()){ $("#lydKnapp").textContent = "🔇"; $("#lydKnapp").setAttribute("aria-pressed", "false"); }
 $("#tkHer").addEventListener("click", () => { lukkOverlays(); location.hash = "#talerkort"; });
 $("#tkNotater").addEventListener("click", () => { lukkOverlays(); $("#notatPanel").classList.add("vis"); });
 $("#tkLukk").addEventListener("click", lukkOverlays);

@@ -42,7 +42,7 @@ barn.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun("L
 barn.push(p([new TextRun({ text: "Manus for presentatør – tilgangsstyring for systemansvarlige, 20 minutter", italics: true, color: "555555" })], { spacing: { after: 200 } }));
 barn.push(p([etikett("Målet:"), new TextRun("at alle går herfra og lager en rutine for tilgangsstyring for systemet sitt – trygge og med stort giv.")]));
 barn.push(p([etikett("Nettsiden:"), new TextRun(URL)]));
-barn.push(p([etikett("Taster:"), new TextRun("PageDown/→ neste · PageUp/← forrige · F fullskjerm · + / − tekststørrelse · P pause · B svart skjerm · 🔄 start på nytt før kurset.")], { spacing: { after: 200 } }));
+barn.push(p([etikett("Taster:"), new TextRun("PageDown/→ neste · PageUp/← forrige · F fullskjerm · M lyd av/på · + / − tekststørrelse · P pause · B svart skjerm · 🔄 start på nytt før kurset.")], { spacing: { after: 200 } }));
 
 barn.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun("Tidsplan")] }));
 const cw = [1300, 3600, 1300, 3438];
