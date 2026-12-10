@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.76.0** (2026-12-10) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.76.1** (2026-12-10) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1617,6 +1617,10 @@ En veiviser i tre steg lar skogeieren få pris på en jobb uten å sette seg inn
 - **Nye svar:** Svarene hentes automatisk når listen vises (høyst hvert andre minutt), eller med «Hent svar». Svar du ikke har sett i oppdragets Utfører-fane, merkes «nytt», også på fanen Oppdrag.
 - **Ferdig:** «Ferdig – se forespørselen» i veiviseren åpner oppdraget i Utfører-fanen.
 
+## Lister og kart henger sammen
+
+Holder du musepekeren over et bestand i en tabell eller liste, utheves bestandet i kartet med blå kant. Det gjelder blant annet bestandstabellen, tiltakslisten, forslagene og flere av rapportene. Holder du musepekeren over et bestand i kartet, utheves radene for bestandet i listene. Listene finner bestandet gjennom attributtene i `BESTAND_ATTR` i `js/app.js`. Nye lister bør bruke `data-bestand="<bestand-id>"`. På berøringsskjerm brukes «Kart»-knappene.
+
 ## Foryngelse etter hogst ved ajourføring (`js/foryngelse.js`)
 
 Når planen ajourføres fra satellitt eller hogstmaskindata, lager SkogIQ de skogkulturtiltakene som passer best på den hogde flaten, helt fram til og med ungskogpleie:
@@ -1643,6 +1647,7 @@ Brukeren velger i satellittpanelet eller i Tiltak-fanen om tiltakene legges rett
 - Fra hogstmaskindata er linjene i forhåndsvisningen bekreftelsen. De valgte tiltakene legges rett inn.
 - Tallene regnes for bestandet slik det blir etter deling og sammenslåing med like naboer.
 - Angre ajourføringen fjerner også forslagene.
+- Bestand med forslag som venter, har grønn stiplet kant i kartet. «🗺 Vis i kartet» zoomer til dem.
 - Oppdrag laget av tiltakene får flekker, plantetall, treslag og treantall etter pleie fra tiltakene. Har bestandene ulike tall, brukes snittet veid med arealet.
 
 ## Ajourføring av planen fra hogstmaskindata (Data › 🔄 og Oppdrag › Maskin)
