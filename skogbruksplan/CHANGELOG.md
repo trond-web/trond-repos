@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.76.2 – 💚 Gir SkogIQ.ai deg nytte? (2026-12-10)
+
+*Forbedret.* Om SkogIQ.ai spør nå om løsningen gjør skogbruket ditt enklere, og om den bør leve videre. Har du eller virksomheten din lyst til å bidra med et beløp, et sponsorat eller et samarbeid, finner du kontaktinformasjonen der.
+
 ## 2.76.1 – 🗺 Lister og kart henger sammen (2026-12-10)
 
 *Forbedret.* Holder du musepekeren over et bestand i en tabell eller liste, utheves bestandet i kartet med blå kant. Det gjelder blant annet bestandstabellen, tiltakslisten og forslagene. Holder du musepekeren over et bestand i kartet, utheves radene for bestandet i listene. Slik ser du lett hvor tiltak og egenskaper hører hjemme. Bestand med foryngelse etter hogst som venter på bekreftelse, har grønn stiplet kant i kartet. Knappen «Vis i kartet» zoomer til dem.
