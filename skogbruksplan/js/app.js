@@ -504,12 +504,40 @@ function hvaErHer(ll) {
     if (!popup) apne(); else juster();
   });
 }
+// Kobling mellom lister og kart: bestandet under musepekeren i en tabell eller liste utheves i kartet, og radene for
+// bestandet under musepekeren i kartet utheves i listene. Attributtene under bærer bestand-id i listene.
+const BESTAND_ATTR = ['data-bestand', 'data-id', 'data-vis', 'data-bestand-vis', 'data-rk-bestand', 'data-st-best', 'data-sb-bestand', 'data-jt-best', 'data-hs-bestand', 'data-tk-b', 'data-sok-bestand', 'data-kb-best', 'data-kb-b', 'data-stolpe-befaring'];
+let hoverId = null;
+function restil(id) { const lag = lagPerBestand.get(id); const b = id && finnBestand(id); if (!lag || !b) return; const st = stilFor(b); lag.setStyle(st); sistStil.set(lag, JSON.stringify(st)); }
+function settHover(id) {
+  if (id === hoverId) return;
+  const gammel = hoverId; hoverId = id; restil(gammel); restil(id);
+  if (id) lagPerBestand.get(id)?.bringToFront(); else if (valgtId) lagPerBestand.get(valgtId)?.bringToFront();
+}
+function bestandIdFra(el) {
+  for (let x = el; x && x !== document.body; x = x.parentElement) {
+    if (x.closest?.('.leaflet-container')) return null;
+    for (const a of BESTAND_ATTR) { const v = x.getAttribute?.(a); if (v && lagPerBestand.has(v)) return v; }
+  }
+  return null;
+}
+function markerRader(id, pa) {
+  document.querySelectorAll('.kart-hover').forEach((x) => x.classList.remove('kart-hover'));
+  if (!pa || !id) return;
+  const sel = BESTAND_ATTR.map((a) => `[${a}="${CSS.escape(id)}"]`).join(',');
+  document.querySelectorAll(sel).forEach((x) => { if (!x.closest('.leaflet-container')) (x.closest('.tiltak-rad, tr, .motor-endring, .rad, li') || x).classList.add('kart-hover'); });
+}
+const venterForyngelse = (b) => (S.tiltaksforslag || []).some((t) => t.bestandId === b.id);
+
 function stilFor(b) {
   const farge = fargeFor(b);
+  if (b.id === hoverId) return { color: '#00a3e0', weight: 4.5, opacity: 1, dashArray: null, fillColor: farge || '#00a3e0', fillOpacity: farge ? 0.85 : 0.25 };
   const valgt = b.id === valgtId; const vs = valgModus && kartUtvalg?.type ? bestandStatus(S, kartUtvalg, b) : null;
   const ut = uthevet.has(b.id) || vs === 'valgt'; const kand = vs === 'kandidat';
   if (kand && !valgt) return { color: '#ff6a00', weight: 2.5, opacity: 0.95, dashArray: '6 5', fillColor: fargeFor(b) || '#999', fillOpacity: fargeFor(b) ? 0.7 : 0.08 };
   if (vs === 'valgt' && !valgt) return { color: '#ff6a00', weight: 3, opacity: 0.95, dashArray: null, fillColor: '#ff6a00', fillOpacity: 0.45 };
+  // Foryngelse etter hogst som venter på bekreftelse: grønn stiplet kant.
+  if (!valgt && !ut && venterForyngelse(b)) return { color: '#12a150', weight: 3.5, opacity: 1, dashArray: '7 5', fillColor: farge || '#999', fillOpacity: !farge ? 0.15 : 0.75 };
   return {
     color: valgt ? (flyfotoAktiv ? '#36e0ff' : '#ffd400') : ut ? '#ff6a00' : flyfotoAktiv ? '#e6e04b' : '#1b1c19', weight: valgt ? 3.5 : ut ? 3 : flyfotoAktiv ? 1.6 : 1.2, opacity: 0.9,
     fillColor: farge || '#999', fillOpacity: !farge ? 0.08 : flyfotoAktiv ? 0.3 : okAktiv ? 0.5 : HK_FARGER.includes(farge) ? 0.85 : 0.7,
@@ -560,6 +588,7 @@ function tegnBestandKart(zoom = false) {
     if (!b.geometri) continue;
     const lag = L.geoJSON(b.geometri, { style: () => stilFor(b) });
     lag.on('click', (e) => { L.DomEvent.stopPropagation(e); if (kartKlikk) { kartKlikk(e.latlng); return; } if (deling) { leggTilDelepunkt(e.latlng); return; } if (tegning) { leggTilTegnepunkt(e.latlng); return; } if (valgModus && kartVelg(b)) return; hvaErHer(e.latlng); });
+    lag.on('mouseover', () => markerRader(b.id, true)); lag.on('mouseout', () => markerRader(b.id, false));
     lag.addTo(bestandLag);
     lagPerBestand.set(b.id, lag);
     const pt = etikettPunkt(b.geometri);
@@ -1805,8 +1834,8 @@ function foryngelseForslagHtml() {
     .sort((a, b) => sortNr(a.bestand.nr, b.bestand.nr) || a.aar - b.aar);
   if (!liste.length) return '';
   const n = new Set(liste.map((t) => t.bestandId)).size;
-  return `<div class="kort fy-forslag"><div class="detalj-topp"><h3>Foryngelse etter hogst (${liste.length})</h3><div class="knapperad" style="margin:0"><button class="knapp liten primar" data-fy="alle" type="button">Legg til alle</button><button class="knapp liten" data-fy="forkast" type="button">Forkast alle</button></div></div>
-    <p class="hint" style="margin:0 0 6px">Ajourføringen fant hogst i ${n === 1 ? 'ett bestand' : `${n} bestand`}. SkogIQ foreslår markberedning, planting og ungskogpleie med antall flekker og planter, og året hvert tiltak må gjøres.</p>
+  return `<div class="kort fy-forslag"><div class="detalj-topp"><h3>Foryngelse etter hogst (${liste.length})</h3><div class="knapperad" style="margin:0"><button class="knapp liten" data-fy="kart" type="button" title="Zoom til bestandene med forslag">🗺 Vis i kartet</button><button class="knapp liten primar" data-fy="alle" type="button">Legg til alle</button><button class="knapp liten" data-fy="forkast" type="button">Forkast alle</button></div></div>
+    <p class="hint" style="margin:0 0 6px">Ajourføringen fant hogst i ${n === 1 ? 'ett bestand' : `${n} bestand`}. SkogIQ foreslår markberedning, planting og ungskogpleie med antall flekker og planter, og året hvert tiltak må gjøres. <span class="fy-kant">Bestandene har grønn stiplet kant i kartet.</span></p>
     ${foryngelseModusHtml('fyModusTiltak')}
     ${liste.map((t) => tiltakRadHtml(t)).join('')}</div>`;
 }
@@ -3876,6 +3905,9 @@ function kobleHendelser() {
     tegnBestandTabell();
   });
   $('#bestandTabell tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) velgBestand(tr.dataset.id); });
+  // Lister og tabeller ↔ kart (se BESTAND_ATTR). Bare med mus – på berøringsskjerm brukes «Kart»-knappene.
+  document.addEventListener('mouseover', (e) => { if (e.pointerType === 'touch' || !lagPerBestand.size) return; settHover(bestandIdFra(e.target)); });
+  document.addEventListener('mouseleave', () => settHover(null));
 
   $('#tiltakFilterType').innerHTML += Object.entries(TILTAKSTYPER).map(([k, v]) => `<option value="${k}">${v.navn}</option>`).join('');
   ['#tiltakFilterStatus', '#tiltakFilterType'].forEach((s) => $(s).addEventListener('change', tegnTiltak));
@@ -3884,6 +3916,7 @@ function kobleHendelser() {
     if (e.target.id === 'motorKjor') kjorMotor({ prinsipp: $('[name="motorPrinsipp"]:checked')?.value || 'balansert', horisont: Number($('#motorHorisont').value), erstatt: $('#motorErstatt').checked });
     handterEndring(e);
     const fy = e.target.closest('[data-fy]')?.dataset.fy;
+    if (fy === 'kart') { const lag = [...new Set((S.tiltaksforslag || []).map((t) => t.bestandId))].map((id) => lagPerBestand.get(id)).filter(Boolean); if (lag.length) { kart.fitBounds(L.featureGroup(lag).getBounds(), { maxZoom: 16, ...synligPadding(kart, 40) }); if (erMobil()) settArk('lav'); } return; }
     if (fy) { const n = fy === 'alle' ? FY.godtaForslag(S) : FY.forkastForslag(S); endret(); if (valgtId) visDetalj(); melding(fy === 'alle' ? `${n} tiltak lagt inn i planen.` : `${n} forslag forkastet.`); return; }
     const fa = e.target.closest('[data-fl-aar]'); if (fa) { flAarValgt = Number(fa.dataset.flAar); tegnFlater(); }
     if (e.target.closest('[data-fl-kart]')) { $('#fargeEtter').value = 'flater'; oppdaterStiler(); tegnLegend(); if (erMobil()) settArk('lav'); }
