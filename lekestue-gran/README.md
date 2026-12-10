@@ -34,6 +34,7 @@ Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hel
 | P | Kaffepause med nedtelling (↑/↓ endrer minutter) |
 | B | Svart skjerm |
 | ? | Hurtigtaster, og **Ny økt** for å nullstille før neste kurs |
+| 🔄 | Start Lekestua på nytt: nullstiller framdrift, giv-meter, øvingssystemet og klokka (klikk to ganger for å bekrefte). Finnes også nederst på jukselappen |
 | Esc | Lukk pause, svart skjerm og hjelp |
 
 I spillene har alle svar bokstaver (A, B, C …), så en stor sal kan svare med håndsopprekning. Du klikker på det flertallet sier. Diplomet lages til hele gruppa

@@ -332,6 +332,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <button class="chip" id="storTekst" title="Større tekst for storskjerm" aria-pressed="true">A+</button>
       <button class="chip" id="fullskjermKnapp" title="Fullskjerm (F)">⛶</button>
       <button class="chip" id="talerkortKnapp" title="Talerkort i eget vindu (T)">🗒️ Talerkort</button>
+      <button class="chip" data-nyokt data-tekst="🔄" id="nyOktTopp" title="Start Lekestua på nytt (nullstiller framdrift og klokke)" aria-label="Start Lekestua på nytt">🔄</button>
       <button class="chip" id="hjelpKnapp" title="Hurtigtaster (?)">?</button>
     </div>
   </div>
@@ -367,7 +368,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>Esc</kbd></td><td>Lukk pause, svart skjerm og denne boksen</td></tr>
     </table>
     <div class="rad" style="margin-top:14px">
-      <button class="btn korall" id="nyOkt">🔄 Ny økt (nullstill framdrift og klokke)</button>
+      <button class="btn korall" id="nyOkt" data-nyokt data-tekst="🔄 Ny økt (nullstill framdrift og klokke)">🔄 Ny økt (nullstill framdrift og klokke)</button>
       <button class="btn lys" id="lukkHjelp">Lukk</button>
     </div>
   </div>
@@ -1690,6 +1691,7 @@ function visJukselapp(){
     <dt>Gjestekonto</dt><dd>En ekstern person (f.eks. leverandør) som får tilgang med sin egen konto. Skal ha eier og sluttdato.</dd>
     <dt>Gunnar-syndromet</dt><dd>Når noen samler tilganger fra alle stillingene de har hatt. Ikke Gunnars feil – men vår jobb å rydde.</dd>
   </dl>
+  <div class="rad" style="justify-content:center;margin-top:22px"><button class="btn korall" data-nyokt data-tekst="🔄 Start Lekestua på nytt">🔄 Start Lekestua på nytt</button></div>
   <p class="muted" style="font-size:.85rem;margin-top:16px">Lekestue Gran kommune · Opplæringsmateriell. Kommunens egne rutiner og internkontroll gjelder alltid.</p>`;
 }
 
@@ -2190,10 +2192,9 @@ function fullskjerm(){
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(() => toast("Fullskjerm er ikke tillatt her – prøv F11"));
 }
-function nyOkt(){
-  const kn = $("#nyOkt");
-  if (!kn.dataset.bekreft){ kn.dataset.bekreft = "1"; kn.textContent = "⚠️ Klikk igjen for å nullstille alt"; setTimeout(() => { delete kn.dataset.bekreft; kn.textContent = "🔄 Ny økt (nullstill framdrift og klokke)"; }, 4000); return; }
-  delete kn.dataset.bekreft; kn.textContent = "🔄 Ny økt (nullstill framdrift og klokke)";
+function nyOkt(kn){
+  if (!kn.dataset.bekreft){ kn.dataset.bekreft = "1"; kn.textContent = "⚠️ Klikk igjen for å starte på nytt"; setTimeout(() => { delete kn.dataset.bekreft; kn.textContent = kn.dataset.tekst; }, 4000); return; }
+  delete kn.dataset.bekreft; kn.textContent = kn.dataset.tekst;
   verk = verkStart();
   tilstand.ferdig = {}; tilstand.poeng = {}; tilstand.navn = ""; tilstand.klokkeStart = 0; lagre();
   oppdaterGiv(); lukkOverlays();
@@ -2315,7 +2316,7 @@ $("#fullskjermKnapp").addEventListener("click", fullskjerm);
 $("#talerkortKnapp").addEventListener("click", apneTalerkort);
 $("#hjelpKnapp").addEventListener("click", () => $("#hjelp").classList.add("vis"));
 $("#lukkHjelp").addEventListener("click", lukkOverlays);
-$("#nyOkt").addEventListener("click", nyOkt);
+document.addEventListener("click", e => { const kn = e.target.closest("[data-nyokt]"); if (kn) nyOkt(kn); });
 $("#tkHer").addEventListener("click", () => { lukkOverlays(); location.hash = "#talerkort"; });
 $("#tkNotater").addEventListener("click", () => { lukkOverlays(); $("#notatPanel").classList.add("vis"); });
 $("#tkLukk").addEventListener("click", lukkOverlays);
