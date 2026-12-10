@@ -193,8 +193,9 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     tekst(s, t, { x: x + 0.3, y: 3.0, w: ow - 0.6, h: 0.5, fontSize: 20, bold: true, color: C.accent1 });
     tekst(s, b, { x: x + 0.3, y: 3.55, w: ow - 0.55, h: 1.4, fontSize: 15 });
   }
-  flyt(s, ["Skriftlig bestilling", "Kontroll", "Bruker", "Rolle + sak + sluttdato", "Svar til bestiller", "Logg"], M, 5.45, W - 2 * M, 0.75, [HEX.accent1], ["FFFFFF"], "flyt-tilgang", 14);
-  s.addNotes("Stopp ved systemansvarlig: «Det er dere!» Les flyten høyt: skriftlig bestilling → kontroll → bruker → rolle med saksnummer og sluttdato → svar til bestiller → logg. Overgang: «Nå vet vi hvorfor. Her er de seks nøklene vi jobber med.»");
+  flyt(s, ["Skriftlig bestilling", "Kontroll", "Bruker", "Rolle + sak + sluttdato", "Svar til bestiller", "Dokumentert"], M, 5.25, W - 2 * M, 0.75, [HEX.accent1], ["FFFFFF"], "flyt-tilgang", 14);
+  tekst(s, [{ text: "Neste steg – logg: ", options: { bold: true, color: C.accent2 } }, { text: "Noen systemer logger selv når tilganger gis, endres og tas bort, men det varierer. Ideelt sett bør alle ha en måte å dokumentere dette på. Undersøk om systemet ditt har slik logging." }], { x: M, y: 6.15, w: W - 2 * M, h: 0.7, fontSize: 15 });
+  s.addNotes("Logg: si noe generelt – noen systemer logger tilgangsendringer selv, men det varierer og står ikke i noen rutine i dag. Oppfordre alle til å undersøke om systemet deres har slik logging. Stopp ved systemansvarlig: «Det er dere!» Les flyten høyt: skriftlig bestilling → kontroll → bruker → rolle med saksnummer og sluttdato → svar til bestiller → dokumentert. Overgang: «Nå vet vi hvorfor. Her er de seks nøklene vi jobber med.»");
 
   /* ============ Rom 2: Nøkkelknippet ============ */
   pres.addSection({ title: "2 Nøkkelknippet" });
@@ -277,7 +278,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   /* ============ Rom 4: Verkstedet ============ */
   pres.addSection({ title: "4 Tilgangsverkstedet" });
   s = innhold("4 Tilgangsverkstedet", "Rom 4 · Tilgangsverkstedet", "Fra bestilling til ferdig tilgang");
-  flyt(s, ["Skriftlig bestilling", "Kontroll", "Bruker", "Rolle + sak + sluttdato", "Svar til bestiller", "Logg"], M, 1.75, W - 2 * M, 0.7, [HEX.accent1], ["FFFFFF"], "verk-flyt", 15);
+  flyt(s, ["Skriftlig bestilling", "Kontroll", "Bruker", "Rolle + sak + sluttdato", "Svar til bestiller", "Dokumentert"], M, 1.75, W - 2 * M, 0.7, [HEX.accent1], ["FFFFFF"], "verk-flyt", 15);
   const saker = [
     ["FaUserPlus", "Bestilling 48213 · Siri Sykepleier", "Ny ansatt", "Skriftlig bestilt av leder. Du gir standardrollen «Sykepleier» med tofaktor og saksnummer, og gir lederen svar.", HEX.accent1],
     ["FaCut", "Bestilling 48240 · Anne Andersen", "Arbeidsdeling", "Ber om både Leverandørregister og Anvisning. Systemet sier nei. Send bestillingen tilbake til lederen.", HEX.accent2],
@@ -300,7 +301,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     ["Roller", "Rollene i systemet – med hva hver rolle gir tilgang til."],
     ["Hvem har tilgang", "Hver aktiv bruker med rollene sine og saksnummeret fra bestillingen."],
     ["Gis, endres, fjernes", "Skriftlig bestilling · kontroll · tofaktor · sluttdato · stenges senest siste arbeidsdag · svar til bestiller."],
-    ["Uautorisert innsyn", "Minste privilegium, tofaktor, arbeidsdeling, egen admin-konto, revisjonslogg og årlig gjennomgang."],
+    ["Uautorisert innsyn", "Minste privilegium, tofaktor, arbeidsdeling, egen admin-konto, logg der systemet har det, og årlig gjennomgang."],
     ["Ansvar", "Systemeier, systemansvarlig, nærmeste leder og arkiv/dokumentforvaltning."],
   ];
   dok.forEach(([t, b], i) => {
@@ -319,7 +320,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     ["Hva betyr «minste privilegium»?", ["Ledere får mest tilgang", "Gi bare den tilgangen som trengs for jobben", "Nyansatte får minst lønn", "At admin har minst å gjøre"], 1],
     ["Lars slutter fredag. Hva er din jobb som systemansvarlig?", ["Ingenting – IT tar det", "Stenge kontoen og fjerne rollene i systemet ditt – og dokumentere det", "Vente til noen klager", "Bytte passordet hans til «Ha det bra»"], 1],
     ["Hva skal alle systemansvarlige ha for systemet sitt?", ["En gul lapp med passordene", "En skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet", "En kopi av Gunnars tilganger", "Ingenting – det står jo i systemet"], 1],
-    ["Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", ["I innboksen til systemansvarlig", "I bestillingen (saksnummeret) og i revisjonsloggen", "I hukommelsen til Gunnar", "På en gul lapp"], 1],
+    ["Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", ["I innboksen til systemansvarlig", "I bestillingen (saksnummeret) – og i systemets logg der den finnes", "I hukommelsen til Gunnar", "På en gul lapp"], 1],
     ["Hva skal rutinen beskrive?", ["Bare hvem som har admin", "Roller, hvem som har tilgang til hva, hvordan tilganger gis og fjernes, hvordan innsyn hindres, og hvem som har ansvaret", "Passordene til alle brukerne", "Lunsjmenyen"], 1],
     ["Hva er den beste måten å behandle en som melder sin egen tabbe på?", ["Kjeft", "Ignorer det", "Takk dem – og kanskje kake", "Legg tabben ut på intranettet"], 2],
   ];
@@ -357,7 +358,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   tekst(s, "Tre ting å ta med hjem", { x: M, y: 0.95, w: W - 2 * M, h: 0.9, fontSize: 40, bold: true, color: C.background1, fontFace: THEME.headFontFace });
   const hjem = [
     ["FaClipboardList", "Lag rutinen for systemet ditt", "Skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet. Fem punkter: roller · hvem har hva · gis/endres/fjernes · innsyn · ansvar."],
-    ["FaFeatherAlt", "Skriftlig bestilling – og saksnummer på alt", "Ingen bestilling, ingen tilgang. Gi bestilleren svar om hva som ble gjort."],
+    ["FaFeatherAlt", "Skriftlig bestilling – og saksnummer på alt", "Ingen bestilling, ingen tilgang. Gi bestilleren svar. Og undersøk om systemet ditt logger når tilganger gis, endres og fjernes."],
     ["FaKey", "Når noen slutter, er det du som stenger", "Avtal med lederne hvordan du får beskjed. Steng senest siste arbeidsdag."],
   ];
   for (let i = 0; i < 3; i++) {

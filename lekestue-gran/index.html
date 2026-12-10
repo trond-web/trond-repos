@@ -570,7 +570,11 @@ function romGarderoben(rom){
     <div class="card"><h3>🙋 Ansatt</h3><p style="margin:0">Bruker tilgangen bare til jobb, og sier fra ved for mye.</p></div>
   </div>
   <div class="card" style="margin-top:14px;background:#eaf5f4;font-weight:800;text-align:center;font-size:1.05rem">
-    📝 Skriftlig bestilling → 🔎 Kontroll → 👤 Bruker → 🏷️ Rolle med saksnummer og sluttdato → ✅ Svar til bestiller → 📜 Logg
+    📝 Skriftlig bestilling → 🔎 Kontroll → 👤 Bruker → 🏷️ Rolle med saksnummer og sluttdato → ✅ Svar til bestiller → 📜 Dokumentert
+  </div>
+  <div class="card" style="margin-top:14px;background:#f3eefc">
+    <h3>🔍 Neste steg: logg over tilganger</h3>
+    <p style="margin:0">Noen systemer logger selv når tilganger gis, endres og tas bort – men det varierer, og det står ikke i noen rutine i dag. <b>Ideelt sett bør alle systemeiere og systemansvarlige ha en måte å dokumentere dette på.</b> Hjemmelekse: <b>undersøk om systemet ditt har slik logging.</b></p>
   </div>
   `);
 }
@@ -1107,7 +1111,7 @@ const QUIZ = [
   { q:"Hva betyr «minste privilegium»?", a:["Ledere får mest tilgang","Gi bare den tilgangen som trengs for jobben","Nyansatte får minst lønn","At admin har minst å gjøre"], r:1 },
   { q:"Lars slutter fredag. Hva er din jobb som systemansvarlig?", a:["Ingenting – IT tar det","Stenge kontoen og fjerne rollene i systemet ditt – og dokumentere det","Vente til noen klager","Bytte passordet hans til «Ha det bra»"], r:1 },
   { q:"Hva skal alle systemansvarlige ha for systemet sitt?", a:["En gul lapp med passordene","En skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet","En kopi av Gunnars tilganger","Ingenting – det står jo i systemet"], r:1 },
-  { q:"Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", a:["I innboksen til systemansvarlig","I bestillingen (saksnummeret) og i revisjonsloggen","I hukommelsen til Gunnar","På en gul lapp"], r:1 },
+  { q:"Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", a:["I innboksen til systemansvarlig","I bestillingen (saksnummeret) – og i systemets logg der den finnes","I hukommelsen til Gunnar","På en gul lapp"], r:1 },
   { q:"Hva skal en systemansvarlig kunne dokumentere i kvalitetssystemet?", a:["Bare hvem som har admin","Roller, hvem som har tilgang til hva, rutinene, hvordan uautorisert innsyn hindres, og hvem som har ansvaret","Passordene til alle brukerne","Ingenting – det står jo i systemet"], r:1 },
   { q:"Hva er den beste måten å behandle en som melder sin egen tabbe på?", a:["Kjeft","Ignorer det","Takk dem – og kanskje kake","Legg tabben ut på intranettet"], r:2 },
 ];
@@ -1277,7 +1281,7 @@ const OPPG_V = [
 function romVerksted(rom){
   return romRamme(rom, `
   ${ulla(`Nok teori – nå skal vi <b>gjøre</b> det! Her er <b>Nøkkelhuset</b>, et oppdiktet øvingssystem for tilgangsforvaltning. Det oppfører seg som et ekte system, bare mye strengere. Vi tar bestillingene én etter én og ser hva som skjer når noen prøver seg. 🦉`)}
-  <p class="liten" style="margin-top:12px">Nøkkelhuset, personene og fagsystemene er oppdiktet. De ekte systemene ser annerledes ut, men stegene er de samme: skriftlig bestilling → kontroll → bruker → rolle med saksnummer og sluttdato → svar til bestiller → logg.
+  <p class="liten" style="margin-top:12px">Nøkkelhuset, personene og fagsystemene er oppdiktet. De ekte systemene ser annerledes ut, men stegene er de samme: skriftlig bestilling → kontroll → bruker → rolle med saksnummer og sluttdato → svar til bestiller → dokumentert.
     <button class="chip" id="vNull" style="margin-left:6px">↺ Tilbakestill øvingen</button></p>
   <div class="oppg" id="vOppg"></div>
   <div id="verk" class="fyll"></div>
@@ -1614,7 +1618,8 @@ function visJukselapp(){
       <li>Ikke bekreftet = fjernes</li>
       <li>Rapport til systemeier</li></ul></div>
     <div class="card"><h3>🔍 Logg</h3><ul class="sjekk">
-      <li>Oppslag, endringer, rolleendringer og admin logges</li>
+      <li><b>Hjemmelekse:</b> undersøk om systemet ditt logger når tilganger gis, endres og fjernes</li>
+      <li>Ideelt: oppslag, endringer, rolleendringer og admin logges</li>
       <li>Faste stikkprøver</li>
       <li>Se etter: seg selv, familie, naboer, kjendiser, natt og masseoppslag</li></ul></div>
     <div class="card" style="background:#eaf5f4"><h3>🚪 Når noen slutter</h3><ul class="sjekk">
@@ -1667,7 +1672,8 @@ const NOTATER = {
     mal:"Hvorfor – og at ALLE systemansvarlige skal lage en rutine for tilgangsstyring.",
     si:["Nøkkelbildet og de tre tabbene: for mye (Gunnar), for lenge (spøkelseskontoer), feil person (gule lapper). Bare pek – ikke les.",
         "<b>Dagens viktigste budskap – stopp her:</b> Alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet. Les de fem punktene høyt.",
-        "Hvem gjør hva: <b>dere</b> lager rutinen og gjør jobben, systemeier godkjenner, leder bestiller skriftlig og sier fra."],
+        "Hvem gjør hva: <b>dere</b> lager rutinen og gjør jobben, systemeier godkjenner, leder bestiller skriftlig og sier fra.",
+        "Logg: si noe generelt. Noen systemer logger tilgangsendringer selv, men det varierer og står ikke i noen rutine i dag. Ideelt sett bør alle ha en måte å dokumentere når tilganger gis, endres og tas bort. <b>Oppfordre alle til å undersøke om systemet deres har slik logging.</b>"],
     sporr:"«Hvem her kjenner en Gunnar?» (Alle gjør det. Ikke be om navn.)",
     humor:"«Passordet ‘Sommer2024!’ – hvis noen rødmet nå, bytter vi det i pausen. Å nei, vi har ikke pause.»",
     videre:"«Nå vet vi hvorfor. Her er de seks nøklene vi jobber med.»" },
