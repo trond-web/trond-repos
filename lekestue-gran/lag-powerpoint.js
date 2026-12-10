@@ -110,8 +110,8 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   const rom = [
     ["FaDoorOpen", "Garderoben", "Hvorfor – og ditt oppdrag: rutinen", "4 min"],
     ["FaKey", "Nøkkelknippet", "Seks regler", "2 min"],
-    ["FaIdCard", "Hoveddøra og bakdørene", "Når noen slutter – du stenger", "3 min"],
-    ["FaTools", "Tilgangsverkstedet", "Fra bestilling til ferdig tilgang", "6 min"],
+    ["FaIdCard", "Hoveddøra og bakdørene", "Innlogging, systematikk og når noen slutter", "4 min"],
+    ["FaTools", "Tilgangsverkstedet", "Fra bestilling til ferdig tilgang", "5 min"],
     ["FaGraduationCap", "Eksamen og diplom", "Sju spørsmål til salen", "3 min"],
   ];
   const rw = 2.25, rg = (W - 2 * M - 5 * rw) / 4;
@@ -220,6 +220,29 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
 
   /* ============ Rom 3: Hoveddøra og bakdørene ============ */
   pres.addSection({ title: "3 Hoveddøra og bakdørene" });
+  s = innhold("3 Hoveddøra og bakdørene", "Rom 3 · Hoveddøra", "Hvordan logger brukerne inn?");
+  kort(s, M, 1.65, (W - 2 * M - 0.3) / 2, 0.85, HEX.lt2, "def-autentisering");
+  tekst(s, [{ text: "Autentisering = hvem er du? ", options: { bold: true, color: C.accent1 } }, { text: "Vekteren som sjekker legitimasjonen." }], { x: M + 0.25, y: 1.65, w: (W - 2 * M - 0.3) / 2 - 0.4, h: 0.85, fontSize: 16, valign: "middle" });
+  kort(s, M + (W - 2 * M + 0.3) / 2, 1.65, (W - 2 * M - 0.3) / 2, 0.85, "FFF4CF", "def-tilgangsstyring");
+  tekst(s, [{ text: "Tilgangsstyring = hva får du gjøre? ", options: { bold: true, color: C.accent1 } }, { text: "Nøkkelknippet – rollene i systemet." }], { x: M + (W - 2 * M + 0.3) / 2 + 0.25, y: 1.65, w: (W - 2 * M - 0.3) / 2 - 0.4, h: 0.85, fontSize: 16, valign: "middle" });
+  const inn = [
+    ["FaBuilding", "Entra", "Kommunekontoen. Én innlogging til mange systemer (SSO)."],
+    ["FaMobileAlt", "Microsoft Authenticator", "Tofaktor til kommunekontoen: passord + godkjenning på mobilen."],
+    ["FaPassport", "ID-porten", "Nasjonal innlogging med BankID, MinID o.l. I helse også HelseID."],
+    ["FaKey", "Egen pålogging", "Brukernavn og passord i systemet eller hos leverandøren. Krev tofaktor der det går."],
+  ];
+  const iw = (W - 2 * M - 3 * 0.3) / 4;
+  for (let i = 0; i < 4; i++) {
+    const x = M + i * (iw + 0.3);
+    kort(s, x, 2.75, iw, 2.3, HEX.lt2, `innlogging-${i + 1}`);
+    await ikonSirkel(s, inn[i][0], x + 0.25, 2.95, 0.7, HEX.accent1, "FFFFFF", `innlogging-${i + 1}`);
+    tekst(s, inn[i][1], { x: x + 1.05, y: 2.95, w: iw - 1.2, h: 0.7, fontSize: 16, bold: true, color: C.accent1, valign: "middle" });
+    tekst(s, inn[i][2], { x: x + 0.25, y: 3.8, w: iw - 0.45, h: 1.15, fontSize: 14 });
+  }
+  s.addShape(pres.shapes.RECTANGLE, { x: M, y: 5.3, w: W - 2 * M, h: 1.35, fill: { color: "FFF4CF" }, line: { color: HEX.accent2, width: 2 }, objectName: "samsvar-boks" });
+  tekst(s, [{ text: "Kjenn ditt system: ", options: { bold: true, color: C.accent2 } }, { text: "Alle systemansvarlige må kjenne godt til autentisering og tilgangsstyring for sitt system – og beskrive det i systemoversikten i Samsvar.", options: { bold: true, color: C.accent1, breakLine: true } }, { text: "Hvordan logger brukerne inn? · Tofaktor? · Hvor opprettes brukere og roller? · Hvem kan gi tilganger? · Logger systemet endringer?", options: { fontSize: 14 } }], { x: M + 0.25, y: 5.3, w: W - 2 * M - 0.5, h: 1.35, fontSize: 18, valign: "middle" });
+  s.addNotes("Rom 3 – 4 min totalt. Hoveddøra (1 min): autentisering = hvem er du – Entra, Microsoft Authenticator, ID-porten eller egen pålogging. Tilgangsstyring = hva får du gjøre. Humor: «Autentisering er vekteren i døra. Tilgangsstyring er hvilke rom du får gå inn i etterpå.» Pek på boksen: alle må kjenne sitt eget system og beskrive det i systemoversikten i Samsvar. Spør: «Hvem vet i dag hvordan brukerne logger inn i systemet sitt – og om det står i Samsvar?»");
+
   s = pres.addSlide({ masterName: "Tittel mørk", sectionTitle: "3 Hoveddøra og bakdørene" });
   tekst(s, "ROM 3 · HOVEDDØRA OG BAKDØRENE", { x: M, y: 0.5, w: 9, h: 0.35, fontSize: 13, bold: true, color: C.accent3, charSpacing: 1 });
   tekst(s, "Når noen slutter, er det du som stenger", { x: M, y: 1.0, w: W - 2 * M, h: 1.2, fontSize: 40, bold: true, color: C.background1, fontFace: THEME.headFontFace, valign: "middle" });
@@ -234,7 +257,27 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     tekst(s, typer[i][2], { x: M + 1.4, y: y + 0.5, w: 10.5, h: 0.7, fontSize: 17, color: C.accent4 });
   }
   tekst(s, "Uansett system: det er systemansvarlig som sørger for at kontoen stenges og rollene fjernes.", { x: M, y: 5.9, w: W - 2 * M, h: 0.7, fontSize: 20, bold: true, color: C.accent3 });
-  s.addNotes("Rom 3 – 3 min for tre lysbilder. Hovedbudskapet: «De fleste av våre rundt 170 systemer har egne brukere. Når noen slutter, er det du som stenger.» Spør: «Hvordan får dere vite i dag at noen har sluttet?»");
+  s.addNotes("Hovedbudskapet: «De fleste av våre rundt 170 systemer har egne brukere. Når noen slutter, er det du som stenger.» Spør: «Hvordan får dere vite i dag at noen har sluttet?»");
+
+  s = innhold("3 Hoveddøra og bakdørene", "Rom 3 · Uten tilgangsløsning", "Ingen automatikk? Jobb systematisk");
+  tekst(s, "De fleste systemene oppretter og sletter ikke brukere av seg selv. Da gjør du det – likt hver gang, uansett hvem som er på jobb.", { x: M, y: 1.55, w: 11.8, h: 0.6, fontSize: 17 });
+  const sys = [
+    ["FaUserPlus", "1. Opprett", "Bare etter skriftlig bestilling. Standardrolle, saksnummer og sluttdato."],
+    ["FaListAlt", "2. Hold oversikt", "Viser ikke systemet det selv: før en liste over hvem, rolle, saksnummer og fra–til."],
+    ["FaExchangeAlt", "3. Endre", "Bytter noen jobb? Gamle roller ut, nye inn – på ny bestilling."],
+    ["FaUserMinus", "4. Slett", "Steng kontoen og fjern rollene senest siste arbeidsdag."],
+    ["FaSearch", "5. Kontroller", "Gå gjennom brukerlista mot ansattlista minst en gang i året."],
+    ["FaClipboardList", "Skriv det ned", "Alt dette står i rutinen din – så det ikke bare bor i hodet ditt."],
+  ];
+  const yw = (W - 2 * M - 2 * 0.35) / 3, yh = 2.05;
+  for (let i = 0; i < 6; i++) {
+    const x = M + (i % 3) * (yw + 0.35), y = 2.35 + Math.floor(i / 3) * (yh + 0.25);
+    kort(s, x, y, yw, yh, i === 5 ? "FFF4CF" : HEX.lt2, `system-${i + 1}`);
+    await ikonSirkel(s, sys[i][0], x + 0.3, y + 0.3, 0.8, i === 5 ? HEX.accent2 : HEX.accent1, "FFFFFF", `system-${i + 1}`);
+    tekst(s, sys[i][1], { x: x + 1.3, y: y + 0.3, w: yw - 1.5, h: 0.8, fontSize: 20, bold: true, color: C.accent1, fontFace: THEME.headFontFace, valign: "middle" });
+    tekst(s, sys[i][2], { x: x + 0.3, y: y + 1.2, w: yw - 0.6, h: 0.8, fontSize: 15 });
+  }
+  s.addNotes("30 sekunder. «Har systemet ditt ingen tilgangsløsning, er det du som er automatikken. Da må det gjøres likt hver gang: opprett, hold oversikt, endre, slett, kontroller – og skriv det i rutinen.»");
 
   s = innhold("3 Hoveddøra og bakdørene", "Rom 3 · Demo", "Lars slutter i dag");
   const lst = [["1", "Leder", "sier fra og setter sluttdato", HEX.accent1], ["2", "Automatikken", "stenger kommunekontoen", HEX.accent5], ["3", "Systemansvarlig", "stenger kontoene i systemene", HEX.accent2], ["4", "Systemansvarlig", "fjerner rollene og dokumenterer", HEX.accent2]];
@@ -265,7 +308,6 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     ["FaUserCheck", "Hvordan får du vite at noen slutter?", "Avtal med lederne hvem som sier fra til deg – og skriv det i rutinen."],
     ["FaDoorOpen", "Bakdører", "Felles-, test-, admin- og leverandørkontoer. Finn dem og rydd."],
     ["FaHandshake" in fa ? "FaHandshake" : "FaUserTie", "Leverandøren styrer brukerne?", "Avtal skriftlig hvem som stenger, og hvor fort."],
-    ["FaSearch", "Gå gjennom brukerlista", "Mot ansattlista minst en gang i året – oftere for sensitive systemer."],
     ["FaIdCard", "Kommunekonto-innlogging?", "Rollene i systemet må fortsatt fjernes av deg."],
   ];
   for (let i = 0; i < obs.length; i++) {
@@ -294,7 +336,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     tekst(s, b, { x: x + 0.3, y: 4.15, w: sw - 0.6, h: 1.9, fontSize: 15 });
   }
   tekst(s, [{ text: "Live-demo i øvingssystemet Nøkkelhuset: ", options: { bold: true } }, { text: URL + "/#/verkstedet" }], { x: M, y: 6.4, w: 11, h: 0.4, fontSize: 14, color: C.accent5 });
-  s.addNotes("6 min. Nøkkelhuset er et oppdiktet øvingssystem; stegene er de samme som i de ekte systemene. Bytt gjerne til nettversjonen (" + URL + "/#/verkstedet) og gjør bestillingene live:\n• 48213 Siri (2 min): «Opprett bruker fra bestillingen» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. «Nå gir jeg lederen svar om hva jeg gjorde.»\n• 48240 Anne (1 min): prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».\n• 48236 Lars (1 min): «Deaktiver». Pek på meldingen: Skolesekken har egne brukere.\n• Rutinen (1,5 min): fanen «Rutine» viser de fem punktene, laget automatisk.");
+  s.addNotes("5 min. Nøkkelhuset er et oppdiktet øvingssystem; stegene er de samme som i de ekte systemene. Bytt gjerne til nettversjonen (" + URL + "/#/verkstedet) og gjør bestillingene live:\n• 48213 Siri (1,5 min): «Opprett bruker fra bestillingen» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. «Nå gir jeg lederen svar om hva jeg gjorde.»\n• 48240 Anne (1 min): prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».\n• 48236 Lars (1 min): «Deaktiver». Pek på meldingen: Skolesekken har egne brukere.\n• Rutinen (1,5 min): fanen «Rutine» viser de fem punktene, laget automatisk.");
 
   s = innhold("4 Tilgangsverkstedet", "Rom 4 · Tilgangsverkstedet", "Slik kan rutinen din se ut");
   const dok = [
@@ -317,7 +359,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   pres.addSection({ title: "5 Eksamen" });
   const QUIZ = [
     ["En ny sykepleier starter om en uke. Hvordan skal tilgangen bestilles?", ["Hun sender e-post til IT selv", "Nærmeste leder bestiller skriftlig", "Kollegaen ringer systemansvarlig", "Hun får låne Gunnars passord"], 1],
-    ["Hva betyr «minste privilegium»?", ["Ledere får mest tilgang", "Gi bare den tilgangen som trengs for jobben", "Nyansatte får minst lønn", "At admin har minst å gjøre"], 1],
+    ["Hva er forskjellen på autentisering og tilgangsstyring?", ["Ingen – det er to ord for det samme", "Autentisering sjekker hvem du er – tilgangsstyring bestemmer hva du får gjøre", "Autentisering er bare for ledere", "Tilgangsstyring er passordet ditt"], 1],
     ["Lars slutter fredag. Hva er din jobb som systemansvarlig?", ["Ingenting – IT tar det", "Stenge kontoen og fjerne rollene i systemet ditt – og dokumentere det", "Vente til noen klager", "Bytte passordet hans til «Ha det bra»"], 1],
     ["Hva skal alle systemansvarlige ha for systemet sitt?", ["En gul lapp med passordene", "En skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet", "En kopi av Gunnars tilganger", "Ingenting – det står jo i systemet"], 1],
     ["Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", ["I innboksen til systemansvarlig", "I bestillingen (saksnummeret) – og i systemets logg der den finnes", "I hukommelsen til Gunnar", "På en gul lapp"], 1],
@@ -357,7 +399,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   tekst(s, "JUKSELAPPEN", { x: M, y: 0.5, w: 9, h: 0.35, fontSize: 13, bold: true, color: C.accent3, charSpacing: 1 });
   tekst(s, "Tre ting å ta med hjem", { x: M, y: 0.95, w: W - 2 * M, h: 0.9, fontSize: 40, bold: true, color: C.background1, fontFace: THEME.headFontFace });
   const hjem = [
-    ["FaClipboardList", "Lag rutinen for systemet ditt", "Skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet. Fem punkter: roller · hvem har hva · gis/endres/fjernes · innsyn · ansvar."],
+    ["FaClipboardList", "Lag rutinen – og kjenn systemet ditt", "Skriftlig rutine for tilgangsstyring i kvalitetssystemet. Beskriv innlogging og tilgangsstyring i systemoversikten i Samsvar."],
     ["FaFeatherAlt", "Skriftlig bestilling – og saksnummer på alt", "Ingen bestilling, ingen tilgang. Gi bestilleren svar. Og undersøk om systemet ditt logger når tilganger gis, endres og fjernes."],
     ["FaKey", "Når noen slutter, er det du som stenger", "Avtal med lederne hvordan du får beskjed. Steng senest siste arbeidsdag."],
   ];

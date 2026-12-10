@@ -418,7 +418,7 @@ function ulla(tekst){
 const ROM = [
   { id:"garderoben", ikon:"🧥", farge:"var(--sky)", tittel:"Garderoben", under:"Hvorfor – og ditt oppdrag: rutinen" },
   { id:"nokkelknippet", ikon:"🔑", farge:"var(--sun)", tittel:"Nøkkelknippet", under:"Seks gylne regler" },
-  { id:"entra", ikon:"🪪", farge:"var(--sky)", tittel:"Hoveddøra og bakdørene", under:"Når noen slutter – det er du som stenger" },
+  { id:"entra", ikon:"🪪", farge:"var(--sky)", tittel:"Hoveddøra og bakdørene", under:"Innlogging, systematikk og når noen slutter" },
   { id:"verkstedet", ikon:"🔧", farge:"var(--mint)", tittel:"Tilgangsverkstedet", under:"Fra bestilling til ferdig tilgang" },
   { id:"eksamen", ikon:"🎓", farge:"var(--mint)", tittel:"Eksamen og diplom", under:"Bli tilgangsmester" },
 ];
@@ -741,12 +741,41 @@ function entraStatus(s, steg){
 }
 function romEntra(rom){
   return romRamme(rom, `
-  ${ulla(`Kommunen har rundt 170 systemer, og de aller fleste har <b>egne brukere</b>. Når noen slutter, skjer det ingenting i dem av seg selv. Det er <b>du</b> som stenger. 🗝️`)}
+  ${ulla(`Hoveddøra er <b>innloggingen</b>. Bakdørene er alt det andre. Og når noen slutter, er det <b>du</b> som stenger. 🗝️`)}
+  <h2>Hoveddøra: hvordan logger brukerne inn? 🔐</h2>
+  <div class="grid g2">
+    <div class="card" style="background:#eaf5f4"><h3>🪪 Autentisering = hvem er du?</h3><p style="margin:0">Vekteren som sjekker legitimasjonen før du slipper inn.</p></div>
+    <div class="card" style="background:#fff4cf"><h3>🗝️ Tilgangsstyring = hva får du gjøre?</h3><p style="margin:0">Nøkkelknippet du får når du er inne – rollene i systemet.</p></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>🏢 Entra</h3><p style="margin:0">Kommunekontoen. Én innlogging til mange systemer (SSO).</p></div>
+    <div class="card"><h3>📱 Microsoft Authenticator</h3><p style="margin:0">Tofaktor til kommunekontoen: passord + godkjenning på mobilen.</p></div>
+    <div class="card"><h3>🇳🇴 ID-porten</h3><p style="margin:0">Nasjonal innlogging med BankID, MinID o.l. I helse finnes også HelseID.</p></div>
+    <div class="card"><h3>🔑 Egen pålogging</h3><p style="margin:0">Brukernavn og passord i systemet eller hos leverandøren. Krev tofaktor der det går.</p></div>
+  </div>
+  <div class="oppdrag" style="margin-top:16px">
+    <p class="oppdrag-tittel" style="font-size:1.3rem">🔎 Kjenn ditt system: Alle systemansvarlige må kjenne godt til autentisering og tilgangsstyring for sitt system – og beskrive det i systemoversikten i Samsvar.</p>
+    <p style="margin:.5em 0 0">Hvordan logger brukerne inn? · Er det tofaktor? · Hvor opprettes brukere og roller? · Hvem kan gi tilganger? · Logger systemet tilgangsendringer?</p>
+  </div>
+
+  <h2 class="nyside">Når noen slutter, er det du som stenger 🚪</h2>
+  <p>Kommunen har rundt 170 systemer, og de aller fleste har <b>egne brukere</b>. Der skjer det ingenting av seg selv.</p>
   <div class="grid g2">
     <div class="card" style="background:#fdece7"><h3>🗝️ Egne brukere – de fleste systemene</h3><p style="margin:0">Du stenger kontoen og fjerner rollene – hver gang. Rutinen din sier hvordan du får beskjed, og hvor fort det skal skje.</p></div>
     <div class="card" style="background:#eaf5f4"><h3>🪪 Kommunekontoen – noen få systemer</h3><p style="margin:0">Logger brukerne inn med kommunekontoen (Entra), stenges innloggingen automatisk når leder har satt sluttdato i HRM. <b>Rollene i systemet ligger igjen</b> – dem fjerner du.</p></div>
   </div>
   <div class="lovboks" style="font-size:1.15rem"><b>Uansett system: det er systemansvarlig som sørger for at kontoen stenges og rollene fjernes.</b></div>
+
+  <h2>Uten tilgangsløsning? Jobb systematisk 📒</h2>
+  <p>De fleste systemene har ingen automatikk som oppretter og sletter brukere. Da gjør du det selv – <b>likt hver gang</b>, uansett hvem som er på jobb:</p>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3>1. Opprett</h3><p style="margin:0">Bare etter skriftlig bestilling. Standardrolle, saksnummer og sluttdato.</p></div>
+    <div class="card"><h3>2. Hold oversikt</h3><p style="margin:0">Viser ikke systemet det selv: før en liste over hvem, rolle, saksnummer og fra–til.</p></div>
+    <div class="card"><h3>3. Endre</h3><p style="margin:0">Bytter noen jobb? Gamle roller ut, nye inn – på ny bestilling.</p></div>
+    <div class="card"><h3>4. Slett</h3><p style="margin:0">Steng kontoen og fjern rollene senest siste arbeidsdag.</p></div>
+    <div class="card"><h3>5. Kontroller</h3><p style="margin:0">Gå gjennom brukerlista mot ansattlista minst en gang i året.</p></div>
+    <div class="card" style="background:#fff4cf"><h3>📋 Skriv det ned</h3><p style="margin:0">Alt dette står i rutinen din – så det ikke bare bor i hodet ditt.</p></div>
+  </div>
 
   <h2>Demo: Lars slutter i dag 🚪</h2>
   <div class="card" id="entraDemo"></div>
@@ -756,7 +785,6 @@ function romEntra(rom){
     <li><b>Hvordan får du vite at noen slutter?</b> Avtal med lederne hvem som sier fra til deg – og skriv det i rutinen.</li>
     <li><b>Bakdører:</b> felles-, test-, admin- og leverandørkontoer. Finn dem og rydd.</li>
     <li><b>Leverandøren styrer brukerne?</b> Avtal skriftlig hvem som stenger, og hvor fort.</li>
-    <li><b>Gå gjennom brukerlista</b> mot ansattlista minst en gang i året – oftere for sensitive systemer.</li>
     <li><b>Kommunekonto-innlogging?</b> Rollene i systemet må fortsatt ryddes av deg.</li>
   </ul></div>
   `, { manuell:false });
@@ -1108,7 +1136,7 @@ function initBrann(rom){
 /* ---------- Rom 10: Eksamen og diplom ---------- */
 const QUIZ = [
   { q:"En ny sykepleier starter om en uke. Hvordan skal tilgangen bestilles?", a:["Hun sender e-post til IT selv","Nærmeste leder bestiller skriftlig","Kollegaen ringer systemansvarlig","Hun får låne Gunnars passord"], r:1 },
-  { q:"Hva betyr «minste privilegium»?", a:["Ledere får mest tilgang","Gi bare den tilgangen som trengs for jobben","Nyansatte får minst lønn","At admin har minst å gjøre"], r:1 },
+  { q:"Hva er forskjellen på autentisering og tilgangsstyring?", a:["Ingen – det er to ord for det samme","Autentisering sjekker hvem du er – tilgangsstyring bestemmer hva du får gjøre","Autentisering er bare for ledere","Tilgangsstyring er passordet ditt"], r:1 },
   { q:"Lars slutter fredag. Hva er din jobb som systemansvarlig?", a:["Ingenting – IT tar det","Stenge kontoen og fjerne rollene i systemet ditt – og dokumentere det","Vente til noen klager","Bytte passordet hans til «Ha det bra»"], r:1 },
   { q:"Hva skal alle systemansvarlige ha for systemet sitt?", a:["En gul lapp med passordene","En skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet","En kopi av Gunnars tilganger","Ingenting – det står jo i systemet"], r:1 },
   { q:"Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", a:["I innboksen til systemansvarlig","I bestillingen (saksnummeret) – og i systemets logg der den finnes","I hukommelsen til Gunnar","På en gul lapp"], r:1 },
@@ -1622,6 +1650,11 @@ function visJukselapp(){
       <li>Ideelt: oppslag, endringer, rolleendringer og admin logges</li>
       <li>Faste stikkprøver</li>
       <li>Se etter: seg selv, familie, naboer, kjendiser, natt og masseoppslag</li></ul></div>
+    <div class="card" style="background:#eaf5f4"><h3>🔐 Kjenn systemet ditt</h3><ul class="sjekk">
+      <li>Autentisering = hvem er du · tilgangsstyring = hva får du gjøre</li>
+      <li>Vet hvordan brukerne logger inn: Entra, Authenticator, ID-porten eller egen pålogging</li>
+      <li>Beskriv innlogging og tilgangsstyring i <b>systemoversikten i Samsvar</b></li>
+      <li>Ingen automatikk? Opprett, hold oversikt, endre, slett, kontroller – likt hver gang</li></ul></div>
     <div class="card" style="background:#eaf5f4"><h3>🚪 Når noen slutter</h3><ul class="sjekk">
       <li>De fleste systemer har egne brukere: <b>du</b> stenger</li>
       <li>Avtal med lederne hvordan du får beskjed</li>
@@ -1648,6 +1681,10 @@ function visJukselapp(){
     <dt>Nødtilgang («knus glasset»)</dt><dd>Utvidet tilgang i akutte situasjoner, som alltid begrunnes og kontrolleres etterpå.</dd>
     <dt>Spøkelseskonto</dt><dd>Konto som lever videre etter at eieren har gått. Skremmende, men lett å fjerne.</dd>
         <dt>Microsoft Entra ID</dt><dd>Kommunens brukerkatalog i skyen (het tidligere Azure AD). Her bor kommunekontoen din. Noen få fagsystemer bruker den til innlogging.</dd>
+    <dt>Autentisering</dt><dd>Å bevise hvem du er når du logger inn. Vekteren i døra.</dd>
+    <dt>Microsoft Authenticator</dt><dd>App på mobilen som gir tofaktor til kommunekontoen.</dd>
+    <dt>ID-porten</dt><dd>Nasjonal innlogging med BankID, MinID o.l.</dd>
+    <dt>Samsvar</dt><dd>Der systemoversikten ligger. Her beskriver du hvordan systemet ditt håndterer innlogging og tilganger.</dd>
     <dt>SSO – enkel pålogging</dt><dd>Du logger inn i fagsystemet med kommunekontoen fra Entra. Ett adgangskort til mange dører.</dd>
     <dt>Entra-gruppe</dt><dd>En gruppe brukere som kan gi tilgang til et system eller en rolle. Den som styrer gruppa, styrer tilgangen.</dd>
     <dt>Gjestekonto</dt><dd>En ekstern person (f.eks. leverandør) som får tilgang med sin egen konto. Skal ha eier og sluttdato.</dd>
@@ -1704,12 +1741,14 @@ const NOTATER = {
     sporr:"«Hvordan får dere vite i dag at noen har sluttet?» (Svaret avslører ofte at rutinen mangler en avtale med lederne.)",
     humor:"«‘I går’ er ikke en bestillingsfrist. Det er et rop om hjelp.»",
     videre:"«Når noen slutter – hvem stenger da? La oss se på hoveddøra og bakdørene.»" },
-  entra: { tittel:"Hoveddøra og bakdørene", min:3,
-    mal:"Alle vet at det er systemansvarlig som stenger når noen slutter – i de fleste systemene skjer ingenting av seg selv.",
-    si:["Hovedbudskapet: <b>De fleste av våre rundt 170 systemer har egne brukere. Når noen slutter, er det du som stenger.</b>",
+  entra: { tittel:"Hoveddøra og bakdørene", min:4,
+    mal:"Alle kjenner forskjellen på autentisering og tilgangsstyring, vet at de må kjenne og beskrive sitt eget system i Samsvar, og jobber systematisk når det ikke finnes automatikk.",
+    si:["<b>Hoveddøra (1 min):</b> autentisering = hvem er du (Entra, Microsoft Authenticator, ID-porten, egen pålogging). Tilgangsstyring = hva får du gjøre. Pek på boksen: <b>alle må kjenne sitt system og beskrive det i systemoversikten i Samsvar.</b>",
+        "<b>Uten tilgangsløsning (30 sek):</b> opprett, hold oversikt, endre, slett, kontroller – likt hver gang, og skrevet ned i rutinen.",
+        "Hovedbudskapet: <b>De fleste av våre rundt 170 systemer har egne brukere. Når noen slutter, er det du som stenger.</b>",
         "Demoen: trykk steg 1 og 2 og stopp. «Hvor mange dører står fortsatt åpne?» Fire av fem. Så steg 3–4 – det er dere.",
         "Fra obs-lista, nevn to: avtal med lederne hvordan du får beskjed, og finn bakdørene (felles-, test- og leverandørkontoer)."],
-    sporr:"«Hvordan får dere vite i dag at noen har sluttet?»",
+    sporr:"«Hvem vet i dag hvordan brukerne logger inn i systemet sitt – og om det står i Samsvar?»",
     humor:"«Å stole på at noen andre stenger, er som å bytte lås på hoveddøra og la kjellervinduet stå på gløtt.»",
     videre:"«Nå går vi inn i verkstedet og ser hvordan en bestilling blir til en tilgang – og hvordan rutinen ser ut.»" },
   bestillingsluka: { tittel:"Saksbunken", min:10,
@@ -1722,10 +1761,10 @@ const NOTATER = {
     sporr:"Etter sak 3: «Hvordan sier dere nei til en kollega uten å bli upopulær?» (Tips: vis til rutinen, ikke til deg selv.)",
     humor:"«Bestillinger i kantina er som karaoke på julebordet: det føles lurt der og da, men ingen husker detaljene dagen etter.»",
     videre:"«Vi har vurdert bestillinger på papiret. Nå går vi inn i verkstedet og gjør jobben i et system.»" },
-  verkstedet: { tittel:"Tilgangsverkstedet", min:6,
+  verkstedet: { tittel:"Tilgangsverkstedet", min:5,
     mal:"Vise helt konkret: fra bestilling til ferdig, dokumentert tilgang – og at systemet sier nei når noe er feil.",
     si:["Si at Nøkkelhuset er et oppdiktet øvingssystem. Bestillingene er oppdiktet; stegene er de samme som i de ekte systemene.",
-        "<b>Sak 48213 Siri (2 min):</b> «Opprett bruker fra saken» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. Si: «Nå gir jeg lederen svar om hva jeg gjorde.»",
+        "<b>Sak 48213 Siri (1,5 min):</b> «Opprett bruker fra saken» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. Si: «Nå gir jeg lederen svar om hva jeg gjorde.»",
         "<b>Sak 48240 Anne (1 min):</b> prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».",
         "<b>Sak 48236 Lars (1 min):</b> åpne ham og trykk «Deaktiver». Pek på meldingen: Skolesekken har egne brukere – kobling til forrige rom.",
         "<b>Rutine og dokumentasjon (1,5 min):</b> de fem punktene, laget automatisk. «Slik ser rutinen dere skal lage, ut. Den legges i kvalitetssystemet.»",
