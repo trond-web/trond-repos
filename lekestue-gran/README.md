@@ -15,7 +15,7 @@ Lekestua er laget for å **presenteres** av én person fra egen maskin. Den dele
    rom når du er nederst.
 
 Talerkortet viser for hvert rom: mål, hva du bør si, spørsmål til salen, en morsom replikk og overgangen til
-neste rom. Det viser også klokka, brukt tid og om du ligger foran eller bak tidsplanen (ca. 86 minutter).
+neste rom. Det viser også klokka, brukt tid og om du ligger foran eller bak tidsplanen (ca. 96 minutter – sett av halvannen time med en pause).
 Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hele manuset på papir.
 
 | Tast | Funksjon |
@@ -28,12 +28,13 @@ Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hel
 | T | Talerkort i eget vindu |
 | N | Notater nederst på skjermen (bare hvis du har én skjerm og salen ikke ser) |
 | F | Fullskjerm |
+| + / − | Tekststørrelse: A, A+ (storskjerm) og A++ (stor sal) |
 | P | Kaffepause med nedtelling (↑/↓ endrer minutter) |
 | B | Svart skjerm |
 | ? | Hurtigtaster, og **Ny økt** for å nullstille før neste kurs |
 | Esc | Lukk pause, svart skjerm og hjelp |
 
-I spillene svarer salen, og du klikker på det flertallet sier. Diplomet lages til hele gruppa
+I spillene har alle svar bokstaver (A, B, C …), så en stor sal kan svare med håndsopprekning. Du klikker på det flertallet sier. Diplomet lages til hele gruppa
 («Systemansvarlige i Gran kommune»), men du kan skrive inn et annet navn.
 
 ## Rommene
@@ -44,13 +45,14 @@ I spillene svarer salen, og du klikker på det flertallet sier. Diplomet lages t
 | 2. Nøkkelknippet | Tjenstlig behov, minste privilegium, arbeidsdeling, rolle ikke person, tidsbegrensning, sporbarhet | Snukort |
 | 3. Rollespillet | Systemeier, systemansvarlig, leder, superbruker, personvernombud, ansatt | Hvem gjør hva? |
 | 4. Livets gang | Starter, bytter jobb, slutter, permisjon, lærlinger, innleide | Tidslinje med historier |
-| 5. Bestillingsluka | Behandle bestillinger: kanal, bestiller, tjenstlig behov, arbeidsdeling, sluttdato, felleskontoer | 8 saker |
-| 6. Tilgangsverkstedet | Opprette brukere, gi og fjerne roller med saksnummer og sluttdato, stenge kontoer, revisjonslogg, og tilgangsdokumentasjon etter arkivforskrifta § 5 b | Øvingssystemet «Nøkkelhuset» med sju oppgaver |
-| 7. Superhelt-hjørnet | Admin-, service-, leverandør- og felleskontoer, MFA, nødtilgang | Sant eller usant |
-| 8. Vårrengjøringen | Periodisk gjennomgang av tilganger mot HR | Behold eller fjern |
-| 9. Loggboka | Logging, stikkprøver og snoking | Finn de mistenkelige linjene |
-| 10. Brannøvelsen | Avvik, Datatilsynet innen 72 timer, åpen avvikskultur | Sett stegene i rekkefølge |
-| 11. Eksamen og diplom | Ti spørsmål, minst sju riktige gir diplom | Quiz og diplom å skrive ut |
+| 5. Hoveddøra og bakdørene | Systemer med og uten kobling til Microsoft Entra ID: tre typer (full kobling, Entra-innlogging med lokale roller, ingen kobling), hva man må være obs på, og seks spørsmål hver systemansvarlig må kunne svare på | Demo: hvilke dører står åpne når en ansatt sperres i Entra |
+| 6. Bestillingsluka | Behandle bestillinger: kanal, bestiller, tjenstlig behov, arbeidsdeling, sluttdato, felleskontoer | 8 saker |
+| 7. Tilgangsverkstedet | Opprette brukere, gi og fjerne roller med saksnummer og sluttdato, stenge kontoer, revisjonslogg, og tilgangsdokumentasjon etter arkivforskrifta § 5 b | Øvingssystemet «Nøkkelhuset» med sju oppgaver |
+| 8. Superhelt-hjørnet | Admin-, service-, leverandør- og felleskontoer, MFA, nødtilgang | Sant eller usant |
+| 9. Vårrengjøringen | Periodisk gjennomgang av tilganger mot HR | Behold eller fjern |
+| 10. Loggboka | Logging, stikkprøver og snoking | Finn de mistenkelige linjene |
+| 11. Brannøvelsen | Avvik, Datatilsynet innen 72 timer, åpen avvikskultur | Sett stegene i rekkefølge |
+| 12. Eksamen og diplom | Elleve spørsmål, minst åtte riktige gir diplom | Quiz og diplom å skrive ut |
 
 ## Arkivloven og dokumentasjon
 

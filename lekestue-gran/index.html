@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lekestue Gran kommune – tilgangsstyring for systemansvarlige</title>
-<meta name="claude:search" content="Lekestue Gran kommune er en leken opplæring i tilgangsstyring for systemansvarlige, laget for å presenteres på storskjerm. Elleve rom med små spill, et øvingssystem for å opprette brukere og gi roller, quiz med diplom og en jukselapp. Har talerkort, tidsplan, kaffepause og hurtigtaster for presentatøren.">
+<meta name="claude:search" content="Lekestue Gran kommune er en leken opplæring i tilgangsstyring for systemansvarlige, laget for å presenteres på storskjerm. Tolv rom med små spill, et øvingssystem for å opprette brukere og gi roller, quiz med diplom og en jukselapp. Har talerkort, tidsplan, kaffepause og hurtigtaster for presentatøren.">
 <meta name="description" content="Lekestue Gran kommune: en leken, trygg og grundig innføring i tilgangsstyring for systemansvarlige.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
 <style>
@@ -17,13 +17,14 @@
 *{box-sizing:border-box}
 html{font-size:17px}
 html.stor{font-size:20px}
+html.sal{font-size:24px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.55}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
   background-image:radial-gradient(#f1e3c8 1.2px,transparent 1.2px);background-size:22px 22px;z-index:-1}
 a{color:var(--teal)}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.wrap{max-width:min(96vw,62rem);margin:0 auto;padding:0 20px}
 
 /* Topplinje */
 header.top{position:sticky;top:0;z-index:20;background:rgba(255,248,236,.92);backdrop-filter:blur(6px);border-bottom:2px dashed var(--line)}
@@ -110,7 +111,9 @@ ul.nei li::before{content:"✘";color:var(--bad)}
 
 /* Spill */
 .valg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.valg button{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:7px 12px;font-weight:700}
+.valg{counter-reset:v}
+.valg button{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:7px 12px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.valg button::before{counter-increment:v;content:counter(v, upper-alpha);display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;border-radius:7px;background:var(--ink);color:#fff;font-weight:900;font-size:.85em}
 .valg button:hover{background:#fff4cf}
 .valg button.riktig{background:#d8f3e3;border-color:var(--ok)}
 .valg button.feil{background:#fbdcd4;border-color:var(--bad);text-decoration:line-through}
@@ -137,7 +140,7 @@ table.tab tr.nei td{background:#fdf0ec}
 .forklar{font-size:.85rem;margin-top:4px;display:none}
 .vist .forklar{display:block}
 
-.logg{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.88rem}
+.logg{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.95rem}
 .logglinje{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;margin:8px 0;text-align:left;width:100%}
 .logglinje:hover{background:#fffbe9}
 .logglinje.merket{background:#fff0b3;box-shadow:3px 3px 0 var(--ink)}
@@ -181,7 +184,7 @@ input.tekst{font:inherit;border:2px solid var(--ink);border-radius:10px;padding:
 .oppg{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
 .oppg span{border:2px solid var(--ink);border-radius:99px;padding:4px 12px;font-weight:800;font-size:.8rem;background:#fff}
 .oppg span.ok{background:#d8f3e3;border-color:var(--ok)}
-.sys{border:3px solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);background:#f6f8fb;font-size:.9rem}
+.sys{border:3px solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);background:#f6f8fb;font-size:.98rem}
 .sys-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#24324a;color:#fff;padding:8px 14px}
 .sys-top b{font-size:1.05rem}
 .sys-top .meta{margin-left:auto;font-size:.78rem;opacity:.85}
@@ -310,6 +313,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>T</kbd></td><td>Talerkort i eget vindu – dra det over på din egen skjerm. I claude.ai: åpne lenken en gang til med <b>#talerkort</b> på slutten.</td></tr>
       <tr><td><kbd>N</kbd></td><td>Notater nederst på skjermen (bare når du har én skjerm og salen ikke ser)</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fullskjerm av/på</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Større / mindre tekst (A, A+, A++ for stor sal)</td></tr>
       <tr><td><kbd>P</kbd></td><td>Kaffepause med nedtelling (<kbd>↑</kbd>/<kbd>↓</kbd> endrer minutter)</td></tr>
       <tr><td><kbd>B</kbd></td><td>Svart skjerm</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Lukk pause, svart skjerm og denne boksen</td></tr>
@@ -367,6 +371,7 @@ const ROM = [
   { id:"nokkelknippet", ikon:"🔑", farge:"var(--sun)", tittel:"Nøkkelknippet", under:"Seks gylne regler" },
   { id:"rollespillet", ikon:"🎭", farge:"var(--lilac)", tittel:"Rollespillet", under:"Hvem gjør hva?" },
   { id:"livetsgang", ikon:"🚪", farge:"var(--mint)", tittel:"Livets gang", under:"Starter, bytter, slutter" },
+  { id:"entra", ikon:"🪪", farge:"var(--sky)", tittel:"Hoveddøra og bakdørene", under:"Med og uten Entra-kobling" },
   { id:"bestillingsluka", ikon:"📮", farge:"#ffd4c7", tittel:"Bestillingsluka", under:"Godkjenne eller avslå?" },
   { id:"verkstedet", ikon:"🔧", farge:"var(--mint)", tittel:"Tilgangsverkstedet", under:"Slik gjør du det i praksis" },
   { id:"superhelt", ikon:"🦸", farge:"var(--sky)", tittel:"Superhelt-hjørnet", under:"Admin-, service- og leverandørkontoer" },
@@ -424,7 +429,7 @@ function visForside(){
       <span class="tag">For systemansvarlige i Gran kommune</span>
       <h1>Velkommen til Lekestua! 🧸</h1>
       <p style="font-size:1.1rem">I dag skal vi lære alt om å <b>administrere tilganger</b> – hvem som skal få komme inn hvor, når de skal ut igjen, og hva vi gjør når noen har rotet seg inn på feil rom.</p>
-      <p class="muted">Elleve rom, drøyt en time, null kjedelige PowerPoint-ark. Dere svarer, jeg klikker – og Ugla Ulla holder styr på poengene.</p>
+      <p class="muted">Tolv rom, halvannen time med pause, null kjedelige PowerPoint-ark. Dere svarer, jeg klikker – og Ugla Ulla holder styr på poengene.</p>
       <div class="rad" style="margin-top:16px">
         <a class="btn korall" href="#/${forste ? forste.id : "eksamen"}">${n === 0 ? "Start leken →" : forste ? "Fortsett der vi slapp →" : "Se diplomet 🎓"}</a>
       </div>
@@ -607,7 +612,7 @@ const LIVSLOP = [
     gjor:["Et jobbytte er en <b>slutt + start</b>: gamle tilganger fjernes, nye gis.","Gammel leder melder fra om at Hilde går, ny leder bestiller det nye.","Avtal en kort overlapp bare hvis det trengs – <b>med sluttdato</b>.","Sjekk at hun ikke sitter igjen med roller i barnehagesystemet, foreldrekommunikasjon osv.","Sett gjerne opp en fast varsling fra HR-systemet ved stillingsendring."],
     tips:"Det er her Gunnar-syndromet oppstår. Bytter man jobb uten å rydde, samler man tilganger som frimerker. 📮" },
   { ikon:"🚪", t:"Slutter", hvem:"Lærer Lars", historie:"Lars har sagt opp og har siste arbeidsdag fredag. Rektor glemmer å si fra. Tre uker senere oppdager noen at kontoen hans fortsatt er aktiv – og brukt i går.",
-    gjor:["Leder melder sluttdato <b>så fort den er kjent</b> – helst automatisk fra HR-systemet.","Kontoen stenges <b>senest ved arbeidstidens slutt siste dag</b> (straks ved konflikt eller oppsigelse på dagen).","Alle roller i fagsystemene fjernes – ikke bare innloggingen.","Sjekk felles postkasser, delte mapper og kontoer i eksterne tjenester.","Er kontoen brukt etter sluttdato? Da er det et <b>avvik</b> – se Brannøvelsen."],
+    gjor:["Leder melder sluttdato <b>så fort den er kjent</b> – helst automatisk fra HR-systemet.","Kontoen stenges <b>senest ved arbeidstidens slutt siste dag</b> (straks ved konflikt eller oppsigelse på dagen).","Sperr kontoen i Entra <b>og</b> trekk tilbake påloggingene – men husk systemene som ikke er koblet til Entra.","Alle roller i fagsystemene fjernes – ikke bare innloggingen.","Sjekk felles postkasser, delte mapper og kontoer i eksterne tjenester.","Er kontoen brukt etter sluttdato? Da er det et <b>avvik</b> – se Brannøvelsen."],
     tips:"Spøkelseskontoer er en angripers drøm: ingen eier dem, og ingen savner dem. 👻" },
 ];
 const SPESIAL = [
@@ -642,6 +647,108 @@ function initLivet(){
   };
   $$(".tl-steg").forEach(b => b.addEventListener("click", () => vis(+b.dataset.i)));
   vis(0);
+}
+
+/* ---------- Rom: Hoveddøra og bakdørene (med og uten Entra-kobling) ---------- */
+const ENTRA_SYS = [
+  { navn:"E-post, Teams og OneDrive", type:"A", ikon:"📧" },
+  { navn:"Kroner & Øre (økonomi)", type:"A", ikon:"💰", note:"roller via Entra-grupper" },
+  { navn:"Omsorgsjournalen", type:"B", ikon:"🩺", note:"Entra-innlogging, roller i systemet" },
+  { navn:"Skolesekken", type:"C", ikon:"🎒", note:"egne brukernavn og passord" },
+  { navn:"Leverandørportalen for læremidler", type:"C", ikon:"📚", note:"konto hos leverandøren" },
+  { navn:"Innlogget økt på mobilen", type:"S", ikon:"📱", note:"Teams-appen, innlogget i går" },
+];
+const ENTRA_STEG = [
+  { knapp:"1. Sperr kontoen i Entra", tekst:"HR har registrert sluttdato, og kontoen sperres i Entra." },
+  { knapp:"2. Trekk tilbake påloggingene", tekst:"Alle aktive økter og tokens kastes ut med en gang." },
+  { knapp:"3. Steng de lokale kontoene", tekst:"Systemene uten Entra-kobling stenges manuelt, ett for ett." },
+  { knapp:"4. Fjern de lokale rollene", tekst:"Rollene i Omsorgsjournalen fjernes og dokumenteres." },
+];
+function entraStatus(s, steg){
+  if (steg === 0) return ["🟢", "Åpen – Lars jobber her", ""];
+  if (s.type === "A") return ["🔒", "Stengt av Entra", "ok"];
+  if (s.type === "S") return steg >= 2 ? ["🔒", "Økta er kastet ut", "ok"] : ["🟡", "Fortsatt innlogget til økta går ut – kan ta timer", "obs"];
+  if (s.type === "C") return steg >= 3 ? ["🔒", "Stengt manuelt", "ok"] : ["🔴", "FORTSATT ÅPEN! Systemet vet ikke at Lars har sluttet", "feil"];
+  if (s.type === "B") return steg >= 4 ? ["🔒", "Innlogging stengt og roller ryddet", "ok"] : ["🟡", "Kan ikke logge inn – men 2 roller ligger igjen", "obs"];
+}
+function romEntra(rom){
+  return romRamme(rom, `
+  ${ulla(`De fleste i Gran logger inn med kommunekontoen sin. Den bor i <b>Microsoft Entra ID</b>. Men ikke alle systemer bruker den – og det er der spøkelsene gjemmer seg. 👻`)}
+  <div class="grid g2">
+    <div class="card" style="background:#eaf5f4"><h3>🪪 Entra = adgangskortet</h3><p>Systemer <b>med Entra-kobling</b> (innlogging med kommunekontoen, «SSO») bruker adgangskortet. Sperres kortet, kommer man ikke inn.</p></div>
+    <div class="card" style="background:#fdece7"><h3>🗝️ Uten kobling = egen nøkkel</h3><p>Systemer <b>uten Entra-kobling</b> har egne brukernavn og passord. Sperres adgangskortet, <b>virker den gamle nøkkelen fortsatt</b>.</p></div>
+  </div>
+  <div class="lovboks" style="font-size:1.15rem"><b>Entra sier HVEM du er. Fagsystemet sier ofte HVA du får gjøre.</b><br><span class="muted" style="font-size:.9rem">En sperret konto er ikke det samme som en ryddet konto.</span></div>
+
+  <h2>Tre typer systemer</h2>
+  <div class="card" style="overflow-x:auto"><table class="tab">
+    <thead><tr><th>Type</th><th>Innlogging</th><th>Roller</th><th>Når noen slutter</th></tr></thead>
+    <tbody>
+      <tr><td><b>A · Full kobling</b></td><td>Kommunekontoen (Entra)</td><td>Via Entra-grupper</td><td>✅ Sperring i Entra stenger – <i>hvis gruppene er ryddet</i></td></tr>
+      <tr><td><b>B · Halv kobling</b></td><td>Kommunekontoen (Entra)</td><td>Settes i fagsystemet</td><td>🟡 Kommer ikke inn, men rollene ligger igjen og må ryddes</td></tr>
+      <tr><td><b>C · Ingen kobling</b></td><td>Egne kontoer i systemet eller hos leverandøren</td><td>I fagsystemet</td><td>🔴 Ingenting skjer av seg selv – må stenges manuelt</td></tr>
+    </tbody></table>
+    <p class="muted" style="font-size:.85rem;margin-bottom:0">De fleste fagsystemer er type B. Type C er der de fleste spøkelseskontoer bor.</p></div>
+
+  <h2>Demo: Lars slutter i dag 🚪</h2>
+  <p>Følg med på hvilke dører som er åpne. Trykk på stegene i rekkefølge.</p>
+  <div class="card" id="entraDemo"></div>
+
+  <h2>Vær obs på</h2>
+  <div class="grid g2">
+    <div class="card"><h3>🪪 Systemer <u>med</u> Entra-kobling</h3><ul class="sjekk">
+      <li><b>Krever appen tildeling?</b> Hvis ikke, kan alle med kommunekonto logge inn – og kanskje få en standardrolle. Bare tildelte brukere og grupper skal slippe inn.</li>
+      <li><b>Gruppene er tilgangene.</b> Den som eier og kan endre gruppa, styrer tilgangen. Navngitt gruppeeier, og ingen i gruppa «for sikkerhets skyld».</li>
+      <li><b>Automatiske grupper følger HR-dataene.</b> Feil avdeling i HR gir feil tilgang. Rydd i kilden.</li>
+      <li><b>Lokale roller lever videre.</b> Sperret i Entra ≠ ryddet i fagsystemet.</li>
+      <li><b>Innloggede økter.</b> Ved akutt slutt: sperr kontoen <i>og</i> trekk tilbake påloggingene.</li>
+      <li><b>Gjester og leverandører</b> (gjestekontoer) skal ha eier, sluttdato og jevnlig gjennomgang.</li>
+      <li><b>Bakdører:</b> lokal admin-, nød- eller testkonto ved siden av Entra. Må med i oversikten.</li>
+      <li><b>Påloggingsloggen i Entra</b> lagres bare en begrenset tid, avhengig av lisens. Skal den brukes som dokumentasjon, må den tas vare på et annet sted.</li>
+    </ul></div>
+    <div class="card"><h3>🗝️ Systemer <u>uten</u> Entra-kobling</h3><ul class="sjekk">
+      <li><b>Ingen automatikk.</b> Når HR avslutter ansettelsen, får systemet ikke beskjed. Du må stenge – hver gang.</li>
+      <li><b>Stå på sjekklisten.</b> Systemet må være med på sluttrutinen, ellers glemmes det.</li>
+      <li><b>Egne passord.</b> Krev tofaktor i systemet hvis det finnes, og aldri delte passord.</li>
+      <li><b>Felleskontoer er vanligere her.</b> Finn dem og rydd.</li>
+      <li><b>Oftere gjennomgang.</b> Sammenlign brukerlista med HR minst to ganger i året.</li>
+      <li><b>Leverandøren styrer brukerne?</b> Avtal skriftlig hvem som stenger, og hvor fort.</li>
+      <li><b>Mål:</b> koble til Entra der det er mulig. Det lukker hoveddøra riktig – men rollejobben er fortsatt din.</li>
+    </ul></div>
+  </div>
+
+  <div class="card" style="background:#fff4cf;margin-top:16px">
+    <h3>✍️ Seks spørsmål du må kunne svare på for <u>ditt</u> system</h3>
+    <ol style="margin:.3em 0 0;padding-left:1.3em">
+      <li>Logger brukerne inn med kommunekontoen (Entra), eller har systemet egne kontoer?</li>
+      <li>Gis rollene via Entra-grupper eller i selve fagsystemet?</li>
+      <li>Hvem eier gruppene, og hvem kan legge folk inn i dem?</li>
+      <li>Finnes det lokale kontoer ved siden av – admin, nød, leverandør eller test?</li>
+      <li>Hva skjer i systemet når en konto sperres i Entra, og hvor lenge varer en innlogget økt?</li>
+      <li>Hvem sier fra til deg når noen slutter, hvis systemet ikke er koblet?</li>
+    </ol>
+    <p class="muted" style="margin-bottom:0;font-size:.9rem">Svarene hører hjemme i tilgangsdokumentasjonen i kvalitetssystemet – under «hvordan tilganger fjernes» og «hvordan uautorisert innsyn forhindres».</p>
+  </div>
+  `, { manuell:false });
+}
+function initEntra(rom){
+  let steg = 0;
+  const tegn = () => {
+    const apne = ENTRA_SYS.filter(s => entraStatus(s, steg)[2] !== "ok").length;
+    $("#entraDemo").innerHTML = `
+      <div class="rad" style="justify-content:space-between"><b style="font-size:1.1rem">👨‍🏫 Lars Lærer – siste arbeidsdag</b>
+        <span class="poeng" style="${apne ? "background:#fbdcd4" : "background:var(--mint)"}">${apne ? `${apne} av ${ENTRA_SYS.length} dører ikke helt lukket` : "Alle dører lukket ✔"}</span></div>
+      <table class="tab" style="margin-top:10px"><thead><tr><th>System</th><th>Type</th><th>Status</th></tr></thead><tbody>
+        ${ENTRA_SYS.map(s => { const [ik, t, k] = entraStatus(s, steg); return `<tr class="${k === "ok" ? "ok" : k === "feil" ? "nei" : ""}"><td>${s.ikon} <b>${s.navn}</b>${s.note ? `<div class="muted" style="font-size:.8rem">${s.note}</div>` : ""}</td><td>${s.type === "S" ? "Økt" : s.type}</td><td><b>${ik} ${t}</b></td></tr>`; }).join("")}
+      </tbody></table>
+      <div class="rad" style="margin-top:12px">${ENTRA_STEG.map((st, i) => `<button class="btn ${i === steg ? "korall" : "lys"}" data-st="${i}" ${i !== steg ? "disabled" : ""}>${i < steg ? "✔ " : ""}${st.knapp}</button>`).join("")}
+        ${steg ? `<button class="chip" id="entraNull">↺ Start på nytt</button>` : ""}</div>
+      <p class="muted" style="margin-bottom:0">${steg === 0 ? "Alt er åpent – Lars jobber fortsatt." : ENTRA_STEG[steg - 1].tekst}
+        ${steg === 1 ? " <b>Se: bare to av seks dører ble helt lukket av seg selv.</b>" : ""}${steg === 4 ? " <b>Ferdig! Bare ett av fire steg skjedde automatisk.</b>" : ""}</p>`;
+    $$("#entraDemo [data-st]").forEach(b => b.addEventListener("click", () => { steg++; tegn(); if (steg === 4) fullfor(rom.id, "Alle dørene er lukket! 🔒"); }));
+    const n = $("#entraNull"); if (n) n.addEventListener("click", () => { steg = 0; tegn(); });
+  };
+  tegn();
 }
 
 /* ---------- Rom 5: Bestillingsluka ---------- */
@@ -978,12 +1085,13 @@ const QUIZ = [
   { q:"Hvor ofte bør tilganger minst gjennomgås?", a:["Aldri, hvis ingen klager","Hvert tiende år","Minst én gang i året – oftere for sensitive systemer","Bare når Datatilsynet ringer"], r:2 },
   { q:"Du oppdager at en sluttet ansatt har brukt kontoen sin. Hva er det første du gjør?", a:["Sender e-post til personen","Stenger tilgangen med en gang","Venter til mandag","Sletter loggen så ingen blir lei seg"], r:1 },
   { q:"Innen hvor lang tid skal et brudd på personopplysningssikkerheten som hovedregel meldes til Datatilsynet?", a:["24 timer","72 timer","30 dager","Det trengs ikke"], r:1 },
+  { q:"Lars er sperret i Entra. Hva kan fortsatt være åpent?", a:["Ingenting – Entra stenger alt","Systemer med egne kontoer, roller i fagsystemene og innloggede økter","Bare e-posten","Kantina"], r:1 },
   { q:"Hva skal en systemansvarlig kunne dokumentere i kvalitetssystemet?", a:["Bare hvem som har admin","Roller, hvem som har tilgang til hva, rutinene for tildeling og fjerning, hvordan uautorisert innsyn hindres, og hvem som har ansvaret","Passordene til alle brukerne","Ingenting – det står jo i systemet"], r:1 },
   { q:"Hva er den beste måten å behandle en som melder sin egen tabbe på?", a:["Kjeft","Ignorer det","Takk dem – og kanskje kake","Legg tabben ut på intranettet"], r:2 },
 ];
 function romEksamen(rom){
   return romRamme(rom, `
-  ${ulla(`Siste rom! Ti spørsmål til hele salen. Rekk opp hånda for svaret dere tror på – flertallet bestemmer. Får dere minst sju riktige, blir dere offisielt utnevnt til <b>Tilgangsmestere i Gran kommune</b>. Ingen stress – Lekestua har ubegrenset med omprøver. 🎓`)}
+  ${ulla(`Siste rom! Elleve spørsmål til hele salen. Rekk opp hånda for A, B, C eller D – flertallet bestemmer. Får dere minst åtte riktige, blir dere offisielt utnevnt til <b>Tilgangsmestere i Gran kommune</b>. Ingen stress – Lekestua har ubegrenset med omprøver. 🎓`)}
   <div id="quiz">
     ${QUIZ.map((s, i) => `
       <div class="card sak" data-i="${i}">
@@ -1009,11 +1117,11 @@ function initEksamen(rom){
     }));
   });
   $("#quizNy").addEventListener("click", () => ruter());
-  if (tilstand.ferdig[rom.id] && tilstand.poeng[rom.id] >= 7) visDiplomSkjema();
+  if (tilstand.ferdig[rom.id] && tilstand.poeng[rom.id] >= 8) visDiplomSkjema();
 
   function ferdigQuiz(r){
     tilstand.poeng[rom.id] = Math.max(tilstand.poeng[rom.id] || 0, r); lagre();
-    if (r >= 7){ fullfor(rom.id, "Bestått! Dere er tilgangsmestere 🎓"); visDiplomSkjema(); }
+    if (r >= 8){ fullfor(rom.id, "Bestått! Dere er tilgangsmestere 🎓"); visDiplomSkjema(); }
     else $("#diplomSone").innerHTML = ulla(`${r} av ${QUIZ.length} – nesten! Vi tar en runde til – Ulla tror på dere. 💪`);
   }
 }
@@ -1043,18 +1151,18 @@ function visDiplomSkjema(){
 
 /* ---------- Rom 6: Tilgangsverkstedet (oppdiktet øvingssystem) ---------- */
 const SYSTEMER = {
-  "Omsorgsjournalen": { ikon:"🩺", roller:{
+  "Omsorgsjournalen": { ikon:"🩺", innlogging:"Entra (kommunekonto), roller settes i systemet", roller:{
     "Helsefagarbeider":"Lese og skrive i journal for pasienter på egen enhet",
     "Sykepleier":"Som helsefagarbeider, pluss legemiddelhåndtering",
     "Avdelingsleder":"Alle pasienter på enheten, rapporter og arbeidslister",
     "Systemadministrator":"Alt. Kun på egen admin-konto med tofaktor" } },
-  "Kroner & Øre": { ikon:"💰", roller:{
+  "Kroner & Øre": { ikon:"💰", innlogging:"Entra (kommunekonto), roller settes i systemet", roller:{
     "Bilagsregistrering":"Registrere inngående fakturaer",
     "Attestering":"Bekrefte at varen eller tjenesten er mottatt",
     "Anvisning":"Godkjenne utbetaling",
     "Leverandørregister":"Opprette og endre leverandører og kontonumre",
     "Rapporter (les)":"Se rapporter, ingen endringer" } },
-  "Skolesekken": { ikon:"🎒", roller:{
+  "Skolesekken": { ikon:"🎒", innlogging:"Egne kontoer – ikke koblet til Entra", roller:{
     "Lærer":"Fravær og vurdering i egne fag",
     "Kontaktlærer":"Som lærer, pluss elevsamtaler og foreldrekontakt for egen klasse",
     "Rektor":"Hele skolen" } },
@@ -1209,7 +1317,7 @@ function vInnhold(){
     <h3>🏷️ Rollekatalog</h3>
     <p class="liten">Rollene eies av systemeier. Systemansvarlig gir roller fra katalogen – aldri «litt ekstra».</p>
     ${Object.entries(SYSTEMER).map(([s, d]) => `
-      <h4 style="margin:.8em 0 .3em">${d.ikon} ${esc(s)}</h4>
+      <h4 style="margin:.8em 0 .3em">${d.ikon} ${esc(s)} <span class="liten" style="font-weight:700">· Innlogging: ${esc(d.innlogging)}</span></h4>
       <table><tr><th>Rolle</th><th>Gir tilgang til</th></tr>
       ${Object.entries(d.roller).map(([r, t]) => `<tr><td><b>${esc(r)}</b>${ADMINROLLER.includes(r) ? ` <span class="status st-konflikt">admin</span>` : ""}</td><td>${esc(t)}</td></tr>`).join("")}</table>`).join("")}
     <h4 style="margin:.8em 0 .3em">✂️ Arbeidsdeling – disse kan ikke kombineres</h4>
@@ -1241,7 +1349,7 @@ const DOK_RUTINE = [
   "Systemansvarlig kontrollerer bestiller, tjenstlig behov, rolle og arbeidsdeling.",
   "Brukeren opprettes med tofaktor. Midlertidige får sluttdato fra dag én.",
   "Roller gis bare fra rollekatalogen, med saksnummer og eventuell gyldig-til-dato.",
-  "Jobbytte: gamle roller fjernes, nye bestilles. Slutt: leder melder, kontoen stenges senest siste arbeidsdag.",
+  "Jobbytte: gamle roller fjernes, nye bestilles. Slutt: leder melder, kontoen sperres i Entra og lokale roller og kontoer fjernes senest siste arbeidsdag.",
   "Alle endringer logges automatisk i revisjonsloggen med hvem, hva, når og sak.",
   "Tilgangene gjennomgås minst årlig sammen med lederne. Rapport til systemeier.",
 ];
@@ -1263,7 +1371,7 @@ function vDokumentasjon(){
     ${avvik.length ? `<div class="smelding vis feil"><span class="u">⚠️</span><div><b>${avvik.length} forhold må ryddes før dokumentasjonen er ren:</b><ul style="margin:.3em 0 0;padding-left:1.2em">${avvik.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`
       : `<div class="smelding vis ok"><span class="u">✅</span><div>Ingen avvik. Dokumentasjonen er ren og klar for kvalitetssystemet.</div></div>`}
     <h4 style="margin:1em 0 .3em">1. Hvilke roller finnes</h4>
-    <table><tr><th>System</th><th>Roller</th></tr>${Object.entries(SYSTEMER).map(([s, d]) => `<tr><td>${d.ikon} ${esc(s)}</td><td>${Object.keys(d.roller).map(esc).join(", ")}</td></tr>`).join("")}</table>
+    <table><tr><th>System</th><th>Innlogging</th><th>Roller</th></tr>${Object.entries(SYSTEMER).map(([s, d]) => `<tr><td>${d.ikon} ${esc(s)}</td><td>${esc(d.innlogging)}</td><td>${Object.keys(d.roller).map(esc).join(", ")}</td></tr>`).join("")}</table>
     <h4 style="margin:1em 0 .3em">2. Hvem har tilgang til hva</h4>
     <table><tr><th>Bruker</th><th>Enhet</th><th>Roller (sak)</th></tr>${aktive.map(u => `<tr><td><b>${esc(u.navn)}</b></td><td>${esc(u.enhet)}</td><td>${u.roller.length ? u.roller.map(r => `${esc(r.navn)} <span class="liten">(${r.sak ? esc(r.sak) : "⚠ mangler sak"}${r.til ? ", til " + datoNo(r.til) : ""})</span>`).join("<br>") : `<span class="liten">Ingen roller</span>`}</td></tr>`).join("")}</table>
     <h4 style="margin:1em 0 .3em">3. Hvordan tilganger tildeles, endres og fjernes</h4>
@@ -1274,6 +1382,7 @@ function vDokumentasjon(){
       <li>Tofaktor på ${aktive.filter(u => u.mfa).length} av ${aktive.length} aktive brukere.</li>
       <li>Arbeidsdeling: ${KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(" og ")} kan ikke kombineres – systemet stopper det.</li>
       <li>Egen admin-konto for administratorroller. Ingen felleskontoer.</li>
+      <li>Entra: sperring og tilbaketrekking av pålogginger ved slutt. Skolesekken er ikke koblet til Entra og står derfor på sluttrutinen for manuell stenging.</li>
       <li>Revisjonslogg på alle endringer (${verk.logg.length} hendelser), stikkprøver i oppslagslogg, og årlig gjennomgang.</li>
     </ul>
     <p class="liten">Merknad: loggen viser to eldre endringer fra 2019 og 2022 gjort med felleskontoen it-admin uten saksnummer. Historikk kan ikke rettes i ettertid, men felleskontoen er avviklet.</p>
@@ -1290,10 +1399,10 @@ function dokTekst(){
     `TILGANGSDOKUMENTASJON – Nøkkelhuset (øvingssystem), stand ${datoNo(iDag())}`,
     "Krav: arkivforskrifta § 5 bokstav b. Gran dokumenterer dette for alle systemer.",
     avvik.length ? "\nAVVIK SOM MÅ RYDDES:\n" + avvik.map(x => "- " + x).join("\n") : "\nIngen avvik.",
-    "\n1. ROLLER\n" + Object.entries(SYSTEMER).map(([s, d]) => `- ${s}: ${Object.keys(d.roller).join(", ")}`).join("\n"),
+    "\n1. ROLLER\n" + Object.entries(SYSTEMER).map(([s, d]) => `- ${s} (innlogging: ${d.innlogging}): ${Object.keys(d.roller).join(", ")}`).join("\n"),
     "\n2. HVEM HAR TILGANG TIL HVA\n" + aktive.map(u => `- ${u.navn} (${u.enhet}): ${u.roller.map(r => `${r.navn} [${r.sak || "mangler sak"}]`).join(", ") || "ingen roller"}`).join("\n"),
     "\n3. TILDELING, ENDRING OG FJERNING\n" + DOK_RUTINE.map((x, i) => `${i + 1}. ${x}`).join("\n"),
-    "\n4. HVORDAN UAUTORISERT INNSYN FORHINDRES\n- Rollebasert tilgang med minste privilegium\n- Tofaktor for alle brukere\n- Arbeidsdeling: " + KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(", ") + "\n- Egen admin-konto, ingen felleskontoer\n- Revisjonslogg, stikkprøver og årlig gjennomgang",
+    "\n4. HVORDAN UAUTORISERT INNSYN FORHINDRES\n- Rollebasert tilgang med minste privilegium\n- Tofaktor for alle brukere\n- Entra-sperring og tilbaketrekking av pålogginger ved slutt, manuell stenging av systemer uten Entra-kobling\n- Arbeidsdeling: " + KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(", ") + "\n- Egen admin-konto, ingen felleskontoer\n- Revisjonslogg, stikkprøver og årlig gjennomgang",
     "\n5. ANSVAR\n- Systemeier: eier systemet og risikoen, godkjenner\n- Systemansvarlig: forvalter tilgangene og dokumentasjonen\n- Nærmeste leder: bestiller, melder bytte og slutt\n- Arkiv/dokumentforvaltning: råd om arkivkrav",
   ].join("\n");
 }
@@ -1441,7 +1550,7 @@ function verkKlikk(e){
     u.roller = []; u.status = "deaktivert"; u.slutt = iDag();
     vLogg(`Deaktiverte kontoen til ${u.navn} (${u.id})`, sak);
     tegnVerk();
-    return vMeld("ok", `Kontoen er stengt og alle roller er fjernet. Bestilling ${b.sak} er utført ✔`);
+    return vMeld("ok", `Kontoen er stengt og alle roller er fjernet. Bestilling ${b.sak} er utført ✔<br><b>Obs:</b> Skolesekken er ikke koblet til Entra. Hadde vi bare sperret Lars i Entra, ville han fortsatt kommet inn her. 🗝️`);
   }
 }
 
@@ -1486,6 +1595,13 @@ function visJukselapp(){
       <li>Oppslag, endringer, rolleendringer og admin logges</li>
       <li>Faste stikkprøver</li>
       <li>Se etter: seg selv, familie, naboer, kjendiser, natt og masseoppslag</li></ul></div>
+    <div class="card" style="background:#eaf5f4"><h3>🪪 Entra eller ikke?</h3><ul class="sjekk">
+      <li>Entra sier <b>hvem</b> du er – fagsystemet sier ofte <b>hva</b> du får gjøre</li>
+      <li>Sperret i Entra ≠ ryddet: fjern lokale roller</li>
+      <li>Akutt slutt: sperr <b>og</b> trekk tilbake pålogginger</li>
+      <li>Uten kobling: steng manuelt – systemet står på sluttrutinen</li>
+      <li>Krev tildeling, ha navngitte gruppeeiere</li>
+      <li>Kjenn bakdørene: lokale admin-, nød-, test- og leverandørkontoer</li></ul></div>
     <div class="card" style="background:#fff4cf"><h3>📚 Dokumenter i kvalitetssystemet</h3><p style="margin:0 0 .3em;font-size:.9rem">Arkivforskrifta § 5 b – i Gran for <b>alle</b> systemer:</p><ol style="padding-left:1.2em;margin:.3em 0">
       <li>Hvilke roller som finnes</li><li>Hvem som har tilgang til hva</li><li>Hvordan tilganger gis, endres og fjernes</li><li>Hvordan uautorisert innsyn hindres</li><li>Hvem som har ansvaret</li></ol></div>
     <div class="card" style="background:#fdece7"><h3>🚒 Når noe går galt</h3><ol style="padding-left:1.2em;margin:.3em 0">
@@ -1505,6 +1621,10 @@ function visJukselapp(){
     <dt>Databehandleravtale</dt><dd>Avtale med en leverandør som behandler personopplysninger på kommunens vegne.</dd>
     <dt>Nødtilgang («knus glasset»)</dt><dd>Utvidet tilgang i akutte situasjoner, som alltid begrunnes og kontrolleres etterpå.</dd>
     <dt>Spøkelseskonto</dt><dd>Konto som lever videre etter at eieren har gått. Skremmende, men lett å fjerne.</dd>
+    <dt>Microsoft Entra ID</dt><dd>Kommunens brukerkatalog i skyen (het tidligere Azure AD). Her bor kommunekontoen din.</dd>
+    <dt>SSO – enkel pålogging</dt><dd>Du logger inn i fagsystemet med kommunekontoen fra Entra. Ett adgangskort til mange dører.</dd>
+    <dt>Entra-gruppe</dt><dd>En gruppe brukere som kan gi tilgang til et system eller en rolle. Den som styrer gruppa, styrer tilgangen.</dd>
+    <dt>Gjestekonto</dt><dd>En ekstern person (f.eks. leverandør) som får tilgang med sin egen konto. Skal ha eier og sluttdato.</dd>
     <dt>Gunnar-syndromet</dt><dd>Når noen samler tilganger fra alle stillingene de har hatt. Ikke Gunnars feil – men vår jobb å rydde.</dd>
   </dl>
   <p class="muted" style="font-size:.85rem;margin-top:16px">Lekestue Gran kommune · Opplæringsmateriell. Kommunens egne rutiner og internkontroll gjelder alltid.</p>`;
@@ -1519,7 +1639,8 @@ const NOTATER = {
     si:["Presenter deg selv og hvorfor dere er her: tilganger er nøklene til innbyggernes mest private opplysninger.",
         "Dette er ikke en kontroll av hvem som har gjort feil. Alle har gitt en tilgang «bare for å bli ferdig».",
         "Forklar opplegget: ti rom, salen svarer, du klikker. Giv-meteret øverst fylles opp underveis.",
-        "Fortell at alle får en jukselapp til slutt, så ingen trenger å notere."],
+        "Fortell at alle får en jukselapp til slutt, så ingen trenger å notere.",
+        "<b>Med 60 i salen:</b> alle svar har bokstaver (A, B, C …). Be folk rekke opp hånda for hver bokstav, og klikk på flertallet. Trykk A++ (eller +) hvis bakerste rad ikke kan lese."],
     sporr:"«Rekk opp hånda: hvem har noen gang fått en tilgangsbestilling på Teams, e-post eller i kantina?» (Rekk opp din egen hånd først.)",
     humor:"«Det finnes ingen fasit-politi her. Bortsett fra Ulla. Hun er ugle. Hun ser alt.»",
     videre:"«Vi starter der man alltid starter i en lekestue: i garderoben.» Trykk → eller Start leken." },
@@ -1561,7 +1682,18 @@ const NOTATER = {
         "Nevn spesialtilfellene kort: permisjon, lærlinger, innleide."],
     sporr:"«Hvordan får dere vite i dag at noen har sluttet?» (Svaret avslører ofte et behov for varsling fra HR.)",
     humor:"«‘I går’ er ikke en bestillingsfrist. Det er et rop om hjelp.»",
-    videre:"«Da åpner vi luka og ser hvordan bestillingene faktisk kommer inn.»" },
+    videre:"«Når noen slutter, sperrer vi kontoen i Entra – og så er alt i orden. Eller …? La oss se på hoveddøra og bakdørene.»" },
+  entra: { tittel:"Hoveddøra og bakdørene", min:10,
+    mal:"Alle forstår forskjellen på systemer med og uten Entra-kobling, og vet hva de må passe på i sitt eget system.",
+    si:["Bildet: Entra er adgangskortet. Systemer uten kobling har egen nøkkel – og den virker selv om kortet er sperret.",
+        "Slagordet: <b>Entra sier hvem du er – fagsystemet sier ofte hva du får gjøre.</b> Sperret er ikke det samme som ryddet.",
+        "Tabellen: A (full kobling), B (Entra-innlogging, lokale roller), C (ingen kobling). Spør salen hvilken type de har.",
+        "Demoen: trykk steg 1 og stopp opp. «Hvor mange dører er fortsatt åpne?» Så steg 2–4.",
+        "Obs-listene: ta tre-fire punkter fra hver side, ikke alle. Viktigst: tildeling påkrevd, gruppeeiere, lokale roller, innloggede økter, bakdører – og at systemer uten kobling må stå på sluttrutinen.",
+        "Avslutt med de seks spørsmålene. Be alle tenke på sitt eget system – svarene skal inn i dokumentasjonen."],
+    sporr:"«Rekk opp hånda: hvem har et system som IKKE er koblet til Entra?» Og: «Hvem vet sikkert hva som skjer i systemet sitt når en konto sperres i Entra?»",
+    humor:"«Å sperre noen i Entra og tro at jobben er gjort, er som å bytte lås på hoveddøra og la kjellervinduet stå på gløtt.»",
+    videre:"«Nå vet vi hvor dørene er. La oss se hvordan bestillingene kommer inn.»" },
   bestillingsluka: { tittel:"5. Bestillingsluka", min:10,
     mal:"Salen kan bruke sjekklisten på ekte bestillinger og tør å si nei eller sende tilbake.",
     si:["Vis sjekklisten først, og la den stå som støtte mens dere tar sakene.",
@@ -1651,15 +1783,19 @@ const lenke = id => id === "forside" ? "#/" : "#/" + id;
 const planStart = id => REKKE.slice(0, REKKE.indexOf(id)).reduce((s, k) => s + NOTATER[k].min, 0);
 const PLAN_TOTAL = REKKE.reduce((s, k) => s + NOTATER[k].min, 0);
 
+function notatTittel(id){
+  const i = ROM.findIndex(r => r.id === id), t = NOTATER[id].tittel.replace(/^\d+\.\s*/, "");
+  return i >= 0 ? `${i + 1}. ${t}` : t;
+}
 function notatHTML(id){
   const n = NOTATER[id], neste = REKKE[REKKE.indexOf(id) + 1];
   return `
-    <h3>${n.tittel} <small>· ca. ${n.min} min · planlagt start etter ${planStart(id)} min</small></h3>
+    <h3>${notatTittel(id)} <small>· ca. ${n.min} min · planlagt start etter ${planStart(id)} min</small></h3>
     <h4>🎯 Mål</h4><p>${n.mal}</p>
     <h4>🗣️ Si dette</h4><ul>${n.si.map(x => `<li>${x}</li>`).join("")}</ul>
     <h4>❓ Spør salen</h4><p>${n.sporr}</p>
     <h4>😄 Morsomt</h4><p>${n.humor}</p>
-    <h4>➡️ Overgang</h4><p>${n.videre}${neste ? ` <i>(Neste: ${NOTATER[neste].tittel})</i>` : ""}</p>`;
+    <h4>➡️ Overgang</h4><p>${n.videre}${neste ? ` <i>(Neste: ${notatTittel(neste)})</i>` : ""}</p>`;
 }
 
 /* --- Klokke og status mot plan --- */
@@ -1773,7 +1909,7 @@ function visTalerkortSide(){
 function tegnTalerkortSide(){
   if (!$("#tkNotat")) return;
   $("#tkNotat").innerHTML = notatHTML(tkVis);
-  $("#tkRom").innerHTML = REKKE.map(id => `<button class="chip" data-tk="${id}" style="${id === tkVis ? "background:var(--sun)" : ""}">${NOTATER[id].tittel.replace(/ –.*/, "")}</button>`).join("");
+  $("#tkRom").innerHTML = REKKE.map(id => `<button class="chip" data-tk="${id}" style="${id === tkVis ? "background:var(--sun)" : ""}">${notatTittel(id).replace(/ –.*/, "")}</button>`).join("");
   $$("#tkRom [data-tk]").forEach(b => b.addEventListener("click", () => { tkVis = b.dataset.tk; if (koblet()) send({ t:"gaa", id:tkVis }); tegnTalerkortSide(); }));
   oppdaterKlokke();
 }
@@ -1902,6 +2038,8 @@ function tastatur(e){
     case "p": $("#pause").classList.contains("vis") ? lukkOverlays() : visPause(); break;
     case "b": case ".": $("#svart").classList.toggle("vis"); break;
     case "?": $("#hjelp").classList.toggle("vis"); break;
+    case "+": settStorrelse(Math.min(2, (tilstand.storrelse ?? 1) + 1)); break;
+    case "-": settStorrelse(Math.max(0, (tilstand.storrelse ?? 1) - 1)); break;
     default: return;
   }
   e.preventDefault();
@@ -1917,7 +2055,7 @@ addEventListener("mousemove", () => {
 /* ---------- Ruter ---------- */
 const RENDER = {
   garderoben:[romGarderoben], nokkelknippet:[romNokkel, initNokkel], rollespillet:[romRoller, initRoller],
-  livetsgang:[romLivet, initLivet], bestillingsluka:[romBestilling, initBestilling], verkstedet:[romVerksted, initVerksted], superhelt:[romSuper, initSuper],
+  livetsgang:[romLivet, initLivet], entra:[romEntra, initEntra], bestillingsluka:[romBestilling, initBestilling], verkstedet:[romVerksted, initVerksted], superhelt:[romSuper, initSuper],
   varrengjoring:[romVar, initVar], loggboka:[romLogg, initLogg], brannovelse:[romBrann, initBrann], eksamen:[romEksamen, initEksamen],
 };
 function ruter(){
@@ -1971,10 +2109,17 @@ function konfetti(antall){
   })(t0);
 }
 
-$("#storTekst").addEventListener("click", e => {
-  const på = document.documentElement.classList.toggle("stor");
-  e.currentTarget.setAttribute("aria-pressed", på);
-});
+/* Tekststørrelse: vanlig → storskjerm → stor sal (huskes i nettleseren) */
+const STORRELSER = [["", "A"], ["stor", "A+"], ["sal", "A++"]];
+function settStorrelse(i){
+  const h = document.documentElement; h.classList.remove("stor", "sal");
+  if (STORRELSER[i][0]) h.classList.add(STORRELSER[i][0]);
+  $("#storTekst").textContent = STORRELSER[i][1];
+  $("#storTekst").title = ["Vanlig tekst", "Storskjerm", "Stor sal – lesbart fra bakerste rad"][i];
+  tilstand.storrelse = i; lagre();
+}
+settStorrelse(tilstand.storrelse ?? 1);
+$("#storTekst").addEventListener("click", () => settStorrelse(((tilstand.storrelse ?? 1) + 1) % 3));
 $("#fullskjermKnapp").addEventListener("click", fullskjerm);
 $("#talerkortKnapp").addEventListener("click", apneTalerkort);
 $("#hjelpKnapp").addEventListener("click", () => $("#hjelp").classList.add("vis"));
