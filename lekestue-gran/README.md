@@ -7,18 +7,16 @@ Lekestua er laget for å **presenteres** av én person fra egen maskin. Den dele
 
 ## Slik presenterer du
 
-1. Åpne `index.html` i Chrome eller Edge og koble til projektoren som **utvidet skjerm**.
-2. Trykk **T** for talerkortet. Det åpnes i et eget vindu som du drar over på din egen skjerm. Tillat
-   popup-vinduer hvis nettleseren spør.
-3. Dra Lekestua over til projektoren og trykk **F** for fullskjerm.
+1. Skriv ut manuset **`Lekestue-manus.docx`** og ha det på papir ved siden av deg. Det har tidsplan med klokkeslett,
+   og for hvert rom: mål, hva du bør si, spørsmål til salen, en morsom replikk og overgangen videre – pluss fasit.
+2. Åpne Lekestua i Chrome eller Edge på projektoren, og trykk **🔄** for å starte på nytt før kurset.
+3. Trykk **F** for fullskjerm.
 4. Bla med **→ / PageDown**, eller med en presentasjonsklikker. Hvert rom er delt i skjermfulle sider, så det er
    ingen rulling. Prikkene nederst viser hvor du er, og etter siste side går du videre til neste rom. Innholdet
    fordeles automatisk etter skjermstørrelse og tekststørrelse. Trykk **S** for å bytte til vanlig rulling (på smale
    skjermer og mobil brukes alltid rulling).
 
-Talerkortet viser for hvert rom: mål, hva du bør si, spørsmål til salen, en morsom replikk og overgangen til
-neste rom. Det viser også klokka, brukt tid og om du ligger foran eller bak tidsplanen (20 minutter).
-Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hele manuset på papir.
+Manuset lages fra notatene i `index.html` med skriptet `lag-manus.js`, slik at nettside og manus alltid er like.
 
 | Tast | Funksjon |
 |---|---|
@@ -27,8 +25,6 @@ Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hel
 | Shift + → / ← | Neste / forrige rom |
 | 1–5 | Rom 1–5 i hovedløpet |
 | H / J | Forsiden / jukselappen |
-| T | Talerkort i eget vindu |
-| N | Notater nederst på skjermen (bare hvis du har én skjerm og salen ikke ser) |
 | F | Fullskjerm |
 | + / − | Tekststørrelse: A, A+ (storskjerm) og A++ (stor sal) |
 | P | Kaffepause med nedtelling (↑/↓ endrer minutter) |
@@ -80,8 +76,7 @@ ryddes (roller uten saksnummer, brudd på arbeidsdeling), og kan kopieres som te
 
 ## Publisert i claude.ai
 
-I claude.ai-visningen kan siden ikke åpne popup-vinduer eller skrive ut. Talerkortet åpnes da ved å åpne lenken en gang
-til med `#talerkort` på slutten. Vinduene kobles automatisk når nettleseren tillater det. For utskrift av diplom,
+I claude.ai-visningen kan siden ikke skrive ut. For utskrift av diplom,
 jukselapp og manus åpner du fila lokalt.
 
 I tillegg finnes en **jukselapp** som kan skrives ut, med sjekklister og ordliste.

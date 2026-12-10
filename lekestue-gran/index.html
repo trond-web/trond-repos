@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lekestue Gran kommune – tilgangsstyring for systemansvarlige</title>
-<meta name="claude:search" content="Lekestue Gran kommune er en leken opplæring i tilgangsstyring for systemansvarlige, laget for å presenteres på storskjerm. Fem rom på tjue minutter, med små spill, et øvingssystem for å opprette brukere og gi roller, quiz med diplom og en jukselapp. Har talerkort, tidsplan, kaffepause og hurtigtaster for presentatøren.">
+<meta name="claude:search" content="Lekestue Gran kommune er en leken opplæring i tilgangsstyring for systemansvarlige, laget for å presenteres på storskjerm. Fem rom på tjue minutter, med små spill, et øvingssystem for å opprette brukere og gi roller, quiz med diplom og en jukselapp. Har kaffepause, svart skjerm og hurtigtaster for presentatøren. Manus finnes som eget Word-dokument.">
 <meta name="description" content="Lekestue Gran kommune: en leken, trygg og grundig innføring i tilgangsstyring for systemansvarlige.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
 <style>
@@ -331,7 +331,6 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <a class="chip" href="#/jukselapp">📋 Jukselapp</a>
       <button class="chip" id="storTekst" title="Større tekst for storskjerm" aria-pressed="true">A+</button>
       <button class="chip" id="fullskjermKnapp" title="Fullskjerm (F)">⛶</button>
-      <button class="chip" id="talerkortKnapp" title="Talerkort i eget vindu (T)">🗒️ Talerkort</button>
       <button class="chip" data-nyokt data-tekst="🔄" id="nyOktTopp" title="Start Lekestua på nytt (nullstiller framdrift og klokke)" aria-label="Start Lekestua på nytt">🔄</button>
       <button class="chip" id="hjelpKnapp" title="Hurtigtaster (?)">?</button>
     </div>
@@ -358,8 +357,6 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>Shift</kbd>+<kbd>→</kbd> / <kbd>←</kbd></td><td>Hopp rett til neste/forrige rom</td></tr>
       <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Gå til rom 1–5 (ekstrarommene åpnes fra forsiden)</td></tr>
       <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Forsiden / jukselappen</td></tr>
-      <tr><td><kbd>T</kbd></td><td>Talerkort i eget vindu – dra det over på din egen skjerm. I claude.ai: åpne lenken en gang til med <b>#talerkort</b> på slutten.</td></tr>
-      <tr><td><kbd>N</kbd></td><td>Notater nederst på skjermen (bare når du har én skjerm og salen ikke ser)</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fullskjerm av/på</td></tr>
       <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Større / mindre tekst (A, A+, A++ for stor sal)</td></tr>
       <tr><td><kbd>P</kbd></td><td>Kaffepause med nedtelling (<kbd>↑</kbd>/<kbd>↓</kbd> endrer minutter)</td></tr>
@@ -397,7 +394,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
    Lekestue Gran kommune – tilgangsstyring for systemansvarlige
    Laget for å presenteres fra én maskin. Alt i én fil: ingen
    server, ingen sporing. Framdrift lagres bare i nettleseren.
-   Trykk ? for hurtigtaster, T for talerkort i eget vindu.
+   Trykk ? for hurtigtaster. Manus ligger i Lekestue-manus.docx.
    ============================================================ */
 
 const LAGER = "lekestue-gran-v1";
@@ -2222,8 +2219,6 @@ function tastatur(e){
     case "h": location.hash = "#/"; break;
     case "j": location.hash = "#/jukselapp"; break;
     case "f": fullskjerm(); break;
-    case "t": apneTalerkort(); break;
-    case "n": $("#notatPanel").classList.toggle("vis"); break;
     case "p": $("#pause").classList.contains("vis") ? lukkOverlays() : visPause(); break;
     case "b": case ".": $("#svart").classList.toggle("vis"); break;
     case "s": tilstand.rull = !tilstand.rull; lagre(); ruter(); toast(tilstand.rull ? "Vanlig rulling" : "Sidevisning – ingen rulling"); break;
@@ -2313,7 +2308,6 @@ function settStorrelse(i){
 settStorrelse(tilstand.storrelse ?? 1);
 $("#storTekst").addEventListener("click", () => settStorrelse(((tilstand.storrelse ?? 1) + 1) % 3));
 $("#fullskjermKnapp").addEventListener("click", fullskjerm);
-$("#talerkortKnapp").addEventListener("click", apneTalerkort);
 $("#hjelpKnapp").addEventListener("click", () => $("#hjelp").classList.add("vis"));
 $("#lukkHjelp").addEventListener("click", lukkOverlays);
 document.addEventListener("click", e => { const kn = e.target.closest("[data-nyokt]"); if (kn) nyOkt(kn); });
