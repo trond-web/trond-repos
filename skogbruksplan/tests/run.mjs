@@ -3550,6 +3550,7 @@ test('Ajourføring fra HPR: hogd flate, deling, egenskaper, tiltak, rydding, nyt
   assert.ok(fa.arealDel > 19 && fa.arealDel < 24 && Math.abs(fa.arealDel + fa.arealRest - 40) < 0.2, 'del + rest = bestandet');
   assert.deepEqual(AJ.egenskaper(S, fa).map((x) => x.felt), ['hogstklasse', 'alder', 'volumDaa', 'treantall', 'tetthetsklasse']);
   assert.deepEqual(AJ.tiltakFor(fa).map((x) => `${x.handling}:${x.type}`), ['utfort:sluttavvirkning', 'ny:markberedning', 'ny:planting', 'ny:ungskogpleie']);
+  assert.match(fa.tiltak.find((x) => x.type === 'markberedning').tekst, /flekker\/daa/);
   // Velger brukeren «hele», ryddes også tiltak som ikke er aktuelle etter flatehogst (gjødsling).
   fa.valg = 'hele'; assert.ok(AJ.tiltakFor(fa).some((x) => x.handling === 'fjern' && x.type === 'gjodsling')); fa.valg = 'del';
   assert.equal(fb.type, 'tynning'); assert.equal(fb.anbefalt, 'hele');
@@ -3566,7 +3567,12 @@ test('Ajourføring fra HPR: hogd flate, deling, egenskaper, tiltak, rydding, nyt
   assert.equal(a.hogstklasse, 5); assert.equal(a.areal, fa.arealRest); assert.deepEqual(a.tiltak.map((x) => `${x.type}:${x.status}`).sort(), ['gjodsling:planlagt', 'sluttavvirkning:planlagt'], 'resten beholder planlagte tiltak');
   assert.equal(b.volumDaa, 14.7); assert.deepEqual(b.tiltak.map((x) => `${x.type}:${x.aar}:${x.status}`), ['tynning:2027:utfort', 'sluttavvirkning:2050:planlagt']);
   assert.ok(S.bestand.some((x) => /utenfor bestandene/.test(x.merknad || '')), 'nytt bestand av flaten utenfor');
-  assert.ok(post.logg.length >= 7); assert.equal(S.ajourforinger.length, 1);
+  assert.ok(post.logg.length >= 6); assert.equal(S.ajourforinger.length, 1);
+  // Foryngelsen har antall og årstall: hogd i oktober → markberedning og planting våren etter, foryngelsesfrist om tre år.
+  const mb = ny.tiltak.find((x) => x.type === 'markberedning'); const pl = ny.tiltak.find((x) => x.type === 'planting');
+  assert.equal(mb.aar, 2027); assert.ok(mb.flekkerDaa >= pl.plantetall && mb.flekker > 0, 'flere flekker enn planter');
+  assert.equal(pl.aar, 2027); assert.equal(pl.frist, 2029); assert.ok(pl.plantetall >= 190 && pl.planter > 0); assert.match(pl.kommentar, /planter\/daa, totalt ca\. [\d\s ]+ planter/);
+  assert.ok(post.logg.some((l) => /Foryngelse for bestand 8 lagt inn/.test(l)));
   // Kart og angre
   AJ.lagreKart(S, { id: post.id, navn: 'test.hpr', stammer, hogd: res.hogd, dato: post.dato });
   const gj = AJ.kartGeojson(S.hogstdata); assert.ok(gj.features.some((f) => f.properties.lag === 'hogd')); assert.equal(gj.features.filter((f) => f.properties.lag === 'stamme').length, 3000);
@@ -6577,4 +6583,54 @@ test('Tiltaksmotor «Marka»: hogst skogeieren har lagt inn selv får foryngelse
   const ui = await import('../js/flater-ui.js');
   assert.ok(/Hogst du har lagt inn selv gir en sammenhengende flate på 40,0 daa i 2027/.test(ui.flaterKortHtml(t, { valgt: 2027, nr: (id) => id })));
   assert.ok(!/Hogst du har lagt inn selv/.test(ui.flaterKortHtml(t, { valgt: 2027, nr: (id) => id, egneVarsel: false })));
+});
+
+test('Foryngelse etter hogst ved ajourføring: markberedning, planting og ungskogpleie med antall og årstall, automatisk eller til bekreftelse', async () => {
+  const FY = await import('../js/foryngelse.js'); const SA = await import('../js/satellitt-avvik.js'); const TM = await import('../js/tiltaksmotor.js');
+  const b = { id: 'g', nr: '3', treslag: 'G', bonitet: 17, areal: 20, vegetasjon: { kode: '4c' } };
+  // Gran G17 hogd om høsten: markberedning og planting våren etter, frist tre år etter hogsten, ungskogpleie ca. 3 m.
+  const p = FY.foryngelsesplan(b, { hogstAar: 2026, hogstMnd: 10, iAar: 2026 });
+  assert.deepEqual(p.map((t) => `${t.type}:${t.aar}:${t.frist}`), ['markberedning:2027:2027', 'planting:2027:2029', 'ungskogpleie:2038:2041']);
+  assert.equal(p[1].plantetall, 210); assert.equal(p[1].planter, 4200); assert.equal(p[0].flekkerDaa, 260); assert.equal(p[0].flekker, 5200);
+  assert.match(p[0].kommentar, /^Markberedning 2027 \(våren\) – ca\. 260 flekker\/daa, totalt ca\. 5[\s ]200 flekker på 20 daa$/);
+  assert.match(p[1].kommentar, /^Planting av gran 2027 – senest 2029: ca\. 210 planter\/daa/);
+  assert.match(p[1].begrunnelse, /foryngelsesplikt/i);
+  // Hogd om sommeren: markberedning samme høst. Furu på tørr mark (treslagsskifte fra gran). Organisk jord: ingen markberedning.
+  assert.equal(FY.foryngelsesplan(b, { hogstAar: 2026, hogstMnd: 6, iAar: 2026 })[0].aar, 2026);
+  const tort = FY.foryngelsesplan({ ...b, bonitet: 11, vegetasjon: { kode: '4a' } }, { hogstAar: 2026, iAar: 2026 }); assert.equal(tort.find((t) => t.type === 'planting').treslag, 'F');
+  assert.deepEqual(FY.foryngelsesplan({ ...b, vegetasjon: { kode: '8c' } }, { hogstAar: 2026, iAar: 2026 }).map((t) => t.type), ['planting', 'ungskogpleie']);
+  // Fristen er passert: planting straks, med høy prioritet.
+  const sen = FY.foryngelsesplan(b, { hogstAar: 2020, iAar: 2026 }); assert.deepEqual(sen.map((t) => `${t.type}:${t.aar}`), ['markberedning:2026', 'planting:2026', 'ungskogpleie:2037']); assert.equal(sen[1].prioritet, 1);
+  // Bekreft (standard): forslagene venter i S.tiltaksforslag. Motoren legger ikke inn egen foryngelse så lenge.
+  const S = { bestand: [{ ...b, hogstklasse: 1, alder: 0, tiltak: [{ id: 'm1', type: 'planting', aar: 2031, status: 'planlagt', kilde: 'motor' }] }] };
+  const r = FY.leggForyngelse(S, S.bestand[0], { hogstAar: 2026, hogstMnd: 10, iAar: 2026, ajourId: 'aj1' });
+  assert.equal(r.modus, 'bekreft'); assert.equal(S.tiltaksforslag.length, 3); assert.equal(S.bestand[0].tiltak.length, 1);
+  assert.ok(!TM.genererTiltak(S, { iAar: 2026, horisont: 20 }).some((f) => f.b.id === 'g' && ['markberedning', 'planting', 'ungskogpleie'].includes(f.type)));
+  assert.equal(FY.godtaForslag(S, [S.tiltaksforslag[1].id]), 1);
+  assert.deepEqual(S.bestand[0].tiltak.map((t) => `${t.type}:${t.aar}:${t.kilde}`), ['planting:2027:ajourforing'], 'motorens gamle planting erstattes');
+  FY.angreForslag(S, 'aj1'); assert.equal(S.tiltaksforslag, undefined);
+  // Automatisk: rett inn i planen.
+  const S2 = { foryngelseModus: 'auto', bestand: [{ ...b, tiltak: [] }] };
+  FY.leggForyngelse(S2, S2.bestand[0], { hogstAar: 2026, iAar: 2026 }); assert.equal(S2.bestand[0].tiltak.length, 3); assert.ok(S2.bestand[0].tiltak.every((t) => t.motor?.begrunnelse && t.status === 'planlagt'));
+  // Satellitt: hogstfunn gir foryngelse etter brukerens valg, og angre fjerner forslagene.
+  const g = { type: 'Polygon', coordinates: [[[10, 60], [10.01, 60], [10.01, 60.01], [10, 60.01], [10, 60]]] };
+  const S3 = { bestand: [{ ...b, id: 's', nr: '5', hogstklasse: 5, alder: 90, volumDaa: 30, geometri: g, tiltak: [] }], satAvvik: { funn: [] } };
+  const f = { id: 'f1', bestandId: 's', type: 'hogd', kilde: 's2', status: 'ny', hogstAar: 2026, aar: 2026, valg: 'hele', geo: g, areal: 20 };
+  S3.satAvvik.funn.push(f);
+  const post = SA.anvend(S3, f, { iAar: 2026, idag: '2026-12-10' });
+  assert.equal(S3.tiltaksforslag.length, 3); assert.ok(S3.tiltaksforslag.every((t) => t.ajourId === post.id && t.kilde === 'satellitt'));
+  assert.ok(post.logg.some((l) => /Foryngelse for bestand 5 foreslått/.test(l)));
+  const { angre } = await import('../js/ajourforing.js'); assert.ok(angre(S3, post.id)); assert.equal(S3.tiltaksforslag, undefined);
+  // Eldre hogst som er blitt ungskog: bare ungskogpleie.
+  const kp = FY.foryngelsesplan(b, { hogstAar: 2019, iAar: 2026, kunPleie: true, alder: 7 }); assert.deepEqual(kp.map((t) => `${t.type}:${t.aar}`), ['ungskogpleie:2031']);
+});
+
+test('Oppdrag fra foryngelsestiltak: flekker, plantetall og treslag hentes fra tiltakene', async () => {
+  const OP = await import('../js/oppdrag.js'); let n = 0; const nyId = (p) => `${p}${++n}`;
+  const a = { id: 'a', nr: '1', areal: 10, tiltak: [{ id: 'm', type: 'markberedning', aar: 2027, flekkerDaa: 260, arealDaa: 10 }, { id: 'p', type: 'planting', aar: 2027, plantetall: 210, treslag: 'F', arealDaa: 10 }] };
+  const b = { id: 'b', nr: '2', areal: 30, tiltak: [{ id: 'm2', type: 'markberedning', aar: 2027, flekkerDaa: 280, arealDaa: 30 }] };
+  const S = { bestand: [a, b], oppdrag: [] };
+  const { oppdrag } = OP.lagOppdrag(S, [{ bestand: a, tiltak: a.tiltak[0] }, { bestand: b, tiltak: b.tiltak[0] }, { bestand: a, tiltak: a.tiltak[1] }], { nyId, iAar: 2026 });
+  assert.equal(oppdrag.find((o) => o.type === 'markberedning').felt.flekker, 280, 'veid snitt (260·10 + 280·30) / 40 = 275 → 280');
+  const pl = oppdrag.find((o) => o.type === 'planting'); assert.equal(pl.felt.planter, 210); assert.equal(pl.felt.treslag, 'Furu');
 });

@@ -13,6 +13,8 @@ import { forenkle, glattRing, mpTilUtm, arealUtm } from './sporlogg.js';
 import { startTilstand, nyId as lagId, TILTAKSTYPER } from './model.js';
 import { nyttNr } from './del.js';
 import { ryddRester, staendeArmer, slaaSammenLike } from './rester.js';
+import { gjelder as iMarka } from './markaforskrift.js';
+import { foryngelsesplan, foryngEtterAjourforing, angreForslag } from './foryngelse.js';
 
 export const STANDARD = {
   celle: 5,          // m – rutenett for hogd flate
@@ -65,7 +67,7 @@ export function hogdFlate(stammer, PC, o = STANDARD) {
 
 // ---------- endringsforslag ----------
 const nesteAar = (aar, iAar) => Math.max(aar, iAar);
-function forslagTiltak({ b, type, hogstAar, iAar, m3, stammer, dato, eksisterende }) {
+function forslagTiltak({ b, type, hogstAar, iAar, m3, stammer, dato, eksisterende, arealDaa = b.areal, marka = false }) {
   const ut = []; const planlagt = (eksisterende || []).filter((t) => t.status !== 'utfort');
   // 1. Planlagt hogst som er gjort.
   const passer = (t) => (type === 'flatehogst' ? ['sluttavvirkning', 'lukkethogst'].includes(t.type) : ['tynning', 'lukkethogst'].includes(t.type));
@@ -78,16 +80,13 @@ function forslagTiltak({ b, type, hogstAar, iAar, m3, stammer, dato, eksisterend
     if (type === 'flatehogst' && UAKTUELL_ETTER_FLATE.includes(t.type)) ut.push({ id: `f-${t.id}`, handling: 'fjern', tiltakId: t.id, type: t.type, aar: t.aar, tekst: `${TILTAKSTYPER[t.type]?.navn || t.type} ${t.aar} fjernes – ikke aktuelt etter flatehogst`, valgt: true });
     if (type === 'tynning' && t.type === 'tynning' && Math.abs((t.aar || hogstAar) - hogstAar) <= 8) ut.push({ id: `f-${t.id}`, handling: 'fjern', tiltakId: t.id, type: t.type, aar: t.aar, tekst: `Tynning ${t.aar} fjernes – bestandet er nettopp tynnet`, valgt: true });
   }
-  // 3. Nye tiltak etter flatehogst (foryngelse innen tre år, og ungskogpleie).
+  // 3. Foryngelse etter flatehogst: markberedning, planting og ungskogpleie med antall og årstall (js/foryngelse.js).
   if (type === 'flatehogst') {
-    const har = (ty) => planlagt.some((t) => t.type === ty);
-    const naturlig = b.treslag === 'F' && (b.bonitet || 11) <= 11;
-    const aar1 = nesteAar(hogstAar + 1, iAar);
-    if (!har('markberedning')) ut.push({ id: 'ny-markberedning', handling: 'ny', type: 'markberedning', aar: aar1, prioritet: 1, kommentar: naturlig ? 'Flekk-/harvemarkberedning for naturlig foryngelse under frøtrær' : 'Markberedning før planting', tekst: `Markberedning ${aar1} (ny)`, valgt: true });
-    if (naturlig) ut.push({ id: 'ny-kontroll', handling: 'ny', type: 'annet', aar: nesteAar(hogstAar + 5, iAar), prioritet: 2, kommentar: 'Kontroller naturlig foryngelse (furu) – suppler med planting om tettheten er for lav', tekst: `Kontroll av naturlig foryngelse ${nesteAar(hogstAar + 5, iAar)} (ny)`, valgt: true });
-    else if (!har('planting')) ut.push({ id: 'ny-planting', handling: 'ny', type: 'planting', aar: aar1, prioritet: 1, kommentar: `Foryngelsesplikt: tilfredsstillende foryngelse innen tre år etter hogst${b.treslag === 'F' ? ' (furu)' : ' (gran)'}`, tekst: `Planting ${aar1} (ny) – foryngelsesplikt innen tre år`, valgt: true });
-    const us = nesteAar(hogstAar + (b.treslag === 'L' ? 8 : 12), iAar);
-    if (!har('ungskogpleie')) ut.push({ id: 'ny-ungskogpleie', handling: 'ny', type: 'ungskogpleie', aar: us, prioritet: 2, kommentar: 'Ungskogpleie når foryngelsen er 2–4 m', tekst: `Ungskogpleie ${us} (ny)`, valgt: true });
+    const mnd = dato ? Number(dato.slice(5, 7)) || null : null;
+    for (const t of foryngelsesplan(b, { hogstAar, hogstMnd: mnd, iAar, arealDaa, marka })) {
+      if (planlagt.some((x) => x.type === t.type)) continue;
+      ut.push({ id: `ny-${t.type}`, handling: 'ny', foryngelse: true, type: t.type, aar: t.aar, frist: t.frist, prioritet: t.prioritet, kommentar: t.kommentar, tekst: `${t.kommentar} (ny)`, valgt: true });
+    }
   }
   return ut;
 }
@@ -125,7 +124,7 @@ export function lagForslag(S, stammer, PC, { iAar = new Date().getFullYear(), o 
       ? { hogstklasse: 1, alder: 0, volumDaa: 0, treantall: null, hoyde: null, tetthetsklasse: 'a', takstAar: hogstAar } // ny hogstflate: I a
       : { volumDaa: volFor != null ? Math.max(0, r(volFor - m3 / Math.max(areal, 0.1), 1)) : b.volumDaa ?? null, treantall: b.treantall ? Math.max(0, Math.round(b.treantall - her.length / Math.max(areal, 0.1))) : b.treantall ?? null });
     const etter = { del: etterFor(arealDel || arealB), hele: etterFor(arealB) };
-    const tiltak = forslagTiltak({ b, type, hogstAar, iAar, m3, stammer: her.length, dato, eksisterende: b.tiltak });
+    const tiltak = forslagTiltak({ b, type, hogstAar, iAar, m3, stammer: her.length, dato, eksisterende: b.tiltak, arealDaa: anbefalt === 'del' ? arealDel : arealB, marka: iMarka(S, b, S.motor?.prinsipp) });
     forslag.push({
       id: `a-${b.id}`, bestandId: b.id, nr: b.nr, type, dekning: r(dekning, 3), arealBestand: r(arealB, 1), arealDel: r(arealDel, 1), arealRest: r(arealRest, 1),
       m3: r(m3, 1), stammer: her.length, m3Daa: r(m3Daa, 1), uttak: uttak != null ? r(uttak, 2) : null, volFor: volFor != null ? r(volFor, 1) : null, treslag: Object.fromEntries(Object.entries(treslag).map(([k, v]) => [k, r(v, 1)])), dato, hogstAar,
@@ -168,7 +167,7 @@ export function oppsummer(f) {
 // ---------- bruk valgte endringer ----------
 // Gir { logg, angre } og lagrer angreinformasjonen i S.ajourforinger.
 export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().slice(0, 10), oppdrag = null, PC = null, T = null } = {}) {
-  const for_ = new Map(); const nye = []; const logg = []; const deling = [];
+  const for_ = new Map(); const nye = []; const logg = []; const deling = []; const foryng = [];
   const husk = (b) => { if (!for_.has(b.id)) for_.set(b.id, kopi(b)); };
   const alle = () => S.bestand.map((x) => x.nr);
   for (const f of res.forslag) {
@@ -220,6 +219,9 @@ export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().s
         fjernFra.tiltak = fjernFra.tiltak.filter((y) => y !== x);
         for (const o of S.oppdrag || []) o.linjer = (o.linjer || []).filter((l) => l.tiltakId !== x.id);
         logg.push(`${TILTAKSTYPER[x.type]?.navn} ${x.aar} er fjernet fra bestand ${b.nr}.`);
+      } else if (t.handling === 'ny' && t.foryngelse) {
+        const j = foryng.find((x) => x.id === maal.id) || (foryng.push({ id: maal.id, hogstAar: f.hogstAar, hogstMnd: f.dato ? Number(f.dato.slice(5, 7)) || null : null, typer: [] }), foryng.at(-1));
+        j.typer.push(t.type);
       } else if (t.handling === 'ny') {
         maal.tiltak = [...(maal.tiltak || []), { id: nyId('t'), type: t.type, aar: t.aar, status: 'planlagt', prioritet: t.prioritet || 2, kommentar: t.kommentar || '', kilde: 'hpr' }];
         logg.push(`${t.tekst.replace(/ \(ny\).*$/, '')} lagt til i bestand ${maal.nr}.`);
@@ -234,6 +236,9 @@ export function anvend(S, res, { nyId = lagId, idag = new Date().toISOString().s
   // Rester av bestandene etter flatehogst fordeles (js/rester.js). Ved tynning står skogen, og grensene beholdes.
   const flater = deling.filter((d) => d.flate); if (flater.length) { post.deling = flater; ryddRester(S, post, PC, { nyId, T }); }
   slaaSammenLike(S, post, PC);
+  // Foryngelsen regnes for bestandene slik de ble etter deling og sammenslåing. Linjene brukeren valgte i
+  // forhåndsvisningen, er bekreftet – de legges rett inn.
+  if (foryng.length) foryngEtterAjourforing(S, post, foryng, { iAar: Number(idag.slice(0, 4)), kilde: 'hpr', nyId, direkte: true });
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
   return post;
 }
@@ -254,6 +259,7 @@ export function angre(S, id) {
     const ts = (o.linjer || []).map((l) => S.bestand.find((b) => b.id === l.bestandId)?.tiltak?.find((t) => t.id === l.tiltakId)).filter(Boolean);
     if (ts.some((t) => t.status !== 'utfort')) { o.status = 'pagar'; delete o.utfortDato; }
   }
+  angreForslag(S, post.id);
   S.ajourforinger = liste.filter((x) => x !== post);
   return true;
 }

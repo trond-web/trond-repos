@@ -214,10 +214,22 @@ export function lagOppdrag(S, valgte, { nyId, iAar = new Date().getFullYear(), i
       linjer: liste.map(({ bestand, tiltak }) => ({ bestandId: bestand.id, tiltakId: tiltak.id })),
       merknad: '', opprettet: idag,
     };
+    fraTiltak(o, liste);
     for (const { tiltak } of liste) tiltak.oppdragId = o.id;
     S.oppdrag.push(o); nye.push(o);
   }
   return { oppdrag: nye, hoppetOver };
+}
+
+// Tiltak med egne tall (foryngelse etter hogst: flekker, planter, treslag og treantall etter pleie) fyller feltene i
+// oppdraget – snitt veid med arealet når bestandene har ulike tall.
+const TRESLAG_NAVN = { G: 'Gran', F: 'Furu', L: 'Bjørk' };
+function fraTiltak(o, liste) {
+  const snitt = (k) => { const m = liste.filter(({ tiltak }) => Number.isFinite(tiltak[k])); if (!m.length || m.length < liste.length) return null; const a = (v) => v.tiltak.arealDaa || v.bestand.areal || 1; const sum = m.reduce((s, v) => s + a(v), 0); return Math.round(m.reduce((s, v) => s + v.tiltak[k] * a(v), 0) / sum / 10) * 10; };
+  const sett = (felt, k) => { const v = snitt(k); if (v != null && felt in o.felt) o.felt[felt] = v; };
+  if (o.type === 'markberedning') sett('flekker', 'flekkerDaa');
+  if (o.type === 'planting') { sett('planter', 'plantetall'); const ts = new Set(liste.map((v) => v.tiltak.treslag).filter(Boolean)); if (ts.size === 1 && liste.every((v) => v.tiltak.treslag)) o.felt.treslag = TRESLAG_NAVN[[...ts][0]] || o.felt.treslag; else if (ts.size > 1) o.felt.treslag = 'Blanding'; }
+  if (o.type === 'ungskogpleie') sett('treantall', 'maalTetthet');
 }
 
 // Linjene i et oppdrag med bestand og tiltak slått opp (tiltak som er slettet, utelates).

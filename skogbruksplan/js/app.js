@@ -77,6 +77,7 @@ import { initHprSr16 } from './hpr-sr16-ui.js';
 import { initTransport } from './transport-ui.js';
 import { lagAjourforingUi } from './ajourforing-ui.js';
 import { angre as angreAjourforing } from './ajourforing.js';
+import * as FY from './foryngelse.js';
 import { lagHurtigTilbud } from './tilbud-hurtig.js';
 import { lagMaaling } from './maaling-ui.js';
 import { lagNettverk } from './nettverk-ui.js';
@@ -1660,13 +1661,13 @@ function tiltakRadHtml(t, { velg = false } = {}) {
   return `<div class="tiltak-rad tr ${utfort ? 'status-utfort' : ''} ${t.forslag ? 'forslag' : ''} ${velg ? 'velgbar' : ''} ${valgteTiltak.has(t.id) ? 'valgt' : ''}" data-bestand="${b.id}" data-tiltak="${t.id || ''}">
     ${velg && !t.forslag ? `<input type="checkbox" class="velg-tiltak" data-handling="velg" aria-label="Velg ${esc(TILTAKSTYPER[t.type]?.navn || t.type)} i bestand ${esc(b.nr)}" ${valgteTiltak.has(t.id) ? 'checked' : ''} ${kanVelges ? '' : 'disabled'} title="${kanVelges ? 'Ta med i oppdraget' : 'Kan ikke velges: ligger i et aktivt oppdrag, er utført eller er en annen type enn oppdraget'}">` : ''}
     <div class="tr-hoved">
-      <div class="tittel">${utfort ? '<span class="tr-ok" title="Utført">✓</span> ' : ''}${esc(TILTAKSTYPER[t.type]?.navn || t.type)} – bestand <a href="#" data-handling="vis" title="Åpne bestandet">${esc(b.nr)}</a> <span class="hint">${t.aar}${utfort && t.utfortDato ? `, utført ${esc(t.utfortDato)}` : ''}</span>${t.prioritet ? ` <span class="prio prio-${t.prioritet}" title="Prioritet ${t.prioritet} (1 er høyest)">P${t.prioritet}</span>` : ''}${oppdragMerke(t)}</div>
+      <div class="tittel">${utfort ? '<span class="tr-ok" title="Utført">✓</span> ' : ''}${esc(TILTAKSTYPER[t.type]?.navn || t.type)} – bestand <a href="#" data-handling="vis" title="Åpne bestandet">${esc(b.nr)}</a> <span class="hint">${t.aar}${!utfort && t.frist && t.frist > t.aar ? ` – senest ${t.frist}` : ''}${utfort && t.utfortDato ? `, utført ${esc(t.utfortDato)}` : ''}</span>${t.prioritet ? ` <span class="prio prio-${t.prioritet}" title="Prioritet ${t.prioritet} (1 er høyest)">P${t.prioritet}</span>` : ''}${oppdragMerke(t)}</div>
       <div class="info">${t.arealDaa != null && t.arealDaa < (b.areal || 0) - 0.05 ? `${fmt(t.arealDaa, 1)} av ${fmt(b.areal, 1)} daa` : `${fmt(b.areal, 1)} daa`} · ${b.treslag || ''}${b.bonitet ?? ''}${ok.m3 ? ` · ca. ${fmt(ok.m3)} m³` : ''} · ${ok.netto >= 0 ? 'netto' : 'kostnad'} ca. ${fmt(Math.abs(ok.netto))} kr${ok.skogfond ? ` · skogfond ${fmt(ok.skogfond)} kr` : ''}${t.kommentar ? ` · ${esc(t.kommentar)}` : ''}</div>
       ${begrunnelseHtml(t)}
       ${stolpe().tiltakHint(t)}
       ${t.status !== 'utfort' && KANT.BERORTE_TILTAK.includes(t.type) && KANT.harKantsone(b) ? `<div class="kantsone-hint">💧 ${esc(String(b.kantsone.daa).replace('.', ','))} daa kantsone mot vann holdes utenfor – flersjiktet og urørt, ingen kjøring</div>` : ''}
       <div class="tr-handlinger">
-        ${t.forslag ? '<button class="knapp liten primar" data-handling="godta" type="button">＋ Legg til i planen</button>' : `<button class="knapp liten utfort-knapp${utfort ? ' er-utfort' : ''}" data-handling="utfort" type="button" aria-pressed="${utfort}" title="${utfort ? 'Angre – sett tilbake til planlagt' : 'Marker tiltaket som utført'}">${utfort ? '↶ Angre utført' : '✓ Marker utført'}</button>`}
+        ${t.forslag ? `<button class="knapp liten primar" data-handling="godta" type="button">＋ Legg til i planen</button>${t.ajForslag ? '<button class="knapp liten" data-handling="forkast" type="button">Forkast</button>' : ''}` : `<button class="knapp liten utfort-knapp${utfort ? ' er-utfort' : ''}" data-handling="utfort" type="button" aria-pressed="${utfort}" title="${utfort ? 'Angre – sett tilbake til planlagt' : 'Marker tiltaket som utført'}">${utfort ? '↶ Angre utført' : '✓ Marker utført'}</button>`}
         ${kanOppdrag && oppdragstype(t.type) ? `<button class="knapp liten tr-tilbud" data-be-om-tilbud data-tiltak-id="${esc(t.id)}" type="button" title="Få pris på dette tiltaket fra en entreprenør, tømmerkjøper eller planteleverandør">📨 Be om tilbud</button><button class="knapp liten" data-handling="nytt-oppdrag" type="button" title="Lag et oppdrag med dette tiltaket – for bestilling, driftsveg og skiltplan">＋ Oppdrag</button>` : ''}
         <button class="knapp liten" data-handling="zoom" type="button" title="Vis bestand ${esc(b.nr)} i kartet">🔍 Kart</button>
         ${t.forslag ? '' : '<button class="knapp liten" data-handling="endre-tiltak" type="button" title="Endre type, år, areal, prioritet eller kommentar">✎ Endre</button><button class="knapp liten tr-slett" data-handling="slett-tiltak" type="button" title="Slett tiltaket" aria-label="Slett tiltaket">✕</button>'}
@@ -1688,7 +1689,7 @@ function tegnTiltak() {
     return `<div class="tiltak-aar"><h4>${aar}${aar < IAAR && status !== 'utfort' ? ' ⚠️ forfalt' : ''}<span>${m3 ? `${fmt(m3)} m³ · ` : ''}netto ${fmt(netto)} kr${fond ? ` · skogfond ${fmt(fond)} kr` : ''}</span></h4>${ts.map((t) => tiltakRadHtml(t, { velg: valgModus })).join('')}</div>`;
   }).join('') || (alleTiltak().length ? '<div class="tom">Ingen tiltak i utvalget. Prøv «Alle» eller «Alle typer» i filtrene over.</div>' : `<div class="tom tom-veiledning"><b>Ingen tiltak i planen ennå</b><ol><li><b>Tiltaksmotor</b> foreslår hogst, tynning, planting og ungskogpleie for alle bestand – velg prinsipp og trykk «Lag forslag».</li><li>Eller åpne et bestand (Bestand-fanen eller trykk i kartet) og legg til tiltak der.</li><li>Når tiltakene er i planen, lager du <b>oppdrag</b> for det som skal bestilles.</li></ol><button type="button" class="knapp liten" data-hjelp="tiltak">Les mer i brukerveiledningen</button></div>`);
   tegnValgLinje();
-  $('#motorPanel').innerHTML = `${motorKortHtml()}${endringerHtml()}<div id="flaterBoks">${flaterHtml()}</div>`;
+  $('#motorPanel').innerHTML = `${foryngelseForslagHtml()}${motorKortHtml()}${endringerHtml()}<div id="flaterBoks">${flaterHtml()}</div>`;
   const motor = forslag.some((f) => f.motorForslag);
   const gruppe = (navn, liste) => (liste.length ? `<h4 class="forslag-gruppe">${navn} <span class="hint">${liste.length} tiltak</span></h4>${liste.map(tiltakRadHtml).join('')}` : '');
   const o = motor ? motorOppsummer(forslag.map((f) => ({ ...f, b: f.bestand })), S) : null;
@@ -1793,6 +1794,27 @@ function motorBannerHtml(b) {
     <div class="knapperad" style="margin:0"><button class="knapp liten primar" data-motor-endring="oppdater" type="button">Oppdater tiltak</button><button class="knapp liten" data-motor-endring="behold" type="button">Behold som det er</button></div></div>`;
 }
 
+// Foryngelse etter ajourføring (satellitt) som venter på bekreftelse, og valget mellom automatisk og bekreft.
+function foryngelseModusHtml(navn) {
+  const m = FY.modus(S);
+  return `<div class="fy-modus" role="radiogroup" aria-label="Foryngelse etter hogst">${Object.entries(FY.MODUS).map(([k, v]) => `<label><input type="radio" name="${navn}" data-fy-modus value="${k}" ${m === k ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>`;
+}
+function foryngelseForslagHtml() {
+  FY.ryddForslag(S);
+  const liste = (S.tiltaksforslag || []).map((t) => ({ ...t, bestand: finnBestand(t.bestandId), forslag: true, ajForslag: true })).filter((t) => t.bestand)
+    .sort((a, b) => sortNr(a.bestand.nr, b.bestand.nr) || a.aar - b.aar);
+  if (!liste.length) return '';
+  const n = new Set(liste.map((t) => t.bestandId)).size;
+  return `<div class="kort fy-forslag"><div class="detalj-topp"><h3>Foryngelse etter hogst (${liste.length})</h3><div class="knapperad" style="margin:0"><button class="knapp liten primar" data-fy="alle" type="button">Legg til alle</button><button class="knapp liten" data-fy="forkast" type="button">Forkast alle</button></div></div>
+    <p class="hint" style="margin:0 0 6px">Ajourføringen fant hogst i ${n === 1 ? 'ett bestand' : `${n} bestand`}. SkogIQ foreslår markberedning, planting og ungskogpleie med antall flekker og planter, og året hvert tiltak må gjøres.</p>
+    ${foryngelseModusHtml('fyModusTiltak')}
+    ${liste.map((t) => tiltakRadHtml(t)).join('')}</div>`;
+}
+function settForyngelseModus(v) {
+  S.foryngelseModus = v === 'auto' ? 'auto' : 'bekreft'; endret({ kart: false });
+  melding(v === 'auto' ? 'Foryngelse etter hogst legges rett inn i planen ved ajourføring. Det kan angres sammen med ajourføringen.' : 'Foryngelse etter hogst foreslås ved ajourføring, og du bekrefter under Tiltak.', 6000);
+}
+
 function endringerHtml() {
   const liste = aktuelleEndringer().filter((e) => e.leggTil.length || e.fjern.length);
   if (!liste.length) return '';
@@ -1827,6 +1849,10 @@ function handterTiltakKlikk(e) {
   const t = b.tiltak.find((x) => x.id === rad.dataset.tiltak);
   if (h === 'vis') { e.preventDefault(); velgBestand(b.id); visFane('bestand'); return; }
   if (h === 'zoom') { velgBestand(b.id); if (erMobil()) settArk('lav'); return; }
+  if ((h === 'godta' || h === 'forkast') && (S.tiltaksforslag || []).some((x) => x.id === rad.dataset.tiltak)) {
+    if (h === 'godta') FY.godtaForslag(S, [rad.dataset.tiltak]); else FY.forkastForslag(S, [rad.dataset.tiltak]);
+    endret(); if (valgtId) visDetalj(); return;
+  }
   if (h === 'godta') { const f = forslag.find((x) => x.id === rad.dataset.tiltak); if (f) { godtaForslag(f); forslag = forslag.filter((x) => x !== f); endret(); } return; }
   if (!t) return;
   if (h === 'slett-tiltak') { if (!confirm(slettTekst(b, t))) return; slettTiltak(S, b, t); endret(); if (valgtId === b.id) visDetalj(); melding('Tiltaket er slettet.'); return; }
@@ -2403,7 +2429,8 @@ function oppdaterSaKontroll() {
   }
   saKontroll.getContainer().innerHTML = saAapen ? saKortHtml() : `<div class="sa-start-boks"><button type="button" class="sa-x sa-skjul" data-sa="skjul" aria-label="Lukk" title="Lukk">✕</button>${saNyere ? `<div class="sa-nyere">🆕 Nyere satellittbilder${saNyere.dato ? ` (${esc(saNyere.dato.split('-').reverse().join('.'))})` : ` (sommeren ${saNyere.aar})`} <button type="button" class="knapp liten" data-sa="oppdater">Oppdater med nye bilder</button></div>` : ''}
     ${n ? `<b>🛰 ${n} ${n === 1 ? 'avvik' : 'avvik'} fra satellitt</b><div class="sa-to-valg"><button type="button" class="knapp primar sa-start" data-sa="start" title="Se hvert avvik og velg selv">🔍 Gå gjennom manuelt</button><button type="button" class="knapp sa-auto" data-sa="auto" title="SkogIQ bruker forslagene sine – kan angres">⚡ Ajourfør automatisk</button></div>` : `<span class="hint">Ingen avvik å gå gjennom.</span>`}${saSiste ? '<button type="button" class="knapp liten" data-sa="angre">↶ Angre siste</button>' : ''}
-    <label class="sa-autovalg"><input type="checkbox" data-sa-autovalg ${S.satAvvikAuto ? 'checked' : ''}> Ajourfør hogst automatisk når det kommer nye satellittbilder</label></div>`;
+    <label class="sa-autovalg"><input type="checkbox" data-sa-autovalg ${S.satAvvikAuto ? 'checked' : ''}> Ajourfør hogst automatisk når det kommer nye satellittbilder</label>
+    <details class="sa-fy"><summary>Foryngelse etter hogst: ${FY.modus(S) === 'auto' ? 'legges inn automatisk' : 'foreslås – du bekrefter'}</summary>${foryngelseModusHtml('fyModusSa')}<span class="hint">Markberedning, planting og ungskogpleie med antall flekker og planter og årstall.</span></details></div>`;
 }
 // Vegetasjonsindeksen (NBR) per sommer for en tidligere hogst: fallet og gjenveksten som en liten kurve.
 function saSerieHtml(f) {
@@ -2443,6 +2470,7 @@ function visSatAvvik(id) {
   if (f) { const g = L.geoJSON(f.geo).getBounds(); const bl = L.geoJSON(S.bestand.find((b) => b.id === f.bestandId)?.geometri || f.geo).getBounds().extend(g); kart.fitBounds(bl, { ...synligPadding(kart, 50), maxZoom: 17 }); }
 }
 function saEndre(e) {
+  if (e.target.matches('[data-fy-modus]')) { settForyngelseModus(e.target.value); oppdaterSaKontroll(); return; }
   if (e.target.matches('[data-sa-autovalg]')) { S.satAvvikAuto = e.target.checked; endret({ kart: false }); melding(e.target.checked ? 'SkogIQ ser etter nyere satellittbilder når planen åpnes, og ajourfører automatisk. Endringene kan angres.' : 'Nye satellittbilder varsles, men planen endres ikke automatisk.', 6000); return; }
   if (e.target.name !== 'saValg') return;
   const f = SA.ventende(S).find((x) => x.id === saAapen); if (f) { f.valg = e.target.value; oppdaterSaKontroll(); }
@@ -3855,6 +3883,8 @@ function kobleHendelser() {
   $('#motorPanel').addEventListener('click', (e) => {
     if (e.target.id === 'motorKjor') kjorMotor({ prinsipp: $('[name="motorPrinsipp"]:checked')?.value || 'balansert', horisont: Number($('#motorHorisont').value), erstatt: $('#motorErstatt').checked });
     handterEndring(e);
+    const fy = e.target.closest('[data-fy]')?.dataset.fy;
+    if (fy) { const n = fy === 'alle' ? FY.godtaForslag(S) : FY.forkastForslag(S); endret(); if (valgtId) visDetalj(); melding(fy === 'alle' ? `${n} tiltak lagt inn i planen.` : `${n} forslag forkastet.`); return; }
     const fa = e.target.closest('[data-fl-aar]'); if (fa) { flAarValgt = Number(fa.dataset.flAar); tegnFlater(); }
     if (e.target.closest('[data-fl-kart]')) { $('#fargeEtter').value = 'flater'; oppdaterStiler(); tegnLegend(); if (erMobil()) settArk('lav'); }
   });
@@ -3863,6 +3893,7 @@ function kobleHendelser() {
     if (e.target.id === 'flAar') { const t = flaterCache.t; if (t) { flAarValgt = t.aar[Number(e.target.value)]?.aar ?? IAAR; tegnFlater(); $('#flAar')?.focus(); } }
   });
   $('#motorPanel').addEventListener('change', (e) => {
+    if (e.target.matches('[data-fy-modus]')) { settForyngelseModus(e.target.value); return; }
     if (e.target.id === 'markaGrense' || e.target.id === 'markaFlytte') {
       const g = Number($('#markaGrense').value) || null; const k = Number(String($('#markaFlytte').value).replace(/\s/g, ''));
       S.markaFlate = { ...(S.markaFlate || {}), grense: g, flytteKost: Number.isFinite(k) && k >= 0 ? k : MARKAFORSKRIFT.MARKAFORSKRIFT.flytteKost };
@@ -3870,7 +3901,7 @@ function kobleHendelser() {
     }
     if (e.target.name === 'motorPrinsipp') { motorForhand = { horisont: Number($('#motorHorisont')?.value) || 30, erstatt: $('#motorErstatt')?.checked ?? true, ...(motorForhand || S.motor || {}), prinsipp: e.target.value }; tegnTiltak(); }
   });
-  ['#tiltakListe', '#forslagListe', '#nesteTiltak', '#bestandDetalj'].forEach((s) => $(s).addEventListener('click', handterTiltakKlikk));
+  ['#tiltakListe', '#forslagListe', '#nesteTiltak', '#bestandDetalj', '#motorPanel'].forEach((s) => $(s).addEventListener('click', handterTiltakKlikk));
   // Faner i bestandspanelet: bytt uten å tegne på nytt (skjemaer og fokus beholdes). Fanen huskes mellom bestand.
   $('#bestandDetalj').addEventListener('click', (e) => {
     const f = e.target.closest('[data-bd-fane]'); if (!f) return;

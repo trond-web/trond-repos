@@ -195,7 +195,9 @@ export function slaaSammenLike(S, post, PC, { o = LIKE, ider = [] } = {}) {
       if (borte.hogsthistorikk?.length) behold.hogsthistorikk = [...(behold.hogsthistorikk || []), ...borte.hogsthistorikk];
       behold.merknad = [behold.merknad, `Bestand ${borte.nr} med like verdier er slått sammen med bestandet`].filter(Boolean).join(' · ');
       for (const ob of S.oppdrag || []) for (const l of ob.linjer || []) if (l.bestandId === borte.id) l.bestandId = behold.id;
+      for (const t of S.tiltaksforslag || []) if (t.bestandId === borte.id) t.bestandId = behold.id;
       S.bestand = S.bestand.filter((x) => x !== borte); post.nye = post.nye.filter((id) => id !== borte.id);
+      post.slaattSammen = { ...(post.slaattSammen || {}), [borte.id]: behold.id };
       post.logg.push(`Bestand ${borte.nr} og ${behold.nr} grenser mot hverandre og har like verdier – slått sammen til bestand ${behold.nr} (${komma(behold.areal)} daa).`);
       antall++; funnet = true; break;
     }
