@@ -43,8 +43,8 @@ I spillene har alle svar bokstaver (A, B, C …), så en stor sal kan svare med 
 | Forside | 1 | Velkommen |
 | 1. Garderoben | 4 | Tilganger er nøkler, de tre tabbene og **dagens viktigste budskap**: alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet |
 | 2. Nøkkelknippet | 2 | Seks regler på snukort |
-| 3. Hoveddøra og bakdørene | 4 | Innlogging (autentisering med Entra, Microsoft Authenticator, ID-porten eller egen pålogging) mot tilgangsstyring, kjenn ditt system og beskriv det i systemoversikten i Samsvar, systematisk arbeid uten tilgangsløsning, og når noen slutter (demo: Lars) |
-| 4. Tilgangsverkstedet | 5 | Øvingssystemet Nøkkelhuset: skriftlige bestillinger (Siri, Anne, Lars) og rutinen for tilgangsstyring |
+| 3. Hoveddøra og bakdørene | 5 | Innlogging (autentisering med Entra, Microsoft Authenticator, ID-porten eller egen pålogging) mot tilgangsstyring, Samsvar: «har du gjort hjemmeleksa?» med et utfylt eksempel på systemoversikten og feltet om brukeradministrasjon, systematisk arbeid uten tilgangsløsning, og når noen slutter (demo: Lars) |
+| 4. Tilgangsverkstedet | 4 | Øvingssystemet Nøkkelhuset: skriftlige bestillinger (Siri, Anne, Lars) og rutinen for tilgangsstyring |
 | 5. Eksamen og diplom | 3 | Sju spørsmål, minst seks riktige gir diplom |
 | Jukselappen | 1 | Avslutning |
 
@@ -94,6 +94,6 @@ For å publisere en ny versjon, kjør `railway up` fra denne mappa.
 
 ## PowerPoint-versjon
 
-`Lekestue-Gran-kommune.pptx` er den samme 20-minuttersøkta som lysbilder (23 stykker), med manus og riktige svar i
+`Lekestue-Gran-kommune.pptx` er den samme 20-minuttersøkta som lysbilder (24 stykker), med manus og riktige svar i
 notatfeltet. Quizen har ett spørsmål per lysbilde, så salen kan svare A–D med håndsopprekning. Fila er laget av
 `lag-powerpoint.js` (pptxgenjs).

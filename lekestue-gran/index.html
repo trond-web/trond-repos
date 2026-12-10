@@ -45,6 +45,16 @@ main{padding:28px 0 80px}
 #app:focus{outline:none}
 .oppdrag{background:#fff4cf;border:3px solid var(--ink);border-radius:var(--radius);box-shadow:5px 5px 0 var(--coral);padding:18px 22px}
 .oppdrag-tittel{font-size:1.5rem;font-weight:900;margin:0;line-height:1.35}
+.samsvar{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
+.skjema{background:#fff;border:3px solid var(--ink);border-radius:var(--radius);padding:14px 18px;box-shadow:5px 5px 0 var(--ink)}
+.skjema .sk-topp{font-weight:900;font-size:1.05rem;border-bottom:2px dashed #cfd8dc;padding-bottom:6px;margin-bottom:8px}
+.skjema .felt{margin:7px 0}
+.skjema .felt label{display:block;font-size:.85rem;color:#4a5560}
+.skjema .felt .verdi{border:1.5px solid #b7c2ca;border-radius:6px;padding:5px 9px;background:#fbfcfd;min-height:1.6em}
+.skjema .felt.viktig{display:block;background:#fff4cf;border:3px solid var(--coral);border-radius:10px;padding:8px 10px;margin:10px -4px}
+.skjema .felt.viktig label{color:var(--ink);font-weight:800;font-size:.92rem;margin-bottom:6px}
+.skjema .felt.viktig .verdi.tom{color:#b23b1e;font-weight:800;background:#fff}
+@media (max-width:899px){.samsvar{grid-template-columns:1fr}}
 /* Sidevisning: rommene deles i skjermfulle sider – ingen rulling */
 html.sidevis,html.sidevis body{height:100%;overflow:hidden}
 html.sidevis main#app{height:calc(100dvh - var(--hh,64px));box-sizing:border-box;padding:18px 20px 12px;display:flex;flex-direction:column}
@@ -416,7 +426,7 @@ function ulla(tekst){
 const ROM = [
   { id:"garderoben", ikon:"🧥", farge:"var(--sky)", tittel:"Garderoben", under:"Hvorfor – og ditt oppdrag: rutinen" },
   { id:"nokkelknippet", ikon:"🔑", farge:"var(--sun)", tittel:"Nøkkelknippet", under:"Seks gylne regler" },
-  { id:"entra", ikon:"🪪", farge:"var(--sky)", tittel:"Hoveddøra og bakdørene", under:"Innlogging, systematikk og når noen slutter" },
+  { id:"entra", ikon:"🪪", farge:"var(--sky)", tittel:"Hoveddøra og bakdørene", under:"Innlogging, Samsvar og når noen slutter" },
   { id:"verkstedet", ikon:"🔧", farge:"var(--mint)", tittel:"Tilgangsverkstedet", under:"Fra bestilling til ferdig tilgang" },
   { id:"eksamen", ikon:"🎓", farge:"var(--mint)", tittel:"Eksamen og diplom", under:"Bli tilgangsmester" },
 ];
@@ -756,6 +766,32 @@ function romEntra(rom){
     <p style="margin:.5em 0 0">Hvordan logger brukerne inn? · Er det tofaktor? · Hvor opprettes brukere og roller? · Hvem kan gi tilganger? · Logger systemet tilgangsendringer?</p>
   </div>
 
+  <h2 class="nyside">Samsvar: har du gjort hjemmeleksa? 📚</h2>
+  <div class="samsvar">
+    <div class="skjema" id="samsvarSkjema">
+      <div class="sk-topp">🗂️ Systemoversikten i Samsvar – eksempel (oppdiktet)</div>
+      <div class="felt"><label>Systemnavn</label><div class="verdi">Nøkkelhuset – journal for hjemmetjenesten</div></div>
+      <div class="felt"><label>Systemeier (tittel)</label><div class="verdi">Kommunalsjef helse og omsorg</div></div>
+      <div class="felt"><label>Systemansvarlig (navn, tittel)</label><div class="verdi">Deg 😉</div></div>
+      <div class="felt"><label>Systemadministratorer (navn)</label><div class="verdi">De som kan gi tilganger i tillegg til deg</div></div>
+      <div class="felt"><label>Brukergruppe og antall brukere</label><div class="verdi">Sykepleiere og helsefagarbeidere i hjemmetjenesten · ca. 120</div></div>
+      <div class="felt"><label>Inneholder systemet arkivverdig informasjon?</label><div class="verdi">Ja</div></div>
+      <div class="felt viktig"><label>Har systemet egen brukeradministrasjon? Finnes tilgangsstyring med ident/passord og/eller single sign-on? Evt. beskriv brukertilgang.</label>
+        <div class="verdi tom" id="samsvarFelt">⚠️ Tomt – akkurat her mangler det hos mange</div></div>
+      <button class="btn korall" id="samsvarFyll">✍️ Fyll ut et godt svar</button>
+    </div>
+    <div>
+      <div class="card"><h3>🗂️ Hva er Samsvar?</h3><p style="margin:0">Kommunens oversikt over alle systemene: hvem som eier dem, hvem som er systemansvarlig, hva de inneholder – og <b>hvordan tilgangen styres</b>. Vi gikk gjennom den på forrige læringsverksted.</p></div>
+      <div class="card" style="margin-top:12px"><h3>✅ Et godt svar i det gule feltet sier</h3><ul class="sjekk" style="margin:0">
+        <li>Egen brukeradministrasjon – ja eller nei</li>
+        <li>Hvordan brukerne logger inn: Entra/SSO, ID-porten eller egen pålogging</li>
+        <li>Tofaktor – ja eller nei</li>
+        <li>Hvem som oppretter brukere og gir roller, og etter hvilken bestilling</li>
+        <li>Hvor rutinen for tilgangsstyring ligger</li></ul></div>
+      <div class="lovboks" style="margin-top:12px"><b>Hjemmelekse:</b> sjekk at systemet ditt er beskrevet i Samsvar – og at det gule feltet er fylt ut. Svarer du «Ja» på arkivverdig informasjon, gjelder arkivforskrifta § 5 b.</div>
+    </div>
+  </div>
+
   <h2 class="nyside">Når noen slutter, er det du som stenger 🚪</h2>
   <p>Kommunen har rundt 170 systemer, og de aller fleste har <b>egne brukere</b>. Der skjer det ingenting av seg selv.</p>
   <div class="grid g2">
@@ -788,6 +824,11 @@ function romEntra(rom){
   `, { manuell:false });
 }
 function initEntra(rom){
+  const fyll = $("#samsvarFyll");
+  if (fyll) fyll.addEventListener("click", () => {
+    const f = $("#samsvarFelt"); f.classList.remove("tom"); f.textContent = 'Egen brukeradministrasjon i Nøkkelhuset. Innlogging med kommunekontoen (Entra, single sign-on) og tofaktor med Microsoft Authenticator. Brukere og roller opprettes av systemansvarlig etter skriftlig bestilling fra nærmeste leder. Rollene er Sykepleier, Helsefagarbeider og Leser. Kontoen stenges og rollene fjernes senest siste arbeidsdag. Rutine for tilgangsstyring ligger i kvalitetssystemet.';
+    fyll.disabled = true; fyll.textContent = "✔ Slik ser hjemmeleksa ut";
+  });
   let steg = 0;
   const tegn = () => {
     const apne = ENTRA_SYS.filter(s => entraStatus(s, steg)[2] !== "ok").length;
@@ -1651,7 +1692,7 @@ function visJukselapp(){
     <div class="card" style="background:#eaf5f4"><h3>🔐 Kjenn systemet ditt</h3><ul class="sjekk">
       <li>Autentisering = hvem er du · tilgangsstyring = hva får du gjøre</li>
       <li>Vet hvordan brukerne logger inn: Entra, Authenticator, ID-porten eller egen pålogging</li>
-      <li>Beskriv innlogging og tilgangsstyring i <b>systemoversikten i Samsvar</b></li>
+      <li>Beskriv systemet i <b>Samsvar</b> – og fyll ut feltet om brukeradministrasjon og tilgangsstyring</li>
       <li>Ingen automatikk? Opprett, hold oversikt, endre, slett, kontroller – likt hver gang</li></ul></div>
     <div class="card" style="background:#eaf5f4"><h3>🚪 Når noen slutter</h3><ul class="sjekk">
       <li>De fleste systemer har egne brukere: <b>du</b> stenger</li>
@@ -1740,9 +1781,10 @@ const NOTATER = {
     sporr:"«Hvordan får dere vite i dag at noen har sluttet?» (Svaret avslører ofte at rutinen mangler en avtale med lederne.)",
     humor:"«‘I går’ er ikke en bestillingsfrist. Det er et rop om hjelp.»",
     videre:"«Når noen slutter – hvem stenger da? La oss se på hoveddøra og bakdørene.»" },
-  entra: { tittel:"Hoveddøra og bakdørene", min:4,
+  entra: { tittel:"Hoveddøra og bakdørene", min:5,
     mal:"Alle kjenner forskjellen på autentisering og tilgangsstyring, vet at de må kjenne og beskrive sitt eget system i Samsvar, og jobber systematisk når det ikke finnes automatikk.",
     si:["<b>Hoveddøra (1 min):</b> autentisering = hvem er du (Entra, Microsoft Authenticator, ID-porten, egen pålogging). Tilgangsstyring = hva får du gjøre. Pek på boksen: <b>alle må kjenne sitt system og beskrive det i systemoversikten i Samsvar.</b>",
+        "<b>Samsvar (1 min):</b> «Dette gikk vi gjennom på forrige læringsverksted. Rekk opp hånda: hvem har gjort hjemmeleksa?» Pek på det gule feltet om brukeradministrasjon – her mangler det hos mange. Trykk «Fyll ut et godt svar» og les det høyt. Har systemet arkivverdig informasjon, gjelder arkivforskrifta § 5 b.",
         "<b>Uten tilgangsløsning (30 sek):</b> opprett, hold oversikt, endre, slett, kontroller – likt hver gang, og skrevet ned i rutinen.",
         "Hovedbudskapet: <b>De fleste av våre rundt 170 systemer har egne brukere. Når noen slutter, er det du som stenger.</b>",
         "Demoen: trykk steg 1 og 2 og stopp. «Hvor mange dører står fortsatt åpne?» Fire av fem. Så steg 3–4 – det er dere.",
@@ -1760,13 +1802,13 @@ const NOTATER = {
     sporr:"Etter sak 3: «Hvordan sier dere nei til en kollega uten å bli upopulær?» (Tips: vis til rutinen, ikke til deg selv.)",
     humor:"«Bestillinger i kantina er som karaoke på julebordet: det føles lurt der og da, men ingen husker detaljene dagen etter.»",
     videre:"«Vi har vurdert bestillinger på papiret. Nå går vi inn i verkstedet og gjør jobben i et system.»" },
-  verkstedet: { tittel:"Tilgangsverkstedet", min:5,
+  verkstedet: { tittel:"Tilgangsverkstedet", min:4,
     mal:"Vise helt konkret: fra bestilling til ferdig, dokumentert tilgang – og at systemet sier nei når noe er feil.",
     si:["Si at Nøkkelhuset er et oppdiktet øvingssystem. Bestillingene er oppdiktet; stegene er de samme som i de ekte systemene.",
         "<b>Sak 48213 Siri (1,5 min):</b> «Opprett bruker fra saken» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. Si: «Nå gir jeg lederen svar om hva jeg gjorde.»",
         "<b>Sak 48240 Anne (1 min):</b> prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».",
-        "<b>Sak 48236 Lars (1 min):</b> åpne ham og trykk «Deaktiver». Pek på meldingen: Skolesekken har egne brukere – kobling til forrige rom.",
-        "<b>Rutine og dokumentasjon (1,5 min):</b> de fem punktene, laget automatisk. «Slik ser rutinen dere skal lage, ut. Den legges i kvalitetssystemet.»",
+        "<b>Sak 48236 Lars (30 sek):</b> åpne ham og trykk «Deaktiver». Pek på meldingen: Skolesekken har egne brukere – kobling til forrige rom.",
+        "<b>Rutine og dokumentasjon (1 min):</b> de fem punktene, laget automatisk. «Slik ser rutinen dere skal lage, ut. Den legges i kvalitetssystemet.»",
         "Ola, Gunnar og revisjonsloggen er ekstra – hopp over dem i 20-minuttersløpet."],
     sporr:"«Har dere de fem punktene liggende i kvalitetssystemet for systemet deres i dag?»",
     humor:"«Nøkkelhuset er det strengeste systemet i kommunen. Det har aldri gitt noen admin på Teams.»",

@@ -110,8 +110,8 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   const rom = [
     ["FaDoorOpen", "Garderoben", "Hvorfor – og ditt oppdrag: rutinen", "4 min"],
     ["FaKey", "Nøkkelknippet", "Seks regler", "2 min"],
-    ["FaIdCard", "Hoveddøra og bakdørene", "Innlogging, systematikk og når noen slutter", "4 min"],
-    ["FaTools", "Tilgangsverkstedet", "Fra bestilling til ferdig tilgang", "5 min"],
+    ["FaIdCard", "Hoveddøra og bakdørene", "Innlogging, Samsvar og når noen slutter", "5 min"],
+    ["FaTools", "Tilgangsverkstedet", "Fra bestilling til ferdig tilgang", "4 min"],
     ["FaGraduationCap", "Eksamen og diplom", "Sju spørsmål til salen", "3 min"],
   ];
   const rw = 2.25, rg = (W - 2 * M - 5 * rw) / 4;
@@ -241,7 +241,28 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   }
   s.addShape(pres.shapes.RECTANGLE, { x: M, y: 5.3, w: W - 2 * M, h: 1.35, fill: { color: "FFF4CF" }, line: { color: HEX.accent2, width: 2 }, objectName: "samsvar-boks" });
   tekst(s, [{ text: "Kjenn ditt system: ", options: { bold: true, color: C.accent2 } }, { text: "Alle systemansvarlige må kjenne godt til autentisering og tilgangsstyring for sitt system – og beskrive det i systemoversikten i Samsvar.", options: { bold: true, color: C.accent1, breakLine: true } }, { text: "Hvordan logger brukerne inn? · Tofaktor? · Hvor opprettes brukere og roller? · Hvem kan gi tilganger? · Logger systemet endringer?", options: { fontSize: 14 } }], { x: M + 0.25, y: 5.3, w: W - 2 * M - 0.5, h: 1.35, fontSize: 18, valign: "middle" });
-  s.addNotes("Rom 3 – 4 min totalt. Hoveddøra (1 min): autentisering = hvem er du – Entra, Microsoft Authenticator, ID-porten eller egen pålogging. Tilgangsstyring = hva får du gjøre. Humor: «Autentisering er vekteren i døra. Tilgangsstyring er hvilke rom du får gå inn i etterpå.» Pek på boksen: alle må kjenne sitt eget system og beskrive det i systemoversikten i Samsvar. Spør: «Hvem vet i dag hvordan brukerne logger inn i systemet sitt – og om det står i Samsvar?»");
+  s.addNotes("Rom 3 – 5 min totalt. Hoveddøra (1 min): autentisering = hvem er du – Entra, Microsoft Authenticator, ID-porten eller egen pålogging. Tilgangsstyring = hva får du gjøre. Humor: «Autentisering er vekteren i døra. Tilgangsstyring er hvilke rom du får gå inn i etterpå.» Pek på boksen: alle må kjenne sitt eget system og beskrive det i systemoversikten i Samsvar. Spør: «Hvem vet i dag hvordan brukerne logger inn i systemet sitt – og om det står i Samsvar?»");
+
+  s = innhold("3 Hoveddøra og bakdørene", "Rom 3 · Samsvar", "Samsvar: har du gjort hjemmeleksa?");
+  const fx = M, fw = 7.3;
+  kort(s, fx, 1.6, fw, 5.25, "FFFFFF", "samsvar-skjema");
+  tekst(s, "Systemoversikten i Samsvar – eksempel (oppdiktet)", { x: fx + 0.25, y: 1.7, w: fw - 0.5, h: 0.45, fontSize: 15, bold: true, color: C.accent1 });
+  const felt = [["Systemnavn", "Nøkkelhuset – journal for hjemmetjenesten"], ["Systemeier", "Kommunalsjef helse og omsorg"], ["Systemansvarlig", "Deg"], ["Brukergruppe og antall", "Sykepleiere og helsefagarbeidere · ca. 120"], ["Arkivverdig informasjon?", "Ja"]];
+  felt.forEach(([l, v], i) => {
+    const y = 2.2 + i * 0.5;
+    tekst(s, l, { x: fx + 0.25, y, w: 2.6, h: 0.42, fontSize: 12, bold: true, color: "4A5560", valign: "middle" });
+    s.addText(v, { x: fx + 2.9, y, w: fw - 3.15, h: 0.42, fontSize: 13, lineSpacingMultiple: 0.9, fontFace: THEME.bodyFontFace, color: HEX.dk1, fill: { color: "FBFCFD" }, line: { color: "B7C2CA", width: 1 }, valign: "middle", margin: [0, 6, 0, 6], objectName: `felt-${i + 1}` });
+  });
+  s.addShape(pres.shapes.RECTANGLE, { x: fx + 0.15, y: 4.75, w: fw - 0.3, h: 1.95, fill: { color: "FFF4CF" }, line: { color: HEX.accent2, width: 2.5 }, objectName: "viktig-felt" });
+  tekst(s, "Har systemet egen brukeradministrasjon? Finnes tilgangsstyring med ident/passord og/eller single sign-on? Evt. beskriv brukertilgang.", { x: fx + 0.3, y: 4.8, w: fw - 0.6, h: 0.65, fontSize: 12, bold: true, color: HEX.dk1 });
+  s.addText("Egen brukeradministrasjon. Innlogging med kommunekontoen (Entra, SSO) og tofaktor med Microsoft Authenticator. Brukere og roller opprettes av systemansvarlig etter skriftlig bestilling fra nærmeste leder. Rutine for tilgangsstyring ligger i kvalitetssystemet.", { x: fx + 0.3, y: 5.45, w: fw - 0.6, h: 1.15, fontSize: 13, fontFace: THEME.bodyFontFace, color: HEX.dk1, fill: { color: "FFFFFF" }, line: { color: "B7C2CA", width: 1 }, valign: "top", margin: [4, 6, 4, 6], objectName: "godt-svar" });
+  const rx = fx + fw + 0.35, rw2 = W - M - rx;
+  kort(s, rx, 1.6, rw2, 1.65, HEX.lt2, "hva-er-samsvar");
+  tekst(s, [{ text: "Hva er Samsvar? ", options: { bold: true, color: C.accent1, breakLine: true } }, { text: "Kommunens oversikt over alle systemene: eier, systemansvarlig, innhold – og hvordan tilgangen styres." }], { x: rx + 0.2, y: 1.65, w: rw2 - 0.4, h: 1.55, fontSize: 14, valign: "middle" });
+  kort(s, rx, 3.4, rw2, 2.35, HEX.lt2, "godt-svar-liste");
+  tekst(s, [{ text: "Et godt svar i det gule feltet sier:", options: { bold: true, color: C.accent1, breakLine: true } }, { text: "Egen brukeradministrasjon – ja/nei", options: { bullet: true, breakLine: true } }, { text: "Innlogging: Entra/SSO, ID-porten eller egen", options: { bullet: true, breakLine: true } }, { text: "Tofaktor – ja/nei", options: { bullet: true, breakLine: true } }, { text: "Hvem oppretter brukere og gir roller", options: { bullet: true, breakLine: true } }, { text: "Hvor rutinen ligger", options: { bullet: true } }], { x: rx + 0.2, y: 3.45, w: rw2 - 0.4, h: 2.25, fontSize: 15, valign: "middle" });
+  tekst(s, [{ text: "Hjemmelekse: ", options: { bold: true, color: C.accent2 } }, { text: "sjekk at systemet ditt er beskrevet i Samsvar – og at det gule feltet er fylt ut." }], { x: rx, y: 5.9, w: rw2, h: 0.9, fontSize: 14 });
+  s.addNotes("1 min. «Dette gikk vi gjennom på forrige læringsverksted. Rekk opp hånda: hvem har gjort hjemmeleksa?» Pek på det gule feltet om brukeradministrasjon – her mangler det hos mange. Les det gode svaret høyt. Har systemet arkivverdig informasjon, gjelder arkivforskrifta § 5 b.");
 
   s = pres.addSlide({ masterName: "Tittel mørk", sectionTitle: "3 Hoveddøra og bakdørene" });
   tekst(s, "ROM 3 · HOVEDDØRA OG BAKDØRENE", { x: M, y: 0.5, w: 9, h: 0.35, fontSize: 13, bold: true, color: C.accent3, charSpacing: 1 });
@@ -336,7 +357,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     tekst(s, b, { x: x + 0.3, y: 4.15, w: sw - 0.6, h: 1.9, fontSize: 15 });
   }
   tekst(s, [{ text: "Live-demo i øvingssystemet Nøkkelhuset: ", options: { bold: true } }, { text: URL + "/#/verkstedet" }], { x: M, y: 6.4, w: 11, h: 0.4, fontSize: 14, color: C.accent5 });
-  s.addNotes("5 min. Nøkkelhuset er et oppdiktet øvingssystem; stegene er de samme som i de ekte systemene. Bytt gjerne til nettversjonen (" + URL + "/#/verkstedet) og gjør bestillingene live:\n• 48213 Siri (1,5 min): «Opprett bruker fra bestillingen» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. «Nå gir jeg lederen svar om hva jeg gjorde.»\n• 48240 Anne (1 min): prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».\n• 48236 Lars (1 min): «Deaktiver». Pek på meldingen: Skolesekken har egne brukere.\n• Rutinen (1,5 min): fanen «Rutine» viser de fem punktene, laget automatisk.");
+  s.addNotes("4 min. Nøkkelhuset er et oppdiktet øvingssystem; stegene er de samme som i de ekte systemene. Bytt gjerne til nettversjonen (" + URL + "/#/verkstedet) og gjør bestillingene live:\n• 48213 Siri (1,5 min): «Opprett bruker fra bestillingen» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. «Nå gir jeg lederen svar om hva jeg gjorde.»\n• 48240 Anne (1 min): prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».\n• 48236 Lars (30 sek): «Deaktiver». Pek på meldingen: Skolesekken har egne brukere.\n• Rutinen (1 min): fanen «Rutine» viser de fem punktene, laget automatisk.");
 
   s = innhold("4 Tilgangsverkstedet", "Rom 4 · Tilgangsverkstedet", "Slik kan rutinen din se ut");
   const dok = [
