@@ -94,15 +94,17 @@ ul.sjekk li::before{content:"✔";position:absolute;left:4px;color:var(--ok);fon
 ul.nei li::before{content:"✘";color:var(--bad)}
 
 /* Snukort */
-.flip{perspective:900px;height:210px;border:none;background:none;padding:0;text-align:left}
-.flip .inner{position:relative;width:100%;height:100%;transition:transform .55s;transform-style:preserve-3d}
+.flip{perspective:1200px;border:none;background:none;padding:0;text-align:left;font:inherit;color:inherit;align-self:stretch}
+/* Begge sidene ligger i samme rutenettcelle, så kortet blir like høyt som den lengste siden – uansett tekststørrelse */
+.flip .inner{display:grid;width:100%;height:100%;min-height:11em;transition:transform .55s;transform-style:preserve-3d}
 .flip.snudd .inner{transform:rotateY(180deg)}
-.flip .side{position:absolute;inset:0;backface-visibility:hidden;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:4px 4px 0 var(--ink);padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
+.flip .side{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:4px 4px 0 var(--ink);padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
 .flip .forside{background:var(--sun);align-items:center;text-align:center}
 .flip .forside .emo{font-size:2.6rem}
 .flip .forside .t{font-weight:900;font-size:1.15rem}
 .flip .forside .hint{font-size:.75rem;font-weight:800;opacity:.7;margin-top:6px}
-.flip .bakside{background:#fff;transform:rotateY(180deg);font-size:.95rem}
+.flip .bakside{background:#fff;transform:rotateY(180deg);font-size:.92rem;justify-content:flex-start}
+.flip .bakside p{line-height:1.45}
 
 /* Faner */
 .faner{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -248,6 +250,11 @@ kbd{display:inline-block;min-width:1.7em;text-align:center;font:800 .85em ui-mon
 body.skjul-peker, body.skjul-peker *{cursor:none!important}
 
 @media (max-width:760px){
+  body{overflow-x:clip}
+  h1{overflow-wrap:anywhere}
+  .rom-head{gap:12px}
+  .rom-head .stort-ikon{width:60px;height:60px;font-size:2.1rem}
+  .giv{min-width:0}
   .hero{grid-template-columns:1fr}
   .hero .lekekasse{height:170px}
   .kloss{width:64px;height:64px;font-size:1.7rem}
@@ -522,7 +529,7 @@ const REGLER = [
 function romNokkel(rom){
   return romRamme(rom, `
   ${ulla(`Her henger seks nøkler. Trykk på hver av dem for å snu dem. Når du har snudd alle seks, er du offisielt <b>nøkkelbærer</b>. 🗝️`)}
-  <div class="grid g3" id="regler">
+  <div class="grid" id="regler" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
     ${REGLER.map((r, i) => `
       <button class="flip" data-i="${i}" aria-label="Snu kortet: ${r.t}">
         <div class="inner">
