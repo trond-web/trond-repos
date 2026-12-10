@@ -43,6 +43,8 @@ header.top .wrap{display:flex;align-items:center;gap:14px;padding:10px 20px;flex
 /* Generelt */
 main{padding:28px 0 80px}
 #app:focus{outline:none}
+.oppdrag{background:#fff4cf;border:3px solid var(--ink);border-radius:var(--radius);box-shadow:5px 5px 0 var(--coral);padding:18px 22px}
+.oppdrag-tittel{font-size:1.5rem;font-weight:900;margin:0;line-height:1.35}
 /* Sidevisning: rommene deles i skjermfulle sider – ingen rulling */
 html.sidevis,html.sidevis body{height:100%;overflow:hidden}
 html.sidevis main#app{height:calc(100dvh - var(--hh,64px));box-sizing:border-box;padding:18px 20px 12px;display:flex;flex-direction:column}
@@ -414,17 +416,17 @@ function ulla(tekst){
 /* ---------- Rommene ---------- */
 /* Hovedløpet – 20 minutter */
 const ROM = [
-  { id:"garderoben", ikon:"🧥", farge:"var(--sky)", tittel:"Garderoben", under:"Hvorfor, hvem og hva vi må dokumentere" },
+  { id:"garderoben", ikon:"🧥", farge:"var(--sky)", tittel:"Garderoben", under:"Hvorfor – og ditt oppdrag: rutinen" },
   { id:"nokkelknippet", ikon:"🔑", farge:"var(--sun)", tittel:"Nøkkelknippet", under:"Seks gylne regler" },
-  { id:"entra", ikon:"🪪", farge:"var(--sky)", tittel:"Hoveddøra og bakdørene", under:"HRM → eAdm → Entra – og det som ligger utenfor" },
-  { id:"verkstedet", ikon:"🔧", farge:"var(--mint)", tittel:"Tilgangsverkstedet", under:"Fra Pureservice-sak til ferdig tilgang" },
+  { id:"entra", ikon:"🪪", farge:"var(--sky)", tittel:"Hoveddøra og bakdørene", under:"Når noen slutter – det er du som stenger" },
+  { id:"verkstedet", ikon:"🔧", farge:"var(--mint)", tittel:"Tilgangsverkstedet", under:"Fra bestilling til ferdig tilgang" },
   { id:"eksamen", ikon:"🎓", farge:"var(--mint)", tittel:"Eksamen og diplom", under:"Bli tilgangsmester" },
 ];
 /* Ekstrarom til fordypning – ikke med i 20-minuttersløpet */
 const EKSTRA = [
   { id:"rollespillet", ikon:"🎭", farge:"var(--lilac)", tittel:"Rollespillet", under:"Hvem gjør hva?" },
   { id:"livetsgang", ikon:"🚪", farge:"var(--mint)", tittel:"Livets gang", under:"Starter, bytter, slutter" },
-  { id:"bestillingsluka", ikon:"📮", farge:"#ffd4c7", tittel:"Saksbunken", under:"Pureservice-saker: godkjenne eller sende tilbake?" },
+  { id:"bestillingsluka", ikon:"📮", farge:"#ffd4c7", tittel:"Saksbunken", under:"Bestillinger: godkjenne eller sende tilbake?" },
   { id:"superhelt", ikon:"🦸", farge:"var(--sky)", tittel:"Superhelt-hjørnet", under:"Admin-, service- og leverandørkontoer" },
   { id:"varrengjoring", ikon:"🧹", farge:"var(--sun)", tittel:"Vårrengjøringen", under:"Gjennomgang av tilganger" },
   { id:"loggboka", ikon:"🔍", farge:"var(--lilac)", tittel:"Loggboka", under:"Hvem snoket hvor?" },
@@ -481,6 +483,7 @@ function visForside(){
       <span class="tag">For systemansvarlige i Gran kommune</span>
       <h1>Velkommen til Lekestua! 🧸</h1>
       <p style="font-size:1.1rem">I dag skal vi lære alt om å <b>administrere tilganger</b> – hvem som skal få komme inn hvor, når de skal ut igjen, og hva vi gjør når noen har rotet seg inn på feil rom.</p>
+      <p style="font-weight:800">🎯 Målet: at du går herfra og lager en <u>rutine for tilgangsstyring</u> for systemet ditt.</p>
       <p class="muted">Fem rom, tjue minutter, null kjedelige PowerPoint-ark. Dere svarer, jeg klikker – og Ugla Ulla holder styr på poengene.</p>
       <div class="rad" style="margin-top:16px">
         <a class="btn korall" href="#/${forste ? forste.id : "eksamen"}">${n === 0 ? "Start leken →" : forste ? "Fortsett der vi slapp →" : "Se diplomet 🎓"}</a>
@@ -526,7 +529,7 @@ function romGarderoben(rom){
   ${ulla(`Ta av deg skoa, heng fra deg fordommene om at tilgangsstyring er kjedelig, og kom inn! Først: <b>hvorfor</b> holder vi på med dette?`)}
 
   <h2>Tilganger er nøkler 🔑</h2>
-  <p>Tenk deg rådhuset. Ingen ville gitt sommervikaren hovednøkkelen til hele bygget «sånn i tilfelle». Men i IT-systemene skjer akkurat det – hver dag, i hele landet. Tilgangsstyring er bare <b>god nøkkelforvaltning</b>, i digital form.</p>
+  <p>Ingen ville gitt sommervikaren hovednøkkelen til hele rådhuset «sånn i tilfelle». I IT-systemene skjer akkurat det – hver dag. Tilgangsstyring er <b>god nøkkelforvaltning</b>, i digital form.</p>
   <div class="grid g2">
     <div class="card"><h3>👤 Konto = nøkkelknippet</h3><p>Én person, én konto. Kontoen viser <i>hvem</i> du er.</p></div>
     <div class="card"><h3>🏢 System = bygningen</h3><p>Journalsystemet, økonomisystemet, sak/arkiv, skolesystemet …</p></div>
@@ -541,46 +544,34 @@ function romGarderoben(rom){
     <div class="card" style="background:#fdece7"><h3>3. Feil person</h3><p><b>Gule lapper:</b> Passordet til felleskontoen henger under tastaturet i resepsjonen. Det er «Sommer2024!». Det har vært det siden 2024.</p></div>
   </div>
 
-  <h2>Hvorfor er det ekstra viktig i en kommune?</h2>
-  <p>Kommunen sitter på noe av det mest private innbyggerne har: helseopplysninger, barnevernssaker, elevmapper, sosialhjelp, skatt og økonomi. Folk har <b>ikke valgt</b> å gi oss disse opplysningene – de <i>må</i>. Da må vi passe ekstra godt på dem.</p>
-  <div class="lovboks">
-    <b>⚖️ Det lovverket sier (kort fortalt)</b>
-    <ul>
-      <li><b>Personvernforordningen (GDPR) art. 5 og 32:</b> Personopplysninger skal beskyttes mot uautorisert tilgang, med tiltak som passer risikoen. Tilgangsstyring er et av de viktigste tiltakene.</li>
-      <li><b>GDPR art. 33:</b> Brudd på personopplysningssikkerheten skal som hovedregel meldes til Datatilsynet innen <b>72 timer</b>.</li>
-      <li><b>Forvaltningsloven § 13:</b> Taushetsplikt – og taushetsplikt betyr også at kolleger uten tjenstlig behov ikke skal kunne lese.</li>
-      <li><b>Pasientjournalloven § 16:</b> Forbudt å lese, søke etter eller tilegne seg helseopplysninger uten at det trengs for jobben.</li>
-      <li><b>Normen</b> (Norm for informasjonssikkerhet og personvern i helse- og omsorgssektoren): konkrete krav til tilgangsstyring og logging for helse og omsorg.</li>
-      <li><b>Arkivloven og arkivforskrifta § 5 bokstav b:</b> Systemer med arkivverdig dokumentasjon skal være beskyttet mot uautorisert tilgang. Det oppfylles gjennom tilgangsstyring, roller og autorisasjoner i fagsystemet – og det må kunne <b>dokumenteres</b>.</li>
-    </ul>
+  <h2 class="nyside">Ditt oppdrag: en rutine for tilgangsstyring 📋</h2>
+  <div class="oppdrag">
+    <p class="oppdrag-tittel">Alle systemansvarlige skal ha en skriftlig <u>rutine for tilgangsstyring</u> for sitt system – lagt i kvalitetssystemet.</p>
+    <div class="grid g2" style="margin-top:10px">
+      <div><b>Rutinen beskriver:</b>
+        <ol style="margin:.3em 0 0;padding-left:1.3em">
+          <li>Hvilke <b>roller</b> som finnes i systemet</li>
+          <li>Hvilke <b>brukere</b> som har tilgang til hva</li>
+          <li>Hvordan tilganger <b>gis, endres og fjernes</b></li>
+          <li>Hvordan <b>uautorisert innsyn</b> hindres</li>
+          <li>Hvem som har <b>ansvaret</b></li>
+        </ol></div>
+      <div><b>Hvorfor?</b>
+        <p style="margin:.3em 0">Arkivforskrifta § 5 b krever at systemer med arkivverdig dokumentasjon er beskyttet mot uautorisert tilgang – og at det kan dokumenteres. <b>I Gran gjør vi det for alle systemer.</b></p>
+        <p class="muted" style="margin:0;font-size:.9rem">Det samme følger av personvernforordningen, forvaltningsloven § 13 (taushetsplikt) og, for helse, pasientjournalloven og Normen.</p></div>
+    </div>
   </div>
-  <div class="card" style="background:#fff4cf;margin:14px 0">
-    <h3>📚 Dette skal hver systemansvarlig kunne dokumentere – i kvalitetssystemet</h3>
-    <p style="margin-top:0">Kravet i arkivforskrifta gjelder systemer med arkivverdig dokumentasjon. <b>I Gran gjør vi det for alle systemer</b>, uansett innhold – det er god praksis, og da slipper vi å diskutere hvilke systemer som «teller».</p>
-    <ol style="margin:.3em 0 0;padding-left:1.3em">
-      <li><b>Hvilke roller</b> som finnes i systemet</li>
-      <li><b>Hvilke brukere</b> som har tilgang til hvilke opplysninger</li>
-      <li><b>Hvordan</b> tilganger tildeles, endres og fjernes</li>
-      <li><b>Hvordan uautorisert innsyn forhindres</b></li>
-      <li><b>Hvem som har ansvaret</b> for tilgangsforvaltningen</li>
-    </ol>
-    <p class="muted" style="margin-bottom:0;font-size:.9rem">Vi kommer tilbake til alle fem i løpet av dagen – og i Tilgangsverkstedet lager vi dokumentasjonen på ekte.</p>
-  </div>
-  <h2>Hvem gjør hva – og hvordan flyter en tilgang?</h2>
+
+  <h2>Hvem gjør hva?</h2>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">
-    <div class="card"><h3>🧑‍💼 Leder</h3><p style="margin:0">Registrerer start, bytte og <b>sluttdato i HRM</b>. Melder fagtilganger i <b>Pureservice</b> og står inne for tjenstlig behov.</p></div>
-    <div class="card" style="background:#eaf5f4"><h3>⚙️ HRM → eAdm</h3><p style="margin:0">Integrasjonen lager, endrer og <b>deaktiverer kommunekontoen i Entra</b> – automatisk, ut fra HRM.</p></div>
-    <div class="card"><h3>👑 Systemeier</h3><p style="margin:0">Eier systemet, rollene og risikoen. Godkjenner rolleoppsett og dokumentasjon.</p></div>
-    <div class="card" style="background:#fff4cf"><h3>🛠️ Systemansvarlig</h3><p style="margin:0"><b>Dere!</b> Utfører, dokumenterer, rydder – og lukker saken i Pureservice.</p></div>
+    <div class="card" style="background:#fff4cf"><h3>🛠️ Systemansvarlig</h3><p style="margin:0"><b>Dere!</b> Lager rutinen, gir og fjerner tilganger, rydder og dokumenterer.</p></div>
+    <div class="card"><h3>👑 Systemeier</h3><p style="margin:0">Eier systemet og risikoen. Godkjenner rollene og rutinen.</p></div>
+    <div class="card"><h3>🧑‍💼 Leder</h3><p style="margin:0">Bestiller tilgang skriftlig og sier fra til deg når noen bytter jobb eller slutter.</p></div>
     <div class="card"><h3>🙋 Ansatt</h3><p style="margin:0">Bruker tilgangen bare til jobb, og sier fra ved for mye.</p></div>
   </div>
   <div class="card" style="margin-top:14px;background:#eaf5f4;font-weight:800;text-align:center;font-size:1.05rem">
-    🎫 Sak i Pureservice → 🔎 Kontroll → 👤 Bruker → 🏷️ Rolle med saksnummer og sluttdato → ✅ Lukk saken → 📜 Logg og dokumentasjon
+    📝 Skriftlig bestilling → 🔎 Kontroll → 👤 Bruker → 🏷️ Rolle med saksnummer og sluttdato → ✅ Svar til bestiller → 📜 Logg
   </div>
-  <div class="card" style="margin-top:10px;background:#fff4cf;font-weight:800;text-align:center;font-size:1.05rem">
-    🧑‍💼 Leder setter sluttdato i HRM → ⚙️ eAdm → 🪪 Kontoen i Entra deaktiveres → 🛠️ Du rydder det integrasjonen ikke når
-  </div>
-  ${ulla(`Du trenger ikke kunne paragrafene utenat. Husk heller dette: <b>Riktig person, riktig tilgang, riktig tid – og spor av alt.</b> Det er hele faget i én setning. Og husk: <b>det du gjør, skal kunne dokumenteres</b>. Resten er detaljer (og litt moro).`)}
   `);
 }
 
@@ -591,7 +582,7 @@ const REGLER = [
   { emo:"✂️", t:"Arbeidsdeling", b:"Den som registrerer en leverandør, skal ikke også kunne godkjenne utbetalingen til den. <b>Ingen skal kunne gjøre hele jobben alene</b> der det kan misbrukes.", eks:"Klassiker: bestille, attestere og anvise er tre ulike hatter." },
   { emo:"🏷️", t:"Rolle, ikke person", b:"Gi tilgang til <b>rollen</b> «Helsesykepleier», ikke til «Hilde». Da følger tilgangen stillingen – og forsvinner når Hilde bytter jobb.", eks:"Aldri: «Gi Siri det samme som Gunnar.»" },
   { emo:"⏳", t:"Tidsbegrensning", b:"Alle tilganger har en utløpsdato – noen bare litt lenger fram enn andre. Vikarer, prosjekter og leverandører skal ha <b>sluttdato fra dag én</b>.", eks:"Midlertidig uten sluttdato = permanent." },
-  { emo:"📝", t:"Sporbarhet", b:"Hvem bestilte, hvem godkjente, hvem la inn, og når? <b>Hvis det ikke er dokumentert, har det ikke skjedd.</b>", eks:"E-post i innboksen din er ikke dokumentasjon. Saken i Pureservice er det." },
+  { emo:"📝", t:"Sporbarhet", b:"Hvem bestilte, hvem godkjente, hvem la inn, og når? <b>Hvis det ikke er dokumentert, har det ikke skjedd.</b>", eks:"Bestillingen og saksnummeret skal kunne finnes igjen – ikke bare i innboksen din." },
 ];
 function romNokkel(rom){
   return romRamme(rom, `
@@ -620,7 +611,7 @@ function initNokkel(rom){
 /* ---------- Rom 3: Rollespillet ---------- */
 const ROLLER = {
   systemeier:      { emo:"👑", navn:"Systemeier", b:"Typisk kommunalsjef eller virksomhetsleder. <b>Eier</b> systemet og risikoen. Bestemmer hvilke roller som finnes, hvem som kan få dem, og godkjenner leverandørtilgang." },
-  systemansvarlig: { emo:"🛠️", navn:"Systemansvarlig", b:"<b>Det er deg!</b> Utpekt av systemeier. Legger inn, endrer og fjerner tilganger etter godkjent sak i Pureservice, dokumenterer, og driver den jevnlige gjennomgangen." },
+  systemansvarlig: { emo:"🛠️", navn:"Systemansvarlig", b:"<b>Det er deg!</b> Utpekt av systemeier. Legger inn, endrer og fjerner tilganger etter skriftlig bestilling, dokumenterer, og driver den jevnlige gjennomgangen." },
   leder:           { emo:"🧑‍💼", navn:"Nærmeste leder", b:"<b>Bestiller</b> tilgang for sine ansatte og står inne for tjenstlig behov. Melder fra når noen starter, bytter jobb eller slutter." },
   superbruker:     { emo:"🦸", navn:"Superbruker", b:"Kan systemet godt og <b>hjelper kolleger</b>. Første linje for «hvordan gjør jeg …?». Er ikke automatisk den som tildeler tilganger." },
   pvo:             { emo:"🕵️", navn:"Personvernombud", b:"<b>Gir råd</b> og kontrollerer at personvernet ivaretas. Har ikke ansvaret for å gjøre jobben – det har linja." },
@@ -629,7 +620,7 @@ const ROLLER = {
 const OPPGAVER = [
   { t:"Bestemmer hvilke roller som skal finnes i systemet, og hvem som kan få dem.", r:"systemeier", f:"Systemeier eier systemet og risikoen – og dermed rollemodellen." },
   { t:"Bekrefter at en ansatt faktisk trenger tilgangen for å gjøre jobben (tjenstlig behov).", r:"leder", f:"Bare lederen vet hva den ansatte skal jobbe med. Derfor bestiller lederen." },
-  { t:"Legger inn tilgangen i systemet og sørger for at det er dokumentert.", r:"systemansvarlig", f:"Utføre og dokumentere er systemansvarlig sin jobb – etter godkjent sak i Pureservice." },
+  { t:"Legger inn tilgangen i systemet og sørger for at det er dokumentert.", r:"systemansvarlig", f:"Utføre og dokumentere er systemansvarlig sin jobb – etter skriftlig bestilling." },
   { t:"Melder fra så fort en ansatt skal slutte eller bytte stilling.", r:"leder", f:"Lederen vet det først. Systemansvarlig kan ikke lese tanker (ennå)." },
   { t:"Leder den årlige gjennomgangen av tilganger og rydder opp.", r:"systemansvarlig", f:"Systemansvarlig driver gjennomgangen, lederne bekrefter hvem som skal ha hva, og systemeier får rapporten." },
   { t:"Gir råd om personvern, men har ikke selv ansvaret for at det gjøres riktig.", r:"pvo", f:"Personvernombudet er rådgiver og vaktbikkje – ikke den som gjør jobben." },
@@ -680,20 +671,20 @@ function initRoller(rom){
 /* ---------- Rom 4: Livets gang ---------- */
 const LIVSLOP = [
   { ikon:"👋", t:"Starter", hvem:"Sindre Sommervikar", historie:"Sindre skal jobbe i hjemmetjenesten fra 20. juni til 15. august. Det er 19. juni klokka 15.45 og lederen ringer: «Kan han få tilgang til alt i morgen? Han er så flink!»",
-    gjor:["Leder registrerer ansettelsen i <b>HRM</b>. Da lager eAdm kommunekontoen i Entra – automatisk.","Fagtilgangene meldes i <b>Pureservice</b> – ikke på telefon, Teams eller i kantina.","Tildel <b>standardrollen</b> for stillingen (f.eks. «Helsefagarbeider vikar»), ikke «alt».","Sett <b>sluttdato 15. august</b> allerede nå. Systemet glemmer ikke – det gjør vi.","Krev <b>tofaktor (MFA)</b> fra første pålogging.","Sindre signerer taushetserklæring og får kort opplæring før han logger inn.","Dokumenter: hvem bestilte, hvem godkjente, hva ble gitt, når."],
-    tips:"Be lederne melde behovet i Pureservice <b>minst en uke før</b> oppstart. «I går» er ikke en bestillingsfrist. 😅" },
+    gjor:["Krev <b>skriftlig bestilling</b> fra leder – ikke på telefon, Teams eller i kantina.","Tildel <b>standardrollen</b> for stillingen (f.eks. «Helsefagarbeider vikar»), ikke «alt».","Sett <b>sluttdato 15. august</b> allerede nå. Systemet glemmer ikke – det gjør vi.","Krev <b>tofaktor (MFA)</b> fra første pålogging.","Sindre signerer taushetserklæring og får kort opplæring før han logger inn.","Dokumenter: hvem bestilte, hvem godkjente, hva ble gitt, når."],
+    tips:"Be lederne bestille <b>minst en uke før</b> oppstart. «I går» er ikke en bestillingsfrist. 😅" },
   { ikon:"🔄", t:"Bytter jobb", hvem:"Hilde fra barnehagen", historie:"Hilde har jobbet i barnehage i ti år og begynner nå som saksbehandler i økonomi. Lederen i økonomi bestiller nye tilganger. Ingen sier noe om de gamle.",
-    gjor:["Et jobbytte er en <b>slutt + start</b>: gamle tilganger fjernes, nye gis.","Gammel leder melder fra om at Hilde går, ny leder bestiller det nye.","Avtal en kort overlapp bare hvis det trengs – <b>med sluttdato</b>.","Sjekk at hun ikke sitter igjen med roller i barnehagesystemet, foreldrekommunikasjon osv.","Ny stilling registreres i HRM. eAdm oppdaterer kommunekontoen og gruppene i Entra – men lokale roller i fagsystemene må du rydde selv."],
+    gjor:["Et jobbytte er en <b>slutt + start</b>: gamle tilganger fjernes, nye gis.","Gammel leder melder fra om at Hilde går, ny leder bestiller det nye.","Avtal en kort overlapp bare hvis det trengs – <b>med sluttdato</b>.","Sjekk at hun ikke sitter igjen med roller i barnehagesystemet, foreldrekommunikasjon osv.","Sørg for at du får beskjed om jobbytter – ellers blir de gamle rollene liggende."],
     tips:"Det er her Gunnar-syndromet oppstår. Bytter man jobb uten å rydde, samler man tilganger som frimerker. 📮" },
-  { ikon:"🚪", t:"Slutter", hvem:"Lærer Lars", historie:"Lars har sagt opp og har siste arbeidsdag fredag. Rektor glemmer å sette sluttdato i HRM. Tre uker senere oppdager noen at kontoen hans fortsatt er aktiv – og brukt i går.",
-    gjor:["Det viktigste: leder setter <b>sluttdato i HRM</b> så fort den er kjent.","Da deaktiverer <b>eAdm kontoen i Entra automatisk</b> på sluttdatoen. Du sperrer ikke selv.","Akutt slutt (konflikt eller oppsigelse på dagen): leder melder til IT i Pureservice <b>straks</b> – ikke vent på sluttdatoen.","Integrasjonen når ikke systemene uten Entra-kobling – dem stenger du.","Alle roller i fagsystemene fjernes – ikke bare innloggingen.","Sjekk felles postkasser, delte mapper og kontoer i eksterne tjenester.","Er kontoen brukt etter sluttdato? Da er det et <b>avvik</b> – se Brannøvelsen."],
+  { ikon:"🚪", t:"Slutter", hvem:"Lærer Lars", historie:"Lars har sagt opp og har siste arbeidsdag fredag. Ingen sier fra til systemansvarlig. Tre uker senere oppdager noen at kontoen hans fortsatt er aktiv – og brukt i går.",
+    gjor:["Sørg for at du <b>får beskjed</b> når noen slutter – avtal det med lederne, og skriv det i rutinen.","Steng kontoen og fjern rollene <b>senest siste arbeidsdag</b>. Ved konflikt eller oppsigelse på dagen: straks.","Bruker systemet kommunekontoen, stenges innloggingen automatisk – men rollene må du fjerne selv.","Alle roller i fagsystemene fjernes – ikke bare innloggingen.","Sjekk felles postkasser, delte mapper og kontoer i eksterne tjenester.","Er kontoen brukt etter sluttdato? Da er det et <b>avvik</b> – se Brannøvelsen."],
     tips:"Spøkelseskontoer er en angripers drøm: ingen eier dem, og ingen savner dem. 👻" },
 ];
 const SPESIAL = [
   ["🍼 Lang permisjon", "Ved permisjon over noen måneder: deaktiver eller fjern sensitive roller etter kommunens rutine, og gjenopprett ved retur."],
   ["🧑‍🎓 Lærlinger og praksisstudenter", "Egen rolle med begrenset tilgang og fast sluttdato. Veileder er ansvarlig."],
   ["🤝 Innleid / konsulent", "Samme regler som ansatte: navngitt konto, sluttdato, og avtale om taushetsplikt."],
-  ["🏃 Akutt slutt", "Ved avskjed eller konflikt: leder melder til IT i Pureservice straks, så kontoen stenges <i>før</i> samtalen er ferdig – ikke vent på sluttdatoen i HRM."],
+  ["🏃 Akutt slutt", "Ved avskjed eller konflikt: steng tilgangen <i>før</i> samtalen er ferdig – ikke etter."],
 ];
 function romLivet(rom){
   return romRamme(rom, `
@@ -723,87 +714,47 @@ function initLivet(){
   vis(0);
 }
 
-/* ---------- Rom: Hoveddøra og bakdørene (med og uten Entra-kobling) ---------- */
+/* ---------- Rom: Hoveddøra og bakdørene – når noen slutter ---------- */
 const ENTRA_SYS = [
-  { navn:"E-post, Teams og OneDrive", type:"A", ikon:"📧" },
-  { navn:"Kroner & Øre (økonomi)", type:"A", ikon:"💰", note:"roller via Entra-grupper" },
-  { navn:"Omsorgsjournalen", type:"B", ikon:"🩺", note:"Entra-innlogging, roller i systemet" },
-  { navn:"Skolesekken", type:"C", ikon:"🎒", note:"egne brukernavn og passord" },
-  { navn:"Leverandørportalen for læremidler", type:"C", ikon:"📚", note:"konto hos leverandøren" },
+  { navn:"Skolesekken", type:"C", ikon:"🎒", note:"egne brukere" },
+  { navn:"Bibliotekssystemet", type:"C", ikon:"📚", note:"egne brukere" },
+  { navn:"Leverandørportalen for læremidler", type:"C", ikon:"🧾", note:"konto hos leverandøren" },
+  { navn:"Kroner & Øre (økonomi)", type:"B", ikon:"💰", note:"logger inn med kommunekontoen, roller i systemet" },
+  { navn:"E-post og Teams", type:"A", ikon:"📧", note:"kommunekontoen – IT" },
 ];
 const ENTRA_STEG = [
-  { knapp:"1. 🧑‍💼 Leder: sluttdato i HRM", tekst:"Rektor har satt sluttdato i HRM. Ingenting er stengt ennå – men nå vet integrasjonen det." },
-  { knapp:"2. ⚙️ eAdm: deaktiverer i Entra", tekst:"Sluttdatoen er nådd. eAdm deaktiverer kommunekontoen i Entra automatisk – uten at du løfter en finger." },
-  { knapp:"3. 🛠️ Du: steng lokale kontoer", tekst:"Systemene uten Entra-kobling stenges manuelt av systemansvarlig, ett for ett." },
-  { knapp:"4. 🛠️ Du: fjern lokale roller", tekst:"Rollene i Omsorgsjournalen fjernes av systemansvarlig og dokumenteres." },
+  { knapp:"1. Leder sier fra", tekst:"Rektor har satt sluttdato og sagt fra til systemansvarlige. Ingenting er stengt ennå." },
+  { knapp:"2. Automatikken", tekst:"På sluttdatoen stenges kommunekontoen automatisk. Det hjelper bare der systemet bruker kommunekontoen." },
+  { knapp:"3. Systemansvarlig stenger kontoene", tekst:"Systemene med egne brukere stenges av systemansvarlig – ett for ett." },
+  { knapp:"4. Systemansvarlig fjerner rollene", tekst:"Rollene som lå igjen, fjernes og dokumenteres." },
 ];
 function entraStatus(s, steg){
   if (steg === 0) return ["🟢", "Åpen – Lars jobber her", ""];
-  if (s.type === "C") return steg >= 3 ? ["🔒", "Stengt manuelt av systemansvarlig", "ok"] : ["🔴", "FORTSATT ÅPEN! Sluttdatoen i HRM når aldri hit", "feil"];
-  if (steg === 1) return ["⏳", s.type === "A" ? "Stenges automatisk på sluttdatoen" : "Innloggingen stenges på sluttdatoen – rollene blir liggende", "obs"];
-  if (s.type === "A") return ["🔒", "Deaktivert av eAdm i Entra", "ok"];
-  if (s.type === "B") return steg >= 4 ? ["🔒", "Innlogging stengt og roller ryddet", "ok"] : ["🟡", "Kan ikke logge inn – men 2 roller ligger igjen", "obs"];
+  if (s.type === "C") return steg >= 3 ? ["🔒", "Stengt av systemansvarlig", "ok"] : steg >= 2 ? ["🔴", "FORTSATT ÅPEN – ingen automatikk her", "feil"] : ["🟢", "Åpen", ""];
+  if (steg === 1) return ["⏳", "Stenges automatisk på sluttdatoen", "obs"];
+  if (s.type === "A") return ["🔒", "Stengt automatisk", "ok"];
+  return steg >= 4 ? ["🔒", "Innlogging stengt og roller fjernet", "ok"] : ["🟡", "Kan ikke logge inn – men rollene ligger igjen", "obs"];
 }
 function romEntra(rom){
   return romRamme(rom, `
-  ${ulla(`De fleste i Gran logger inn med kommunekontoen sin i <b>Microsoft Entra ID</b>. Den kontoen styrer ingen for hånd: <b>HRM → eAdm → Entra</b>. Lederen registrerer i HRM, og eAdm oppretter, endrer og deaktiverer kontoen. Men ikke alle systemer bruker kommunekontoen – og det er der spøkelsene gjemmer seg. 👻`)}
-  <div class="card" style="background:#eaf5f4;font-weight:800;text-align:center;font-size:1.15rem;margin-bottom:14px">🧑‍💼 Leder setter sluttdato i HRM → ⚙️ eAdm → 🪪 Entra-kontoen deaktiveres – automatisk</div>
+  ${ulla(`Kommunen har rundt 170 systemer, og de aller fleste har <b>egne brukere</b>. Når noen slutter, skjer det ingenting i dem av seg selv. Det er <b>du</b> som stenger. 🗝️`)}
   <div class="grid g2">
-    <div class="card" style="background:#eaf5f4"><h3>🪪 Entra = adgangskortet</h3><p>Systemer <b>med Entra-kobling</b> (innlogging med kommunekontoen, «SSO») bruker adgangskortet. Deaktiverer eAdm kortet, kommer man ikke inn.</p></div>
-    <div class="card" style="background:#fdece7"><h3>🗝️ Uten kobling = egen nøkkel</h3><p>Systemer <b>uten Entra-kobling</b> har egne brukernavn og passord. Sluttdatoen i HRM når aldri hit. Når adgangskortet deaktiveres, <b>virker den gamle nøkkelen fortsatt</b>.</p></div>
+    <div class="card" style="background:#fdece7"><h3>🗝️ Egne brukere – de fleste systemene</h3><p style="margin:0">Du stenger kontoen og fjerner rollene – hver gang. Rutinen din sier hvordan du får beskjed, og hvor fort det skal skje.</p></div>
+    <div class="card" style="background:#eaf5f4"><h3>🪪 Kommunekontoen – noen få systemer</h3><p style="margin:0">Logger brukerne inn med kommunekontoen (Entra), stenges innloggingen automatisk når leder har satt sluttdato i HRM. <b>Rollene i systemet ligger igjen</b> – dem fjerner du.</p></div>
   </div>
-  <div class="lovboks" style="font-size:1.15rem"><b>Det viktigste: leder setter sluttdato i HRM – da deaktiverer eAdm tilgangen i Entra.</b><br><span style="font-size:1rem">Men Entra sier bare HVEM du er. Fagsystemet sier ofte HVA du får gjøre.</span><br><span class="muted" style="font-size:.9rem">Deaktivert er ikke det samme som ryddet.</span></div>
-
-  <h2>Tre typer systemer</h2>
-  <div class="card" style="overflow-x:auto"><table class="tab">
-    <thead><tr><th>Type</th><th>Innlogging</th><th>Roller</th><th>Når sluttdatoen i HRM er nådd</th></tr></thead>
-    <tbody>
-      <tr><td><b>A · Full kobling</b></td><td>Kommunekontoen (Entra)</td><td>Via Entra-grupper</td><td>✅ eAdm deaktiverer kontoen – stengt <i>hvis gruppene er riktige</i></td></tr>
-      <tr><td><b>B · Halv kobling</b></td><td>Kommunekontoen (Entra)</td><td>Settes i fagsystemet</td><td>🟡 Kommer ikke inn, men rollene ligger igjen og må ryddes</td></tr>
-      <tr><td><b>C · Ingen kobling</b></td><td>Egne kontoer i systemet eller hos leverandøren</td><td>I fagsystemet</td><td>🔴 Integrasjonen når ikke hit – må stenges manuelt</td></tr>
-    </tbody></table>
-    <p class="muted" style="font-size:.85rem;margin-bottom:0">De fleste fagsystemer er type B. Type C er der de fleste spøkelseskontoer bor.</p></div>
+  <div class="lovboks" style="font-size:1.15rem"><b>Uansett system: det er systemansvarlig som sørger for at kontoen stenges og rollene fjernes.</b></div>
 
   <h2>Demo: Lars slutter i dag 🚪</h2>
-  <p>Følg med på hvilke dører som er åpne. Trykk på stegene i rekkefølge.</p>
   <div class="card" id="entraDemo"></div>
 
   <h2>Vær obs på</h2>
-  <div class="grid g2">
-    <div class="card"><h3>🪪 Systemer <u>med</u> Entra-kobling</h3><ul class="sjekk">
-      <li><b>Sluttdato i HRM er nøkkelen.</b> Ingen sluttdato = ingen deaktivering. Minn lederne på det.</li>
-      <li><b>Du sperrer ikke i Entra selv.</b> Det gjør eAdm. Er noe galt med kontoen: sak til IT i Pureservice.</li>
-      <li><b>Feil i HRM blir feil i Entra.</b> Rett i kilden (HRM), ikke i Entra.</li>
-      <li><b>Krever appen tildeling?</b> Hvis ikke, kan alle med kommunekonto logge inn – og kanskje få en standardrolle. Bare tildelte brukere og grupper skal slippe inn.</li>
-      <li><b>Gruppene er tilgangene.</b> Den som eier og kan endre gruppa, styrer tilgangen. Navngitt gruppeeier, og ingen i gruppa «for sikkerhets skyld».</li>
-      <li><b>Lokale roller lever videre.</b> Deaktivert i Entra ≠ ryddet i fagsystemet.</li>
-      <li><b>Akutt slutt.</b> Integrasjonen går på sluttdato. Haster det: leder melder til IT i Pureservice straks, så kontoen stenges og påloggingene trekkes tilbake.</li>
-      <li><b>Gjester og leverandører</b> finnes ikke i HRM. De må ha eier, sluttdato og jevnlig gjennomgang.</li>
-      <li><b>Bakdører:</b> lokal admin-, nød- eller testkonto ved siden av Entra. De er ikke i HRM, og eAdm rører dem aldri.</li>
-    </ul></div>
-    <div class="card"><h3>🗝️ Systemer <u>uten</u> Entra-kobling</h3><ul class="sjekk">
-      <li><b>Ingen automatikk.</b> Sluttdatoen i HRM når aldri hit. Du må stenge – hver gang.</li>
-      <li><b>Stå på sjekklisten.</b> Systemet må være med på sluttrutinen, ellers glemmes det.</li>
-      <li><b>Egne passord.</b> Krev tofaktor i systemet hvis det finnes, og aldri delte passord.</li>
-      <li><b>Felleskontoer er vanligere her.</b> Finn dem og rydd.</li>
-      <li><b>Oftere gjennomgang.</b> Sammenlign brukerlista med HRM minst to ganger i året.</li>
-      <li><b>Leverandøren styrer brukerne?</b> Avtal skriftlig hvem som stenger, og hvor fort.</li>
-      <li><b>Mål:</b> koble til Entra der det er mulig. Da tar HRM og eAdm hoveddøra – men rollejobben er fortsatt din.</li>
-    </ul></div>
-  </div>
-
-  <div class="card" style="background:#fff4cf;margin-top:16px">
-    <h3>✍️ Seks spørsmål du må kunne svare på for <u>ditt</u> system</h3>
-    <ol style="margin:.3em 0 0;padding-left:1.3em">
-      <li>Logger brukerne inn med kommunekontoen (Entra), eller har systemet egne kontoer?</li>
-      <li>Gis rollene via Entra-grupper eller i selve fagsystemet?</li>
-      <li>Hvem eier gruppene, og hvem kan legge folk inn i dem?</li>
-      <li>Finnes det lokale kontoer ved siden av – admin, nød, leverandør eller test?</li>
-      <li>Hva skjer i systemet når eAdm deaktiverer kontoen i Entra, og hvor lenge varer en innlogget økt?</li>
-      <li>Hvordan får du vite at noen har fått sluttdato i HRM, hvis systemet ikke er koblet?</li>
-    </ol>
-    <p class="muted" style="margin-bottom:0;font-size:.9rem">Svarene hører hjemme i tilgangsdokumentasjonen i kvalitetssystemet – under «hvordan tilganger fjernes» og «hvordan uautorisert innsyn forhindres».</p>
-  </div>
+  <div class="card"><ul class="sjekk" style="margin:0">
+    <li><b>Hvordan får du vite at noen slutter?</b> Avtal med lederne hvem som sier fra til deg – og skriv det i rutinen.</li>
+    <li><b>Bakdører:</b> felles-, test-, admin- og leverandørkontoer. Finn dem og rydd.</li>
+    <li><b>Leverandøren styrer brukerne?</b> Avtal skriftlig hvem som stenger, og hvor fort.</li>
+    <li><b>Gå gjennom brukerlista</b> mot ansattlista minst en gang i året – oftere for sensitive systemer.</li>
+    <li><b>Kommunekonto-innlogging?</b> Rollene i systemet må fortsatt ryddes av deg.</li>
+  </ul></div>
   `, { manuell:false });
 }
 function initEntra(rom){
@@ -813,13 +764,13 @@ function initEntra(rom){
     $("#entraDemo").innerHTML = `
       <div class="rad" style="justify-content:space-between"><b style="font-size:1.1rem">👨‍🏫 Lars Lærer – siste arbeidsdag</b>
         <span class="poeng" style="${apne ? "background:#fbdcd4" : "background:var(--mint)"}">${apne ? `${apne} av ${ENTRA_SYS.length} dører ikke helt lukket` : "Alle dører lukket ✔"}</span></div>
-      <table class="tab" style="margin-top:10px"><thead><tr><th>System</th><th>Type</th><th>Status</th></tr></thead><tbody>
-        ${ENTRA_SYS.map(s => { const [ik, t, k] = entraStatus(s, steg); return `<tr class="${k === "ok" ? "ok" : k === "feil" ? "nei" : ""}"><td>${s.ikon} <b>${s.navn}</b>${s.note ? `<div class="muted" style="font-size:.8rem">${s.note}</div>` : ""}</td><td>${s.type === "S" ? "Økt" : s.type}</td><td><b>${ik} ${t}</b></td></tr>`; }).join("")}
+      <table class="tab" style="margin-top:10px"><thead><tr><th>System</th><th>Status</th></tr></thead><tbody>
+        ${ENTRA_SYS.map(s => { const [ik, t, k] = entraStatus(s, steg); return `<tr class="${k === "ok" ? "ok" : k === "feil" ? "nei" : ""}"><td>${s.ikon} <b>${s.navn}</b>${s.note ? `<div class="muted" style="font-size:.8rem">${s.note}</div>` : ""}</td><td><b>${ik} ${t}</b></td></tr>`; }).join("")}
       </tbody></table>
       <div class="rad" style="margin-top:12px">${ENTRA_STEG.map((st, i) => `<button class="btn ${i === steg ? "korall" : "lys"}" data-st="${i}" ${i !== steg ? "disabled" : ""}>${i < steg ? "✔ " : ""}${st.knapp}</button>`).join("")}
         ${steg ? `<button class="chip" id="entraNull">↺ Start på nytt</button>` : ""}</div>
       <p class="muted" style="margin-bottom:0">${steg === 0 ? "Alt er åpent – Lars jobber fortsatt." : ENTRA_STEG[steg - 1].tekst}
-        ${steg === 1 ? " <b>Hvor mange dører vil integrasjonen lukke?</b>" : ""}${steg === 2 ? " <b>Se: integrasjonen lukket to av fem dører helt. Resten er din jobb.</b>" : ""}${steg === 4 ? " <b>Ferdig! Lederen gjorde steg 1, eAdm steg 2 – du gjorde resten.</b>" : ""}</p>`;
+        ${steg === 1 ? " <b>Hvor mange dører tror dere lukker seg av seg selv?</b>" : ""}${steg === 2 ? " <b>Se: automatikken lukket bare én av fem dører helt. Resten er systemansvarlig sin jobb.</b>" : ""}${steg === 4 ? " <b>Ferdig! Automatikken tok én dør – systemansvarlig tok resten.</b>" : ""}</p>`;
     $$("#entraDemo [data-st]").forEach(b => b.addEventListener("click", () => { steg++; tegn(); if (steg === 4) fullfor(rom.id, "Alle dørene er lukket! 🔒"); }));
     const n = $("#entraNull"); if (n) n.addEventListener("click", () => { steg = 0; tegn(); });
   };
@@ -828,27 +779,27 @@ function initEntra(rom){
 
 /* ---------- Rom 5: Bestillingsluka ---------- */
 const SAKER = [
-  { fra:"Leder, hjemmetjenesten – sak i Pureservice",
+  { fra:"Leder, hjemmetjenesten – skriftlig bestilling",
     tekst:"Ny sykepleier, Siri, starter 1. september i fast stilling. Bestiller rollen «Sykepleier hjemmetjeneste» i journalsystemet. Taushetserklæring er signert.",
     valg:["Godkjenn og utfør","Avslå","Send tilbake for mer info"], riktig:0,
     f:"Helt etter boka: riktig bestiller, riktig kanal, standardrolle, startdato og signert taushetserklæring. Utfør, dokumenter, og nyt øyeblikket. ☕" },
   { fra:"Leder, servicetorget – på Teams",
-    tekst:"«Hei! Nyansatte Per kan vel bare få samme tilganger som Gunnar? Han kan alt, så da slipper vi å lage sak i Pureservice.»",
-    valg:["Kopier Gunnar, det er effektivt","Send tilbake: be om rolle i Pureservice-saken","Gi Per admin så han kan fikse selv"], riktig:1,
-    f:"Aldri kopier en annen bruker! Gunnar har samlet tilganger i 30 år. Be lederen beskrive <b>rollen</b> Per trenger, i Pureservice-saken." },
+    tekst:"«Hei! Nyansatte Per kan vel bare få samme tilganger som Gunnar? Han kan alt, så da slipper vi å skrive bestilling.»",
+    valg:["Kopier Gunnar, det er effektivt","Send tilbake: be om rolle i bestillingen","Gi Per admin så han kan fikse selv"], riktig:1,
+    f:"Aldri kopier en annen bruker! Gunnar har samlet tilganger i 30 år. Be lederen beskrive <b>rollen</b> Per trenger, i bestillingen." },
   { fra:"En ansatt i regnskap – på e-post, ingen leder på kopi",
     tekst:"«Kan jeg få admin i økonomisystemet? Det er så tungvint å vente på dere hver gang jeg skal endre noe. Mvh. Mona»",
     valg:["Godkjenn – hun virker grei","Avslå – leder må bestille, og admin er ikke tjenstlig behov","Gi admin i én uke"], riktig:1,
     f:"Ansatte bestiller ikke tilganger til seg selv, og «tungvint» er ikke tjenstlig behov. Svar hyggelig, og be Mona ta det med lederen sin." },
-  { fra:"Systemeier, sak/arkiv – sak i Pureservice",
+  { fra:"Systemeier, sak/arkiv – skriftlig bestilling",
     tekst:"Leverandøren skal oppgradere systemet tirsdag 08–16 og trenger fjerntilgang. Databehandleravtale finnes.",
     valg:["Gi permanent tilgang, så slipper vi dette neste gang","Godkjenn med tidsbegrensning, MFA og logging","Avslå – leverandører er skumle"], riktig:1,
     f:"Leverandørtilgang skal være <b>åpen bare når jobben gjøres</b>: tidsbegrenset, med tofaktor, navngitte personer og logging. Steng etterpå og sjekk loggen." },
-  { fra:"Leder, økonomi – sak i Pureservice",
+  { fra:"Leder, økonomi – skriftlig bestilling",
     tekst:"Kari skal både registrere nye leverandører i leverandørregisteret og attestere og anvise utbetalinger. «Hun er så effektiv!»",
     valg:["Godkjenn – effektivitet er bra","Avslå og forklar arbeidsdeling","Godkjenn, men be henne være forsiktig"], riktig:1,
     f:"Klassisk brudd på <b>arbeidsdeling</b>: den som oppretter leverandøren, skal ikke også kunne betale til den. Kari er sikkert ærlig – men systemet skal ikke kreve at hun er det." },
-  { fra:"Styrer, barnehage – sak i Pureservice",
+  { fra:"Styrer, barnehage – skriftlig bestilling",
     tekst:"Sommervikar Ola skal jobbe 20. juni–10. august og trenger tilgang til foreldrekommunikasjon for sin avdeling.",
     valg:["Godkjenn uten sluttdato","Godkjenn med sluttdato 10. august","Avslå – vikarer får ingen tilgang"], riktig:1,
     f:"Vikarer skal ha det de trenger – men med <b>sluttdato fra dag én</b>. Da rydder systemet opp selv, og du kan ha sommerferie med god samvittighet. 🏖️" },
@@ -856,19 +807,19 @@ const SAKER = [
     tekst:"«Å, forresten, Lærer Lars sluttet for tre uker siden. Kan dere stenge kontoen hans?» Du ser at kontoen ble brukt i går kveld.",
     valg:["Steng i morgen, det haster ikke","Steng nå, sikre loggen og meld avvik","Spør Lars om han har brukt den"], riktig:1,
     f:"Steng <b>med en gang</b>. Kontoen er brukt etter sluttdato, så det er et mulig avvik: sikre loggen, meld i avvikssystemet og varsle leder. Rektoren får en vennlig påminnelse om å melde sluttdato i tide." },
-  { fra:"Avdelingsleder, NAV-kontoret – sak i Pureservice",
+  { fra:"Avdelingsleder, NAV-kontoret – skriftlig bestilling",
     tekst:"«Vi trenger en felles innlogging, <i>nav-felles</i>, som alle i resepsjonen kan bruke. Det er så mye enklere enn at alle logger inn selv.»",
     valg:["Lag felleskonto – enkelt er bra","Avslå: alle skal ha personlig konto","Lag felleskonto, men bytt passord hver måned"], riktig:1,
     f:"Med en felleskonto kan ingen se <b>hvem</b> som gjorde hva – og da er loggen verdiløs. Personlige kontoer, gjerne med rask brukerveksling. «Enklere» er ikke et argument." },
 ];
 function romBestilling(rom){
   return romRamme(rom, `
-  ${ulla(`Her ligger bunken med tilgangssaker. De skal komme fra Pureservice – men noen prøver seg via e-post, Teams og, dessverre, i kantina. Hva gjør du? Husk de seks nøklene!`)}
+  ${ulla(`Her ligger bunken med tilgangssaker. De skal komme som skriftlig bestilling fra leder – men noen prøver seg via e-post, Teams og, dessverre, i kantina. Hva gjør du? Husk de seks nøklene!`)}
   <div class="card" style="background:#eaf5f4;margin-bottom:18px">
     <h3>🧾 Sjekklisten for hver bestilling</h3>
     <ul class="sjekk">
       <li><b>Riktig bestiller?</b> Nærmeste leder (eller den som har fullmakt).</li>
-      <li><b>Riktig kanal?</b> En sak i Pureservice – ikke telefon, e-post eller kantina.</li>
+      <li><b>Riktig kanal?</b> Skriftlig bestilling slik rutinen sier – ikke telefon eller kantina.</li>
       <li><b>Tjenstlig behov?</b> Hvilken arbeidsoppgave krever tilgangen?</li>
       <li><b>Riktig rolle?</b> Standardrolle for stillingen, minst mulig.</li>
       <li><b>Arbeidsdeling ok?</b> Gir kombinasjonen mulighet til å gjøre noe alene?</li>
@@ -977,7 +928,7 @@ const BRUKERE = [
   { n:"Anne Andersen", rolle:"Bilagsregistrering", sist:"I går", hr:"Aktiv – regnskapsmedarbeider", fasit:"behold", f:"Alt stemmer: aktiv, riktig rolle, i bruk." },
   { n:"Sindre Sommer", rolle:"Bilagsregistrering", sist:"14.08.2025", hr:"Sommervikar – kontrakt utløpt", fasit:"fjern", f:"Kontrakten er utløpt. Klassisk spøkelseskonto – og et tegn på at sluttdato ikke ble satt." },
   { n:"Gunnar Gammel", rolle:"Admin, Attestering, Anvisning, Leverandørregister + 3", sist:"I dag", hr:"Aktiv – jobber nå i kultur", fasit:"fjern", f:"Gunnar trenger ingenting i økonomisystemet lenger. Fjern rollene (og ta en hyggelig prat med ham)." },
-  { n:"test123", rolle:"Admin", sist:"03.02.2022", hr:"Finnes ikke i HRM", fasit:"fjern", f:"Testbrukere med admin i produksjon er et yndet mål for angripere. Bort med den!" },
+  { n:"test123", rolle:"Admin", sist:"03.02.2022", hr:"Finnes ikke i ansattlista", fasit:"fjern", f:"Testbrukere med admin i produksjon er et yndet mål for angripere. Bort med den!" },
   { n:"Konsulent Lev AS", rolle:"Fjerntilgang drift", sist:"12.03.2026", hr:"Ekstern – avtalen utløp i mars", fasit:"fjern", f:"Ingen avtale, ingen tilgang. Steng og sjekk når den sist ble brukt." },
   { n:"Mona Mor", rolle:"Attestering", sist:"For 5 måneder siden", hr:"Foreldrepermisjon – tilbake i august", fasit:"behold", f:"Hun er fortsatt ansatt og kommer tilbake. Behold – eller deaktiver midlertidig hvis kommunens rutine sier det." },
   { n:"okonomi-felles", rolle:"Bilagsregistrering, Rapporter", sist:"Forrige uke", hr:"Felleskonto – «noen» vet passordet", fasit:"fjern", f:"Felleskonto uten eier og sporbarhet. Gi de som trenger det personlige kontoer." },
@@ -985,10 +936,10 @@ const BRUKERE = [
 ];
 function romVar(rom){
   return romRamme(rom, `
-  ${ulla(`Det er april, fuglene kvitrer, og systemeier ber om den <b>årlige gjennomgangen</b> av økonomisystemet «Kroner &amp; Øre». Du har tatt ut brukerlista og sammenlignet med HRM. Hvem får bli, og hvem må ut?`)}
+  ${ulla(`Det er april, fuglene kvitrer, og systemeier ber om den <b>årlige gjennomgangen</b> av økonomisystemet «Kroner &amp; Øre». Du har tatt ut brukerlista og sammenlignet med ansattlista. Hvem får bli, og hvem må ut?`)}
   <div class="card ikke-print" style="overflow-x:auto">
     <table class="tab" id="varTab">
-      <thead><tr><th>Bruker</th><th>Roller</th><th>Sist innlogget</th><th>HRM sier</th><th>Din vurdering</th></tr></thead>
+      <thead><tr><th>Bruker</th><th>Roller</th><th>Sist innlogget</th><th>Ansattlista sier</th><th>Din vurdering</th></tr></thead>
       <tbody>
         ${BRUKERE.map((b, i) => `
           <tr data-i="${i}">
@@ -1009,7 +960,7 @@ function romVar(rom){
       <li>Legg den inn i årshjulet, så den ikke «glemmes».</li></ul></div>
     <div class="card"><h3>🔁 Hvordan?</h3><ul class="sjekk">
       <li>Ta ut liste over brukere og roller fra systemet.</li>
-      <li>Sammenlign med HRM: aktive, sluttede, permisjoner.</li>
+      <li>Sammenlign med ansattlista: aktive, sluttede, permisjoner.</li>
       <li>Send hver leder lista for egne ansatte: <i>«Skal disse ha dette?»</i></li>
       <li>Fjern det som ikke bekreftes innen fristen.</li>
       <li>Dokumenter og rapporter til systemeier.</li></ul></div>
@@ -1046,7 +997,7 @@ function initVar(rom){
 /* ---------- Rom 8: Loggboka ---------- */
 const LOGG = [
   { tid:"08:02", t:"Sykepleier Siri åpnet journalen til pasient A. Pasienten står på arbeidslista hennes i dag.", m:false, f:"Helt normalt – hun skal besøke pasienten." },
-  { tid:"09:00", t:"Systemansvarlig endret Siris rolle etter Pureservice-sak 48213.", m:false, f:"Godkjent sak fra Pureservice med saksnummer. Slik skal det se ut." },
+  { tid:"09:00", t:"Systemansvarlig endret Siris rolle etter bestilling 48213.", m:false, f:"Godkjent bestilling med saksnummer. Slik skal det se ut." },
   { tid:"10:30", t:"Lege åpnet journal via NØDTILGANG. Begrunnelse: «Akutt innleggelse, bevisstløs pasient».", m:false, f:"Nødtilgangen ser riktig brukt ut – men den skal likevel kontrolleres i etterkant." },
   { tid:"12:40", t:"Helsefagarbeider Hans åpnet journalen til en pasient som ikke er på lista hans. Pasienten bor i samme gate som Hans. Ingen registrering.", m:true, f:"Snoking hos naboen? Ingen tjenstlig grunn. Klassisk sak – følg opp med leder." },
   { tid:"14:05", t:"Superbruker Sara åpnet 47 journaler på 3 minutter.", m:true, f:"Uvanlig mønster. Kan være en feil, et misbruk eller en kapret konto. Må sjekkes." },
@@ -1124,7 +1075,7 @@ function romBrann(rom){
       <li>Konto i bruk etter at personen har sluttet.</li>
       <li>Delte passord eller felleskontoer med personopplysninger.</li>
       <li>Snoking i journaler eller saker.</li>
-      <li>Tilgang gitt uten godkjent sak i Pureservice.</li></ul></div>
+      <li>Tilgang gitt uten godkjent bestilling.</li></ul></div>
     <div class="card" style="background:#fff4cf"><h3>Kultur slår rutine</h3>
       <p><b>Skam er ikke et sikkerhetstiltak.</b> Hvis folk er redde for å melde avvik, får vi aldri vite om dem – og da kan vi heller ikke fikse dem.</p>
       <p>Den som melder et avvik, skal få et <b>«takk!»</b>, ikke et sukk. Den som melder sin egen tabbe, fortjener en kake. 🎂</p></div>
@@ -1152,11 +1103,11 @@ function initBrann(rom){
 
 /* ---------- Rom 10: Eksamen og diplom ---------- */
 const QUIZ = [
-  { q:"En ny sykepleier starter om en uke. Hvordan skal tilgangen bestilles?", a:["Hun sender e-post til IT selv","Nærmeste leder melder behovet i Pureservice","Kollegaen ringer systemansvarlig","Hun får låne Gunnars passord"], r:1 },
+  { q:"En ny sykepleier starter om en uke. Hvordan skal tilgangen bestilles?", a:["Hun sender e-post til IT selv","Nærmeste leder bestiller skriftlig","Kollegaen ringer systemansvarlig","Hun får låne Gunnars passord"], r:1 },
   { q:"Hva betyr «minste privilegium»?", a:["Ledere får mest tilgang","Gi bare den tilgangen som trengs for jobben","Nyansatte får minst lønn","At admin har minst å gjøre"], r:1 },
-  { q:"Lars skal slutte. Hva er det viktigste lederen hans gjør?", a:["Sender systemansvarlig en SMS","Setter sluttdato i HRM – da deaktiverer eAdm kontoen i Entra","Ber IT slette e-posten hans","Ingenting – kontoen går ut av seg selv"], r:1 },
-  { q:"eAdm har deaktivert Lars i Entra. Hva kan fortsatt være åpent?", a:["Ingenting – integrasjonen tar alt","Systemer med egne kontoer og roller i fagsystemene","Bare e-posten","Kantina"], r:1 },
-  { q:"Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", a:["I innboksen til systemansvarlig","I saken i Pureservice og i revisjonsloggen","I hukommelsen til Gunnar","På en gul lapp"], r:1 },
+  { q:"Lars slutter fredag. Hva er din jobb som systemansvarlig?", a:["Ingenting – IT tar det","Stenge kontoen og fjerne rollene i systemet ditt – og dokumentere det","Vente til noen klager","Bytte passordet hans til «Ha det bra»"], r:1 },
+  { q:"Hva skal alle systemansvarlige ha for systemet sitt?", a:["En gul lapp med passordene","En skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet","En kopi av Gunnars tilganger","Ingenting – det står jo i systemet"], r:1 },
+  { q:"Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", a:["I innboksen til systemansvarlig","I bestillingen (saksnummeret) og i revisjonsloggen","I hukommelsen til Gunnar","På en gul lapp"], r:1 },
   { q:"Hva skal en systemansvarlig kunne dokumentere i kvalitetssystemet?", a:["Bare hvem som har admin","Roller, hvem som har tilgang til hva, rutinene, hvordan uautorisert innsyn hindres, og hvem som har ansvaret","Passordene til alle brukerne","Ingenting – det står jo i systemet"], r:1 },
   { q:"Hva er den beste måten å behandle en som melder sin egen tabbe på?", a:["Kjeft","Ignorer det","Takk dem – og kanskje kake","Legg tabben ut på intranettet"], r:2 },
 ];
@@ -1212,7 +1163,7 @@ function visDiplomSkjema(){
       <div class="navn" id="diplomNavn">${esc(tilstand.navn || DIPLOMNAVN)}</div>
       <p style="margin-top:14px">har gjennomført alle rom i Lekestua og er utnevnt til</p>
       <p style="font-size:1.5rem;font-weight:900;color:var(--coral);margin:.2em 0" id="diplomTittel">${diplomTittel(tilstand.navn)}</p>
-      <p class="muted">med rett til å si «Har du en sak i Pureservice på det?» med et lurt smil.</p>
+      <p class="muted">med rett til å si «Har du en skriftlig bestilling på det?» med et lurt smil.</p>
       <p class="muted" style="font-size:.85rem;margin-top:18px">Utstedt ${new Date().toLocaleDateString("nb-NO", { day:"numeric", month:"long", year:"numeric" })} · Signert: Ugla Ulla 🦉</p>
       <div class="stempel">Godkjent ✔<br>Ugla Ulla</div>
     </div>`;
@@ -1222,18 +1173,18 @@ function visDiplomSkjema(){
 
 /* ---------- Rom 6: Tilgangsverkstedet (oppdiktet øvingssystem) ---------- */
 const SYSTEMER = {
-  "Omsorgsjournalen": { ikon:"🩺", innlogging:"Entra (kommunekonto fra HRM/eAdm), roller settes i systemet", roller:{
+  "Omsorgsjournalen": { ikon:"🩺", innlogging:"Egne brukere i systemet", roller:{
     "Helsefagarbeider":"Lese og skrive i journal for pasienter på egen enhet",
     "Sykepleier":"Som helsefagarbeider, pluss legemiddelhåndtering",
     "Avdelingsleder":"Alle pasienter på enheten, rapporter og arbeidslister",
     "Systemadministrator":"Alt. Kun på egen admin-konto med tofaktor" } },
-  "Kroner & Øre": { ikon:"💰", innlogging:"Entra (kommunekonto fra HRM/eAdm), roller settes i systemet", roller:{
+  "Kroner & Øre": { ikon:"💰", innlogging:"Kommunekontoen (Entra), roller settes i systemet", roller:{
     "Bilagsregistrering":"Registrere inngående fakturaer",
     "Attestering":"Bekrefte at varen eller tjenesten er mottatt",
     "Anvisning":"Godkjenne utbetaling",
     "Leverandørregister":"Opprette og endre leverandører og kontonumre",
     "Rapporter (les)":"Se rapporter, ingen endringer" } },
-  "Skolesekken": { ikon:"🎒", innlogging:"Egne kontoer – ikke koblet til Entra, nås ikke av HRM/eAdm", roller:{
+  "Skolesekken": { ikon:"🎒", innlogging:"Egne brukere i systemet", roller:{
     "Lærer":"Fravær og vurdering i egne fag",
     "Kontaktlærer":"Som lærer, pluss elevsamtaler og foreldrekontakt for egen klasse",
     "Rektor":"Hele skolen" } },
@@ -1266,16 +1217,16 @@ function verkStart(){
       { sak:"48213", type:"ny", tittel:"Ny ansatt: Siri Sykepleier", bestiller:"Leder Lise, hjemmetjenesten",
         tekst:"Siri starter i fast stilling som sykepleier i hjemmetjenesten 4. januar.",
         person:{ navn:"Siri Sykepleier", stilling:"Sykepleier", enhet:"Hjemmetjenesten", leder:"Leder Lise", type:"fast", start:"2027-01-04", slutt:"" },
-        roller:[["Omsorgsjournalen","Sykepleier"]], sjekk:["Meldt av nærmeste leder i Pureservice","Registrert i HRM – kommunekonto fra eAdm","Taushetserklæring signert","Standardrolle for stillingen"], status:"ny" },
+        roller:[["Omsorgsjournalen","Sykepleier"]], sjekk:["Skriftlig bestilt av nærmeste leder","Taushetserklæring signert","Standardrolle for stillingen"], status:"ny" },
       { sak:"48231", type:"ny", tittel:"Sommervikar: Ola Vikar", bestiller:"Leder Lise, hjemmetjenesten",
         tekst:"Ola skal jobbe som sommervikar fra 20. juni til 10. august.",
         person:{ navn:"Ola Vikar", stilling:"Helsefagarbeider, sommervikar", enhet:"Hjemmetjenesten", leder:"Leder Lise", type:"midlertidig", start:"2027-06-20", slutt:"2027-08-10" },
-        roller:[["Omsorgsjournalen","Helsefagarbeider"]], sjekk:["Meldt av nærmeste leder i Pureservice","Taushetserklæring signert","Midlertidig – sluttdato 10.08.2027"], status:"ny" },
+        roller:[["Omsorgsjournalen","Helsefagarbeider"]], sjekk:["Skriftlig bestilt av nærmeste leder","Taushetserklæring signert","Midlertidig – sluttdato 10.08.2027"], status:"ny" },
       { sak:"48240", type:"endring", tittel:"Endring: Anne Andersen", bestiller:"Økonomisjef Kari Kasserer", brukerId:"annand",
         tekst:"«Anne skal ta over leverandøroppfølging og betalinger mens jeg har ferie. Hun trenger Leverandørregister og Anvisning.»",
-        roller:[["Kroner & Øre","Leverandørregister"],["Kroner & Øre","Anvisning"]], sjekk:["Meldt av nærmeste leder i Pureservice"], status:"ny" },
+        roller:[["Kroner & Øre","Leverandørregister"],["Kroner & Øre","Anvisning"]], sjekk:["Skriftlig bestilt av nærmeste leder"], status:"ny" },
       { sak:"48236", type:"slutt", tittel:"Sluttmelding: Lars Lærer", bestiller:"Rektor Rita, Solsiden skole", brukerId:"larlae",
-        tekst:"Lars har sagt opp. Siste arbeidsdag er i dag. Kontoen i Entra deaktiveres av eAdm – du rydder i Nøkkelhuset.", sjekk:["Sluttdato satt i HRM av nærmeste leder","Entra-kontoen deaktiveres av eAdm"], status:"ny" },
+        tekst:"Lars har sagt opp. Siste arbeidsdag er i dag. Steng kontoen og fjern rollene i systemene dine.", sjekk:["Sluttmelding fra nærmeste leder","Sluttdato bekreftet"], status:"ny" },
     ],
     logg:[
       { tid:"03.02.2022 09:15", hvem:"felleskonto it-admin", hva:"Opprettet bruker test123 med Systemadministrator", sak:"" },
@@ -1317,7 +1268,7 @@ const OPPG_V = [
   { t:"1 · Ny ansatt (Siri)", ok: () => { const u = vFinnNavn("Siri Sykepleier"); return !!u && u.roller.some(r => r.navn === "Sykepleier" && r.sak === "48213"); } },
   { t:"2 · Arbeidsdeling (Anne)", ok: () => vBest("48240").status === "tilbake" },
   { t:"3 · Slutter (Lars)", ok: () => vBruker("larlae").status === "deaktivert" },
-  { t:"4 · Dokumentasjon", ok: () => verk.dokSett },
+  { t:"4 · Rutinen", ok: () => verk.dokSett },
   { t:"Ekstra · Vikar (Ola)", ok: () => { const u = vFinnNavn("Ola Vikar"); return !!u && !!u.slutt && u.roller.some(r => r.navn === "Helsefagarbeider" && r.til); }, ekstra:true },
   { t:"Ekstra · Rydd Gunnar", ok: () => vBruker("gungam").roller.length === 0, ekstra:true },
   { t:"Ekstra · Revisjonslogg", ok: () => verk.loggSett, ekstra:true },
@@ -1325,8 +1276,8 @@ const OPPG_V = [
 
 function romVerksted(rom){
   return romRamme(rom, `
-  ${ulla(`Nok teori – nå skal vi <b>gjøre</b> det! Her er <b>Nøkkelhuset</b>, et oppdiktet øvingssystem for tilgangsforvaltning. Det oppfører seg som et ekte system, bare mye strengere. Vi tar sakene fra Pureservice én etter én og ser hva som skjer når noen prøver seg. 🦉`)}
-  <p class="liten" style="margin-top:12px">Nøkkelhuset, personene og fagsystemene er oppdiktet. De ekte systemene ser annerledes ut, men stegene er de samme: sak i Pureservice → kontroll → bruker → rolle med saksnummer og sluttdato → lukk saken → logg.
+  ${ulla(`Nok teori – nå skal vi <b>gjøre</b> det! Her er <b>Nøkkelhuset</b>, et oppdiktet øvingssystem for tilgangsforvaltning. Det oppfører seg som et ekte system, bare mye strengere. Vi tar bestillingene én etter én og ser hva som skjer når noen prøver seg. 🦉`)}
+  <p class="liten" style="margin-top:12px">Nøkkelhuset, personene og fagsystemene er oppdiktet. De ekte systemene ser annerledes ut, men stegene er de samme: skriftlig bestilling → kontroll → bruker → rolle med saksnummer og sluttdato → svar til bestiller → logg.
     <button class="chip" id="vNull" style="margin-left:6px">↺ Tilbakestill øvingen</button></p>
   <div class="oppg" id="vOppg"></div>
   <div id="verk" class="fyll"></div>
@@ -1347,7 +1298,7 @@ function initVerksted(rom){
 function tegnVerk(){
   const el = $("#verk"); if (!el) return;
   const antall = verk.bestillinger.filter(aapen).length;
-  const nav = [["bestillinger","📥 Saker fra Pureservice", antall], ["brukere","👥 Brukere"], ["roller","🏷️ Roller"], ["logg","📜 Revisjonslogg"], ["dok","📄 Dokumentasjon"]];
+  const nav = [["bestillinger","📥 Bestillinger", antall], ["brukere","👥 Brukere"], ["roller","🏷️ Roller"], ["logg","📜 Revisjonslogg"], ["dok","📋 Rutine"]];
   el.innerHTML = `
     <div class="sys">
       <div class="sys-top"><b>🔐 Nøkkelhuset</b><span>Tilgangsforvaltning</span><span class="sys-ovelse">Øvingssystem</span>
@@ -1369,10 +1320,10 @@ function vMeld(type, html){
 
 function vInnhold(){
   if (verk.fane === "bestillinger") return `
-    <h3>📥 Tilgangssaker fra Pureservice</h3><p class="liten" style="margin-top:-.4em">Lederne melder behovet i Pureservice. Sakene havner her hos systemansvarlig.</p>
+    <h3>📥 Innkomne tilgangsbestillinger</h3><p class="liten" style="margin-top:-.4em">Lederne bestiller skriftlig, slik rutinen for systemet sier. Bestillingene havner her hos systemansvarlig.</p>
     ${verk.bestillinger.map(b => { const [st, kl] = bStatus(b); const u = b.person ? vFinnNavn(b.person.navn) : vBruker(b.brukerId); return `
       <div class="bkort">
-        <div class="topp"><b>🎫 Pureservice-sak ${b.sak} · ${esc(b.tittel)}</b><span class="status ${kl}">${st}</span></div>
+        <div class="topp"><b>📝 Bestilling ${b.sak} · ${esc(b.tittel)}</b><span class="status ${kl}">${st}</span></div>
         <div class="liten">Fra: ${esc(b.bestiller)}</div>
         <p style="margin:.4em 0">${b.tekst}</p>
         ${b.roller ? `<div class="liten">Ønsket: ${b.roller.map(([s, r]) => `${SYSTEMER[s].ikon} ${esc(s)} – <b>${esc(r)}</b>`).join(" · ")}</div>` : ""}
@@ -1416,12 +1367,12 @@ function vInnhold(){
 
 /* Tilgangsdokumentasjon etter arkivforskrifta § 5 b – lages fra systemets egne data */
 const DOK_RUTINE = [
-  "Nærmeste leder melder behovet i Pureservice (brukerstøtte). Pureservice-saksnummeret følger tilgangen hele veien.",
+  "Nærmeste leder bestiller skriftlig. Saksnummeret følger tilgangen hele veien.",
   "Systemansvarlig kontrollerer bestiller, tjenstlig behov, rolle og arbeidsdeling.",
   "Brukeren opprettes med tofaktor. Midlertidige får sluttdato fra dag én.",
   "Roller gis bare fra rollekatalogen, med saksnummer og eventuell gyldig-til-dato.",
-  "Jobbytte: gamle roller fjernes, nye bestilles. Slutt: leder setter sluttdato i HRM, og eAdm deaktiverer kontoen i Entra. Systemansvarlig fjerner lokale roller og kontoer senest siste arbeidsdag.",
-  "Saken lukkes i Pureservice med beskrivelse av hva som ble gjort. Alle endringer logges i revisjonsloggen med hvem, hva, når og sak.",
+  "Jobbytte: gamle roller fjernes, nye bestilles. Slutt: leder sier fra, og systemansvarlig stenger kontoen og fjerner rollene senest siste arbeidsdag.",
+  "Bestilleren får svar om hva som ble gjort. Alle endringer logges i revisjonsloggen med hvem, hva, når og sak.",
   "Tilgangene gjennomgås minst årlig sammen med lederne. Rapport til systemeier.",
 ];
 function dokAvvik(){
@@ -1437,10 +1388,10 @@ function dokAvvik(){
 function vDokumentasjon(){
   const aktive = verk.brukere.filter(u => u.status === "aktiv"), avvik = dokAvvik();
   return `
-    <div class="rad" style="justify-content:space-between"><h3 style="margin:0">📄 Tilgangsdokumentasjon</h3><button class="sknapp blaa" data-act="kopierDok">📋 Kopier til kvalitetssystemet</button></div>
-    <p class="liten">Krav: arkivforskrifta § 5 bokstav b (beskyttelse mot uautorisert tilgang). I Gran dokumenterer vi dette for <b>alle</b> systemer. Dokumentasjonen lages fra Nøkkelhuset og er alltid oppdatert. Stand per ${datoNo(iDag())}.</p>
-    ${avvik.length ? `<div class="smelding vis feil"><span class="u">⚠️</span><div><b>${avvik.length} forhold må ryddes før dokumentasjonen er ren:</b><ul style="margin:.3em 0 0;padding-left:1.2em">${avvik.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`
-      : `<div class="smelding vis ok"><span class="u">✅</span><div>Ingen avvik. Dokumentasjonen er ren og klar for kvalitetssystemet.</div></div>`}
+    <div class="rad" style="justify-content:space-between"><h3 style="margin:0">📋 Rutine for tilgangsstyring</h3><button class="sknapp blaa" data-act="kopierDok">📋 Kopier til kvalitetssystemet</button></div>
+    <p class="liten">Krav: arkivforskrifta § 5 bokstav b (beskyttelse mot uautorisert tilgang). Alle systemansvarlige skal ha en slik rutine for sitt system. Denne lages fra Nøkkelhuset og er alltid oppdatert. Stand per ${datoNo(iDag())}.</p>
+    ${avvik.length ? `<div class="smelding vis feil"><span class="u">⚠️</span><div><b>${avvik.length} forhold må ryddes før rutinen er klar:</b><ul style="margin:.3em 0 0;padding-left:1.2em">${avvik.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`
+      : `<div class="smelding vis ok"><span class="u">✅</span><div>Ingen avvik. Rutinen er klar for kvalitetssystemet.</div></div>`}
     <h4 style="margin:1em 0 .3em">1. Hvilke roller finnes</h4>
     <table><tr><th>System</th><th>Innlogging</th><th>Roller</th></tr>${Object.entries(SYSTEMER).map(([s, d]) => `<tr><td>${d.ikon} ${esc(s)}</td><td>${esc(d.innlogging)}</td><td>${Object.keys(d.roller).map(esc).join(", ")}</td></tr>`).join("")}</table>
     <h4 style="margin:1em 0 .3em">2. Hvem har tilgang til hva</h4>
@@ -1453,7 +1404,7 @@ function vDokumentasjon(){
       <li>Tofaktor på ${aktive.filter(u => u.mfa).length} av ${aktive.length} aktive brukere.</li>
       <li>Arbeidsdeling: ${KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(" og ")} kan ikke kombineres – systemet stopper det.</li>
       <li>Egen admin-konto for administratorroller. Ingen felleskontoer.</li>
-      <li>Kommunekontoen i Entra styres av HRM via eAdm og deaktiveres på sluttdato. Skolesekken er ikke koblet til Entra og står derfor på sluttrutinen for manuell stenging.</li>
+      <li>Kontoer stenges og roller fjernes senest siste arbeidsdag etter sluttmelding fra leder.</li>
       <li>Revisjonslogg på alle endringer (${verk.logg.length} hendelser), stikkprøver i oppslagslogg, og årlig gjennomgang.</li>
     </ul>
     <p class="liten">Merknad: loggen viser to eldre endringer fra 2019 og 2022 gjort med felleskontoen it-admin uten saksnummer. Historikk kan ikke rettes i ettertid, men felleskontoen er avviklet.</p>
@@ -1461,20 +1412,20 @@ function vDokumentasjon(){
     <table><tr><th>Rolle</th><th>Ansvar</th></tr>
       <tr><td>Systemeier</td><td>Eier systemet og risikoen, godkjenner rollekatalogen og dokumentasjonen</td></tr>
       <tr><td>Systemansvarlig</td><td>Tildeler, endrer og fjerner tilganger, holder dokumentasjonen oppdatert, leder gjennomgangen</td></tr>
-      <tr><td>Nærmeste leder</td><td>Setter start- og sluttdato i HRM, melder fagtilganger i Pureservice og bekrefter tjenstlig behov</td></tr>
+      <tr><td>Nærmeste leder</td><td>Bestiller skriftlig, bekrefter tjenstlig behov og sier fra ved bytte og slutt</td></tr>
       <tr><td>Arkiv / dokumentforvaltning</td><td>Råd om arkivkrav og bevaring</td></tr></table>`;
 }
 function dokTekst(){
   const aktive = verk.brukere.filter(u => u.status === "aktiv"), avvik = dokAvvik();
   return [
-    `TILGANGSDOKUMENTASJON – Nøkkelhuset (øvingssystem), stand ${datoNo(iDag())}`,
+    `RUTINE FOR TILGANGSSTYRING – Nøkkelhuset (øvingssystem), stand ${datoNo(iDag())}`,
     "Krav: arkivforskrifta § 5 bokstav b. Gran dokumenterer dette for alle systemer.",
     avvik.length ? "\nAVVIK SOM MÅ RYDDES:\n" + avvik.map(x => "- " + x).join("\n") : "\nIngen avvik.",
     "\n1. ROLLER\n" + Object.entries(SYSTEMER).map(([s, d]) => `- ${s} (innlogging: ${d.innlogging}): ${Object.keys(d.roller).join(", ")}`).join("\n"),
     "\n2. HVEM HAR TILGANG TIL HVA\n" + aktive.map(u => `- ${u.navn} (${u.enhet}): ${u.roller.map(r => `${r.navn} [${r.sak || "mangler sak"}]`).join(", ") || "ingen roller"}`).join("\n"),
     "\n3. TILDELING, ENDRING OG FJERNING\n" + DOK_RUTINE.map((x, i) => `${i + 1}. ${x}`).join("\n"),
-    "\n4. HVORDAN UAUTORISERT INNSYN FORHINDRES\n- Rollebasert tilgang med minste privilegium\n- Tofaktor for alle brukere\n- Kommunekontoen i Entra deaktiveres av eAdm på sluttdato fra HRM, manuell stenging av systemer uten Entra-kobling\n- Arbeidsdeling: " + KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(", ") + "\n- Egen admin-konto, ingen felleskontoer\n- Revisjonslogg, stikkprøver og årlig gjennomgang",
-    "\n5. ANSVAR\n- Systemeier: eier systemet og risikoen, godkjenner\n- Systemansvarlig: forvalter tilgangene og dokumentasjonen\n- Nærmeste leder: sluttdato i HRM, bestiller i Pureservice\n- Arkiv/dokumentforvaltning: råd om arkivkrav",
+    "\n4. HVORDAN UAUTORISERT INNSYN FORHINDRES\n- Rollebasert tilgang med minste privilegium\n- Tofaktor for alle brukere\n- Kontoer stenges og roller fjernes senest siste arbeidsdag\n- Arbeidsdeling: " + KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(", ") + "\n- Egen admin-konto, ingen felleskontoer\n- Revisjonslogg, stikkprøver og årlig gjennomgang",
+    "\n5. ANSVAR\n- Systemeier: eier systemet og risikoen, godkjenner\n- Systemansvarlig: forvalter tilgangene og dokumentasjonen\n- Nærmeste leder: bestiller skriftlig, sier fra ved bytte og slutt\n- Arkiv/dokumentforvaltning: råd om arkivkrav",
   ].join("\n");
 }
 
@@ -1491,7 +1442,7 @@ function vNyBrukerSkjema(){
       <label>Ansettelse<select id="vType"><option value="fast" ${p.type === "fast" ? "selected" : ""}>Fast</option><option value="midlertidig" ${p.type === "midlertidig" ? "selected" : ""}>Midlertidig / vikar</option></select></label>
       <label>Startdato<input type="date" id="vStart" value="${p.start}"></label>
       <label id="vSluttLbl">Sluttdato<input type="date" id="vSlutt" value=""></label>
-      <label>Pureservice-sak<input id="vSak" value="${b ? b.sak : ""}" placeholder="f.eks. 48213"></label>
+      <label>Saksnummer<input id="vSak" value="${b ? b.sak : ""}" placeholder="f.eks. 48213"></label>
       <label class="hake"><input type="checkbox" id="vMfa" checked> 🛡️ Krev tofaktor (MFA)</label>
     </div>
     ${b && p.slutt ? `<p class="liten">📌 Saken sier sluttdato ${datoNo(p.slutt)}.</p>` : ""}
@@ -1520,14 +1471,14 @@ function vBrukerDetalj(u){
       <label>Rolle<select id="vRolle">${Object.keys(SYSTEMER[forste].roller).map(r => `<option>${esc(r)}</option>`).join("")}</select></label>
       <label>Gyldig fra<input type="date" id="vFra" value="${u.start > iDag() ? u.start : iDag()}"></label>
       <label>Gyldig til<input type="date" id="vTil" value="${u.slutt}"></label>
-      <label>Pureservice-sak / begrunnelse<input id="vSak" value="${esc(sakFor(u))}" placeholder="f.eks. Tilgangsgjennomgang 2026"></label>
+      <label>Saksnummer / begrunnelse<input id="vSak" value="${esc(sakFor(u))}" placeholder="f.eks. Tilgangsgjennomgang 2026"></label>
     </div>
     <div class="rad">
       <button class="sknapp blaa" data-act="giRolle">✔ Gi rolle</button>
       <button class="sknapp" data-act="kopier">📋 Kopier tilganger fra en kollega …</button>
       <button class="sknapp rod" data-act="deaktiver" style="margin-left:auto">🚪 Deaktiver bruker (slutter)</button>
     </div>
-    <p class="liten">Pureservice-saksnummeret brukes både når du gir, fjerner og deaktiverer – det havner i revisjonsloggen.</p>` : `<p class="liten">Kontoen er stengt. Husk også felles postkasser, delte mapper og eksterne tjenester.</p>`}`;
+    <p class="liten">Saksnummeret brukes både når du gir, fjerner og deaktiverer – det havner i revisjonsloggen.</p>` : `<p class="liten">Kontoen er stengt. Husk også felles postkasser, delte mapper og eksterne tjenester.</p>`}`;
 }
 
 function verkKlikk(e){
@@ -1542,7 +1493,7 @@ function verkKlikk(e){
   if (act === "kopierDok"){
     const t = dokTekst();
     Promise.resolve().then(() => navigator.clipboard.writeText(t))
-      .then(() => vMeld("ok", "Dokumentasjonen er kopiert. Lim den inn i kvalitetssystemet – og be systemeier godkjenne den."))
+      .then(() => vMeld("ok", "Rutinen er kopiert. Lim den inn i kvalitetssystemet – og be systemeier godkjenne den."))
       .catch(() => vMeld("info", "Nettleseren tillot ikke kopiering her. Marker teksten på siden og kopier den manuelt."));
     return;
   }
@@ -1552,7 +1503,7 @@ function verkKlikk(e){
     b.status = "tilbake";
     vLogg(`Sendte bestilling ${b.sak} tilbake til ${b.bestiller}: Leverandørregister og Anvisning bryter med arbeidsdeling`, b.sak);
     tegnVerk();
-    return vMeld("ok", `Sak ${b.sak} er sendt tilbake til lederen i Pureservice, med begrunnelse. Foreslå for lederen at en annen tar anvisning mens hun har ferie – for eksempel en stedfortreder som ikke har leverandørregisteret.`);
+    return vMeld("ok", `Sak ${b.sak} er sendt tilbake til lederen, med begrunnelse. Foreslå for lederen at en annen tar anvisning mens hun har ferie – for eksempel en stedfortreder som ikke har leverandørregisteret.`);
   }
 
   if (act === "lagreBruker"){
@@ -1561,8 +1512,8 @@ function verkKlikk(e){
     const b = vBest(sak);
     if (!navn) return vMeld("feil", "Brukeren må ha et navn. «Ukjent» er ikke en person.");
     if (vFinnNavn(navn)) return vMeld("feil", `${esc(navn)} finnes allerede. Én person, én konto – ingen dubletter.`);
-    if (!sak) return vMeld("feil", "Hvilken Pureservice-sak gjelder dette? <b>Uten sak, ingen bruker.</b> Hvis det ikke er dokumentert, har det ikke skjedd.");
-    if (!b || b.type !== "ny") return vMeld("feil", `Finner ingen Pureservice-sak om ny bruker med nummer «${esc(sak)}».`);
+    if (!sak) return vMeld("feil", "Hvilken bestilling gjelder dette? <b>Uten sak, ingen bruker.</b> Hvis det ikke er dokumentert, har det ikke skjedd.");
+    if (!b || b.type !== "ny") return vMeld("feil", `Finner ingen bestilling om ny bruker med nummer «${esc(sak)}».`);
     if (b.status === "tilbake") return vMeld("feil", `Sak ${b.sak} er sendt tilbake til lederen.`);
     if (b.person.navn.toLowerCase() !== navn.toLowerCase()) return vMeld("feil", `Sak ${b.sak} gjelder ${esc(b.person.navn)}, ikke ${esc(navn)}.`);
     if (!$("#vMfa").checked) return vMeld("feil", "Tofaktor er påkrevd for alle kontoer. Ulla rister på hodet. 🦉 Uten tofaktor holder det med ett stjålet passord.");
@@ -1577,15 +1528,15 @@ function verkKlikk(e){
 
   if (!u) return;
 
-  if (act === "kopier") return vMeld("feil", "Nei, nei, nei! 🙅 <b>Aldri kopier tilganger fra en kollega.</b> Da arver man alt det rare de har samlet opp – spør bare Gunnar. Gi rollen stillingen trenger, ut fra Pureservice-saken.");
+  if (act === "kopier") return vMeld("feil", "Nei, nei, nei! 🙅 <b>Aldri kopier tilganger fra en kollega.</b> Da arver man alt det rare de har samlet opp – spør bare Gunnar. Gi rollen stillingen trenger, ut fra bestillingen.");
 
   if (act === "giRolle"){
     const sys = $("#vSystem").value, r = $("#vRolle").value, fra = $("#vFra").value, til = $("#vTil").value, sak = sakFelt();
     const b = vBest(sak);
-    if (!sak) return vMeld("feil", "Mangler Pureservice-sak. <b>Ingen sak, ingen tilgang.</b>");
+    if (!sak) return vMeld("feil", "Mangler saksnummer. <b>Ingen bestilling, ingen tilgang.</b>");
     if (ADMINROLLER.includes(r)) return vMeld("feil", `Admin-roller gis aldri til den daglige kontoen. De gis til en egen admin-konto (f.eks. <i>${u.id}-adm</i>) med tofaktor – og bare etter godkjenning fra systemeier. Kappa tas bare på når man skal redde verden. 🦸`);
     if (harRolle(u, sys, r)) return vMeld("info", `${esc(u.navn)} har allerede ${esc(r)}. Én gang er nok.`);
-    if (!b) return vMeld("feil", `Finner ingen Pureservice-sak «${esc(sak)}». Ingen sak, ingen tilgang.`);
+    if (!b) return vMeld("feil", `Finner ingen bestilling «${esc(sak)}». Ingen bestilling, ingen tilgang.`);
     if (b.status === "tilbake") return vMeld("feil", `Sak ${b.sak} er sendt tilbake til lederen og kan ikke brukes.`);
     if (b.brukerId !== u.id && !(b.person && b.person.navn === u.navn)) return vMeld("feil", `Sak ${b.sak} gjelder ikke ${esc(u.navn)}.`);
     if (!b.roller || !b.roller.some(([s, x]) => s === sys && x === r)) return vMeld("feil", `Saken gjelder ikke <b>${esc(r)}</b>. Teskje, ikke suppeøse – gi bare det lederen har bedt om: ${(b.roller || []).map(([s, x]) => esc(x)).join(", ") || "ingen roller"}.`);
@@ -1599,7 +1550,7 @@ function verkKlikk(e){
     vLogg(`Ga ${u.navn} rollen ${r} (${sys})${til ? ", gyldig til " + datoNo(til) : ""}`, sak);
     const ferdig = bStatus(b)[0] === "Utført";
     tegnVerk();
-    return vMeld("ok", `${esc(u.navn)} har fått <b>${esc(r)}</b> i ${esc(sys)}.${ferdig ? ` Sak ${b.sak} er utført ✔ – <b>lukk saken i Pureservice</b> og skriv hva som ble gjort, så får lederen beskjed.` : ""}`);
+    return vMeld("ok", `${esc(u.navn)} har fått <b>${esc(r)}</b> i ${esc(sys)}.${ferdig ? ` Sak ${b.sak} er utført ✔ – <b>gi lederen svar</b> om hva som ble gjort.` : ""}`);
   }
 
   if (act === "fjern"){
@@ -1621,7 +1572,7 @@ function verkKlikk(e){
     u.roller = []; u.status = "deaktivert"; u.slutt = iDag();
     vLogg(`Deaktiverte kontoen til ${u.navn} (${u.id})`, sak);
     tegnVerk();
-    return vMeld("ok", `Kontoen er stengt og alle roller er fjernet. Sak ${b.sak} er utført ✔ – lukk den i Pureservice.<br><b>Obs:</b> Skolesekken er ikke koblet til Entra. eAdm deaktiverer Lars i Entra – men uten deg ville han fortsatt kommet inn her. 🗝️`);
+    return vMeld("ok", `Kontoen er stengt og alle roller er fjernet. Sak ${b.sak} er utført ✔ – gi lederen svar.<br><b>Obs:</b> Skolesekken har egne brukere. Uten deg ville Lars fortsatt kommet inn her. 🗝️`);
   }
 }
 
@@ -1634,21 +1585,21 @@ function visJukselapp(){
   </div>
   <div class="rad ikke-print" style="margin:16px 0"><button class="btn sol" id="skrivUtJuks">🖨️ Skriv ut</button><a class="btn lys" href="#/">← Tilbake til Lekestua</a></div>
 
-  <div class="card" style="background:#eaf5f4"><h3 style="font-size:1.3rem">🔑 Riktig person · riktig tilgang · riktig tid · spor av alt</h3></div>
+  <div class="oppdrag"><p class="oppdrag-tittel">📋 Ditt oppdrag: lag en skriftlig rutine for tilgangsstyring for systemet ditt, og legg den i kvalitetssystemet.</p><p style="margin:.4em 0 0">Riktig person · riktig tilgang · riktig tid · spor av alt.</p></div>
 
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>✅ Før du gir en tilgang</h3><ul class="sjekk">
-      <li>Meldt av nærmeste leder i <b>Pureservice</b></li>
+      <li>Skriftlig bestilt av nærmeste leder</li>
       <li>Tjenstlig behov er beskrevet</li>
       <li>Standardrolle – minst mulig</li>
       <li>Arbeidsdeling er ivaretatt</li>
       <li>Sluttdato for vikarer, prosjekter og eksterne</li>
       <li>Tofaktor (MFA) er på</li>
-      <li>Pureservice-saksnummer på rollen – og saken lukkes med hva som ble gjort</li></ul></div>
+      <li>Saksnummer på rollen – og svar til bestiller</li></ul></div>
     <div class="card"><h3>🚪 Livets gang</h3><ul class="sjekk">
-      <li><b>Starter:</b> sak i Pureservice før dag 1, standardrolle, sluttdato ved midlertidig</li>
+      <li><b>Starter:</b> skriftlig bestilling før dag 1, standardrolle, sluttdato ved midlertidig</li>
       <li><b>Bytter:</b> gamle tilganger ut, nye inn</li>
-      <li><b>Slutter:</b> leder setter sluttdato i HRM – eAdm deaktiverer Entra, du rydder resten</li>
+      <li><b>Slutter:</b> du stenger kontoen og fjerner rollene senest siste dag</li>
       <li><b>Permisjon:</b> følg rutinen for deaktivering</li></ul></div>
     <div class="card"><h3>🦸 Spesialkontoer</h3><ul class="sjekk">
       <li>Egen admin-konto, alltid MFA</li>
@@ -1658,7 +1609,7 @@ function visJukselapp(){
       <li>Nødtilgang kontrolleres alltid</li></ul></div>
     <div class="card"><h3>🧹 Gjennomgang</h3><ul class="sjekk">
       <li>Minst årlig – halvårlig for sensitive systemer og admin</li>
-      <li>Sammenlign med HRM</li>
+      <li>Sammenlign med ansattlista</li>
       <li>Ledere bekrefter sine ansatte</li>
       <li>Ikke bekreftet = fjernes</li>
       <li>Rapport til systemeier</li></ul></div>
@@ -1666,15 +1617,13 @@ function visJukselapp(){
       <li>Oppslag, endringer, rolleendringer og admin logges</li>
       <li>Faste stikkprøver</li>
       <li>Se etter: seg selv, familie, naboer, kjendiser, natt og masseoppslag</li></ul></div>
-    <div class="card" style="background:#eaf5f4"><h3>🪪 Entra eller ikke?</h3><ul class="sjekk">
-      <li>Entra sier <b>hvem</b> du er – fagsystemet sier ofte <b>hva</b> du får gjøre</li>
-      <li><b>Sluttdato i HRM</b> → eAdm deaktiverer Entra automatisk</li>
-      <li>Deaktivert i Entra ≠ ryddet: fjern lokale roller</li>
-      <li>Akutt slutt: leder melder til IT i Pureservice straks</li>
-      <li>Uten kobling: steng manuelt – systemet står på sluttrutinen</li>
-      <li>Krev tildeling, ha navngitte gruppeeiere</li>
-      <li>Kjenn bakdørene: lokale admin-, nød-, test- og leverandørkontoer</li></ul></div>
-    <div class="card" style="background:#fff4cf"><h3>📚 Dokumenter i kvalitetssystemet</h3><p style="margin:0 0 .3em;font-size:.9rem">Arkivforskrifta § 5 b – i Gran for <b>alle</b> systemer:</p><ol style="padding-left:1.2em;margin:.3em 0">
+    <div class="card" style="background:#eaf5f4"><h3>🚪 Når noen slutter</h3><ul class="sjekk">
+      <li>De fleste systemer har egne brukere: <b>du</b> stenger</li>
+      <li>Avtal med lederne hvordan du får beskjed</li>
+      <li>Steng senest siste arbeidsdag – ved konflikt straks</li>
+      <li>Kommunekonto-innlogging? Rollene må fortsatt fjernes</li>
+      <li>Kjenn bakdørene: felles-, test-, admin- og leverandørkontoer</li></ul></div>
+    <div class="card" style="background:#fff4cf"><h3>📋 Rutinen din beskriver</h3><p style="margin:0 0 .3em;font-size:.9rem">Arkivforskrifta § 5 b – i Gran for <b>alle</b> systemer:</p><ol style="padding-left:1.2em;margin:.3em 0">
       <li>Hvilke roller som finnes</li><li>Hvem som har tilgang til hva</li><li>Hvordan tilganger gis, endres og fjernes</li><li>Hvordan uautorisert innsyn hindres</li><li>Hvem som har ansvaret</li></ol></div>
     <div class="card" style="background:#fdece7"><h3>🚒 Når noe går galt</h3><ol style="padding-left:1.2em;margin:.3em 0">
       <li>Steng tilgangen</li><li>Si fra og meld avvik</li><li>Sikre loggen</li><li>Vurder melding til Datatilsynet (72 t)</li><li>Vurder å varsle de berørte</li><li>Fiks årsaken – lær, ikke straff</li></ol></div>
@@ -1693,9 +1642,7 @@ function visJukselapp(){
     <dt>Databehandleravtale</dt><dd>Avtale med en leverandør som behandler personopplysninger på kommunens vegne.</dd>
     <dt>Nødtilgang («knus glasset»)</dt><dd>Utvidet tilgang i akutte situasjoner, som alltid begrunnes og kontrolleres etterpå.</dd>
     <dt>Spøkelseskonto</dt><dd>Konto som lever videre etter at eieren har gått. Skremmende, men lett å fjerne.</dd>
-    <dt>HRM</dt><dd>Kommunens HR-system. Her setter lederen start- og sluttdato – og det er kilden til kommunekontoen.</dd>
-    <dt>eAdm</dt><dd>Integrasjonen mellom HRM og Entra. Lager, endrer og deaktiverer kommunekontoen automatisk.</dd>
-    <dt>Microsoft Entra ID</dt><dd>Kommunens brukerkatalog i skyen (het tidligere Azure AD). Her bor kommunekontoen din – styrt fra HRM via eAdm.</dd>
+        <dt>Microsoft Entra ID</dt><dd>Kommunens brukerkatalog i skyen (het tidligere Azure AD). Her bor kommunekontoen din. Noen få fagsystemer bruker den til innlogging.</dd>
     <dt>SSO – enkel pålogging</dt><dd>Du logger inn i fagsystemet med kommunekontoen fra Entra. Ett adgangskort til mange dører.</dd>
     <dt>Entra-gruppe</dt><dd>En gruppe brukere som kan gi tilgang til et system eller en rolle. Den som styrer gruppa, styrer tilgangen.</dd>
     <dt>Gjestekonto</dt><dd>En ekstern person (f.eks. leverandør) som får tilgang med sin egen konto. Skal ha eier og sluttdato.</dd>
@@ -1713,15 +1660,14 @@ const NOTATER = {
     si:["Hvorfor vi er her: tilganger er nøklene til innbyggernes mest private opplysninger.",
         "Opplegget: fem rom på tjue minutter. Dere svarer med håndsopprekning (A, B, C …), jeg klikker.",
         "Alle får jukselappen til slutt – ingen trenger å notere."],
-    sporr:"«Rekk opp hånda: hvem har fått en tilgangsbestilling på Teams, e-post eller i kantina – i stedet for i Pureservice?» (Rekk opp din egen hånd først.)",
+    sporr:"«Rekk opp hånda: hvem har fått en tilgangsbestilling muntlig – på Teams eller i kantina?» (Rekk opp din egen hånd først.)",
     humor:"«Det finnes ingen fasit-politi her. Bortsett fra Ulla. Hun er ugle. Hun ser alt.»",
     videre:"«Vi starter i garderoben.» Trykk →." },
-  garderoben: { tittel:"Garderoben", min:3,
-    mal:"Hvorfor, hvem gjør hva, og hva vi må dokumentere – på tre minutter.",
+  garderoben: { tittel:"Garderoben", min:4,
+    mal:"Hvorfor – og at ALLE systemansvarlige skal lage en rutine for tilgangsstyring.",
     si:["Nøkkelbildet og de tre tabbene: for mye (Gunnar), for lenge (spøkelseskontoer), feil person (gule lapper). Bare pek – ikke les.",
-        "Lovverket med ett blikk. Stopp ved den gule boksen: arkivforskrifta § 5 b og <b>de fem punktene som skal ligge i kvalitetssystemet</b> – for alle systemer.",
-        "Hvem gjør hva: leder melder i <b>Pureservice</b>, systemeier eier, <b>dere</b> utfører, dokumenterer og lukker saken.",
-        "Les flyten høyt: sak i Pureservice → kontroll → bruker → rolle med saksnummer og sluttdato → lukk saken → logg."],
+        "<b>Dagens viktigste budskap – stopp her:</b> Alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet. Les de fem punktene høyt.",
+        "Hvem gjør hva: <b>dere</b> lager rutinen og gjør jobben, systemeier godkjenner, leder bestiller skriftlig og sier fra."],
     sporr:"«Hvem her kjenner en Gunnar?» (Alle gjør det. Ikke be om navn.)",
     humor:"«Passordet ‘Sommer2024!’ – hvis noen rødmet nå, bytter vi det i pausen. Å nei, vi har ikke pause.»",
     videre:"«Nå vet vi hvorfor. Her er de seks nøklene vi jobber med.»" },
@@ -1729,10 +1675,10 @@ const NOTATER = {
     mal:"De seks reglene sitter.",
     si:["Snu alle seks kortene raskt, og si én setning per kort.",
         "Tjenstlig behov og minste privilegium er grunnmuren.",
-        "Sporbarhet: saken i Pureservice er dokumentasjonen – ikke e-posten din."],
+        "Sporbarhet: bestillingen og saksnummeret skal kunne finnes igjen."],
     sporr:"«Hvilken regel bryter vi oftest?» Ta ett svar fra salen.",
     humor:"«Teskje, ikke suppeøse. Ingen har noen gang trengt en suppeøse med lesetilgang.»",
-    videre:"«Når noen slutter, setter lederen sluttdato i HRM, og eAdm deaktiverer kontoen i Entra. Da er alt i orden. Eller …?»" },
+    videre:"«Og når noen slutter – hvem stenger da? Spoiler: det er dere.»" },
   rollespillet: { tittel:"3. Rollespillet", min:7,
     mal:"Alle vet hvem som bestiller, godkjenner og utfører, og hva systemansvarlig har ansvaret for.",
     si:["Gå raskt gjennom de seks rollene. Stopp ved systemansvarlig: «Det er dere!»",
@@ -1747,22 +1693,19 @@ const NOTATER = {
     si:["Klikk deg gjennom Sindre (starter), Hilde (bytter) og Lars (slutter) på tidslinja.",
         "Starter: bestilles før dag 1, standardrolle, sluttdato ved midlertidig ansettelse, tofaktor.",
         "Bytter: det er en slutt pluss en start. De gamle tilgangene skal ut.",
-        "Slutter: leder setter sluttdato i HRM, eAdm deaktiverer Entra. Ved konflikt: meld til IT i Pureservice straks.",
+        "Slutter: steng senest siste arbeidsdag. Ved konflikt: straks.",
         "Nevn spesialtilfellene kort: permisjon, lærlinger, innleide."],
-    sporr:"«Hvordan får dere vite i dag at noen har sluttet?» (Svaret bør være: sluttdato i HRM – men hvem varsler systemene uten kobling?)",
+    sporr:"«Hvordan får dere vite i dag at noen har sluttet?» (Svaret avslører ofte at rutinen mangler en avtale med lederne.)",
     humor:"«‘I går’ er ikke en bestillingsfrist. Det er et rop om hjelp.»",
-    videre:"«Når noen slutter, deaktiverer eAdm kontoen i Entra – og så er alt i orden. Eller …? La oss se på hoveddøra og bakdørene.»" },
-  entra: { tittel:"Hoveddøra og bakdørene", min:4,
-    mal:"Alle vet at sluttdato i HRM styrer Entra via eAdm – og hva integrasjonen ikke når.",
-    si:["Hovedbudskapet: <b>Leder setter sluttdato i HRM – så deaktiverer eAdm tilgangen i Entra.</b> Systemansvarlig sperrer ikke i Entra selv.",
-        "Slagordet: <b>Entra sier hvem du er – fagsystemet sier ofte hva du får gjøre.</b> Deaktivert er ikke det samme som ryddet.",
-        "Tabellen kort: A (full kobling), B (Entra-innlogging, lokale roller), C (ingen kobling).",
-        "Demoen er rommets høydepunkt: trykk steg 1 (leder) og 2 (eAdm) og stopp. «Hvor mange dører står fortsatt åpne?» Så steg 3–4 – det er dere.",
-        "Fra obs-listene, nevn bare tre: ingen sluttdato i HRM = ingen deaktivering, lokale roller lever videre, og bakdører (lokale admin- og leverandørkontoer) som eAdm aldri rører.",
-        "Pek på de seks spørsmålene: «Dette må dere kunne svare på for deres system – svarene går inn i dokumentasjonen.»"],
-    sporr:"«Rekk opp hånda: hvem har et system som IKKE er koblet til Entra?»",
-    humor:"«Å stole på at eAdm tar alt, er som å bytte lås på hoveddøra og la kjellervinduet stå på gløtt.»",
-    videre:"«Nå går vi inn i verkstedet og ser hvordan en sak fra Pureservice blir til en tilgang.»" },
+    videre:"«Når noen slutter – hvem stenger da? La oss se på hoveddøra og bakdørene.»" },
+  entra: { tittel:"Hoveddøra og bakdørene", min:3,
+    mal:"Alle vet at det er systemansvarlig som stenger når noen slutter – i de fleste systemene skjer ingenting av seg selv.",
+    si:["Hovedbudskapet: <b>De fleste av våre rundt 170 systemer har egne brukere. Når noen slutter, er det du som stenger.</b>",
+        "Demoen: trykk steg 1 og 2 og stopp. «Hvor mange dører står fortsatt åpne?» Fire av fem. Så steg 3–4 – det er dere.",
+        "Fra obs-lista, nevn to: avtal med lederne hvordan du får beskjed, og finn bakdørene (felles-, test- og leverandørkontoer)."],
+    sporr:"«Hvordan får dere vite i dag at noen har sluttet?»",
+    humor:"«Å stole på at noen andre stenger, er som å bytte lås på hoveddøra og la kjellervinduet stå på gløtt.»",
+    videre:"«Nå går vi inn i verkstedet og ser hvordan en bestilling blir til en tilgang – og hvordan rutinen ser ut.»" },
   bestillingsluka: { tittel:"Saksbunken", min:10,
     mal:"Salen kan bruke sjekklisten på ekte bestillinger og tør å si nei eller sende tilbake.",
     si:["Vis sjekklisten først, og la den stå som støtte mens dere tar sakene.",
@@ -1774,12 +1717,12 @@ const NOTATER = {
     humor:"«Bestillinger i kantina er som karaoke på julebordet: det føles lurt der og da, men ingen husker detaljene dagen etter.»",
     videre:"«Vi har vurdert bestillinger på papiret. Nå går vi inn i verkstedet og gjør jobben i et system.»" },
   verkstedet: { tittel:"Tilgangsverkstedet", min:6,
-    mal:"Vise helt konkret: fra sak i Pureservice til ferdig, dokumentert tilgang – og at systemet sier nei når noe er feil.",
-    si:["Si at Nøkkelhuset er et oppdiktet øvingssystem. Sakene kommer fra Pureservice; stegene er de samme som i de ekte systemene.",
-        "<b>Sak 48213 Siri (2 min):</b> «Opprett bruker fra saken» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. Si: «Nå lukker jeg saken i Pureservice og skriver hva jeg gjorde.»",
+    mal:"Vise helt konkret: fra bestilling til ferdig, dokumentert tilgang – og at systemet sier nei når noe er feil.",
+    si:["Si at Nøkkelhuset er et oppdiktet øvingssystem. Bestillingene er oppdiktet; stegene er de samme som i de ekte systemene.",
+        "<b>Sak 48213 Siri (2 min):</b> «Opprett bruker fra saken» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. Si: «Nå gir jeg lederen svar om hva jeg gjorde.»",
         "<b>Sak 48240 Anne (1 min):</b> prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».",
-        "<b>Sak 48236 Lars (1 min):</b> åpne ham og trykk «Deaktiver». Pek på meldingen: eAdm tar Entra, men Skolesekken er ikke koblet – kobling til forrige rom.",
-        "<b>Dokumentasjon (1,5 min):</b> de fem punktene fra arkivforskrifta, laget automatisk. «Dette er det dere skal legge i kvalitetssystemet.»",
+        "<b>Sak 48236 Lars (1 min):</b> åpne ham og trykk «Deaktiver». Pek på meldingen: Skolesekken har egne brukere – kobling til forrige rom.",
+        "<b>Rutine og dokumentasjon (1,5 min):</b> de fem punktene, laget automatisk. «Slik ser rutinen dere skal lage, ut. Den legges i kvalitetssystemet.»",
         "Ola, Gunnar og revisjonsloggen er ekstra – hopp over dem i 20-minuttersløpet."],
     sporr:"«Har dere de fem punktene liggende i kvalitetssystemet for systemet deres i dag?»",
     humor:"«Nøkkelhuset er det strengeste systemet i kommunen. Det har aldri gitt noen admin på Teams.»",
@@ -1828,14 +1771,14 @@ const NOTATER = {
         "Ved feil svar: le, forklar med én setning, gå videre.",
         "Seks av sju gir diplom til hele gruppa. Vis det fram."],
     sporr:"Etter quizen: «Hva er det ene dere tar med dere tilbake til jobben i morgen?»",
-    humor:"«Med diplomet følger retten til å spørre «Har du en sak i Pureservice på det?» med et lurt smil.»",
+    humor:"«Med diplomet følger retten til å spørre «Har du en skriftlig bestilling på det?» med et lurt smil.»",
     videre:"«Til slutt: jukselappen.» Trykk →." },
   jukselapp: { tittel:"Jukselappen og avslutning", min:1,
     mal:"Alt oppsummert på én side – og salen går ut med stort giv.",
     si:["Pek på den øverste linja: riktig person, riktig tilgang, riktig tid – og spor av alt.",
         "Pek på den gule boksen: de fem punktene skal ligge i kvalitetssystemet for <b>hvert</b> system. Avtal gjerne en frist.",
         "Del ut jukselappen, og takk for i dag."],
-    sporr:"«Spørsmål kan dere legge inn som sak i Pureservice.» 😉",
+    sporr:"«Hvem har allerede en rutine for tilgangsstyring for systemet sitt? Og hvem lager den denne måneden?»",
     humor:"«Heng jukselappen ved skjermen. Ingen vil le. Kanskje litt. Mest av misunnelse.»",
     videre:"Takk for i dag! 🎉" },
 };

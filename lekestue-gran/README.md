@@ -44,22 +44,23 @@ I spillene har alle svar bokstaver (A, B, C …), så en stor sal kan svare med 
 | Rom | Min | Tema |
 |---|---|---|
 | Forside | 1 | Velkommen |
-| 1. Garderoben | 3 | Hvorfor, hvem gjør hva, flyten fra sak i Pureservice til logg, og de fem punktene i arkivforskrifta § 5 b |
+| 1. Garderoben | 4 | Tilganger er nøkler, de tre tabbene og **dagens viktigste budskap**: alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet |
 | 2. Nøkkelknippet | 2 | Seks regler på snukort |
-| 3. Hoveddøra og bakdørene | 4 | HRM → eAdm → Entra: leder setter sluttdato i HRM, og eAdm deaktiverer kontoen i Entra automatisk. Demo av hva integrasjonen ikke når (lokale roller, systemer uten Entra-kobling, bakdører) |
-| 4. Tilgangsverkstedet | 6 | Øvingssystemet Nøkkelhuset: saker fra Pureservice (Siri, Anne, Lars) og dokumentasjon etter arkivforskrifta |
+| 3. Hoveddøra og bakdørene | 3 | Når noen slutter, er det du som stenger. De fleste av rundt 170 systemer har egne brukere; bare noen få bruker kommunekontoen (Entra). Demo: Lars slutter |
+| 4. Tilgangsverkstedet | 6 | Øvingssystemet Nøkkelhuset: skriftlige bestillinger (Siri, Anne, Lars) og rutinen for tilgangsstyring |
 | 5. Eksamen og diplom | 3 | Sju spørsmål, minst seks riktige gir diplom |
 | Jukselappen | 1 | Avslutning |
 
 **Ekstrarom til fordypning** (ikke med i 20-minuttersløpet): Rollespillet, Livets gang, Saksbunken, Superhelt-hjørnet,
 Vårrengjøringen, Loggboka og Brannøvelsen.
 
-## Brukerstøtte og integrasjon
+## Bestilling og slutt
 
-- Ledere melder behov for fagtilganger i **Pureservice**. Saksnummeret følger tilgangen, og saken lukkes med hva som ble gjort.
-- Kommunekontoen i Entra styres av **HRM via eAdm**. Det viktigste er at lederen setter **sluttdato i HRM**. Da
-  deaktiverer eAdm kontoen i Entra automatisk. Systemansvarlig sperrer ikke i Entra selv, men rydder det integrasjonen
-  ikke når: lokale roller, systemer uten Entra-kobling og lokale admin-, test- og leverandørkontoer.
+- Tilgang gis bare etter **skriftlig bestilling** fra nærmeste leder. Saksnummeret følger tilgangen, og bestilleren får svar
+  om hva som ble gjort. Lekestua nevner bevisst ikke et bestemt bestillingssystem.
+- De fleste systemene har **egne brukere**. Når noen slutter, er det systemansvarlig som stenger kontoen og fjerner rollene.
+- Noen få systemer bruker kommunekontoen (Entra). Den stenges automatisk når leder har satt sluttdato i HRM, men rollene
+  i systemet ligger igjen og må fjernes av systemansvarlig.
 
 ## Arkivloven og dokumentasjon
 
@@ -97,6 +98,6 @@ For å publisere en ny versjon, kjør `railway up` fra denne mappa.
 
 ## PowerPoint-versjon
 
-`Lekestue-Gran-kommune.pptx` er den samme 20-minuttersøkta som lysbilder (23 stykker), med manus og riktige svar i
+`Lekestue-Gran-kommune.pptx` er den samme 20-minuttersøkta som lysbilder (21 stykker), med manus og riktige svar i
 notatfeltet. Quizen har ett spørsmål per lysbilde, så salen kan svare A–D med håndsopprekning. Fila er laget av
 `lag-powerpoint.js` (pptxgenjs).
