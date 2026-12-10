@@ -10,6 +10,10 @@
  *  fsw (nysnø siste døgn mm), qsw (snøsmelting siste døgn mm),
  *  lwc (flytende vann i snøen %), tm (døgntemperatur °C).
  *  Verdiene gjelder kl. 06 hver dag. Datoer etter i dag er NVEs prognose.
+ *
+ *  Svarer ikke NVE for et sted, beholdes forrige publiserte data for stedet
+ *  (fra PREV_URL) med opprinnelig hentetidspunkt i stederHentet, så en
+ *  midlertidig feil hos NVE ikke tømmer appen.
  * ------------------------------------------------------------------ */
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -22,6 +26,17 @@ const out = process.argv[2] || join(here, "nve-sno.json");
 const THEMES = ["sd", "swe", "fsw", "qsw", "lwc", "tm"];
 const DAYS_BACK = 7;
 const DAYS_AHEAD = 9;
+
+const PREV_URL = process.env.NVE_PREV_URL || "https://trond-web.github.io/trond-repos/snovill-skifore/data/nve-sno.json";
+
+async function previous() {
+  try {
+    const res = await fetch(`${PREV_URL}?t=${Date.now()}`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
 
 const iso = (d) => d.toISOString().slice(0, 10);
 
@@ -43,7 +58,7 @@ async function main() {
   const now = new Date();
   const from = iso(new Date(now.getTime() - DAYS_BACK * 86400000));
   const to = iso(new Date(now.getTime() + DAYS_AHEAD * 86400000));
-  const result = { hentet: now.toISOString(), kilde: "NVE/seNorge (gts.nve.no)", steder: {} };
+  const result = { hentet: now.toISOString(), kilde: "NVE/seNorge (gts.nve.no)", steder: {}, stederHentet: {}, feil: [] };
 
   for (const sted of steder) {
     const [x, y] = globalThis.SporetWatch.toUtm33(sted.lat, sted.lon).map(Math.round);
@@ -69,6 +84,17 @@ async function main() {
       console.log(`${sted.navn}: ${days.length} dager, snødybde i dag ${days.find((r) => r.date === iso(now))?.sd ?? "–"} cm`);
     } catch (err) {
       console.log(`::warning::${sted.navn}: ${err.message}`);
+      result.feil.push(sted.navn);
+    }
+  }
+
+  if (result.feil.length) {
+    const prev = await previous();
+    for (const navn of result.feil) {
+      if (!prev?.steder?.[navn]) continue;
+      result.steder[navn] = prev.steder[navn];
+      result.stederHentet[navn] = prev.stederHentet?.[navn] || prev.hentet;
+      console.log(`::warning::${navn}: beholder forrige NVE-data fra ${result.stederHentet[navn]}`);
     }
   }
 
