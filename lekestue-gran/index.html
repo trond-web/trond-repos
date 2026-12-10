@@ -43,6 +43,38 @@ header.top .wrap{display:flex;align-items:center;gap:14px;padding:10px 20px;flex
 /* Generelt */
 main{padding:28px 0 80px}
 #app:focus{outline:none}
+/* Sidevisning: rommene deles i skjermfulle sider – ingen rulling */
+html.sidevis,html.sidevis body{height:100%;overflow:hidden}
+html.sidevis main#app{height:calc(100dvh - var(--hh,64px));box-sizing:border-box;padding:18px 20px 12px;display:flex;flex-direction:column}
+html.sidevis .rom-head{margin-bottom:12px;flex:none}
+html.sidevis .rom-head .stort-ikon{width:64px;height:64px;font-size:2.3rem}
+html.sidevis .rom-head h1{margin:.1em 0 0}
+.sider{flex:1;min-height:0;position:relative}
+.side{height:100%;overflow:hidden}
+.side.rull{overflow-y:auto}
+.side[hidden]{display:none}
+.side-inn{transform-origin:top left;padding:2px 6px 6px 2px}
+.side-inn>:first-child{margin-top:0}
+.side-inn.fyllside{height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+.fyllside>.fyll{flex:1;min-height:0}
+.fyllside #verk .sys{height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+.fyllside #verk .sys-kropp{flex:1;min-height:0}
+.fyllside #verk .sys-main{overflow-y:auto;min-height:0}
+.fyllside #verk .sys-nav{overflow-y:auto}
+html.sidevis .rom-head>div:last-child{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px}
+html.sidevis .rom-head .tag{flex-basis:100%;width:max-content;max-width:max-content}
+html.sidevis .rom-head h1{font-size:2rem;line-height:1.15}
+html.sidevis .rom-head .stort-ikon{width:56px;height:56px;font-size:2rem;box-shadow:3px 3px 0 var(--ink)}
+html.sidevis .rom-foot .btn{padding-top:.45em;padding-bottom:.45em}
+.side.ny .side-inn{animation:sideInn .3s ease}
+@keyframes sideInn{from{opacity:0;transform:translateX(18px) scale(var(--s,1))}to{opacity:1}}
+html.sidevis .rom-foot{margin-top:8px;padding-top:8px;align-items:center;flex:none}
+.side-nav{display:flex;align-items:center;gap:8px;justify-content:center;flex:1}
+.side-nav .prikk{width:12px;height:12px;border-radius:50%;border:2px solid var(--teal);background:transparent;padding:0;cursor:pointer}
+.side-nav .prikk[aria-current="true"]{background:var(--teal);transform:scale(1.15)}
+.side-nav .sidetall{font-weight:800;color:var(--muted);font-size:.85rem;margin-left:6px}
+.bare-forside-nav{flex:none;margin-top:8px;padding-top:8px;border-top:2px dashed var(--line);display:flex}
+@media (prefers-reduced-motion: reduce){.side.ny .side-inn{animation:none}}
 h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
 h1{font-size:2.3rem;margin:.2em 0}
 h2{font-size:1.55rem;margin:1.4em 0 .5em}
@@ -272,6 +304,12 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
   body::before{display:none}
   .card{box-shadow:none}
   main{padding:0}
+  html.sidevis,html.sidevis body{height:auto;overflow:visible}
+  html.sidevis main#app{height:auto;display:block}
+  .side{height:auto;overflow:visible}
+  .side[hidden]{display:block!important}
+  .side-inn{transform:none!important;width:auto!important;animation:none!important}
+  .side-nav,.bare-forside-nav{display:none!important}
 }
 </style>
 </head>
@@ -312,8 +350,8 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
   <div class="card">
     <h3>🎤 Hurtigtaster for presentatøren</h3>
     <table>
-      <tr><td><kbd>→</kbd> <kbd>PgDn</kbd></td><td>Neste steg (blar nedover, og videre til neste rom når du er nederst). Fungerer med de fleste presentasjonsklikkere.</td></tr>
-      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Forrige steg</td></tr>
+      <tr><td><kbd>→</kbd> <kbd>PgDn</kbd></td><td>Neste side (og videre til neste rom etter siste side). Fungerer med de fleste presentasjonsklikkere.</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Forrige side</td></tr>
       <tr><td><kbd>Shift</kbd>+<kbd>→</kbd> / <kbd>←</kbd></td><td>Hopp rett til neste/forrige rom</td></tr>
       <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Gå til rom 1–5 (ekstrarommene åpnes fra forsiden)</td></tr>
       <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Forsiden / jukselappen</td></tr>
@@ -323,6 +361,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Større / mindre tekst (A, A+, A++ for stor sal)</td></tr>
       <tr><td><kbd>P</kbd></td><td>Kaffepause med nedtelling (<kbd>↑</kbd>/<kbd>↓</kbd> endrer minutter)</td></tr>
       <tr><td><kbd>B</kbd></td><td>Svart skjerm</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Bytt mellom sidevisning (ingen rulling) og vanlig rulling</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Lukk pause, svart skjerm og denne boksen</td></tr>
     </table>
     <div class="rad" style="margin-top:14px">
@@ -1153,7 +1192,7 @@ function initEksamen(rom){
 
   function ferdigQuiz(r){
     tilstand.poeng[rom.id] = Math.max(tilstand.poeng[rom.id] || 0, r); lagre();
-    if (r >= 6){ fullfor(rom.id, "Bestått! Dere er tilgangsmestere 🎓"); visDiplomSkjema(); }
+    if (r >= 6){ fullfor(rom.id, "Bestått! Dere er tilgangsmestere 🎓"); visDiplomSkjema(); egenSide($("#diplomSone")); }
     else $("#diplomSone").innerHTML = ulla(`${r} av ${QUIZ.length} – nesten! Vi tar en runde til – Ulla tror på dere. 💪`);
   }
 }
@@ -1287,10 +1326,10 @@ const OPPG_V = [
 function romVerksted(rom){
   return romRamme(rom, `
   ${ulla(`Nok teori – nå skal vi <b>gjøre</b> det! Her er <b>Nøkkelhuset</b>, et oppdiktet øvingssystem for tilgangsforvaltning. Det oppfører seg som et ekte system, bare mye strengere. Vi tar sakene fra Pureservice én etter én og ser hva som skjer når noen prøver seg. 🦉`)}
-  <div class="oppg" id="vOppg"></div>
-  <div id="verk"></div>
   <p class="liten" style="margin-top:12px">Nøkkelhuset, personene og fagsystemene er oppdiktet. De ekte systemene ser annerledes ut, men stegene er de samme: sak i Pureservice → kontroll → bruker → rolle med saksnummer og sluttdato → lukk saken → logg.
     <button class="chip" id="vNull" style="margin-left:6px">↺ Tilbakestill øvingen</button></p>
+  <div class="oppg" id="vOppg"></div>
+  <div id="verk" class="fyll"></div>
   `);
 }
 function initVerksted(rom){
@@ -1979,6 +2018,11 @@ setInterval(meldRom, 3000);
 let sisteMaal = null, sisteTid = 0;
 function steg(dir){
   lukkOverlays();
+  if (sider.length){
+    if (dir > 0) return sideNr < sider.length - 1 ? visSide(sideNr + 1) : hoppRom(1);
+    if (sideNr > 0) return visSide(sideNr - 1);
+    startSist = true; return hoppRom(-1);
+  }
   const topp = $("header.top").offsetHeight + 12;
   const naa = Date.now() - sisteTid < 700 && sisteMaal !== null ? sisteMaal : scrollY;
   const maks = document.documentElement.scrollHeight - innerHeight;
@@ -2006,6 +2050,137 @@ function hoppRom(dir){
   sisteMaal = null;
   if (ny) location.hash = lenke(ny);
 }
+
+/* --- Sidevisning: ingen rulling --- */
+let sideNav = null, sider = [], sideNr = 0, startSist = false, sideObs = null, tilpassVent = 0;
+function sidevisPaa(){ return !tilstand.rull && innerWidth >= 900 && innerHeight >= 500 && !erTalerkortSide(); }
+const DELBAR = ".grid, #quiz, #saker, #rolleSpill, #sannusann, dl.ordliste, .del-opp";
+function lagSider(){
+  const app = $("#app"), h = document.documentElement;
+  sider = []; sideNr = 0; if (sideObs) sideObs.disconnect();
+  const paa = sidevisPaa(); h.classList.toggle("sidevis", paa);
+  if (!paa){ startSist = false; return; }
+  h.style.setProperty("--hh", $("header.top").offsetHeight + "px");
+  const barn = [...app.children];
+  const head = barn[0] && barn[0].classList.contains("rom-head") ? barn.shift() : null;
+  const foot = barn.length && barn[barn.length - 1].classList.contains("rom-foot") ? barn.pop() : null;
+  const nav = document.createElement("div"); nav.className = "side-nav"; nav.setAttribute("aria-label", "Sider");
+  nav.addEventListener("click", e => { const b = e.target.closest("[data-side]"); if (b) visSide(+b.dataset.side); });
+  const hold = document.createElement("div"); hold.className = "sider";
+  const maal = document.createElement("section"), minn = document.createElement("div");
+  maal.className = "side"; minn.className = "side-inn"; maal.appendChild(minn); hold.appendChild(maal);
+  barn.forEach(el => minn.appendChild(el));
+  app.innerHTML = "";
+  if (head) app.appendChild(head);
+  app.appendChild(hold);
+  if (foot){ foot.insertBefore(nav, foot.lastElementChild); app.appendChild(foot); }
+  else { const f = document.createElement("div"); f.className = "bare-forside-nav"; f.appendChild(nav); app.appendChild(f); }
+
+  /* Mål alt i én lang side, og fordel det på skjermfulle sider */
+  const plass = maal.clientHeight, R = el => el.getBoundingClientRect();
+  const enh = [];
+  barn.forEach(el => {
+    const r = R(el);
+    if (r.height > plass * .9 && el.matches(DELBAR) && el.children.length > 1){
+      const rader = [];
+      [...el.children].forEach(k => { const rk = R(k), sist = rader[rader.length - 1];
+        if (sist && Math.abs(sist.top - rk.top) < 4){ sist.els.push(k); sist.bunn = Math.max(sist.bunn, rk.bottom); }
+        else rader.push({ top: rk.top, bunn: rk.bottom, els: [k], wrap: el }); });
+      rader.forEach(x => enh.push(x));
+    } else {
+      const fyll = el.classList.contains("fyll");
+      enh.push({ top: r.top, bunn: fyll ? r.top + Math.min(r.height, plass * .6) : r.bottom, els: [el], h2: el.tagName === "H2", ny: el.classList.contains("nyside"), fyll, tom: r.height < 1 });
+    }
+  });
+  const erTittel = u => /^(H[234]|DT)$/.test(u.els[0].tagName);
+  const seksjonSlutt = i => { let j = i + 1; while (j < enh.length && !enh[j].h2) j++; return j - 1; };
+  const sideListe = []; let cur = null;
+  enh.forEach((u, i) => {
+    let ny = !cur;
+    if (cur && !u.tom && !cur.enh.every(erTittel)){
+      if (u.ny || (cur.fyll && !u.tom)) ny = true;
+      else if (u.h2) ny = enh[seksjonSlutt(i)].bunn - cur.top > plass;
+      else ny = u.bunn - cur.top > (i === enh.length - 1 ? plass / .92 : plass) || (u.fyll && cur.enh.length > 0 && u.top - cur.top > plass * .4);
+    }
+    if (ny){
+      const flytt = [];
+      while (cur && cur.enh.length > 1 && erTittel(cur.enh[cur.enh.length - 1])) flytt.unshift(cur.enh.pop());
+      cur = { top: (flytt[0] || u).top, enh: flytt, fyll: false }; sideListe.push(cur);
+    }
+    cur.enh.push(u); if (u.fyll) cur.fyll = true;
+  });
+  /* Slå sammen en liten siste side med den forrige hvis det nesten får plass */
+  const hoyde = sl => { const synlig = sl.enh.filter(u => !u.tom); return synlig.length ? synlig[synlig.length - 1].bunn - sl.top : 0; };
+  if (sideListe.length > 1){
+    const sist = sideListe[sideListe.length - 1], forr = sideListe[sideListe.length - 2];
+    if (!sist.fyll && !forr.fyll && (hoyde(sist) < plass * .2 || sist.enh.every(u => u.tom))){
+      const syn = sist.enh.filter(u => !u.tom);
+      const tot = syn.length ? syn[syn.length - 1].bunn - forr.top : 0;
+      if (tot <= plass / .85){ forr.enh.push(...sist.enh); sideListe.pop(); }
+    }
+  }
+  hold.innerHTML = "";
+  sideListe.forEach(sl => {
+    const side = document.createElement("section"), inn = document.createElement("div");
+    side.className = "side"; inn.className = "side-inn" + (sl.fyll ? " fyllside" : ""); side.appendChild(inn);
+    let sistWrap = null, sistKlone = null;
+    sl.enh.forEach(u => {
+      if (u.wrap){
+        if (u.wrap !== sistWrap){ sistWrap = u.wrap;
+          sistKlone = u.wrap.dataset.brukt ? u.wrap.cloneNode(false) : u.wrap; sistKlone.removeAttribute("data-brukt");
+          if (sistKlone !== u.wrap) sistKlone.removeAttribute("id"); else u.wrap.dataset.brukt = "1";
+          inn.appendChild(sistKlone); }
+        u.els.forEach(k => sistKlone.appendChild(k));
+      } else { sistWrap = null; u.els.forEach(el => inn.appendChild(el)); }
+    });
+    hold.appendChild(side); sider.push(side);
+  });
+  $$("[data-brukt]", hold).forEach(el => el.removeAttribute("data-brukt"));
+  sideNav = nav; tegnPrikker();
+  sideObs = new MutationObserver(ms => { if (ms.some(m => !m.target.classList || !m.target.classList.contains("side-inn"))) planleggTilpass(); });
+  sider.forEach(sd => sideObs.observe(sd.firstChild, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["class", "open", "hidden"] }));
+  visSide(startSist ? sider.length - 1 : 0, true); startSist = false;
+}
+function tegnPrikker(){
+  if (!sideNav) return;
+  sideNav.innerHTML = sider.length > 1 ? sider.map((_, i) => `<button class="prikk" data-side="${i}" aria-label="Side ${i + 1}"></button>`).join("") + `<span class="sidetall"></span>` : "";
+}
+/* Flytt et element til en egen, ny side og vis den (f.eks. diplomet) */
+function egenSide(el){
+  if (!sider.length || !el) return;
+  const gammel = el.closest(".side");
+  if (gammel && gammel.firstChild.children.length === 1) return visSide(sider.indexOf(gammel));
+  const side = document.createElement("section"), inn = document.createElement("div");
+  side.className = "side"; inn.className = "side-inn"; side.appendChild(inn); inn.appendChild(el);
+  $(".sider").appendChild(side); sider.push(side);
+  if (sideObs) sideObs.observe(inn, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["class", "open", "hidden"] });
+  tegnPrikker(); visSide(sider.length - 1);
+}
+function visSide(n, forste){
+  if (!sider.length) return;
+  sideNr = Math.max(0, Math.min(sider.length - 1, n));
+  sider.forEach((sd, i) => { sd.hidden = i !== sideNr; sd.classList.toggle("ny", i === sideNr && !forste); });
+  $$(".side-nav .prikk").forEach((b, i) => b.setAttribute("aria-current", i === sideNr));
+  const t = $(".side-nav .sidetall"); if (t) t.textContent = `${sideNr + 1} / ${sider.length}`;
+  tilpass();
+}
+function planleggTilpass(){ cancelAnimationFrame(tilpassVent); tilpassVent = requestAnimationFrame(tilpass); }
+function tilpass(){
+  const side = sider[sideNr]; if (!side) return;
+  const inn = side.firstChild, plass = side.clientHeight;
+  if (inn.classList.contains("fyllside")) return;
+  inn.style.transform = ""; inn.style.width = ""; inn.style.removeProperty("--s"); side.classList.remove("rull");
+  let s = 1;
+  for (let i = 0; i < 4 && inn.scrollHeight * s > plass + 1; i++){
+    s = Math.max(.6, Math.min(s, plass / inn.scrollHeight) * (i ? .99 : 1));
+    inn.style.width = (100 / s) + "%";
+    if (s === .6) break;
+  }
+  if (s < 1){ inn.style.transform = `scale(${s})`; inn.style.setProperty("--s", s); }
+  if (inn.scrollHeight * s > plass + 1) side.classList.add("rull");
+}
+addEventListener("resize", () => { if (sidevisPaa() !== document.documentElement.classList.contains("sidevis")) ruter(); else { document.documentElement.style.setProperty("--hh", $("header.top").offsetHeight + "px"); planleggTilpass(); } });
+if (document.fonts) document.fonts.ready.then(planleggTilpass);
 
 /* --- Pause, svart skjerm, hjelp, fullskjerm --- */
 const PAUSETEKSTER = [
@@ -2062,6 +2237,7 @@ function tastatur(e){
     case "n": $("#notatPanel").classList.toggle("vis"); break;
     case "p": $("#pause").classList.contains("vis") ? lukkOverlays() : visPause(); break;
     case "b": case ".": $("#svart").classList.toggle("vis"); break;
+    case "s": tilstand.rull = !tilstand.rull; lagre(); ruter(); toast(tilstand.rull ? "Vanlig rulling" : "Sidevisning – ingen rulling"); break;
     case "?": $("#hjelp").classList.toggle("vis"); break;
     case "+": settStorrelse(Math.min(2, (tilstand.storrelse ?? 1) + 1)); break;
     case "-": settStorrelse(Math.max(0, (tilstand.storrelse ?? 1) - 1)); break;
@@ -2107,6 +2283,7 @@ function ruter(){
   }
   if (rom && rom.id === "garderoben" && !tilstand.klokkeStart){ tilstand.klokkeStart = Date.now(); lagre(); }
   window.scrollTo(0, 0);
+  lagSider();
   oppdaterNotater();
   app.focus({ preventScroll:true });
   meldRom();
@@ -2142,6 +2319,7 @@ function settStorrelse(i){
   $("#storTekst").textContent = STORRELSER[i][1];
   $("#storTekst").title = ["Vanlig tekst", "Storskjerm", "Stor sal – lesbart fra bakerste rad"][i];
   tilstand.storrelse = i; lagre();
+  if (typeof planleggTilpass === "function"){ document.documentElement.style.setProperty("--hh", $("header.top").offsetHeight + "px"); planleggTilpass(); }
 }
 settStorrelse(tilstand.storrelse ?? 1);
 $("#storTekst").addEventListener("click", () => settStorrelse(((tilstand.storrelse ?? 1) + 1) % 3));

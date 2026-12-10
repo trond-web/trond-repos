@@ -11,8 +11,10 @@ Lekestua er laget for å **presenteres** av én person fra egen maskin. Den dele
 2. Trykk **T** for talerkortet. Det åpnes i et eget vindu som du drar over på din egen skjerm. Tillat
    popup-vinduer hvis nettleseren spør.
 3. Dra Lekestua over til projektoren og trykk **F** for fullskjerm.
-4. Bla med **→ / PageDown**, eller med en presentasjonsklikker. Siden blar ett steg om gangen og går videre til neste
-   rom når du er nederst.
+4. Bla med **→ / PageDown**, eller med en presentasjonsklikker. Hvert rom er delt i skjermfulle sider, så det er
+   ingen rulling. Prikkene nederst viser hvor du er, og etter siste side går du videre til neste rom. Innholdet
+   fordeles automatisk etter skjermstørrelse og tekststørrelse. Trykk **S** for å bytte til vanlig rulling (på smale
+   skjermer og mobil brukes alltid rulling).
 
 Talerkortet viser for hvert rom: mål, hva du bør si, spørsmål til salen, en morsom replikk og overgangen til
 neste rom. Det viser også klokka, brukt tid og om du ligger foran eller bak tidsplanen (20 minutter).
