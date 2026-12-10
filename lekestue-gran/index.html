@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lekestue Gran kommune – tilgangsstyring for systemansvarlige</title>
+<meta name="claude:search" content="Lekestue Gran kommune er en leken opplæring i tilgangsstyring for systemansvarlige, laget for å presenteres på storskjerm. Elleve rom med små spill, et øvingssystem for å opprette brukere og gi roller, quiz med diplom og en jukselapp. Har talerkort, tidsplan, kaffepause og hurtigtaster for presentatøren.">
 <meta name="description" content="Lekestue Gran kommune: en leken, trygg og grundig innføring i tilgangsstyring for systemansvarlige.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
 <style>
@@ -176,6 +177,51 @@ input.tekst{font:inherit;border:2px solid var(--ink);border-radius:10px;padding:
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:60;transition:transform .35s cubic-bezier(.3,1.4,.5,1);box-shadow:4px 4px 0 var(--coral)}
 .toast.vis{transform:translateX(-50%) translateY(0)}
 
+/* Tilgangsverkstedet – oppdiktet øvingssystem */
+.oppg{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.oppg span{border:2px solid var(--ink);border-radius:99px;padding:4px 12px;font-weight:800;font-size:.8rem;background:#fff}
+.oppg span.ok{background:#d8f3e3;border-color:var(--ok)}
+.sys{border:3px solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:6px 6px 0 var(--ink);background:#f6f8fb;font-size:.9rem}
+.sys-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#24324a;color:#fff;padding:8px 14px}
+.sys-top b{font-size:1.05rem}
+.sys-top .meta{margin-left:auto;font-size:.78rem;opacity:.85}
+.sys-ovelse{background:var(--sun);color:var(--ink);font-weight:900;font-size:.7rem;padding:2px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:.05em}
+.sys-kropp{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:460px}
+.sys-nav{background:#e9eef5;border-right:2px solid #cfd8e3;padding:10px;display:flex;flex-direction:column;gap:6px}
+.sys-nav button{text-align:left;border:none;background:none;padding:9px 10px;border-radius:8px;font-weight:800;color:#24324a;display:flex;justify-content:space-between;align-items:center}
+.sys-nav button:hover{background:#dbe3ee}
+.sys-nav button.aktiv{background:#24324a;color:#fff}
+.merke{background:var(--coral);color:#fff;border-radius:99px;font-size:.7rem;padding:0 7px}
+.sys-main{padding:16px 18px;min-width:0}
+.sys-main h3{margin-top:0}
+.sys table{width:100%;border-collapse:collapse;background:#fff;border:1.5px solid #cfd8e3;border-radius:8px;overflow:hidden}
+.sys th{background:#eef2f7;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#4a5a70;padding:7px 9px}
+.sys td{padding:8px 9px;border-top:1px solid #e3e9f0;vertical-align:top}
+.sys tr.klikk{cursor:pointer}
+.sys tr.klikk:hover td{background:#fffbe9}
+.sknapp{border:1.5px solid #24324a;background:#fff;color:#24324a;border-radius:8px;padding:6px 11px;font-weight:800;font-size:.85rem}
+.sknapp:hover{background:#eef2f7}
+.sknapp.blaa{background:#2f6fde;border-color:#2f6fde;color:#fff}
+.sknapp.rod{border-color:var(--bad);color:var(--bad)}
+.sknapp.rod:hover{background:#fdece7}
+.felt{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 14px;margin:10px 0}
+.felt label{display:flex;flex-direction:column;font-size:.75rem;font-weight:800;color:#4a5a70;gap:3px}
+.felt input,.felt select{font:inherit;font-size:.92rem;border:1.5px solid #9fb0c5;border-radius:7px;padding:7px 9px;background:#fff;color:var(--ink)}
+.felt label.hake{flex-direction:row;align-items:center;gap:8px;font-size:.9rem;color:var(--ink)}
+.status{display:inline-block;border-radius:99px;padding:1px 9px;font-size:.75rem;font-weight:900}
+.st-ny{background:#ffe3a3}.st-ok{background:#d8f3e3}.st-tilbake{background:#e6dcff}.st-av{background:#e3e6ea}
+.st-konflikt{background:#fbdcd4;color:var(--bad)}
+.smelding{display:none;margin:10px 0;padding:10px 14px;border-radius:10px;border:2px solid;font-size:.9rem}
+.smelding.vis{display:flex;gap:10px;align-items:flex-start}
+.smelding.feil{background:#fdece7;border-color:var(--bad)}
+.smelding.ok{background:#e4f6ec;border-color:var(--ok)}
+.smelding.info{background:#eaf2ff;border-color:#2f6fde}
+.smelding .u{font-size:1.6rem;line-height:1}
+.bkort{background:#fff;border:1.5px solid #cfd8e3;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.bkort .topp{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.liten{font-size:.78rem;color:#4a5a70}
+@media (max-width:760px){.sys-kropp{grid-template-columns:1fr}.sys-nav{flex-direction:row;flex-wrap:wrap;border-right:none;border-bottom:2px solid #cfd8e3}}
+
 /* Presentatørverktøy */
 .overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:30px}
 .overlay.vis{display:flex}
@@ -259,9 +305,9 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>→</kbd> <kbd>PgDn</kbd></td><td>Neste steg (blar nedover, og videre til neste rom når du er nederst). Fungerer med de fleste presentasjonsklikkere.</td></tr>
       <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Forrige steg</td></tr>
       <tr><td><kbd>Shift</kbd>+<kbd>→</kbd> / <kbd>←</kbd></td><td>Hopp rett til neste/forrige rom</td></tr>
-      <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Gå til rom 1–10</td></tr>
+      <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Gå til rom 1–10 (rom 11 nås med pilene)</td></tr>
       <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Forsiden / jukselappen</td></tr>
-      <tr><td><kbd>T</kbd></td><td>Talerkort i eget vindu – dra det over på din egen skjerm</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Talerkort i eget vindu – dra det over på din egen skjerm. I claude.ai: åpne lenken en gang til med <b>#talerkort</b> på slutten.</td></tr>
       <tr><td><kbd>N</kbd></td><td>Notater nederst på skjermen (bare når du har én skjerm og salen ikke ser)</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fullskjerm av/på</td></tr>
       <tr><td><kbd>P</kbd></td><td>Kaffepause med nedtelling (<kbd>↑</kbd>/<kbd>↓</kbd> endrer minutter)</td></tr>
@@ -275,6 +321,22 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
   </div>
 </div>
 <aside id="notatPanel" aria-live="polite"></aside>
+<div class="overlay" id="tkInfo" aria-hidden="true">
+  <div class="card" style="max-width:640px">
+    <h3>🗒️ Talerkort i eget vindu</h3>
+    <p>Her får ikke Lekestua lov til å åpne et nytt vindu selv. Gjør slik i stedet:</p>
+    <ol>
+      <li>Åpne Lekestua-lenken <b>en gang til</b> i et nytt nettleservindu, og legg til <b>#talerkort</b> på slutten av adressen.</li>
+      <li>Dra det vinduet over på din egen skjerm. Denne visningen går på projektoren.</li>
+      <li>Talerkortet følger med automatisk når nettleseren tillater det. Hvis ikke, blar du i det selv.</li>
+    </ol>
+    <div class="rad" style="margin-top:12px">
+      <button class="btn" id="tkHer">Gjør dette vinduet til talerkort</button>
+      <button class="btn lys" id="tkNotater">Vis notatene nederst her (N)</button>
+      <button class="btn lys" id="tkLukk">Lukk</button>
+    </div>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -306,6 +368,7 @@ const ROM = [
   { id:"rollespillet", ikon:"🎭", farge:"var(--lilac)", tittel:"Rollespillet", under:"Hvem gjør hva?" },
   { id:"livetsgang", ikon:"🚪", farge:"var(--mint)", tittel:"Livets gang", under:"Starter, bytter, slutter" },
   { id:"bestillingsluka", ikon:"📮", farge:"#ffd4c7", tittel:"Bestillingsluka", under:"Godkjenne eller avslå?" },
+  { id:"verkstedet", ikon:"🔧", farge:"var(--mint)", tittel:"Tilgangsverkstedet", under:"Slik gjør du det i praksis" },
   { id:"superhelt", ikon:"🦸", farge:"var(--sky)", tittel:"Superhelt-hjørnet", under:"Admin-, service- og leverandørkontoer" },
   { id:"varrengjoring", ikon:"🧹", farge:"var(--sun)", tittel:"Vårrengjøringen", under:"Gjennomgang av tilganger" },
   { id:"loggboka", ikon:"🔍", farge:"var(--lilac)", tittel:"Loggboka", under:"Hvem snoket hvor?" },
@@ -361,7 +424,7 @@ function visForside(){
       <span class="tag">For systemansvarlige i Gran kommune</span>
       <h1>Velkommen til Lekestua! 🧸</h1>
       <p style="font-size:1.1rem">I dag skal vi lære alt om å <b>administrere tilganger</b> – hvem som skal få komme inn hvor, når de skal ut igjen, og hva vi gjør når noen har rotet seg inn på feil rom.</p>
-      <p class="muted">Ti rom, ca. en time, null kjedelige PowerPoint-ark. Dere svarer, jeg klikker – og Ugla Ulla holder styr på poengene.</p>
+      <p class="muted">Elleve rom, drøyt en time, null kjedelige PowerPoint-ark. Dere svarer, jeg klikker – og Ugla Ulla holder styr på poengene.</p>
       <div class="rad" style="margin-top:16px">
         <a class="btn korall" href="#/${forste ? forste.id : "eksamen"}">${n === 0 ? "Start leken →" : forste ? "Fortsett der vi slapp →" : "Se diplomet 🎓"}</a>
       </div>
@@ -423,9 +486,22 @@ function romGarderoben(rom){
       <li><b>Forvaltningsloven § 13:</b> Taushetsplikt – og taushetsplikt betyr også at kolleger uten tjenstlig behov ikke skal kunne lese.</li>
       <li><b>Pasientjournalloven § 16:</b> Forbudt å lese, søke etter eller tilegne seg helseopplysninger uten at det trengs for jobben.</li>
       <li><b>Normen</b> (Norm for informasjonssikkerhet og personvern i helse- og omsorgssektoren): konkrete krav til tilgangsstyring og logging for helse og omsorg.</li>
+      <li><b>Arkivloven og arkivforskrifta § 5 bokstav b:</b> Systemer med arkivverdig dokumentasjon skal være beskyttet mot uautorisert tilgang. Det oppfylles gjennom tilgangsstyring, roller og autorisasjoner i fagsystemet – og det må kunne <b>dokumenteres</b>.</li>
     </ul>
   </div>
-  ${ulla(`Du trenger ikke kunne paragrafene utenat. Husk heller dette: <b>Riktig person, riktig tilgang, riktig tid – og spor av alt.</b> Det er hele faget i én setning. Resten er detaljer (og litt moro).`)}
+  <div class="card" style="background:#fff4cf;margin:14px 0">
+    <h3>📚 Dette skal hver systemansvarlig kunne dokumentere – i kvalitetssystemet</h3>
+    <p style="margin-top:0">Kravet i arkivforskrifta gjelder systemer med arkivverdig dokumentasjon. <b>I Gran gjør vi det for alle systemer</b>, uansett innhold – det er god praksis, og da slipper vi å diskutere hvilke systemer som «teller».</p>
+    <ol style="margin:.3em 0 0;padding-left:1.3em">
+      <li><b>Hvilke roller</b> som finnes i systemet</li>
+      <li><b>Hvilke brukere</b> som har tilgang til hvilke opplysninger</li>
+      <li><b>Hvordan</b> tilganger tildeles, endres og fjernes</li>
+      <li><b>Hvordan uautorisert innsyn forhindres</b></li>
+      <li><b>Hvem som har ansvaret</b> for tilgangsforvaltningen</li>
+    </ol>
+    <p class="muted" style="margin-bottom:0;font-size:.9rem">Vi kommer tilbake til alle fem i løpet av dagen – og i Tilgangsverkstedet lager vi dokumentasjonen på ekte.</p>
+  </div>
+  ${ulla(`Du trenger ikke kunne paragrafene utenat. Husk heller dette: <b>Riktig person, riktig tilgang, riktig tid – og spor av alt.</b> Det er hele faget i én setning. Og husk: <b>det du gjør, skal kunne dokumenteres</b>. Resten er detaljer (og litt moro).`)}
   `);
 }
 
@@ -479,6 +555,7 @@ const OPPGAVER = [
   { t:"Leder den årlige gjennomgangen av tilganger og rydder opp.", r:"systemansvarlig", f:"Systemansvarlig driver gjennomgangen, lederne bekrefter hvem som skal ha hva, og systemeier får rapporten." },
   { t:"Gir råd om personvern, men har ikke selv ansvaret for at det gjøres riktig.", r:"pvo", f:"Personvernombudet er rådgiver og vaktbikkje – ikke den som gjør jobben." },
   { t:"Sier fra hvis jeg oppdager at jeg har tilgang til mer enn jeg trenger.", r:"ansatt", f:"Alle har et ansvar. Den som oppdager for mye tilgang, skal si fra." },
+  { t:"Dokumenterer roller, brukere, rutiner og ansvar for systemet i kvalitetssystemet.", r:"systemansvarlig", f:"Systemansvarlig holder dokumentasjonen oppdatert – systemeier godkjenner og eier den. Kravet kommer blant annet fra arkivforskrifta § 5 b." },
   { t:"Svarer kolleger som lurer på hvordan man registrerer i systemet.", r:"superbruker", f:"Superbrukeren er kollegenes beste venn i hverdagen." },
   { t:"Godkjenner at leverandøren får fjerntilgang for en oppgradering.", r:"systemeier", f:"Leverandørtilgang er en risiko systemeier må godkjenne. Systemansvarlig gjennomfører." },
 ];
@@ -516,7 +593,7 @@ function initRoller(rom){
       svar.innerHTML = (ok ? "✅ Riktig! " : `❌ Nesten! Det er <b>${ROLLER[o.r].navn}</b>. `) + o.f;
       besvart++; if (ok) riktige++;
       $("#rollePoeng").textContent = `${riktige} / ${OPPGAVER.length}`;
-      if (besvart === OPPGAVER.length){ tilstand.poeng[rom.id] = riktige; fullfor(rom.id, riktige >= 7 ? "Rollespill mestret! 🎭" : "Rollespill fullført – les forklaringene en gang til 🎭"); }
+      if (besvart === OPPGAVER.length){ tilstand.poeng[rom.id] = riktige; fullfor(rom.id, riktige >= 8 ? "Rollespill mestret! 🎭" : "Rollespill fullført – les forklaringene en gang til 🎭"); }
     }));
   });
 }
@@ -901,11 +978,12 @@ const QUIZ = [
   { q:"Hvor ofte bør tilganger minst gjennomgås?", a:["Aldri, hvis ingen klager","Hvert tiende år","Minst én gang i året – oftere for sensitive systemer","Bare når Datatilsynet ringer"], r:2 },
   { q:"Du oppdager at en sluttet ansatt har brukt kontoen sin. Hva er det første du gjør?", a:["Sender e-post til personen","Stenger tilgangen med en gang","Venter til mandag","Sletter loggen så ingen blir lei seg"], r:1 },
   { q:"Innen hvor lang tid skal et brudd på personopplysningssikkerheten som hovedregel meldes til Datatilsynet?", a:["24 timer","72 timer","30 dager","Det trengs ikke"], r:1 },
+  { q:"Hva skal en systemansvarlig kunne dokumentere i kvalitetssystemet?", a:["Bare hvem som har admin","Roller, hvem som har tilgang til hva, rutinene for tildeling og fjerning, hvordan uautorisert innsyn hindres, og hvem som har ansvaret","Passordene til alle brukerne","Ingenting – det står jo i systemet"], r:1 },
   { q:"Hva er den beste måten å behandle en som melder sin egen tabbe på?", a:["Kjeft","Ignorer det","Takk dem – og kanskje kake","Legg tabben ut på intranettet"], r:2 },
 ];
 function romEksamen(rom){
   return romRamme(rom, `
-  ${ulla(`Siste rom! Ni spørsmål til hele salen. Rekk opp hånda for svaret dere tror på – flertallet bestemmer. Får dere minst sju riktige, blir dere offisielt utnevnt til <b>Tilgangsmestere i Gran kommune</b>. Ingen stress – Lekestua har ubegrenset med omprøver. 🎓`)}
+  ${ulla(`Siste rom! Ti spørsmål til hele salen. Rekk opp hånda for svaret dere tror på – flertallet bestemmer. Får dere minst sju riktige, blir dere offisielt utnevnt til <b>Tilgangsmestere i Gran kommune</b>. Ingen stress – Lekestua har ubegrenset med omprøver. 🎓`)}
   <div id="quiz">
     ${QUIZ.map((s, i) => `
       <div class="card sak" data-i="${i}">
@@ -960,7 +1038,411 @@ function visDiplomSkjema(){
       <div class="stempel">Godkjent ✔<br>Ugla Ulla</div>
     </div>`;
   $("#navnFelt").addEventListener("input", e => { tilstand.navn = e.target.value; lagre(); $("#diplomNavn").textContent = e.target.value || DIPLOMNAVN; $("#diplomTittel").textContent = diplomTittel(e.target.value); });
-  $("#skrivUt").addEventListener("click", () => window.print());
+  $("#skrivUt").addEventListener("click", skrivUt);
+}
+
+/* ---------- Rom 6: Tilgangsverkstedet (oppdiktet øvingssystem) ---------- */
+const SYSTEMER = {
+  "Omsorgsjournalen": { ikon:"🩺", roller:{
+    "Helsefagarbeider":"Lese og skrive i journal for pasienter på egen enhet",
+    "Sykepleier":"Som helsefagarbeider, pluss legemiddelhåndtering",
+    "Avdelingsleder":"Alle pasienter på enheten, rapporter og arbeidslister",
+    "Systemadministrator":"Alt. Kun på egen admin-konto med tofaktor" } },
+  "Kroner & Øre": { ikon:"💰", roller:{
+    "Bilagsregistrering":"Registrere inngående fakturaer",
+    "Attestering":"Bekrefte at varen eller tjenesten er mottatt",
+    "Anvisning":"Godkjenne utbetaling",
+    "Leverandørregister":"Opprette og endre leverandører og kontonumre",
+    "Rapporter (les)":"Se rapporter, ingen endringer" } },
+  "Skolesekken": { ikon:"🎒", roller:{
+    "Lærer":"Fravær og vurdering i egne fag",
+    "Kontaktlærer":"Som lærer, pluss elevsamtaler og foreldrekontakt for egen klasse",
+    "Rektor":"Hele skolen" } },
+};
+const KONFLIKTER = [
+  ["Leverandørregister", "Anvisning", "Den som legger inn kontonummeret, skal ikke også kunne godkjenne utbetalingen."],
+  ["Attestering", "Anvisning", "Den som bekrefter at varen er mottatt, skal ikke også kunne godkjenne betalingen."],
+];
+const ADMINROLLER = ["Systemadministrator"];
+const iDag = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const datoNo = s => s ? s.split("-").reverse().join(".") : "–";
+const rolle = (system, navn, fra, til = "", sak = "") => ({ system, navn, fra, til, sak });
+const brukernavn = navn => { const d = navn.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").replace(/[^a-z ]/g, "").split(" ").filter(Boolean); return (d[0] || "").slice(0, 3) + (d[d.length - 1] || "").slice(0, 3); };
+
+function verkStart(){
+  return {
+    fane:"bestillinger", brukerId:null, nyFra:null, loggSett:false, dokSett:false, sisteSak:{},
+    brukere:[
+      { id:"gungam", navn:"Gunnar Gammel", stilling:"Konsulent", enhet:"Kultur", leder:"Kulturleder Kåre", type:"fast", start:"1994-08-01", slutt:"", mfa:true, status:"aktiv",
+        roller:[ rolle("Kroner & Øre","Attestering","2001-03-01"), rolle("Kroner & Øre","Anvisning","2004-09-15"), rolle("Kroner & Øre","Leverandørregister","2004-09-15"),
+                 rolle("Omsorgsjournalen","Avdelingsleder","2009-01-05"), rolle("Skolesekken","Rektor","2015-08-10","","2015/88") ] },
+      { id:"larlae", navn:"Lars Lærer", stilling:"Lektor", enhet:"Solsiden skole", leder:"Rektor Rita", type:"fast", start:"2012-08-15", slutt:"", mfa:true, status:"aktiv",
+        roller:[ rolle("Skolesekken","Lærer","2012-08-15","","2012/301"), rolle("Skolesekken","Kontaktlærer","2020-08-17","","2020/544") ] },
+      { id:"annand", navn:"Anne Andersen", stilling:"Regnskapsmedarbeider", enhet:"Økonomi", leder:"Økonomisjef Kari Kasserer", type:"fast", start:"2021-02-01", slutt:"", mfa:true, status:"aktiv",
+        roller:[ rolle("Kroner & Øre","Bilagsregistrering","2021-02-01","","2021/77") ] },
+      { id:"karkas", navn:"Kari Kasserer", stilling:"Økonomisjef", enhet:"Økonomi", leder:"Kommunalsjef Kjell", type:"fast", start:"2018-05-02", slutt:"", mfa:true, status:"aktiv",
+        roller:[ rolle("Kroner & Øre","Anvisning","2018-05-02","","2018/210"), rolle("Kroner & Øre","Rapporter (les)","2018-05-02","","2018/210") ] },
+    ],
+    bestillinger:[
+      { sak:"2026/2231", type:"ny", tittel:"Ny ansatt: Siri Sykepleier", bestiller:"Leder Lise, hjemmetjenesten",
+        tekst:"Siri starter i fast stilling som sykepleier i hjemmetjenesten 4. januar.",
+        person:{ navn:"Siri Sykepleier", stilling:"Sykepleier", enhet:"Hjemmetjenesten", leder:"Leder Lise", type:"fast", start:"2027-01-04", slutt:"" },
+        roller:[["Omsorgsjournalen","Sykepleier"]], sjekk:["Bestilt av nærmeste leder i skjemaet","Taushetserklæring signert","Standardrolle for stillingen"], status:"ny" },
+      { sak:"2026/2240", type:"ny", tittel:"Sommervikar: Ola Vikar", bestiller:"Leder Lise, hjemmetjenesten",
+        tekst:"Ola skal jobbe som sommervikar fra 20. juni til 10. august.",
+        person:{ navn:"Ola Vikar", stilling:"Helsefagarbeider, sommervikar", enhet:"Hjemmetjenesten", leder:"Leder Lise", type:"midlertidig", start:"2027-06-20", slutt:"2027-08-10" },
+        roller:[["Omsorgsjournalen","Helsefagarbeider"]], sjekk:["Bestilt av nærmeste leder i skjemaet","Taushetserklæring signert","Midlertidig – sluttdato 10.08.2027"], status:"ny" },
+      { sak:"2026/2250", type:"endring", tittel:"Endring: Anne Andersen", bestiller:"Økonomisjef Kari Kasserer", brukerId:"annand",
+        tekst:"«Anne skal ta over leverandøroppfølging og betalinger mens jeg har ferie. Hun trenger Leverandørregister og Anvisning.»",
+        roller:[["Kroner & Øre","Leverandørregister"],["Kroner & Øre","Anvisning"]], sjekk:["Bestilt av nærmeste leder i skjemaet"], status:"ny" },
+      { sak:"2026/2245", type:"slutt", tittel:"Sluttmelding: Lars Lærer", bestiller:"Rektor Rita, Solsiden skole", brukerId:"larlae",
+        tekst:"Lars har sagt opp. Siste arbeidsdag er i dag.", sjekk:["Meldt av nærmeste leder","Sluttdato bekreftet av HR"], status:"ny" },
+    ],
+    logg:[
+      { tid:"03.02.2022 09:15", hvem:"felleskonto it-admin", hva:"Opprettet bruker test123 med Systemadministrator", sak:"" },
+      { tid:"20.06.2019 14:02", hvem:"felleskonto it-admin", hva:"Ga Gunnar Gammel rollen Anvisning (Kroner & Øre)", sak:"" },
+    ],
+  };
+}
+let verk = verkStart(), verkRom = null;
+
+const vBruker = id => verk.brukere.find(b => b.id === id);
+const vFinnNavn = navn => verk.brukere.find(b => b.navn.toLowerCase() === String(navn).trim().toLowerCase());
+const vBest = sak => verk.bestillinger.find(b => b.sak === String(sak).trim());
+const harRolle = (u, s, r) => u.roller.some(x => x.system === s && x.navn === r);
+function vLogg(hva, sak){
+  const d = new Date();
+  verk.logg.unshift({ tid: `${datoNo(iDag())} ${d.toLocaleTimeString("nb-NO", { hour:"2-digit", minute:"2-digit" })}`, hvem:"Systemansvarlig (deg)", hva, sak, egen:true });
+}
+function bStatus(b){
+  if (b.status === "tilbake") return ["Sendt tilbake", "st-tilbake"];
+  if (b.type === "ny"){
+    const u = vFinnNavn(b.person.navn);
+    if (u && b.roller.every(([s, r]) => harRolle(u, s, r))) return ["Utført", "st-ok"];
+    if (u) return ["Påbegynt", "st-ny"];
+  }
+  if (b.type === "slutt" && vBruker(b.brukerId).status === "deaktivert") return ["Utført", "st-ok"];
+  if (b.type === "endring" && b.roller.every(([s, r]) => harRolle(vBruker(b.brukerId), s, r))) return ["Utført", "st-ok"];
+  return ["Ny", "st-ny"];
+}
+const aapen = b => !["Utført", "Sendt tilbake"].includes(bStatus(b)[0]);
+function sakFor(u){
+  const b = verk.bestillinger.find(b => aapen(b) && (b.brukerId === u.id || (b.person && b.person.navn === u.navn)));
+  return b ? b.sak : (verk.sisteSak[u.id] || "");
+}
+function konflikterFor(navnListe){
+  return KONFLIKTER.filter(([a, b]) => navnListe.includes(a) && navnListe.includes(b));
+}
+
+const OPPG_V = [
+  { t:"1 · Ny ansatt (Siri)", ok: () => { const u = vFinnNavn("Siri Sykepleier"); return !!u && u.roller.some(r => r.navn === "Sykepleier" && r.sak === "2026/2231"); } },
+  { t:"2 · Vikar med sluttdato (Ola)", ok: () => { const u = vFinnNavn("Ola Vikar"); return !!u && !!u.slutt && u.roller.some(r => r.navn === "Helsefagarbeider" && r.til); } },
+  { t:"3 · Arbeidsdeling (Anne)", ok: () => vBest("2026/2250").status === "tilbake" },
+  { t:"4 · Slutter (Lars)", ok: () => vBruker("larlae").status === "deaktivert" },
+  { t:"5 · Rydd opp (Gunnar)", ok: () => vBruker("gungam").roller.length === 0 },
+  { t:"6 · Revisjonsloggen", ok: () => verk.loggSett },
+  { t:"7 · Dokumentasjon", ok: () => verk.dokSett },
+];
+
+function romVerksted(rom){
+  return romRamme(rom, `
+  ${ulla(`Nok teori – nå skal vi <b>gjøre</b> det! Her er <b>Nøkkelhuset</b>, et oppdiktet øvingssystem for tilgangsforvaltning. Det oppfører seg som et ekte system, bare mye strengere. Vi tar bestillingene i innboksen én etter én og ser hva som skjer når noen prøver seg. 🦉`)}
+  <div class="oppg" id="vOppg"></div>
+  <div id="verk"></div>
+  <p class="liten" style="margin-top:12px">Nøkkelhuset, personene og fagsystemene er oppdiktet. De ekte systemene ser annerledes ut, men stegene er de samme: bestilling → kontroll → bruker → rolle med saksnummer og sluttdato → logg.
+    <button class="chip" id="vNull" style="margin-left:6px">↺ Tilbakestill øvingen</button></p>
+  `);
+}
+function initVerksted(rom){
+  verkRom = rom;
+  const el = $("#verk");
+  el.addEventListener("click", verkKlikk);
+  el.addEventListener("change", e => {
+    if (e.target.id === "vSystem") $("#vRolle").innerHTML = Object.keys(SYSTEMER[e.target.value].roller).map(r => `<option>${esc(r)}</option>`).join("");
+    if (e.target.id === "vType") $("#vSluttLbl").style.fontWeight = e.target.value === "midlertidig" ? "900" : "";
+  });
+  $("#vNull").addEventListener("click", () => { verk = verkStart(); tegnVerk(); });
+  tegnVerk();
+}
+
+function tegnVerk(){
+  const el = $("#verk"); if (!el) return;
+  const antall = verk.bestillinger.filter(aapen).length;
+  const nav = [["bestillinger","📥 Bestillinger", antall], ["brukere","👥 Brukere"], ["roller","🏷️ Roller"], ["logg","📜 Revisjonslogg"], ["dok","📄 Dokumentasjon"]];
+  el.innerHTML = `
+    <div class="sys">
+      <div class="sys-top"><b>🔐 Nøkkelhuset</b><span>Tilgangsforvaltning</span><span class="sys-ovelse">Øvingssystem</span>
+        <span class="meta">Innlogget: Systemansvarlig (deg) · 🛡️ Tofaktor ✔</span></div>
+      <div class="sys-kropp">
+        <nav class="sys-nav">${nav.map(([f, t, n]) => `<button data-act="fane" data-fane="${f}" class="${verk.fane === f ? "aktiv" : ""}">${t}${n ? `<span class="merke">${n}</span>` : ""}</button>`).join("")}</nav>
+        <div class="sys-main"><div class="smelding" id="vMeld" role="status"></div>${vInnhold()}</div>
+      </div>
+    </div>`;
+  const oppg = OPPG_V.map(o => ({ t:o.t, ok:o.ok() }));
+  $("#vOppg").innerHTML = `<span style="background:var(--sun)">Øvingsoppgaver</span>` + oppg.map(o => `<span class="${o.ok ? "ok" : ""}">${o.ok ? "✔" : "○"} ${o.t}</span>`).join("");
+  if (oppg.every(o => o.ok)) fullfor(verkRom.id, "Verkstedet mestret! 🔧 Alle oppgavene er løst");
+}
+function vMeld(type, html){
+  const el = $("#vMeld"); if (!el) return;
+  el.className = "smelding vis " + type;
+  el.innerHTML = `<span class="u" aria-hidden="true">${type === "feil" ? "🦉" : type === "ok" ? "✅" : "💡"}</span><div>${html}</div>`;
+}
+
+function vInnhold(){
+  if (verk.fane === "bestillinger") return `
+    <h3>📥 Bestillinger til behandling</h3>
+    ${verk.bestillinger.map(b => { const [st, kl] = bStatus(b); const u = b.person ? vFinnNavn(b.person.navn) : vBruker(b.brukerId); return `
+      <div class="bkort">
+        <div class="topp"><b>📨 Sak ${b.sak} · ${esc(b.tittel)}</b><span class="status ${kl}">${st}</span></div>
+        <div class="liten">Fra: ${esc(b.bestiller)}</div>
+        <p style="margin:.4em 0">${b.tekst}</p>
+        ${b.roller ? `<div class="liten">Ønsket: ${b.roller.map(([s, r]) => `${SYSTEMER[s].ikon} ${esc(s)} – <b>${esc(r)}</b>`).join(" · ")}</div>` : ""}
+        <div class="liten" style="margin:.3em 0">${b.sjekk.map(s => `✔ ${esc(s)}`).join(" &nbsp; ")}</div>
+        <div class="rad" style="margin-top:6px">
+          ${b.type === "ny" && !u ? `<button class="sknapp blaa" data-act="nyFra" data-sak="${b.sak}">➕ Opprett bruker fra bestillingen</button>` : ""}
+          ${u ? `<button class="sknapp blaa" data-act="apne" data-id="${u.id}">Åpne ${esc(u.navn)} →</button>` : ""}
+          ${aapen(b) ? `<button class="sknapp" data-act="tilbake" data-sak="${b.sak}">↩ Send tilbake til leder</button>` : ""}
+        </div>
+      </div>`; }).join("")}`;
+
+  if (verk.fane === "roller") return `
+    <h3>🏷️ Rollekatalog</h3>
+    <p class="liten">Rollene eies av systemeier. Systemansvarlig gir roller fra katalogen – aldri «litt ekstra».</p>
+    ${Object.entries(SYSTEMER).map(([s, d]) => `
+      <h4 style="margin:.8em 0 .3em">${d.ikon} ${esc(s)}</h4>
+      <table><tr><th>Rolle</th><th>Gir tilgang til</th></tr>
+      ${Object.entries(d.roller).map(([r, t]) => `<tr><td><b>${esc(r)}</b>${ADMINROLLER.includes(r) ? ` <span class="status st-konflikt">admin</span>` : ""}</td><td>${esc(t)}</td></tr>`).join("")}</table>`).join("")}
+    <h4 style="margin:.8em 0 .3em">✂️ Arbeidsdeling – disse kan ikke kombineres</h4>
+    <table><tr><th>Rolle</th><th>Rolle</th><th>Hvorfor</th></tr>${KONFLIKTER.map(([a, b, f]) => `<tr><td>${a}</td><td>${b}</td><td>${f}</td></tr>`).join("")}</table>`;
+
+  if (verk.fane === "dok"){ verk.dokSett = true; return vDokumentasjon(); }
+  if (verk.fane === "logg"){
+    if (verk.logg.some(l => l.egen)) verk.loggSett = true;
+    return `
+    <h3>📜 Revisjonslogg</h3>
+    <p class="liten">Alt som gjøres med tilganger, havner her automatisk. Legg merke til de to eldste linjene: felleskonto og ingen sak. Hvem var det? Ingen vet. 🤷</p>
+    <table><tr><th>Tid</th><th>Hvem</th><th>Hva</th><th>Sak</th></tr>
+    ${verk.logg.map(l => `<tr><td style="white-space:nowrap">${l.tid}</td><td>${esc(l.hvem)}</td><td>${esc(l.hva)}</td><td>${l.sak ? esc(l.sak) : `<span class="status st-konflikt">⚠ mangler</span>`}</td></tr>`).join("")}</table>`;
+  }
+
+  // Brukere
+  if (verk.nyFra !== null) return vNyBrukerSkjema();
+  if (verk.brukerId) return vBrukerDetalj(vBruker(verk.brukerId));
+  return `
+    <div class="rad" style="justify-content:space-between"><h3>👥 Brukere</h3><button class="sknapp blaa" data-act="nyFra" data-sak="">➕ Ny bruker</button></div>
+    <table><tr><th>Navn</th><th>Brukernavn</th><th>Enhet</th><th>Roller</th><th>Status</th></tr>
+    ${verk.brukere.map(u => `<tr class="klikk" data-act="apne" data-id="${u.id}"><td><b>${esc(u.navn)}</b></td><td>${u.id}</td><td>${esc(u.enhet)}</td><td>${u.roller.length}${konflikterFor(u.roller.map(r => r.navn)).length ? ` <span class="status st-konflikt">✂️ konflikt</span>` : ""}</td>
+      <td><span class="status ${u.status === "aktiv" ? "st-ok" : "st-av"}">${u.status}</span></td></tr>`).join("")}</table>`;
+}
+
+/* Tilgangsdokumentasjon etter arkivforskrifta § 5 b – lages fra systemets egne data */
+const DOK_RUTINE = [
+  "Nærmeste leder bestiller i bestillingsskjemaet. Bestillingen får saksnummer.",
+  "Systemansvarlig kontrollerer bestiller, tjenstlig behov, rolle og arbeidsdeling.",
+  "Brukeren opprettes med tofaktor. Midlertidige får sluttdato fra dag én.",
+  "Roller gis bare fra rollekatalogen, med saksnummer og eventuell gyldig-til-dato.",
+  "Jobbytte: gamle roller fjernes, nye bestilles. Slutt: leder melder, kontoen stenges senest siste arbeidsdag.",
+  "Alle endringer logges automatisk i revisjonsloggen med hvem, hva, når og sak.",
+  "Tilgangene gjennomgås minst årlig sammen med lederne. Rapport til systemeier.",
+];
+function dokAvvik(){
+  const a = [];
+  verk.brukere.filter(u => u.status === "aktiv").forEach(u => {
+    const uten = u.roller.filter(r => !r.sak).length;
+    if (uten) a.push(`${u.navn}: ${uten} ${uten === 1 ? "rolle" : "roller"} uten saksnummer`);
+    konflikterFor(u.roller.map(r => r.navn)).forEach(([x, y]) => a.push(`${u.navn}: ${x} + ${y} bryter arbeidsdeling`));
+    if (!u.mfa) a.push(`${u.navn}: mangler tofaktor`);
+  });
+  return a;
+}
+function vDokumentasjon(){
+  const aktive = verk.brukere.filter(u => u.status === "aktiv"), avvik = dokAvvik();
+  return `
+    <div class="rad" style="justify-content:space-between"><h3 style="margin:0">📄 Tilgangsdokumentasjon</h3><button class="sknapp blaa" data-act="kopierDok">📋 Kopier til kvalitetssystemet</button></div>
+    <p class="liten">Krav: arkivforskrifta § 5 bokstav b (beskyttelse mot uautorisert tilgang). I Gran dokumenterer vi dette for <b>alle</b> systemer. Dokumentasjonen lages fra Nøkkelhuset og er alltid oppdatert. Stand per ${datoNo(iDag())}.</p>
+    ${avvik.length ? `<div class="smelding vis feil"><span class="u">⚠️</span><div><b>${avvik.length} forhold må ryddes før dokumentasjonen er ren:</b><ul style="margin:.3em 0 0;padding-left:1.2em">${avvik.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>`
+      : `<div class="smelding vis ok"><span class="u">✅</span><div>Ingen avvik. Dokumentasjonen er ren og klar for kvalitetssystemet.</div></div>`}
+    <h4 style="margin:1em 0 .3em">1. Hvilke roller finnes</h4>
+    <table><tr><th>System</th><th>Roller</th></tr>${Object.entries(SYSTEMER).map(([s, d]) => `<tr><td>${d.ikon} ${esc(s)}</td><td>${Object.keys(d.roller).map(esc).join(", ")}</td></tr>`).join("")}</table>
+    <h4 style="margin:1em 0 .3em">2. Hvem har tilgang til hva</h4>
+    <table><tr><th>Bruker</th><th>Enhet</th><th>Roller (sak)</th></tr>${aktive.map(u => `<tr><td><b>${esc(u.navn)}</b></td><td>${esc(u.enhet)}</td><td>${u.roller.length ? u.roller.map(r => `${esc(r.navn)} <span class="liten">(${r.sak ? esc(r.sak) : "⚠ mangler sak"}${r.til ? ", til " + datoNo(r.til) : ""})</span>`).join("<br>") : `<span class="liten">Ingen roller</span>`}</td></tr>`).join("")}</table>
+    <h4 style="margin:1em 0 .3em">3. Hvordan tilganger tildeles, endres og fjernes</h4>
+    <ol style="margin:.2em 0;padding-left:1.3em">${DOK_RUTINE.map(x => `<li>${x}</li>`).join("")}</ol>
+    <h4 style="margin:1em 0 .3em">4. Hvordan uautorisert innsyn forhindres</h4>
+    <ul class="sjekk">
+      <li>Rollebasert tilgang med minste privilegium – roller gis bare fra katalogen.</li>
+      <li>Tofaktor på ${aktive.filter(u => u.mfa).length} av ${aktive.length} aktive brukere.</li>
+      <li>Arbeidsdeling: ${KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(" og ")} kan ikke kombineres – systemet stopper det.</li>
+      <li>Egen admin-konto for administratorroller. Ingen felleskontoer.</li>
+      <li>Revisjonslogg på alle endringer (${verk.logg.length} hendelser), stikkprøver i oppslagslogg, og årlig gjennomgang.</li>
+    </ul>
+    <p class="liten">Merknad: loggen viser to eldre endringer fra 2019 og 2022 gjort med felleskontoen it-admin uten saksnummer. Historikk kan ikke rettes i ettertid, men felleskontoen er avviklet.</p>
+    <h4 style="margin:1em 0 .3em">5. Hvem har ansvaret</h4>
+    <table><tr><th>Rolle</th><th>Ansvar</th></tr>
+      <tr><td>Systemeier</td><td>Eier systemet og risikoen, godkjenner rollekatalogen og dokumentasjonen</td></tr>
+      <tr><td>Systemansvarlig</td><td>Tildeler, endrer og fjerner tilganger, holder dokumentasjonen oppdatert, leder gjennomgangen</td></tr>
+      <tr><td>Nærmeste leder</td><td>Bestiller og bekrefter tjenstlig behov, melder bytte og slutt</td></tr>
+      <tr><td>Arkiv / dokumentforvaltning</td><td>Råd om arkivkrav og bevaring</td></tr></table>`;
+}
+function dokTekst(){
+  const aktive = verk.brukere.filter(u => u.status === "aktiv"), avvik = dokAvvik();
+  return [
+    `TILGANGSDOKUMENTASJON – Nøkkelhuset (øvingssystem), stand ${datoNo(iDag())}`,
+    "Krav: arkivforskrifta § 5 bokstav b. Gran dokumenterer dette for alle systemer.",
+    avvik.length ? "\nAVVIK SOM MÅ RYDDES:\n" + avvik.map(x => "- " + x).join("\n") : "\nIngen avvik.",
+    "\n1. ROLLER\n" + Object.entries(SYSTEMER).map(([s, d]) => `- ${s}: ${Object.keys(d.roller).join(", ")}`).join("\n"),
+    "\n2. HVEM HAR TILGANG TIL HVA\n" + aktive.map(u => `- ${u.navn} (${u.enhet}): ${u.roller.map(r => `${r.navn} [${r.sak || "mangler sak"}]`).join(", ") || "ingen roller"}`).join("\n"),
+    "\n3. TILDELING, ENDRING OG FJERNING\n" + DOK_RUTINE.map((x, i) => `${i + 1}. ${x}`).join("\n"),
+    "\n4. HVORDAN UAUTORISERT INNSYN FORHINDRES\n- Rollebasert tilgang med minste privilegium\n- Tofaktor for alle brukere\n- Arbeidsdeling: " + KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(", ") + "\n- Egen admin-konto, ingen felleskontoer\n- Revisjonslogg, stikkprøver og årlig gjennomgang",
+    "\n5. ANSVAR\n- Systemeier: eier systemet og risikoen, godkjenner\n- Systemansvarlig: forvalter tilgangene og dokumentasjonen\n- Nærmeste leder: bestiller, melder bytte og slutt\n- Arkiv/dokumentforvaltning: råd om arkivkrav",
+  ].join("\n");
+}
+
+function vNyBrukerSkjema(){
+  const b = verk.nyFra ? vBest(verk.nyFra) : null, p = b ? b.person : { navn:"", stilling:"", enhet:"", leder:"", type:"fast", start:iDag(), slutt:"" };
+  return `
+    <button class="sknapp" data-act="fane" data-fane="brukere">← Alle brukere</button>
+    <h3 style="margin-top:12px">➕ Ny bruker ${b ? `<span class="liten">fra sak ${b.sak}</span>` : ""}</h3>
+    <div class="felt">
+      <label>Navn<input id="vNavn" value="${esc(p.navn)}"></label>
+      <label>Stilling<input id="vStilling" value="${esc(p.stilling)}"></label>
+      <label>Enhet<input id="vEnhet" value="${esc(p.enhet)}"></label>
+      <label>Nærmeste leder<input id="vLeder" value="${esc(p.leder)}"></label>
+      <label>Ansettelse<select id="vType"><option value="fast" ${p.type === "fast" ? "selected" : ""}>Fast</option><option value="midlertidig" ${p.type === "midlertidig" ? "selected" : ""}>Midlertidig / vikar</option></select></label>
+      <label>Startdato<input type="date" id="vStart" value="${p.start}"></label>
+      <label id="vSluttLbl">Sluttdato<input type="date" id="vSlutt" value=""></label>
+      <label>Saksnummer (bestilling)<input id="vSak" value="${b ? b.sak : ""}" placeholder="f.eks. 2026/2231"></label>
+      <label class="hake"><input type="checkbox" id="vMfa" checked> 🛡️ Krev tofaktor (MFA)</label>
+    </div>
+    ${b && p.slutt ? `<p class="liten">📌 Bestillingen sier sluttdato ${datoNo(p.slutt)}.</p>` : ""}
+    <div class="rad"><button class="sknapp blaa" data-act="lagreBruker">Opprett bruker</button><button class="sknapp" data-act="fane" data-fane="brukere">Avbryt</button></div>`;
+}
+
+function vBrukerDetalj(u){
+  const konf = konflikterFor(u.roller.map(r => r.navn)).flatMap(k => [k[0], k[1]]);
+  const forste = Object.keys(SYSTEMER)[0];
+  return `
+    <button class="sknapp" data-act="fane" data-fane="brukere">← Alle brukere</button>
+    <div class="rad" style="justify-content:space-between;margin-top:12px">
+      <h3 style="margin:0">👤 ${esc(u.navn)} <span class="liten">(${u.id})</span></h3>
+      <span class="status ${u.status === "aktiv" ? "st-ok" : "st-av"}">${u.status}</span></div>
+    <p class="liten">${esc(u.stilling)} · ${esc(u.enhet)} · Leder: ${esc(u.leder)} · ${u.type === "fast" ? "Fast" : "Midlertidig"} · ${datoNo(u.start)} – ${u.slutt ? datoNo(u.slutt) : "(ingen sluttdato)"} · 🛡️ Tofaktor ${u.mfa ? "✔" : "✘"}</p>
+    <table><tr><th>System</th><th>Rolle</th><th>Fra</th><th>Til</th><th>Sak</th><th></th></tr>
+      ${u.roller.length ? u.roller.map((r, i) => `<tr><td>${SYSTEMER[r.system].ikon} ${esc(r.system)}</td><td><b>${esc(r.navn)}</b>${konf.includes(r.navn) ? ` <span class="status st-konflikt">✂️ konflikt</span>` : ""}</td>
+        <td>${datoNo(r.fra)}</td><td>${datoNo(r.til)}</td><td>${r.sak ? esc(r.sak) : `<span class="status st-konflikt">⚠ mangler</span>`}</td>
+        <td>${u.status === "aktiv" ? `<button class="sknapp rod" data-act="fjern" data-i="${i}">Fjern</button>` : ""}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="liten">Ingen roller.</td></tr>`}
+    </table>
+    ${u.status === "aktiv" ? `
+    <h4 style="margin:1em 0 .2em">🏷️ Gi rolle</h4>
+    <div class="felt">
+      <label>System<select id="vSystem">${Object.keys(SYSTEMER).map(s => `<option>${esc(s)}</option>`).join("")}</select></label>
+      <label>Rolle<select id="vRolle">${Object.keys(SYSTEMER[forste].roller).map(r => `<option>${esc(r)}</option>`).join("")}</select></label>
+      <label>Gyldig fra<input type="date" id="vFra" value="${u.start > iDag() ? u.start : iDag()}"></label>
+      <label>Gyldig til<input type="date" id="vTil" value="${u.slutt}"></label>
+      <label>Saksnummer / begrunnelse<input id="vSak" value="${esc(sakFor(u))}" placeholder="f.eks. Tilgangsgjennomgang 2026"></label>
+    </div>
+    <div class="rad">
+      <button class="sknapp blaa" data-act="giRolle">✔ Gi rolle</button>
+      <button class="sknapp" data-act="kopier">📋 Kopier tilganger fra en kollega …</button>
+      <button class="sknapp rod" data-act="deaktiver" style="margin-left:auto">🚪 Deaktiver bruker (slutter)</button>
+    </div>
+    <p class="liten">Saksnummeret brukes både når du gir, fjerner og deaktiverer – det havner i revisjonsloggen.</p>` : `<p class="liten">Kontoen er stengt. Husk også felles postkasser, delte mapper og eksterne tjenester.</p>`}`;
+}
+
+function verkKlikk(e){
+  const k = e.target.closest("[data-act]"); if (!k) return;
+  const act = k.dataset.act, u = verk.brukerId ? vBruker(verk.brukerId) : null;
+  const sakFelt = () => ($("#vSak") ? $("#vSak").value.trim() : "");
+
+  if (act === "fane"){ verk.fane = k.dataset.fane; verk.brukerId = null; verk.nyFra = null; tegnVerk(); return; }
+  if (act === "apne"){ verk.fane = "brukere"; verk.brukerId = k.dataset.id; verk.nyFra = null; tegnVerk(); return; }
+  if (act === "nyFra"){ verk.fane = "brukere"; verk.brukerId = null; verk.nyFra = k.dataset.sak; tegnVerk(); return; }
+
+  if (act === "kopierDok"){
+    const t = dokTekst();
+    Promise.resolve().then(() => navigator.clipboard.writeText(t))
+      .then(() => vMeld("ok", "Dokumentasjonen er kopiert. Lim den inn i kvalitetssystemet – og be systemeier godkjenne den."))
+      .catch(() => vMeld("info", "Nettleseren tillot ikke kopiering her. Marker teksten på siden og kopier den manuelt."));
+    return;
+  }
+  if (act === "tilbake"){
+    const b = vBest(k.dataset.sak);
+    if (b.sak !== "2026/2250") return vMeld("info", `Hmm, sak ${b.sak} ser jo helt i orden ut? Riktig bestiller, riktig kanal, tjenstlig behov. Den kan du trygt utføre. 🙂`);
+    b.status = "tilbake";
+    vLogg(`Sendte bestilling ${b.sak} tilbake til ${b.bestiller}: Leverandørregister og Anvisning bryter med arbeidsdeling`, b.sak);
+    tegnVerk();
+    return vMeld("ok", `Sak ${b.sak} er sendt tilbake med begrunnelse. Foreslå for lederen at en annen tar anvisning mens hun har ferie – for eksempel en stedfortreder som ikke har leverandørregisteret.`);
+  }
+
+  if (act === "lagreBruker"){
+    const v = id => $(id).value.trim();
+    const navn = v("#vNavn"), sak = v("#vSak"), type = v("#vType"), start = v("#vStart"), slutt = v("#vSlutt");
+    const b = vBest(sak);
+    if (!navn) return vMeld("feil", "Brukeren må ha et navn. «Ukjent» er ikke en person.");
+    if (vFinnNavn(navn)) return vMeld("feil", `${esc(navn)} finnes allerede. Én person, én konto – ingen dubletter.`);
+    if (!sak) return vMeld("feil", "Hvilken bestilling gjelder dette? <b>Uten saksnummer, ingen bruker.</b> Hvis det ikke er dokumentert, har det ikke skjedd.");
+    if (!b || b.type !== "ny") return vMeld("feil", `Finner ingen godkjent bestilling på ny bruker med saksnummer «${esc(sak)}».`);
+    if (b.status === "tilbake") return vMeld("feil", `Sak ${b.sak} er sendt tilbake til lederen.`);
+    if (b.person.navn.toLowerCase() !== navn.toLowerCase()) return vMeld("feil", `Sak ${b.sak} gjelder ${esc(b.person.navn)}, ikke ${esc(navn)}.`);
+    if (!$("#vMfa").checked) return vMeld("feil", "Tofaktor er påkrevd for alle kontoer. Ulla rister på hodet. 🦉 Uten tofaktor holder det med ett stjålet passord.");
+    if (type === "midlertidig" && !slutt) return vMeld("feil", "Midlertidig ansatt = <b>sluttdato fra dag én</b>. Ellers har Ola tilgang til journalsystemet til han blir pensjonist. 👻");
+    if (slutt && slutt < start) return vMeld("feil", "Sluttdatoen er før startdatoen. Selv Ulla kan ikke reise i tid.");
+    const id = brukernavn(navn);
+    verk.brukere.push({ id, navn, stilling:v("#vStilling"), enhet:v("#vEnhet"), leder:v("#vLeder"), type, start, slutt, mfa:true, status:"aktiv", roller:[] });
+    vLogg(`Opprettet bruker ${navn} (${id}), ${type === "fast" ? "fast" : "midlertidig til " + datoNo(slutt)}, tofaktor på`, sak);
+    verk.nyFra = null; verk.brukerId = id; tegnVerk();
+    return vMeld("ok", `Brukeren <b>${esc(id)}</b> er opprettet. Neste steg: gi rollen fra bestillingen – ${b.roller.map(([s, r]) => `<b>${esc(r)}</b> i ${esc(s)}`).join(", ")}.`);
+  }
+
+  if (!u) return;
+
+  if (act === "kopier") return vMeld("feil", "Nei, nei, nei! 🙅 <b>Aldri kopier tilganger fra en kollega.</b> Da arver man alt det rare de har samlet opp – spør bare Gunnar. Gi rollen stillingen trenger, ut fra bestillingen.");
+
+  if (act === "giRolle"){
+    const sys = $("#vSystem").value, r = $("#vRolle").value, fra = $("#vFra").value, til = $("#vTil").value, sak = sakFelt();
+    const b = vBest(sak);
+    if (!sak) return vMeld("feil", "Mangler saksnummer. <b>Ingen bestilling, ingen tilgang.</b>");
+    if (ADMINROLLER.includes(r)) return vMeld("feil", `Admin-roller gis aldri til den daglige kontoen. De gis til en egen admin-konto (f.eks. <i>${u.id}-adm</i>) med tofaktor – og bare etter godkjenning fra systemeier. Kappa tas bare på når man skal redde verden. 🦸`);
+    if (harRolle(u, sys, r)) return vMeld("info", `${esc(u.navn)} har allerede ${esc(r)}. Én gang er nok.`);
+    if (!b) return vMeld("feil", `Finner ingen bestilling med saksnummer «${esc(sak)}». Ingen bestilling, ingen tilgang.`);
+    if (b.status === "tilbake") return vMeld("feil", `Sak ${b.sak} er sendt tilbake til lederen og kan ikke brukes.`);
+    if (b.brukerId !== u.id && !(b.person && b.person.navn === u.navn)) return vMeld("feil", `Sak ${b.sak} gjelder ikke ${esc(u.navn)}.`);
+    if (!b.roller || !b.roller.some(([s, x]) => s === sys && x === r)) return vMeld("feil", `Bestillingen gjelder ikke <b>${esc(r)}</b>. Teskje, ikke suppeøse – gi bare det som er bestilt: ${(b.roller || []).map(([s, x]) => esc(x)).join(", ") || "ingen roller"}.`);
+    if (u.type === "midlertidig" && !til) return vMeld("feil", "Midlertidig ansatt – rollen må ha en <b>gyldig til</b>-dato.");
+    if (til && u.slutt && til > u.slutt) return vMeld("feil", `Rollen kan ikke vare lenger enn ansettelsen (${datoNo(u.slutt)}).`);
+    if (til && til < fra) return vMeld("feil", "«Gyldig til» er før «gyldig fra».");
+    const k2 = konflikterFor([...new Set([...u.roller.map(x => x.navn), r, ...b.roller.map(x => x[1])])]);
+    if (k2.length) return vMeld("feil", `<b>Stopp! Arbeidsdeling ✂️</b> Bestillingen gjør at ${esc(u.navn)} får både <b>${k2[0][0]}</b> og <b>${k2[0][1]}</b>. ${k2[0][2]}<div style="margin-top:8px"><button class="sknapp" data-act="tilbake" data-sak="${b.sak}">↩ Send sak ${b.sak} tilbake til leder</button></div>`);
+    u.roller.push(rolle(sys, r, fra, til, sak));
+    verk.sisteSak[u.id] = sak;
+    vLogg(`Ga ${u.navn} rollen ${r} (${sys})${til ? ", gyldig til " + datoNo(til) : ""}`, sak);
+    const ferdig = bStatus(b)[0] === "Utført";
+    tegnVerk();
+    return vMeld("ok", `${esc(u.navn)} har fått <b>${esc(r)}</b> i ${esc(sys)}.${ferdig ? ` Bestilling ${b.sak} er utført ✔ – lederen får beskjed.` : ""}`);
+  }
+
+  if (act === "fjern"){
+    const sak = sakFelt(), r = u.roller[+k.dataset.i];
+    if (!sak) return vMeld("feil", "Skriv saksnummer eller begrunnelse først, f.eks. <i>Tilgangsgjennomgang 2026</i>. Også det å fjerne skal kunne spores.");
+    u.roller.splice(+k.dataset.i, 1);
+    verk.sisteSak[u.id] = sak;
+    vLogg(`Fjernet rollen ${r.navn} (${r.system}) fra ${u.navn}`, sak);
+    tegnVerk();
+    return vMeld("ok", u.roller.length ? `Rollen ${esc(r.navn)} er fjernet. ${u.id === "gungam" ? `Gunnar har ${u.roller.length} igjen …` : ""}` : `Alle roller er fjernet. ${u.id === "gungam" ? "Gunnar er fri! Han sa forresten at han aldri har brukt dem. 😄" : ""}`);
+  }
+
+  if (act === "deaktiver"){
+    const sak = sakFelt(), b = vBest(sak);
+    if (!b || b.type !== "slutt" || b.brukerId !== u.id) return vMeld("feil", u.id === "gungam"
+      ? "Gunnar har ikke sluttet – han jobber i kultur! Fjern heller rollene han ikke trenger (skriv en begrunnelse i saksfeltet først)."
+      : `Finner ingen sluttmelding for ${esc(u.navn)} med saksnummer «${esc(sak)}». Kontoer stenges når lederen melder slutt.`);
+    u.roller.forEach(r => vLogg(`Fjernet rollen ${r.navn} (${r.system}) fra ${u.navn}`, sak));
+    u.roller = []; u.status = "deaktivert"; u.slutt = iDag();
+    vLogg(`Deaktiverte kontoen til ${u.navn} (${u.id})`, sak);
+    tegnVerk();
+    return vMeld("ok", `Kontoen er stengt og alle roller er fjernet. Bestilling ${b.sak} er utført ✔`);
+  }
 }
 
 /* ---------- Jukselappen ---------- */
@@ -970,7 +1452,7 @@ function visJukselapp(){
     <div class="stort-ikon" style="background:var(--sun)" aria-hidden="true">📋</div>
     <div><span class="tag">Heng den ved skjermen</span><h1>Jukselappen</h1><div class="muted" style="font-weight:700">Alt det viktigste på én side</div></div>
   </div>
-  <div class="rad ikke-print" style="margin:16px 0"><button class="btn sol" onclick="window.print()">🖨️ Skriv ut</button><a class="btn lys" href="#/">← Tilbake til Lekestua</a></div>
+  <div class="rad ikke-print" style="margin:16px 0"><button class="btn sol" id="skrivUtJuks">🖨️ Skriv ut</button><a class="btn lys" href="#/">← Tilbake til Lekestua</a></div>
 
   <div class="card" style="background:#eaf5f4"><h3 style="font-size:1.3rem">🔑 Riktig person · riktig tilgang · riktig tid · spor av alt</h3></div>
 
@@ -1004,6 +1486,8 @@ function visJukselapp(){
       <li>Oppslag, endringer, rolleendringer og admin logges</li>
       <li>Faste stikkprøver</li>
       <li>Se etter: seg selv, familie, naboer, kjendiser, natt og masseoppslag</li></ul></div>
+    <div class="card" style="background:#fff4cf"><h3>📚 Dokumenter i kvalitetssystemet</h3><p style="margin:0 0 .3em;font-size:.9rem">Arkivforskrifta § 5 b – i Gran for <b>alle</b> systemer:</p><ol style="padding-left:1.2em;margin:.3em 0">
+      <li>Hvilke roller som finnes</li><li>Hvem som har tilgang til hva</li><li>Hvordan tilganger gis, endres og fjernes</li><li>Hvordan uautorisert innsyn hindres</li><li>Hvem som har ansvaret</li></ol></div>
     <div class="card" style="background:#fdece7"><h3>🚒 Når noe går galt</h3><ol style="padding-left:1.2em;margin:.3em 0">
       <li>Steng tilgangen</li><li>Si fra og meld avvik</li><li>Sikre loggen</li><li>Vurder melding til Datatilsynet (72 t)</li><li>Vurder å varsle de berørte</li><li>Fiks årsaken – lær, ikke straff</li></ol></div>
   </div>
@@ -1039,12 +1523,14 @@ const NOTATER = {
     sporr:"«Rekk opp hånda: hvem har noen gang fått en tilgangsbestilling på Teams, e-post eller i kantina?» (Rekk opp din egen hånd først.)",
     humor:"«Det finnes ingen fasit-politi her. Bortsett fra Ulla. Hun er ugle. Hun ser alt.»",
     videre:"«Vi starter der man alltid starter i en lekestue: i garderoben.» Trykk → eller Start leken." },
-  garderoben: { tittel:"1. Garderoben", min:5,
+  garderoben: { tittel:"1. Garderoben", min:7,
     mal:"Alle forstår <b>hvorfor</b> tilgangsstyring betyr noe, før vi snakker om <b>hvordan</b>.",
     si:["Nøkkel-bildet: konto = nøkkelknippet, rolle = hvilke dører den passer i, logg = gjesteboka.",
         "De tre tabbene: for mye (Gunnar), for lenge (spøkelseskontoer), feil person (gule lapper).",
         "Innbyggerne har ikke valgt å gi oss opplysningene sine – de må. Derfor må vi passe ekstra godt på.",
-        "Lovverket bare kort: ingen trenger paragrafene, men alle må kjenne setningen «riktig person, riktig tilgang, riktig tid – og spor av alt»."],
+        "Lovverket bare kort: ingen trenger paragrafene, men alle må kjenne setningen «riktig person, riktig tilgang, riktig tid – og spor av alt».",
+        "<b>Arkivloven:</b> arkivforskrifta § 5 b krever beskyttelse mot uautorisert tilgang i systemer med arkivverdig dokumentasjon. Vis den gule boksen med de fem punktene som skal dokumenteres i kvalitetssystemet.",
+        "Si tydelig: <b>dette gjelder alle systemansvarlige</b>, uansett om systemet har arkivverdig materiale eller ikke. Da slipper vi diskusjonen om hvilke systemer som «teller»."],
     sporr:"«Hvem her kjenner en Gunnar?» (Alle gjør det. Ikke be om navn.)",
     humor:"Om «Sommer2024!»: «Hvis noen i salen rødmet nå, er det helt greit. Vi bytter passord i pausen.»",
     videre:"«Nå vet vi hvorfor. La oss se på nøklene vi har å jobbe med.»" },
@@ -1085,8 +1571,23 @@ const NOTATER = {
         "Det er lov å si nei. Det er til og med lov å si nei hyggelig."],
     sporr:"Etter sak 3: «Hvordan sier dere nei til en kollega uten å bli upopulær?» (Tips: vis til rutinen, ikke til deg selv.)",
     humor:"«Bestillinger i kantina er som karaoke på julebordet: det føles lurt der og da, men ingen husker detaljene dagen etter.»",
-    videre:"«Noen kontoer er mer spesielle enn andre. De har superkrefter.»" },
-  superhelt: { tittel:"6. Superhelt-hjørnet", min:6,
+    videre:"«Vi har vurdert bestillinger på papiret. Nå går vi inn i verkstedet og gjør jobben i et system.»" },
+  verkstedet: { tittel:"6. Tilgangsverkstedet", min:14,
+    mal:"Vise helt konkret hvordan en tilgang opprettes, endres og fjernes – og at systemet (og vi) sier nei når noe er feil.",
+    si:["Si at Nøkkelhuset er et oppdiktet øvingssystem. De ekte systemene ser annerledes ut, men stegene er de samme.",
+        "<b>Sak 2231 Siri:</b> vis kontrollene i bestillingen → «Opprett bruker fra bestillingen» → vis at tofaktor er påkrevd (ta gjerne bort haken for moro skyld) → gi rollen Sykepleier i Omsorgsjournalen.",
+        "Tips: prøv først å gi Siri «Avdelingsleder». Systemet stopper deg fordi bestillingen ikke gjelder den rollen.",
+        "<b>Sak 2240 Ola:</b> opprett ham uten sluttdato først og se hva Ulla sier. Legg inn 10.08.2027, og gi Helsefagarbeider med «gyldig til».",
+        "<b>Sak 2250 Anne:</b> prøv å gi Leverandørregister. Systemet ser at bestillingen som helhet bryter arbeidsdelingen og stopper deg – trykk «Send tilbake» i meldingen.",
+        "<b>Sak 2245 Lars:</b> åpne ham og trykk «Deaktiver bruker». Alle roller fjernes og logges.",
+        "<b>Gunnar:</b> åpne ham under Brukere, skriv «Tilgangsgjennomgang 2026» i saksfeltet og fjern rollene én etter én. Prøv gjerne «Deaktiver» – han har jo ikke sluttet!",
+        "Prøv «Kopier tilganger fra en kollega» for latterens skyld.",
+        "Vis <b>Revisjonsloggen</b>: alt du gjorde står der med saksnummer. Pek på de to gamle linjene uten sak.",
+        "Avslutt i <b>Dokumentasjon</b>: her er de fem punktene fra arkivforskrifta, laget automatisk fra systemet. Gjerne vis den <i>før</i> du rydder Gunnar (med avvik) og <i>etter</i> (ren). «Dette er det dere skal legge i kvalitetssystemet for deres system.»"],
+    sporr:"«Hvordan gjør dere dette i systemet dere har ansvar for? Hvor setter dere sluttdato – og har dere de fem punktene liggende i kvalitetssystemet i dag?»",
+    humor:"«Nøkkelhuset er det strengeste systemet i kommunen. Det har aldri gitt noen admin på Teams.»",
+    videre:"«Sånn gjør vi det i praksis. Men noen kontoer er mer spesielle enn andre – de har superkrefter.»" },
+  superhelt: { tittel:"7. Superhelt-hjørnet", min:6,
     mal:"Salen kjenner reglene for admin-, service-, leverandør- og felleskontoer og for nødtilgang.",
     si:["Admin: egen konto, alltid tofaktor, så få som mulig.",
         "Servicekontoer: navngitt eier og formål, ingen vanlig innlogging.",
@@ -1096,7 +1597,7 @@ const NOTATER = {
     sporr:"«Hvor mange av dere har en egen admin-konto som er atskilt fra den daglige kontoen?»",
     humor:"«Admin-kontoen er kappa. Den tas på når du skal redde verden – ikke når du skal lese lunsjmenyen.»",
     videre:"«Det er april, fuglene synger, og det er tid for vårrengjøring.»" },
-  varrengjoring: { tittel:"7. Vårrengjøringen", min:7,
+  varrengjoring: { tittel:"8. Vårrengjøringen", min:7,
     mal:"Salen vet hvordan man gjør den periodiske gjennomgangen, og hva som er varseltegn.",
     si:["Gå rad for rad: salen roper «behold» eller «fjern», du klikker.",
         "Diskusjonsrader: Gunnar (aktiv, men feil sted) og Mona (permisjon – behold).",
@@ -1105,7 +1606,7 @@ const NOTATER = {
     sporr:"«Når gjorde dere sist en gjennomgang av systemet deres?» Foreslå at alle legger den inn i årshjulet i dag.",
     humor:"«test123 har vært admin siden 2022. Den har overlevd tre omorganiseringer og en pandemi. I dag er det slutt.»",
     videre:"«Gjennomgangen viser hvem som har tilgang. Loggen viser hva de faktisk gjorde.»" },
-  loggboka: { tittel:"8. Loggboka", min:6,
+  loggboka: { tittel:"9. Loggboka", min:6,
     mal:"Alle forstår at logging bare virker hvis noen leser loggene, og vet hva de skal se etter.",
     si:["La salen peke ut linjene de synes er mistenkelige. Marker dem, og trykk «Sjekk loggen».",
         "Se etter: oppslag på seg selv, familie, naboer og kjente personer, natt og masseoppslag.",
@@ -1114,7 +1615,7 @@ const NOTATER = {
     sporr:"«Hvem leser loggene i systemene våre i dag – og hvor ofte?»",
     humor:"«Snoking i kjendiser er så vanlig at man nesten kunne laget et eget tv-program. Det skal vi ikke.»",
     videre:"«Og hva gjør vi når loggen faktisk viser noe galt? Da er det brannøvelse.»" },
-  brannovelse: { tittel:"9. Brannøvelsen", min:5,
+  brannovelse: { tittel:"10. Brannøvelsen", min:5,
     mal:"Alle vet de seks stegene ved et avvik, og at det er trygt å melde.",
     si:["Les scenarioet med Gunnar og barnevernssystemet.",
         "La salen si rekkefølgen, og klikk stegene inn. «Start på nytt» hvis det blir feil.",
@@ -1124,7 +1625,7 @@ const NOTATER = {
     sporr:"«Hvor melder vi avvik hos oss – og vet alle hvordan?»",
     humor:"«Den som melder sin egen tabbe, fortjener kake. Det står ikke i loven, men det burde det.»",
     videre:"«Nå er dere klare for den store eksamen. Ingen stress – Lekestua har ubegrensede omprøver.»" },
-  eksamen: { tittel:"10. Eksamen og diplom", min:8,
+  eksamen: { tittel:"11. Eksamen og diplom", min:8,
     mal:"Repetisjon gjennom quiz, og alle går ut med en følelse av mestring.",
     si:["Les hvert spørsmål, la salen rekke opp hånda for hvert alternativ, og klikk på det flertallet velger.",
         "Ved feil svar: le, forklar kort, gå videre.",
@@ -1137,6 +1638,7 @@ const NOTATER = {
     mal:"Alt oppsummert på én side, og salen går ut med stort giv.",
     si:["Del ut utskrevne jukselapper, eller send fila etterpå.",
         "Pek på den øverste linja: riktig person, riktig tilgang, riktig tid – og spor av alt.",
+        "Pek på den gule boksen: de fem punktene skal ligge i kvalitetssystemet for <b>hvert</b> system. Avtal gjerne en frist.",
         "Åpne for spørsmål.",
         "Avslutt med å takke – og minn om den ene tingen hver skulle ta med seg."],
     sporr:"«Er det noe dere er usikre på, som vi bør lage en rutine for?»",
@@ -1162,8 +1664,7 @@ function notatHTML(id){
 
 /* --- Klokke og status mot plan --- */
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-function klokkeStatus(){
-  const id = gjeldende();
+function klokkeStatus(id = gjeldende()){
   if (!tilstand.klokkeStart) return { brukt:"–", status:"Klokka starter i Garderoben", klasse:"" };
   const brukt = Date.now() - tilstand.klokkeStart, plan = planStart(id) * 60000, slutt = (planStart(id) + NOTATER[id].min) * 60000;
   let status, klasse;
@@ -1195,8 +1696,9 @@ const TALER_CSS = `
 let talerVindu = null;
 function apneTalerkort(){
   if (talerVindu && !talerVindu.closed){ talerVindu.focus(); return; }
-  talerVindu = window.open("", "lekestue-talerkort", "width=760,height=900");
-  if (!talerVindu){ toast("Nettleseren stoppet vinduet. Tillat popup-vinduer – eller trykk N for notater her."); return; }
+  if (iRamme){ $("#tkInfo").classList.add("vis"); return; }
+  try { talerVindu = window.open("", "lekestue-talerkort", "width=760,height=900"); } catch { talerVindu = null; }
+  if (!talerVindu){ $("#tkInfo").classList.add("vis"); return; }
   const d = talerVindu.document;
   d.open();
   d.write(`<!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"><title>🗒️ Talerkort – Lekestue Gran kommune</title><style>${TALER_CSS}</style></head><body>
@@ -1225,6 +1727,7 @@ function oppdaterNotater(){
   oppdaterKlokke();
 }
 function oppdaterKlokke(){
+  oppdaterTalerkortSide();
   if (talerVindu && !talerVindu.closed){
     const d = talerVindu.document, k = klokkeStatus();
     d.getElementById("naa").textContent = new Date().toLocaleTimeString("nb-NO", { hour:"2-digit", minute:"2-digit" });
@@ -1238,6 +1741,79 @@ function oppdaterKlokke(){
   }
 }
 setInterval(oppdaterKlokke, 1000);
+
+/* --- Talerkort som egen side (#talerkort), for claude.ai og andre steder uten popup --- */
+const iRamme = (() => { try { return window.self !== window.top; } catch { return true; } })();
+function skrivUt(){
+  if (iRamme) return toast("Utskrift er sperret i claude.ai-visningen. Last ned fila og åpne den lokalt for å skrive ut.");
+  window.print();
+}
+let kanal = null;
+try { kanal = new BroadcastChannel("lekestue-gran"); } catch { kanal = null; }
+const send = m => { try { kanal && kanal.postMessage(m); } catch {} };
+const erTalerkortSide = () => location.hash.replace(/^#\/?/, "") === "talerkort";
+let tkVis = "forside", tkKoblet = 0;
+function visTalerkortSide(){
+  return `
+  <div class="card" style="background:#1f2a37;color:#fff;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+    <div><div class="tag" style="background:#fff;color:var(--ink)">Klokka</div><div id="tkNaa" style="font-size:1.6rem;font-weight:900"></div></div>
+    <div><div class="tag" style="background:#fff;color:var(--ink)">Brukt tid</div><div id="tkBrukt" style="font-size:1.6rem;font-weight:900"></div></div>
+    <div><div class="tag" style="background:#fff;color:var(--ink)">Mot plan</div><div id="tkStatus" style="font-size:1.25rem;font-weight:900;line-height:1.3;margin-top:4px"></div></div>
+    <div><div class="tag" style="background:#fff;color:var(--ink)">Kobling</div><div id="tkKob" style="font-size:1rem;font-weight:800;margin-top:6px"></div></div>
+  </div>
+  <div class="rad" style="margin:14px 0">
+    <button class="btn lys" id="tkForr">← Forrige</button><button class="btn" id="tkNest">Neste →</button>
+    <button class="btn lys" id="tkPause">☕ Pause</button><button class="btn lys" id="tkKlokke">⏱️ Start klokka nå</button>
+    <a class="btn lys" href="#/">Tilbake til Lekestua</a>
+  </div>
+  <div class="rad" id="tkRom" style="gap:6px"></div>
+  <div class="card" id="tkNotat" style="margin-top:14px;font-size:1.02rem"></div>
+  <p class="muted" style="font-size:.8rem">🔒 Dette er talerkortet ditt. Vis Lekestua i et annet vindu på projektoren. Når vinduene er koblet, styrer knappene og piltastene her visningen der.</p>`;
+}
+function tegnTalerkortSide(){
+  if (!$("#tkNotat")) return;
+  $("#tkNotat").innerHTML = notatHTML(tkVis);
+  $("#tkRom").innerHTML = REKKE.map(id => `<button class="chip" data-tk="${id}" style="${id === tkVis ? "background:var(--sun)" : ""}">${NOTATER[id].tittel.replace(/ –.*/, "")}</button>`).join("");
+  $$("#tkRom [data-tk]").forEach(b => b.addEventListener("click", () => { tkVis = b.dataset.tk; if (koblet()) send({ t:"gaa", id:tkVis }); tegnTalerkortSide(); }));
+  oppdaterKlokke();
+}
+const koblet = () => Date.now() - tkKoblet < 8000;
+function tkSteg(dir){
+  if (koblet()) return send({ t:"steg", dir });
+  const i = REKKE.indexOf(tkVis), ny = REKKE[i + dir];
+  if (ny){ tkVis = ny; tegnTalerkortSide(); }
+}
+function initTalerkortSide(){
+  $("#tkForr").addEventListener("click", () => tkSteg(-1));
+  $("#tkNest").addEventListener("click", () => tkSteg(1));
+  $("#tkPause").addEventListener("click", () => koblet() ? send({ t:"pause" }) : visPause());
+  $("#tkKlokke").addEventListener("click", () => { tilstand.klokkeStart = Date.now(); lagre(); send({ t:"klokke", start:tilstand.klokkeStart }); oppdaterKlokke(); });
+  send({ t:"hei" });
+  tegnTalerkortSide();
+}
+function oppdaterTalerkortSide(){
+  if (!$("#tkNaa")) return;
+  const k = klokkeStatus(tkVis);
+  $("#tkNaa").textContent = new Date().toLocaleTimeString("nb-NO", { hour:"2-digit", minute:"2-digit" });
+  $("#tkBrukt").textContent = k.brukt;
+  $("#tkStatus").textContent = k.status;
+  $("#tkStatus").style.color = k.klasse === "bak" ? "#ffb4a2" : k.klasse === "ok" ? "#8fd6bf" : "#fff";
+  $("#tkKob").textContent = koblet() ? "🟢 Koblet til visningen" : "⚪ Ikke koblet – du blar selv";
+}
+if (kanal) kanal.onmessage = ({ data:m }) => {
+  if (!m) return;
+  if (erTalerkortSide()){
+    if (m.t === "rom"){ const ny = m.id !== tkVis; tkVis = m.id; tkKoblet = Date.now(); if (m.start){ tilstand.klokkeStart = m.start; } if (ny) tegnTalerkortSide(); else oppdaterTalerkortSide(); }
+    return;
+  }
+  if (m.t === "steg") steg(m.dir);
+  else if (m.t === "pause") visPause();
+  else if (m.t === "gaa") location.hash = lenke(m.id);
+  else if (m.t === "klokke"){ tilstand.klokkeStart = m.start; lagre(); }
+  else if (m.t === "hei") meldRom();
+};
+function meldRom(){ if (!erTalerkortSide()) send({ t:"rom", id:gjeldende(), start:tilstand.klokkeStart || 0 }); }
+setInterval(meldRom, 3000);
 
 /* --- Steg for steg med piltaster og klikker --- */
 let sisteMaal = null, sisteTid = 0;
@@ -1285,13 +1861,16 @@ function visPause(min = 10){
   $("#pause").classList.add("vis"); oppdaterKlokke();
 }
 function justerPause(d){ pauseSlutt = Math.max(Date.now(), pauseSlutt + d * 60000); $("#pauseTittel").textContent = "Kaffepause!"; oppdaterKlokke(); }
-function lukkOverlays(){ pauseSlutt = 0; ["#pause", "#svart", "#hjelp"].forEach(s => $(s).classList.remove("vis")); }
+function lukkOverlays(){ pauseSlutt = 0; ["#pause", "#svart", "#hjelp", "#tkInfo"].forEach(s => $(s).classList.remove("vis")); }
 function fullskjerm(){
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(() => toast("Fullskjerm er ikke tillatt her – prøv F11"));
 }
 function nyOkt(){
-  if (!confirm("Starte en ny økt? Framdrift, poeng, diplomnavn og klokke nullstilles.")) return;
+  const kn = $("#nyOkt");
+  if (!kn.dataset.bekreft){ kn.dataset.bekreft = "1"; kn.textContent = "⚠️ Klikk igjen for å nullstille alt"; setTimeout(() => { delete kn.dataset.bekreft; kn.textContent = "🔄 Ny økt (nullstill framdrift og klokke)"; }, 4000); return; }
+  delete kn.dataset.bekreft; kn.textContent = "🔄 Ny økt (nullstill framdrift og klokke)";
+  verk = verkStart();
   tilstand.ferdig = {}; tilstand.poeng = {}; tilstand.navn = ""; tilstand.klokkeStart = 0; lagre();
   oppdaterGiv(); lukkOverlays();
   if (location.hash === "#/" || !location.hash) ruter(); else location.hash = "#/";
@@ -1299,10 +1878,16 @@ function nyOkt(){
 
 function tastatur(e){
   const t = e.target;
-  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
   if (k === "Escape"){ lukkOverlays(); return; }
+  if (erTalerkortSide()){
+    if (k === "ArrowRight" || k === "PageDown"){ e.preventDefault(); tkSteg(1); }
+    else if (k === "ArrowLeft" || k === "PageUp"){ e.preventDefault(); tkSteg(-1); }
+    else if (k.toLowerCase() === "p"){ koblet() ? send({ t:"pause" }) : visPause(); }
+    return;
+  }
   if ($("#pause").classList.contains("vis") && (k === "ArrowUp" || k === "ArrowDown")){ e.preventDefault(); justerPause(k === "ArrowUp" ? 1 : -1); return; }
   if (k === "ArrowRight" || k === "PageDown"){ e.preventDefault(); e.shiftKey ? hoppRom(1) : steg(1); return; }
   if (k === "ArrowLeft" || k === "PageUp"){ e.preventDefault(); e.shiftKey ? hoppRom(-1) : steg(-1); return; }
@@ -1332,7 +1917,7 @@ addEventListener("mousemove", () => {
 /* ---------- Ruter ---------- */
 const RENDER = {
   garderoben:[romGarderoben], nokkelknippet:[romNokkel, initNokkel], rollespillet:[romRoller, initRoller],
-  livetsgang:[romLivet, initLivet], bestillingsluka:[romBestilling, initBestilling], superhelt:[romSuper, initSuper],
+  livetsgang:[romLivet, initLivet], bestillingsluka:[romBestilling, initBestilling], verkstedet:[romVerksted, initVerksted], superhelt:[romSuper, initSuper],
   varrengjoring:[romVar, initVar], loggboka:[romLogg, initLogg], brannovelse:[romBrann, initBrann], eksamen:[romEksamen, initEksamen],
 };
 function ruter(){
@@ -1345,8 +1930,13 @@ function ruter(){
     if (init) init(rom);
     const k = $("#ferdigKnapp"); if (k) k.addEventListener("click", () => fullfor(rom.id));
     document.title = `${rom.tittel} – Lekestue Gran kommune`;
+  } else if (id === "talerkort"){
+    app.innerHTML = visTalerkortSide();
+    initTalerkortSide();
+    document.title = "🗒️ Talerkort – Lekestue Gran kommune";
   } else if (id === "jukselapp"){
     app.innerHTML = visJukselapp();
+    $("#skrivUtJuks").addEventListener("click", skrivUt);
     document.title = "Jukselappen – Lekestue Gran kommune";
   } else {
     app.innerHTML = visForside();
@@ -1356,6 +1946,7 @@ function ruter(){
   window.scrollTo(0, 0);
   oppdaterNotater();
   app.focus({ preventScroll:true });
+  meldRom();
 }
 
 /* ---------- Småmoro ---------- */
@@ -1389,6 +1980,9 @@ $("#talerkortKnapp").addEventListener("click", apneTalerkort);
 $("#hjelpKnapp").addEventListener("click", () => $("#hjelp").classList.add("vis"));
 $("#lukkHjelp").addEventListener("click", lukkOverlays);
 $("#nyOkt").addEventListener("click", nyOkt);
+$("#tkHer").addEventListener("click", () => { lukkOverlays(); location.hash = "#talerkort"; });
+$("#tkNotater").addEventListener("click", () => { lukkOverlays(); $("#notatPanel").classList.add("vis"); });
+$("#tkLukk").addEventListener("click", lukkOverlays);
 $$(".overlay").forEach(o => o.addEventListener("click", e => { if (e.target === o) lukkOverlays(); }));
 addEventListener("keydown", tastatur);
 addEventListener("hashchange", () => ruter());
