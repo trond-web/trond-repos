@@ -15,7 +15,7 @@ Lekestua er laget for å **presenteres** av én person fra egen maskin. Den dele
    rom når du er nederst.
 
 Talerkortet viser for hvert rom: mål, hva du bør si, spørsmål til salen, en morsom replikk og overgangen til
-neste rom. Det viser også klokka, brukt tid og om du ligger foran eller bak tidsplanen (ca. 96 minutter – sett av halvannen time med en pause).
+neste rom. Det viser også klokka, brukt tid og om du ligger foran eller bak tidsplanen (20 minutter).
 Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hele manuset på papir.
 
 | Tast | Funksjon |
@@ -23,7 +23,7 @@ Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hel
 | → / PageDown | Neste steg |
 | ← / PageUp | Forrige steg |
 | Shift + → / ← | Neste / forrige rom |
-| 1–9, 0 | Rom 1–10 (rom 11 med pilene) |
+| 1–5 | Rom 1–5 i hovedløpet |
 | H / J | Forsiden / jukselappen |
 | T | Talerkort i eget vindu |
 | N | Notater nederst på skjermen (bare hvis du har én skjerm og salen ikke ser) |
@@ -37,22 +37,27 @@ Klokka starter når du går inn i Garderoben. Med **Skriv ut manus** får du hel
 I spillene har alle svar bokstaver (A, B, C …), så en stor sal kan svare med håndsopprekning. Du klikker på det flertallet sier. Diplomet lages til hele gruppa
 («Systemansvarlige i Gran kommune»), men du kan skrive inn et annet navn.
 
-## Rommene
+## Rommene (20 minutter)
 
-| Rom | Tema | Aktivitet |
+| Rom | Min | Tema |
 |---|---|---|
-| 1. Garderoben | Hvorfor tilgangsstyring, de tre klassiske tabbene, lovverk (GDPR, forvaltningsloven, pasientjournalloven, Normen, arkivforskrifta § 5 b) og de fem punktene som skal dokumenteres i kvalitetssystemet | Lesing |
-| 2. Nøkkelknippet | Tjenstlig behov, minste privilegium, arbeidsdeling, rolle ikke person, tidsbegrensning, sporbarhet | Snukort |
-| 3. Rollespillet | Systemeier, systemansvarlig, leder, superbruker, personvernombud, ansatt | Hvem gjør hva? |
-| 4. Livets gang | Starter, bytter jobb, slutter, permisjon, lærlinger, innleide | Tidslinje med historier |
-| 5. Hoveddøra og bakdørene | Systemer med og uten kobling til Microsoft Entra ID: tre typer (full kobling, Entra-innlogging med lokale roller, ingen kobling), hva man må være obs på, og seks spørsmål hver systemansvarlig må kunne svare på | Demo: hvilke dører står åpne når en ansatt sperres i Entra |
-| 6. Bestillingsluka | Behandle bestillinger: kanal, bestiller, tjenstlig behov, arbeidsdeling, sluttdato, felleskontoer | 8 saker |
-| 7. Tilgangsverkstedet | Opprette brukere, gi og fjerne roller med saksnummer og sluttdato, stenge kontoer, revisjonslogg, og tilgangsdokumentasjon etter arkivforskrifta § 5 b | Øvingssystemet «Nøkkelhuset» med sju oppgaver |
-| 8. Superhelt-hjørnet | Admin-, service-, leverandør- og felleskontoer, MFA, nødtilgang | Sant eller usant |
-| 9. Vårrengjøringen | Periodisk gjennomgang av tilganger mot HR | Behold eller fjern |
-| 10. Loggboka | Logging, stikkprøver og snoking | Finn de mistenkelige linjene |
-| 11. Brannøvelsen | Avvik, Datatilsynet innen 72 timer, åpen avvikskultur | Sett stegene i rekkefølge |
-| 12. Eksamen og diplom | Elleve spørsmål, minst åtte riktige gir diplom | Quiz og diplom å skrive ut |
+| Forside | 1 | Velkommen |
+| 1. Garderoben | 3 | Hvorfor, hvem gjør hva, flyten fra sak i Pureservice til logg, og de fem punktene i arkivforskrifta § 5 b |
+| 2. Nøkkelknippet | 2 | Seks regler på snukort |
+| 3. Hoveddøra og bakdørene | 4 | HRM → eAdm → Entra: leder setter sluttdato i HRM, og eAdm deaktiverer kontoen i Entra automatisk. Demo av hva integrasjonen ikke når (lokale roller, systemer uten Entra-kobling, bakdører) |
+| 4. Tilgangsverkstedet | 6 | Øvingssystemet Nøkkelhuset: saker fra Pureservice (Siri, Anne, Lars) og dokumentasjon etter arkivforskrifta |
+| 5. Eksamen og diplom | 3 | Sju spørsmål, minst seks riktige gir diplom |
+| Jukselappen | 1 | Avslutning |
+
+**Ekstrarom til fordypning** (ikke med i 20-minuttersløpet): Rollespillet, Livets gang, Saksbunken, Superhelt-hjørnet,
+Vårrengjøringen, Loggboka og Brannøvelsen.
+
+## Brukerstøtte og integrasjon
+
+- Ledere melder behov for fagtilganger i **Pureservice**. Saksnummeret følger tilgangen, og saken lukkes med hva som ble gjort.
+- Kommunekontoen i Entra styres av **HRM via eAdm**. Det viktigste er at lederen setter **sluttdato i HRM**. Da
+  deaktiverer eAdm kontoen i Entra automatisk. Systemansvarlig sperrer ikke i Entra selv, men rydder det integrasjonen
+  ikke når: lokale roller, systemer uten Entra-kobling og lokale admin-, test- og leverandørkontoer.
 
 ## Arkivloven og dokumentasjon
 
