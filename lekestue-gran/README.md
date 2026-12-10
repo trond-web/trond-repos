@@ -86,3 +86,9 @@ Giv-meteret øverst stiger for hvert rom dere fullfører, fra «Lett skeptisk» 
 
 Lekestua er opplæringsmateriell. Kommunens egne rutiner, internkontroll og avtaler gjelder alltid foran det som
 står her. Personer og systemnavn i oppgavene er oppdiktet.
+
+## Publisert på Railway
+
+Offentlig adresse: https://lekestue-gran-production.up.railway.app (Railway-prosjektet `lekestue-gran`).
+`server.js` og `package.json` er en liten Node-server uten avhengigheter som serverer `index.html`.
+For å publisere en ny versjon, kjør `railway up` fra denne mappa.
