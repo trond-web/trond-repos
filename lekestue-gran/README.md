@@ -92,3 +92,9 @@ står her. Personer og systemnavn i oppgavene er oppdiktet.
 Offentlig adresse: https://lekestue-gran-production.up.railway.app (Railway-prosjektet `lekestue-gran`).
 `server.js` og `package.json` er en liten Node-server uten avhengigheter som serverer `index.html`.
 For å publisere en ny versjon, kjør `railway up` fra denne mappa.
+
+## PowerPoint-versjon
+
+`Lekestue-Gran-kommune.pptx` er den samme 20-minuttersøkta som lysbilder (23 stykker), med manus og riktige svar i
+notatfeltet. Quizen har ett spørsmål per lysbilde, så salen kan svare A–D med håndsopprekning. Fila er laget av
+`lag-powerpoint.js` (pptxgenjs).
