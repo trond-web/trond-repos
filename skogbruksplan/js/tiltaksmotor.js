@@ -78,6 +78,8 @@ export function hoydeOm(b, aar) {
 export function aarTilHoyde(H, h40, fraAlder = 0) { for (let a = fraAlder; a < fraAlder + 120; a++) if (modellH(a, h40) >= H) return a - fraAlder; return 120; }
 
 // ---------- hjelpere ----------
+// Foryngelse fra ajourføringen som venter på at brukeren bekrefter (js/foryngelse.js) – motoren legger ikke inn sin egen.
+const venterForslag = (S, b) => (S.tiltaksforslag || []).some((t) => t.bestandId === b.id);
 const planlagt = (b, typer) => (b.tiltak || []).some((t) => t.status !== 'utfort' && typer.includes(t.type));
 const utfort = (b, type) => (b.tiltak || []).filter((t) => t.status === 'utfort' && t.type === type).sort((a, c) => (c.aar || 0) - (a.aar || 0));
 const kr = (v) => `${Math.round(v).toLocaleString('nb-NO')} kr`;
@@ -216,7 +218,7 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
 
     // 1. Hogstflate / skogfornyelse uten foryngelse
     const nyligHogd = hogd && hogd.aar >= iAar - 5;
-    if ((hk === 1 || nyligHogd || s.alder < 3) && foryngelse(b) !== 'forynget' && !planlagt(b, ['planting', 'markberedning', 'suppleringsplanting', 'ungskogpleie'])) {
+    if ((hk === 1 || nyligHogd || s.alder < 3) && foryngelse(b) !== 'forynget' && !planlagt(b, ['planting', 'markberedning', 'suppleringsplanting', 'ungskogpleie']) && !venterForslag(S, b)) {
       if (!utfort(b, 'planting').length && !utfort(b, 'markberedning').length) {
         const hAar = hogd?.aar ?? iAar - 1;
         const form = ts === 'F' && bo <= 14 ? 'frotre' : ts === 'L' && bo < 17 ? 'flate-naturlig' : 'flate';
@@ -230,7 +232,7 @@ export function genererTiltak(S, { iAar = new Date().getFullYear(), horisont = 3
       // Delvis utført ungskogpleie (under 90 % av arealet): foreslå å fullføre resten.
       const dekning = pleieDekning(b);
       const gjort = dekning?.helt;
-      if (!gjort && !planlagt(b, ['ungskogpleie'])) {
+      if (!gjort && !planlagt(b, ['ungskogpleie']) && !venterForslag(S, b)) {
         const maal = maalTetthet(ts, bo, storm);
         // Registrert treantall før regulering går foran takst; SR16 (bare trær over 5 cm) erstattes av treantallsmodellen.
         const tre = ungskogData(b).treantallFor.verdi;

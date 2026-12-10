@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.76.0 – 🌱 Foryngelse etter hogst med antall og årstall når planen ajourføres (2026-12-10)
+
+*Nytt.* Når planen ajourføres fra satellitt eller hogstmaskindata, lager SkogIQ nå de skogkulturtiltakene som passer best på den hogde flaten: markberedning, planting og ungskogpleie. Markberedningen har antall flekker per daa og totalt. Plantingen har treslag og antall planter per daa og totalt, tilpasset bonitet, voksested og råte. Hvert tiltak har året det skal gjøres og fristen. For plantingen er fristen foryngelsesplikten tre år etter hogsten. Ungskogpleien kommer når ungskogen er om lag 2,5–3 m. Du velger selv om tiltakene legges rett inn i planen, eller foreslås og må bekreftes. Valget står i satellittpanelet og i Tiltak-fanen. Forslagene ligger i kortet «Foryngelse etter hogst» i Tiltak-fanen. Oppdrag du lager av tiltakene, får flekker, plantetall og treslag ferdig utfylt.
+
 ## 2.75.2 – 🌲 Videre drift etter egen hogst gjelder prinsippet «Marka og friluftsliv» (2026-12-09)
 
 *Forbedret.* Foryngelse, søknad og videre drift av resten av bestandet etter hogst du har lagt inn selv, gjelder nå bare når du velger prinsippet «Marka og friluftsliv» i tiltaksmotoren. Det samme gjelder varselet når den hogsten gir en for stor flate. Med de andre prinsippene virker motoren som før.

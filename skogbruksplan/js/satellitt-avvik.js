@@ -18,6 +18,7 @@ import { nyId as lagId } from './model.js';
 import { nyttNr } from './del.js';
 import { ryddRester, staendeArmer, slaaSammenLike } from './rester.js';
 import { skaderI, aarsak, aarsakTekst, AGENTER } from './skogskade.js';
+import { foryngEtterAjourforing } from './foryngelse.js';
 
 export const STANDARD = {
   celle: 8,          // piksler på zoom 16 per rute (ca. 10 m i Sør-Norge)
@@ -473,6 +474,11 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
   const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: kildeNavn, oppdragId: null, logg, for: for_, nye, m3: null, ...(deling.length ? { deling } : {}) };
   if (deling.length && f.type === 'hogd') ryddRester(S, post, PC, { nyId, T });
   if (f.type === 'hogd') slaaSammenLike(S, post, PC);
+  // Foryngelse for de hogde bestandene: markberedning, planting og ungskogpleie (js/foryngelse.js) – lagt rett inn
+  // eller foreslått, etter brukerens valg. Eldre hogst som alt er ungskog (hogstklasse II), får bare ungskogpleie.
+  if (f.type === 'hogd') {
+    foryngEtterAjourforing(S, post, maalListe.map((m) => (m.hogstklasse === 2 ? { id: m.id, hogstAar: f.hogstAar || f.aapenFra || f.aar || iAar, kunPleie: true, alder: m.alder ?? null } : { id: m.id, hogstAar: f.hogstAar || f.aapenFra || f.aar || iAar })), { iAar, kilde: 'satellitt', nyId });
+  }
   S.ajourforinger = [...(S.ajourforinger || []), post].slice(-10);
   f.status = 'brukt'; f.brukt = { valg: valg === 'del' && nye.length ? 'del' : 'hele', nytt: post.nye[0] || null, ajourforing: post.id };
   // Andre funn i bestand som er delt eller har fått rester, passer ikke lenger med grensene.
@@ -525,6 +531,10 @@ export function anvendAlle(S, { iAar = new Date().getFullYear(), idag = new Date
   const post = { id: `aj${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, dato: idag, kilde: 'Satellitt – automatisk ajourføring', oppdragId: null, logg, for: [...forFor.values()], nye, m3: null, automatisk: true, deling: egne.flatMap((x) => x.deling || []) };
   S.ajourforinger = [...(S.ajourforinger || []).filter((x) => forPoster.has(x.id)), post].slice(-10);
   for (const f of brukt) f.brukt.ajourforing = post.id;
+  const egneId = new Set(egne.map((x) => x.id));
+  for (const t of S.tiltaksforslag || []) if (egneId.has(t.ajourId)) t.ajourId = post.id;
+  for (const b of S.bestand) for (const t of b.tiltak || []) if (egneId.has(t.ajourId)) t.ajourId = post.id;
+  const fy = egne.flatMap((x) => x.foryngelse?.tiltak || []); if (fy.length) post.foryngelse = { modus: egne.find((x) => x.foryngelse)?.foryngelse.modus, tiltak: fy };
   for (const g of S.satAvvik?.funn || []) if (g.utgattAv && egne.some((x) => x.id === g.utgattAv)) g.utgattAv = post.id;
   return { post, brukt, eldre, manuelt: eldre, utgatt };
 }

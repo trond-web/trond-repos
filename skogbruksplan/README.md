@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.75.2** (2026-12-09) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.76.0** (2026-12-10) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1616,6 +1616,34 @@ En veiviser i tre steg lar skogeieren få pris på en jobb uten å sette seg inn
 - **Hver forespørsel viser:** mottakerne, hvor mange som har åpnet og svart, svarfristen (merket hvis den er passert) og status.
 - **Nye svar:** Svarene hentes automatisk når listen vises (høyst hvert andre minutt), eller med «Hent svar». Svar du ikke har sett i oppdragets Utfører-fane, merkes «nytt», også på fanen Oppdrag.
 - **Ferdig:** «Ferdig – se forespørselen» i veiviseren åpner oppdraget i Utfører-fanen.
+
+## Foryngelse etter hogst ved ajourføring (`js/foryngelse.js`)
+
+Når planen ajourføres fra satellitt eller hogstmaskindata, lager SkogIQ de skogkulturtiltakene som passer best på den hogde flaten, helt fram til og med ungskogpleie:
+
+- **Markberedning:** flekker per daa og totalt. Det lages om lag 20 % flere flekker enn planter, rundet opp til nærmeste 10, så planteren kan velge de beste plantestedene. Flekkene skal ha minst 20 × 20 cm mineraljord.
+  - Hogd om sommeren: markberedning samme høst. Hogd fra september (dato fra hogstmaskinen): våren etter.
+  - Ingen markberedning på organisk jord (vegetasjonstype 8b–8d).
+  - PEFC-avstander til bekk, kulturminne og sti står i begrunnelsen.
+- **Planting:** treslag, planter per daa og totalt, året og fristen.
+  - Treslaget følger voksestedet og råten (`treslagValg`).
+  - Plantetallet følger bonitet og markberedning (`plantetallVoksested`), med avgang regnet inn.
+  - Fristen er foryngelsesplikten: tre år etter hogsten. Er den passert, plantes det straks, med prioritet 1.
+  - Begrunnelsen har plantetype, beskyttelse mot snutebiller og suppleringsgrense.
+- **Ungskogpleie:** året når ungskogen er om lag 2,5–3 m (etter treslag og bonitet), senest tre år etter, og treantallet det pleies ned til.
+- **Bjørk på svak bonitet:** lett markberedning for naturlig foryngelse, og ungskogpleie.
+- **Eldre hogst som alt er ungskog** (hogstklasse II fra satellitt): bare ungskogpleie.
+- **Marka:** markaforskriftens krav til markberedning og planting står i begrunnelsen.
+
+Brukeren velger i satellittpanelet eller i Tiltak-fanen om tiltakene legges rett inn i planen (`S.foryngelseModus = 'auto'`), eller foreslås og må bekreftes. Bekreft er standard.
+
+- Forslagene ligger i `S.tiltaksforslag`. De vises i kortet «Foryngelse etter hogst» i Tiltak-fanen, med «Legg til» og «Forkast» per tiltak eller for alle.
+- Tiltaksmotoren legger ikke inn egen foryngelse for et bestand mens forslag venter.
+- Motorens gamle, planlagte foryngelse for bestandet erstattes når de nye tiltakene legges inn.
+- Fra hogstmaskindata er linjene i forhåndsvisningen bekreftelsen. De valgte tiltakene legges rett inn.
+- Tallene regnes for bestandet slik det blir etter deling og sammenslåing med like naboer.
+- Angre ajourføringen fjerner også forslagene.
+- Oppdrag laget av tiltakene får flekker, plantetall, treslag og treantall etter pleie fra tiltakene. Har bestandene ulike tall, brukes snittet veid med arealet.
 
 ## Ajourføring av planen fra hogstmaskindata (Data › 🔄 og Oppdrag › Maskin)
 

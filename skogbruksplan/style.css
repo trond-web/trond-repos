@@ -2174,6 +2174,11 @@ body.panel-skjult .panel .omrader { visibility: hidden; }
 .sa-to-valg .knapp { flex: 1; white-space: nowrap; }
 .sa-nyere { background: color-mix(in srgb, #2a78d6 12%, transparent); border-radius: 8px; padding: 6px 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .sa-autovalg { display: flex; gap: 6px; align-items: flex-start; color: var(--text-2); font-size: 12.5px; cursor: pointer; }
+.sa-fy { margin-top: 6px; font-size: 12.5px; color: var(--text-2); }
+.sa-fy summary { cursor: pointer; }
+.fy-modus { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; font-size: 13px; }
+.fy-modus label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.fy-forslag { border-left: 3px solid var(--aksent, #2f7d4f); }
 
 /* Ny plan: valg mellom å gå gjennom avvikene fra satellitt ett og ett, eller automatisk ajourføring */
 .sa-valg-dialog { max-width: 520px; }
