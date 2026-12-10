@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lekestue Gran kommune – tilgangsstyring for systemansvarlige</title>
+<meta name="description" content="Lekestue Gran kommune: en leken, trygg og grundig innføring i tilgangsstyring for systemansvarlige.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>">
+<style>
+:root{
+  --bg:#fff8ec; --card:#ffffff; --ink:#1f2a37; --muted:#5b6675;
+  --teal:#11585b; --teal-2:#1d7d80; --coral:#ef5b3c; --sun:#ffc93c; --mint:#8fd6bf; --sky:#bfe3f5; --lilac:#d9cdf5;
+  --ok:#1e8a4c; --bad:#c2361b; --line:#eadfcb; --radius:18px;
+  --shadow:0 2px 0 rgba(31,42,55,.08), 0 8px 24px rgba(31,42,55,.06);
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+html.stor{font-size:21px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.55}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(#f1e3c8 1.2px,transparent 1.2px);background-size:22px 22px;z-index:-1}
+a{color:var(--teal)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+/* Topplinje */
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,248,236,.92);backdrop-filter:blur(6px);border-bottom:2px dashed var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:900;font-size:1.15rem;letter-spacing:-.01em}
+.logo .blokk{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--sun);transform:rotate(-6deg);box-shadow:3px 3px 0 var(--teal);font-size:1.3rem}
+.logo small{display:block;font-weight:700;color:var(--muted);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.giv{flex:1;min-width:200px;display:flex;align-items:center;gap:10px}
+.giv .bar{flex:1;height:14px;border-radius:99px;background:#f0e4cd;overflow:hidden;border:2px solid var(--ink)}
+.giv .fill{height:100%;width:0;background:repeating-linear-gradient(45deg,var(--coral) 0 10px,#f47a5e 10px 20px);transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.giv .lbl{font-size:.8rem;font-weight:800;white-space:nowrap}
+.verktoy{display:flex;gap:6px}
+.chip{border:2px solid var(--ink);background:#fff;border-radius:99px;padding:4px 12px;font-weight:800;font-size:.82rem;color:var(--ink);text-decoration:none}
+.chip:hover{background:var(--sun)}
+
+/* Generelt */
+main{padding:28px 0 80px}
+#app:focus{outline:none}
+h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
+h1{font-size:2.3rem;margin:.2em 0}
+h2{font-size:1.55rem;margin:1.4em 0 .5em}
+h3{font-size:1.15rem;margin:.2em 0 .4em}
+p{margin:.5em 0}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);padding:18px 20px;box-shadow:4px 4px 0 var(--ink)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.muted{color:var(--muted)}
+.tag{display:inline-block;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;padding:2px 9px;border-radius:99px;background:var(--sky);border:1.5px solid var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--teal);color:#fff;font-weight:800;padding:10px 18px;border-radius:12px;box-shadow:3px 3px 0 var(--ink);transition:transform .08s, box-shadow .08s;text-decoration:none}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.lys{background:#fff;color:var(--ink)}
+.btn.sol{background:var(--sun);color:var(--ink)}
+.btn.korall{background:var(--coral)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.rad{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* Ugla Ulla */
+.ulla{display:flex;gap:14px;align-items:flex-start;margin:18px 0}
+.ulla .fjes{flex:none;width:62px;height:62px;border-radius:50%;background:var(--lilac);border:2px solid var(--ink);display:grid;place-items:center;font-size:2rem;box-shadow:2px 2px 0 var(--ink)}
+.ulla .boble{position:relative;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:12px 16px;box-shadow:3px 3px 0 var(--ink)}
+.ulla .boble::before{content:"";position:absolute;left:-11px;top:20px;width:18px;height:18px;background:#fff;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+.ulla .boble b.navn{display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--teal)}
+
+/* Forside */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:center}
+.hero .lekekasse{position:relative;height:260px}
+.kloss{position:absolute;width:92px;height:92px;border:2px solid var(--ink);border-radius:14px;display:grid;place-items:center;font-size:2.4rem;font-weight:900;box-shadow:4px 4px 0 var(--ink);animation:vippe 4s ease-in-out infinite}
+@keyframes vippe{50%{transform:translateY(-6px) rotate(var(--r2,3deg))}}
+.rom-kort{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);position:relative;transition:transform .12s}
+.rom-kort:hover{transform:rotate(-1deg) translateY(-3px)}
+.rom-kort .ikon{font-size:2rem}
+.rom-kort .nr{position:absolute;top:12px;right:14px;font-weight:900;color:var(--muted);font-size:.85rem}
+.rom-kort.ferdig{background:#effaf4}
+.rom-kort.ferdig::after{content:"✔ Ferdig";position:absolute;bottom:12px;right:14px;font-size:.75rem;font-weight:900;color:var(--ok)}
+
+/* Rom */
+.rom-head{display:flex;gap:16px;align-items:center}
+.rom-head .stort-ikon{font-size:3rem;width:84px;height:84px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);flex:none;transform:rotate(-4deg)}
+.rom-foot{margin-top:34px;padding-top:18px;border-top:2px dashed var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lovboks{border-left:6px solid var(--teal);background:#eaf5f4;padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+.advarsel{border-left:6px solid var(--coral);background:#fdeee9;padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+ul.sjekk{list-style:none;padding:0;margin:.4em 0}
+ul.sjekk li{padding-left:28px;position:relative;margin:.35em 0}
+ul.sjekk li::before{content:"✔";position:absolute;left:4px;color:var(--ok);font-weight:900}
+ul.nei li::before{content:"✘";color:var(--bad)}
+
+/* Snukort */
+.flip{perspective:900px;height:210px;border:none;background:none;padding:0;text-align:left}
+.flip .inner{position:relative;width:100%;height:100%;transition:transform .55s;transform-style:preserve-3d}
+.flip.snudd .inner{transform:rotateY(180deg)}
+.flip .side{position:absolute;inset:0;backface-visibility:hidden;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:4px 4px 0 var(--ink);padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
+.flip .forside{background:var(--sun);align-items:center;text-align:center}
+.flip .forside .emo{font-size:2.6rem}
+.flip .forside .t{font-weight:900;font-size:1.15rem}
+.flip .forside .hint{font-size:.75rem;font-weight:800;opacity:.7;margin-top:6px}
+.flip .bakside{background:#fff;transform:rotateY(180deg);font-size:.95rem}
+
+/* Faner */
+.faner{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.fane{border:2px solid var(--ink);background:#fff;border-radius:12px;padding:8px 14px;font-weight:800}
+.fane[aria-selected="true"]{background:var(--teal);color:#fff;box-shadow:3px 3px 0 var(--ink)}
+
+/* Spill */
+.valg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.valg button{border:2px solid var(--ink);background:#fff;border-radius:10px;padding:7px 12px;font-weight:700}
+.valg button:hover{background:#fff4cf}
+.valg button.riktig{background:#d8f3e3;border-color:var(--ok)}
+.valg button.feil{background:#fbdcd4;border-color:var(--bad);text-decoration:line-through}
+.valg button[disabled]{cursor:default}
+.svar{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:.95rem;display:none}
+.svar.vis{display:block}
+.svar.ok{background:#e4f6ec;border:1.5px solid var(--ok)}
+.svar.nei{background:#fdece7;border:1.5px solid var(--bad)}
+.poeng{font-weight:900;background:var(--sun);border:2px solid var(--ink);border-radius:99px;padding:3px 12px}
+.sak{margin-bottom:16px}
+.sak .fra{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sak blockquote{margin:8px 0;padding:10px 14px;background:#fffaf0;border:1.5px dashed #d8c7a5;border-radius:10px;font-style:italic}
+
+table.tab{width:100%;border-collapse:separate;border-spacing:0;font-size:.92rem}
+table.tab th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 8px;border-bottom:2px solid var(--ink)}
+table.tab td{padding:10px 8px;border-bottom:1.5px dashed var(--line);vertical-align:top}
+table.tab tr.ok td{background:#effaf4}
+table.tab tr.nei td{background:#fdf0ec}
+.vipp{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.vipp button{border:none;background:#fff;padding:6px 10px;font-weight:800;font-size:.85rem}
+.vipp button+button{border-left:2px solid var(--ink)}
+.vipp button.på[data-v="behold"]{background:var(--mint)}
+.vipp button.på[data-v="fjern"]{background:#f7a28f}
+.forklar{font-size:.85rem;margin-top:4px;display:none}
+.vist .forklar{display:block}
+
+.logg{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.88rem}
+.logglinje{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:#fff;margin:8px 0;text-align:left;width:100%}
+.logglinje:hover{background:#fffbe9}
+.logglinje.merket{background:#fff0b3;box-shadow:3px 3px 0 var(--ink)}
+.logglinje.riktig{border-color:var(--ok);background:#e4f6ec}
+.logglinje.feil{border-color:var(--bad);background:#fdece7}
+.logglinje .tid{font-weight:900}
+.logglinje .fork{grid-column:2;font-family:inherit;font-size:.85rem;display:none;color:var(--ink)}
+.vist .logglinje .fork{display:block;font-family:"Nunito","Segoe UI",system-ui,sans-serif}
+
+.steg{display:flex;flex-direction:column;gap:8px}
+.steg button{text-align:left;border:2px solid var(--ink);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700}
+.steg button:hover{background:#fff4cf}
+.steg button.brukt{opacity:.35;pointer-events:none}
+.rekke{counter-reset:s;list-style:none;padding:0;margin:0}
+.rekke li{counter-increment:s;padding:10px 14px 10px 50px;position:relative;border:2px solid var(--ink);border-radius:12px;margin:8px 0;background:#e4f6ec}
+.rekke li::before{content:counter(s);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:900;font-size:.85rem}
+.rekke li.feil{background:#fdece7}
+
+.tidslinje{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:16px 0;position:relative}
+.tidslinje::before{content:"";position:absolute;left:8%;right:8%;top:34px;height:4px;background:var(--ink);border-radius:4px}
+.tl-steg{text-align:center;background:none;border:none;position:relative;z-index:1;padding:0}
+.tl-steg .prikk{width:68px;height:68px;margin:0 auto;border-radius:50%;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;font-size:1.9rem;transition:transform .15s}
+.tl-steg[aria-selected="true"] .prikk{background:var(--sun);transform:scale(1.12);box-shadow:3px 3px 0 var(--ink)}
+.tl-steg .tt{font-weight:900;margin-top:6px;display:block}
+
+/* Diplom */
+.diplom{background:#fffdf6;border:10px double var(--teal);border-radius:8px;padding:40px 30px;text-align:center;position:relative;box-shadow:6px 6px 0 var(--ink)}
+.diplom h2{font-family:Georgia,"Times New Roman",serif;font-size:2.3rem;margin:.2em 0;color:var(--teal)}
+.diplom .navn{font-family:"Brush Script MT","Segoe Script",cursive;font-size:2.8rem;margin:.3em 0;border-bottom:2px solid var(--ink);display:inline-block;padding:0 30px;min-width:60%}
+.diplom .stempel{position:absolute;right:26px;bottom:22px;width:110px;height:110px;border-radius:50%;border:4px solid var(--coral);color:var(--coral);display:grid;place-items:center;font-weight:900;transform:rotate(-14deg);font-size:.8rem;text-transform:uppercase;line-height:1.1;text-align:center;padding:10px}
+input.tekst{font:inherit;border:2px solid var(--ink);border-radius:10px;padding:9px 12px;min-width:260px;background:#fff}
+
+.ordliste dt{font-weight:900;margin-top:.7em}
+.ordliste dd{margin:0 0 0 0;color:var(--ink)}
+
+#konfetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:60;transition:transform .35s cubic-bezier(.3,1.4,.5,1);box-shadow:4px 4px 0 var(--coral)}
+.toast.vis{transform:translateX(-50%) translateY(0)}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr}
+  .hero .lekekasse{height:170px}
+  .kloss{width:64px;height:64px;font-size:1.7rem}
+  h1{font-size:1.8rem}
+  .tidslinje .tt{font-size:.85rem}
+  table.tab thead{display:none}
+  table.tab, table.tab tbody, table.tab tr, table.tab td{display:block;width:100%}
+  table.tab tr{border-bottom:2px solid var(--ink);padding:6px 0}
+  table.tab td{border:none;padding:4px 8px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  header.top,.rom-foot,.ikke-print,.ulla{display:none!important}
+  body{background:#fff}
+  body::before{display:none}
+  .card{box-shadow:none}
+  main{padding:0}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#/">
+      <span class="blokk" aria-hidden="true">🧸</span>
+      <span>Lekestue Gran kommune<small>Tilgangsstyring uten tårer</small></span>
+    </a>
+    <div class="giv" title="Giv-meteret stiger for hvert rom du fullfører">
+      <span class="lbl">Giv-meter</span>
+      <div class="bar" role="progressbar" aria-label="Giv-meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="givFill"></div></div>
+      <span class="lbl" id="givTekst">Lett skeptisk 🤨</span>
+    </div>
+    <div class="verktoy">
+      <a class="chip" href="#/jukselapp">📋 Jukselapp</a>
+      <button class="chip" id="storTekst" title="Større tekst for storskjerm" aria-pressed="false">A+</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app" tabindex="-1"></main>
+<canvas id="konfetti" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Lekestue Gran kommune – tilgangsstyring for systemansvarlige
+   Alt i én fil: ingen server, ingen sporing. Framdrift lagres
+   bare i nettleseren (localStorage).
+   ============================================================ */
+
+const LAGER = "lekestue-gran-v1";
+const tilstand = Object.assign({ ferdig: {}, poeng: {}, navn: "" }, lesLager());
+function lesLager(){ try { return JSON.parse(localStorage.getItem(LAGER)) || {}; } catch { return {}; } }
+function lagre(){ try { localStorage.setItem(LAGER, JSON.stringify(tilstand)); } catch {} }
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const stokk = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function ulla(tekst){
+  return `<div class="ulla"><div class="fjes" aria-hidden="true">🦉</div><div class="boble"><b class="navn">Ugla Ulla sier</b>${tekst}</div></div>`;
+}
+
+/* ---------- Rommene ---------- */
+const ROM = [
+  { id:"garderoben", ikon:"🧥", farge:"var(--sky)", tittel:"Garderoben", under:"Hvorfor bry seg om tilganger?" },
+  { id:"nokkelknippet", ikon:"🔑", farge:"var(--sun)", tittel:"Nøkkelknippet", under:"Seks gylne regler" },
+  { id:"rollespillet", ikon:"🎭", farge:"var(--lilac)", tittel:"Rollespillet", under:"Hvem gjør hva?" },
+  { id:"livetsgang", ikon:"🚪", farge:"var(--mint)", tittel:"Livets gang", under:"Starter, bytter, slutter" },
+  { id:"bestillingsluka", ikon:"📮", farge:"#ffd4c7", tittel:"Bestillingsluka", under:"Godkjenne eller avslå?" },
+  { id:"superhelt", ikon:"🦸", farge:"var(--sky)", tittel:"Superhelt-hjørnet", under:"Admin-, service- og leverandørkontoer" },
+  { id:"varrengjoring", ikon:"🧹", farge:"var(--sun)", tittel:"Vårrengjøringen", under:"Gjennomgang av tilganger" },
+  { id:"loggboka", ikon:"🔍", farge:"var(--lilac)", tittel:"Loggboka", under:"Hvem snoket hvor?" },
+  { id:"brannovelse", ikon:"🚒", farge:"#ffd4c7", tittel:"Brannøvelsen", under:"Når noe går galt" },
+  { id:"eksamen", ikon:"🎓", farge:"var(--mint)", tittel:"Eksamen og diplom", under:"Bli tilgangsmester" },
+];
+
+const GIV = [
+  [0, "Lett skeptisk 🤨"], [10, "Nysgjerrig 🧐"], [30, "Varmer opp 🙂"], [50, "Ganske trygg 😎"],
+  [70, "Full fart 🚀"], [90, "Nesten mester 🤩"], [100, "STORT GIV! 🏆"],
+];
+
+function oppdaterGiv(){
+  const n = ROM.filter(r => tilstand.ferdig[r.id]).length;
+  const pst = Math.round(n / ROM.length * 100);
+  $("#givFill").style.width = pst + "%";
+  $(".giv .bar").setAttribute("aria-valuenow", pst);
+  $("#givTekst").textContent = GIV.filter(g => pst >= g[0]).pop()[1];
+}
+
+function fullfor(id, melding){
+  const ny = !tilstand.ferdig[id];
+  tilstand.ferdig[id] = true; lagre(); oppdaterGiv();
+  if (ny){ toast(melding || "Rommet er ryddet! Giv-meteret stiger 📈"); konfetti(ny && ROM.every(r => tilstand.ferdig[r.id]) ? 260 : 90); }
+  const knapp = $("#ferdigKnapp"); if (knapp){ knapp.textContent = "✔ Ferdig – godt jobba!"; knapp.disabled = true; }
+}
+
+function romRamme(rom, innhold, { manuell = true } = {}){
+  const i = ROM.findIndex(r => r.id === rom.id);
+  const neste = ROM[i + 1], forrige = ROM[i - 1];
+  return `
+  <div class="rom-head">
+    <div class="stort-ikon" style="background:${rom.farge}" aria-hidden="true">${rom.ikon}</div>
+    <div><span class="tag">Rom ${i + 1} av ${ROM.length}</span><h1>${rom.tittel}</h1><div class="muted" style="font-weight:700">${rom.under}</div></div>
+  </div>
+  ${innhold}
+  <div class="rom-foot">
+    <a class="btn lys" href="${forrige ? "#/" + forrige.id : "#/"}">← ${forrige ? forrige.tittel : "Lekestua"}</a>
+    <div class="rad">
+      ${manuell ? `<button class="btn sol" id="ferdigKnapp" ${tilstand.ferdig[rom.id] ? "disabled" : ""}>${tilstand.ferdig[rom.id] ? "✔ Ferdig – godt jobba!" : "Jeg har skjønt det! ✔"}</button>` : ""}
+      ${neste ? `<a class="btn" href="#/${neste.id}">${neste.tittel} →</a>` : `<a class="btn" href="#/jukselapp">Jukselappen →</a>`}
+    </div>
+  </div>`;
+}
+
+/* ---------- Forsiden ---------- */
+function visForside(){
+  const n = ROM.filter(r => tilstand.ferdig[r.id]).length;
+  const forste = ROM.find(r => !tilstand.ferdig[r.id]);
+  return `
+  <section class="hero">
+    <div>
+      <span class="tag">For systemansvarlige i Gran kommune</span>
+      <h1>Velkommen til Lekestua! 🧸</h1>
+      <p style="font-size:1.1rem">Her lærer du alt om å <b>administrere tilganger</b> – hvem som skal få komme inn hvor, når de skal ut igjen, og hva du gjør når noen har rotet seg inn på feil rom.</p>
+      <p class="muted">Ti rom, ca. 45 minutter, null kjedelige PowerPoint-ark. Du kan gå i hvilken rekkefølge du vil, men Ugla Ulla anbefaler å starte i Garderoben.</p>
+      <div class="rad" style="margin-top:16px">
+        <a class="btn korall" href="#/${forste ? forste.id : "eksamen"}">${n === 0 ? "Start leken →" : forste ? "Fortsett der du slapp →" : "Se diplomet ditt 🎓"}</a>
+        <a class="btn lys" href="#/jukselapp">📋 Bare gi meg jukselappen</a>
+      </div>
+    </div>
+    <div class="lekekasse" aria-hidden="true">
+      <div class="kloss" style="left:6%;top:40%;background:var(--sun);--r2:-4deg">🔑</div>
+      <div class="kloss" style="left:32%;top:8%;background:var(--mint);animation-delay:.6s">🔐</div>
+      <div class="kloss" style="left:58%;top:42%;background:var(--sky);animation-delay:1.2s;--r2:5deg">🛡️</div>
+      <div class="kloss" style="left:30%;top:66%;background:#ffd4c7;animation-delay:1.8s">📜</div>
+      <div class="kloss" style="left:76%;top:6%;background:var(--lilac);animation-delay:2.4s;--r2:-6deg">🦉</div>
+    </div>
+  </section>
+
+  ${ulla(`Hei! Jeg er Ulla, Lekestuas ugle. Jeg har sett mye rart: sommervikarer som fortsatt har tilgang i 2031, passord på gule lapper og en viss Gunnar som har tilgang til <i>absolutt alt</i>. Sammen skal vi sørge for at du aldri blir den som sier <i>«det har alltid vært sånn»</i>. 🦉`)}
+
+  <h2>Rommene i Lekestua</h2>
+  <div class="grid g3">
+    ${ROM.map((r, i) => `
+      <a class="card rom-kort ${tilstand.ferdig[r.id] ? "ferdig" : ""}" href="#/${r.id}" style="${tilstand.ferdig[r.id] ? "" : `background:linear-gradient(180deg,${r.farge} 0 6px,#fff 6px)`}">
+        <span class="nr">${i + 1}</span>
+        <span class="ikon" aria-hidden="true">${r.ikon}</span>
+        <h3>${r.tittel}</h3>
+        <span class="muted">${r.under}</span>
+      </a>`).join("")}
+  </div>
+
+  <div class="card" style="margin-top:28px;background:#eaf5f4">
+    <h3>💡 Slik bruker du Lekestua</h3>
+    <ul class="sjekk">
+      <li><b>På storskjerm i et møte:</b> trykk <b>A+</b> oppe til høyre for større tekst, og la salen rope ut svarene i spillene.</li>
+      <li><b>Alene:</b> gå gjennom rommene i ditt eget tempo. Framdriften huskes i denne nettleseren.</li>
+      <li><b>Etterpå:</b> skriv ut jukselappen og heng den ved skjermen. Ingen vil le. (Kanskje litt.)</li>
+    </ul>
+    <p class="muted" style="font-size:.85rem">Lekestua er laget for opplæring. Gran kommunes egne rutiner, internkontroll og avtaler gjelder alltid foran det som står her. ${n > 0 ? `<button class="chip" id="nullstill" style="margin-left:6px">Nullstill framdrift</button>` : ""}</p>
+  </div>`;
+}
+
+/* ---------- Rom 1: Garderoben ---------- */
+function romGarderoben(rom){
+  return romRamme(rom, `
+  ${ulla(`Ta av deg skoa, heng fra deg fordommene om at tilgangsstyring er kjedelig, og kom inn! Først: <b>hvorfor</b> holder vi på med dette?`)}
+
+  <h2>Tilganger er nøkler 🔑</h2>
+  <p>Tenk deg rådhuset. Ingen ville gitt sommervikaren hovednøkkelen til hele bygget «sånn i tilfelle». Men i IT-systemene skjer akkurat det – hver dag, i hele landet. Tilgangsstyring er bare <b>god nøkkelforvaltning</b>, i digital form.</p>
+  <div class="grid g2">
+    <div class="card"><h3>👤 Konto = nøkkelknippet</h3><p>Én person, én konto. Kontoen viser <i>hvem</i> du er.</p></div>
+    <div class="card"><h3>🏢 System = bygningen</h3><p>Journalsystemet, økonomisystemet, sak/arkiv, skolesystemet …</p></div>
+    <div class="card"><h3>🏷️ Rolle = hvilke dører nøkkelen passer i</h3><p>«Saksbehandler barnevern» åpner andre dører enn «Lærer 5. trinn».</p></div>
+    <div class="card"><h3>📒 Logg = gjesteboka ved døra</h3><p>Hvem gikk inn, når, og hva gjorde de der?</p></div>
+  </div>
+
+  <h2>De tre klassiske tabbene 🙈</h2>
+  <div class="grid g3">
+    <div class="card" style="background:#fff4cf"><h3>1. For mye</h3><p><b>Gunnar-syndromet:</b> Gunnar har jobbet i fem avdelinger på 30 år og beholdt tilgangene fra alle. Han er nå i praksis en superbruker – uten å vite det selv.</p></div>
+    <div class="card" style="background:#e8f1ff"><h3>2. For lenge</h3><p><b>Spøkelseskontoer:</b> Sommervikaren fra 2019 har fortsatt aktiv konto. Ingen vet passordet. Bortsett fra kanskje noen.</p></div>
+    <div class="card" style="background:#fdece7"><h3>3. Feil person</h3><p><b>Gule lapper:</b> Passordet til felleskontoen henger under tastaturet i resepsjonen. Det er «Sommer2024!». Det har vært det siden 2024.</p></div>
+  </div>
+
+  <h2>Hvorfor er det ekstra viktig i en kommune?</h2>
+  <p>Kommunen sitter på noe av det mest private innbyggerne har: helseopplysninger, barnevernssaker, elevmapper, sosialhjelp, skatt og økonomi. Folk har <b>ikke valgt</b> å gi oss disse opplysningene – de <i>må</i>. Da må vi passe ekstra godt på dem.</p>
+  <div class="lovboks">
+    <b>⚖️ Det lovverket sier (kort fortalt)</b>
+    <ul>
+      <li><b>Personvernforordningen (GDPR) art. 5 og 32:</b> Personopplysninger skal beskyttes mot uautorisert tilgang, med tiltak som passer risikoen. Tilgangsstyring er et av de viktigste tiltakene.</li>
+      <li><b>GDPR art. 33:</b> Brudd på personopplysningssikkerheten skal som hovedregel meldes til Datatilsynet innen <b>72 timer</b>.</li>
+      <li><b>Forvaltningsloven § 13:</b> Taushetsplikt – og taushetsplikt betyr også at kolleger uten tjenstlig behov ikke skal kunne lese.</li>
+      <li><b>Pasientjournalloven § 16:</b> Forbudt å lese, søke etter eller tilegne seg helseopplysninger uten at det trengs for jobben.</li>
+      <li><b>Normen</b> (Norm for informasjonssikkerhet og personvern i helse- og omsorgssektoren): konkrete krav til tilgangsstyring og logging for helse og omsorg.</li>
+    </ul>
+  </div>
+  ${ulla(`Du trenger ikke kunne paragrafene utenat. Husk heller dette: <b>Riktig person, riktig tilgang, riktig tid – og spor av alt.</b> Det er hele faget i én setning. Resten er detaljer (og litt moro).`)}
+  `);
+}
+
+/* ---------- Rom 2: Nøkkelknippet ---------- */
+const REGLER = [
+  { emo:"🧑‍🔧", t:"Tjenstlig behov", b:"Du får tilgang fordi <b>jobben krever det</b> – ikke fordi det er «kjekt å ha», «greit i tilfelle» eller «Gunnar har det også».", eks:"Spør alltid: <i>Hvilken arbeidsoppgave trenger dette?</i>" },
+  { emo:"🥄", t:"Minste privilegium", b:"Gi en <b>teskje</b>, ikke en suppeøse. Lesetilgang hvis man bare skal lese. Én enhet hvis man jobber på én enhet.", eks:"Det er lettere å gi litt mer senere enn å ta tilbake for mye." },
+  { emo:"✂️", t:"Arbeidsdeling", b:"Den som registrerer en leverandør, skal ikke også kunne godkjenne utbetalingen til den. <b>Ingen skal kunne gjøre hele jobben alene</b> der det kan misbrukes.", eks:"Klassiker: bestille, attestere og anvise er tre ulike hatter." },
+  { emo:"🏷️", t:"Rolle, ikke person", b:"Gi tilgang til <b>rollen</b> «Helsesykepleier», ikke til «Hilde». Da følger tilgangen stillingen – og forsvinner når Hilde bytter jobb.", eks:"Aldri: «Gi Siri det samme som Gunnar.»" },
+  { emo:"⏳", t:"Tidsbegrensning", b:"Alle tilganger har en utløpsdato – noen bare litt lenger fram enn andre. Vikarer, prosjekter og leverandører skal ha <b>sluttdato fra dag én</b>.", eks:"Midlertidig uten sluttdato = permanent." },
+  { emo:"📝", t:"Sporbarhet", b:"Hvem bestilte, hvem godkjente, hvem la inn, og når? <b>Hvis det ikke er dokumentert, har det ikke skjedd.</b>", eks:"E-post i innboksen din er ikke dokumentasjon. Saken i bestillingssystemet er det." },
+];
+function romNokkel(rom){
+  return romRamme(rom, `
+  ${ulla(`Her henger seks nøkler. Trykk på hver av dem for å snu dem. Når du har snudd alle seks, er du offisielt <b>nøkkelbærer</b>. 🗝️`)}
+  <div class="grid g3" id="regler">
+    ${REGLER.map((r, i) => `
+      <button class="flip" data-i="${i}" aria-label="Snu kortet: ${r.t}">
+        <div class="inner">
+          <div class="side forside"><div class="emo" aria-hidden="true">${r.emo}</div><div class="t">${r.t}</div><div class="hint">Trykk for å snu</div></div>
+          <div class="side bakside"><b>${r.t}</b><p style="margin:.3em 0">${r.b}</p><p class="muted" style="margin:0;font-size:.85rem">${r.eks}</p></div>
+        </div>
+      </button>`).join("")}
+  </div>
+  <p class="muted" id="snuTeller" style="margin-top:14px;font-weight:800">0 av 6 nøkler snudd</p>
+  `, { manuell:false });
+}
+function initNokkel(rom){
+  const snudd = new Set();
+  $$("#regler .flip").forEach(k => k.addEventListener("click", () => {
+    k.classList.toggle("snudd"); snudd.add(k.dataset.i);
+    $("#snuTeller").textContent = `${snudd.size} av 6 nøkler snudd${snudd.size === 6 ? " – du er nøkkelbærer! 🗝️" : ""}`;
+    if (snudd.size === 6) fullfor(rom.id, "Alle seks nøkler på knippet! 🗝️");
+  }));
+}
+
+/* ---------- Rom 3: Rollespillet ---------- */
+const ROLLER = {
+  systemeier:      { emo:"👑", navn:"Systemeier", b:"Typisk kommunalsjef eller virksomhetsleder. <b>Eier</b> systemet og risikoen. Bestemmer hvilke roller som finnes, hvem som kan få dem, og godkjenner leverandørtilgang." },
+  systemansvarlig: { emo:"🛠️", navn:"Systemansvarlig", b:"<b>Det er deg!</b> Utpekt av systemeier. Legger inn, endrer og fjerner tilganger etter godkjent bestilling, dokumenterer, og driver den jevnlige gjennomgangen." },
+  leder:           { emo:"🧑‍💼", navn:"Nærmeste leder", b:"<b>Bestiller</b> tilgang for sine ansatte og står inne for tjenstlig behov. Melder fra når noen starter, bytter jobb eller slutter." },
+  superbruker:     { emo:"🦸", navn:"Superbruker", b:"Kan systemet godt og <b>hjelper kolleger</b>. Første linje for «hvordan gjør jeg …?». Er ikke automatisk den som tildeler tilganger." },
+  pvo:             { emo:"🕵️", navn:"Personvernombud", b:"<b>Gir råd</b> og kontrollerer at personvernet ivaretas. Har ikke ansvaret for å gjøre jobben – det har linja." },
+  ansatt:          { emo:"🙋", navn:"Ansatt", b:"Bruker tilgangen sin bare til jobb, deler aldri passord, og <b>sier fra</b> hvis hen ser for mye." },
+};
+const OPPGAVER = [
+  { t:"Bestemmer hvilke roller som skal finnes i systemet, og hvem som kan få dem.", r:"systemeier", f:"Systemeier eier systemet og risikoen – og dermed rollemodellen." },
+  { t:"Bekrefter at en ansatt faktisk trenger tilgangen for å gjøre jobben (tjenstlig behov).", r:"leder", f:"Bare lederen vet hva den ansatte skal jobbe med. Derfor bestiller lederen." },
+  { t:"Legger inn tilgangen i systemet og sørger for at det er dokumentert.", r:"systemansvarlig", f:"Utføre og dokumentere er systemansvarlig sin jobb – etter godkjent bestilling." },
+  { t:"Melder fra så fort en ansatt skal slutte eller bytte stilling.", r:"leder", f:"Lederen vet det først. Systemansvarlig kan ikke lese tanker (ennå)." },
+  { t:"Leder den årlige gjennomgangen av tilganger og rydder opp.", r:"systemansvarlig", f:"Systemansvarlig driver gjennomgangen, lederne bekrefter hvem som skal ha hva, og systemeier får rapporten." },
+  { t:"Gir råd om personvern, men har ikke selv ansvaret for at det gjøres riktig.", r:"pvo", f:"Personvernombudet er rådgiver og vaktbikkje – ikke den som gjør jobben." },
+  { t:"Sier fra hvis jeg oppdager at jeg har tilgang til mer enn jeg trenger.", r:"ansatt", f:"Alle har et ansvar. Den som oppdager for mye tilgang, skal si fra." },
+  { t:"Svarer kolleger som lurer på hvordan man registrerer i systemet.", r:"superbruker", f:"Superbrukeren er kollegenes beste venn i hverdagen." },
+  { t:"Godkjenner at leverandøren får fjerntilgang for en oppgradering.", r:"systemeier", f:"Leverandørtilgang er en risiko systemeier må godkjenne. Systemansvarlig gjennomfører." },
+];
+function romRoller(rom){
+  return romRamme(rom, `
+  ${ulla(`Tilgangsstyring er lagspill. Hvis alle tror at «noen andre» har ansvaret, har <b>ingen</b> det. Her er laget:`)}
+  <div class="grid g3">
+    ${Object.values(ROLLER).map(r => `<div class="card"><h3><span aria-hidden="true">${r.emo}</span> ${r.navn}</h3><p style="font-size:.95rem">${r.b}</p></div>`).join("")}
+  </div>
+  <div class="advarsel"><b>Gylden regel:</b> Den som <b>bestiller</b> (leder), den som <b>godkjenner</b> (leder/systemeier) og den som <b>utfører</b> (systemansvarlig) bør ikke være samme person. Da blir det ingen «kompis-tilganger».</div>
+
+  <h2>Spill: Hvem gjør hva? 🎭</h2>
+  <p>Velg riktig rolle for hver oppgave. <span class="poeng" id="rollePoeng">0 / ${OPPGAVER.length}</span></p>
+  <div id="rolleSpill">
+    ${OPPGAVER.map((o, i) => `
+      <div class="card sak" data-i="${i}">
+        <b>${i + 1}. ${o.t}</b>
+        <div class="valg">${Object.entries(ROLLER).map(([k, r]) => `<button data-r="${k}">${r.emo} ${r.navn}</button>`).join("")}</div>
+        <div class="svar"></div>
+      </div>`).join("")}
+  </div>
+  <p class="muted" style="font-size:.88rem">Kommunen kan ha valgt en litt annen fordeling i sin egen modell – sjekk internkontrollen. Prinsippet er det samme.</p>
+  `, { manuell:false });
+}
+function initRoller(rom){
+  let riktige = 0, besvart = 0;
+  $$("#rolleSpill .sak").forEach(kort => {
+    const o = OPPGAVER[kort.dataset.i];
+    $$("button", kort).forEach(b => b.addEventListener("click", () => {
+      const ok = b.dataset.r === o.r;
+      $$("button", kort).forEach(x => { x.disabled = true; if (x.dataset.r === o.r) x.classList.add("riktig"); });
+      if (!ok) b.classList.add("feil");
+      const svar = $(".svar", kort);
+      svar.className = "svar vis " + (ok ? "ok" : "nei");
+      svar.innerHTML = (ok ? "✅ Riktig! " : `❌ Nesten! Det er <b>${ROLLER[o.r].navn}</b>. `) + o.f;
+      besvart++; if (ok) riktige++;
+      $("#rollePoeng").textContent = `${riktige} / ${OPPGAVER.length}`;
+      if (besvart === OPPGAVER.length){ tilstand.poeng[rom.id] = riktige; fullfor(rom.id, riktige >= 7 ? "Rollespill mestret! 🎭" : "Rollespill fullført – les forklaringene en gang til 🎭"); }
+    }));
+  });
+}
+
+/* ---------- Rom 4: Livets gang ---------- */
+const LIVSLOP = [
+  { ikon:"👋", t:"Starter", hvem:"Sindre Sommervikar", historie:"Sindre skal jobbe i hjemmetjenesten fra 20. juni til 15. august. Det er 19. juni klokka 15.45 og lederen ringer: «Kan han få tilgang til alt i morgen? Han er så flink!»",
+    gjor:["Leder bestiller i det faste bestillingsskjemaet – ikke på telefon, Teams eller i kantina.","Tildel <b>standardrollen</b> for stillingen (f.eks. «Helsefagarbeider vikar»), ikke «alt».","Sett <b>sluttdato 15. august</b> allerede nå. Systemet glemmer ikke – det gjør vi.","Krev <b>tofaktor (MFA)</b> fra første pålogging.","Sindre signerer taushetserklæring og får kort opplæring før han logger inn.","Dokumenter: hvem bestilte, hvem godkjente, hva ble gitt, når."],
+    tips:"Be lederne bestille <b>minst en uke før</b> oppstart. «I går» er ikke en bestillingsfrist. 😅" },
+  { ikon:"🔄", t:"Bytter jobb", hvem:"Hilde fra barnehagen", historie:"Hilde har jobbet i barnehage i ti år og begynner nå som saksbehandler i økonomi. Lederen i økonomi bestiller nye tilganger. Ingen sier noe om de gamle.",
+    gjor:["Et jobbytte er en <b>slutt + start</b>: gamle tilganger fjernes, nye gis.","Gammel leder melder fra om at Hilde går, ny leder bestiller det nye.","Avtal en kort overlapp bare hvis det trengs – <b>med sluttdato</b>.","Sjekk at hun ikke sitter igjen med roller i barnehagesystemet, foreldrekommunikasjon osv.","Sett gjerne opp en fast varsling fra HR-systemet ved stillingsendring."],
+    tips:"Det er her Gunnar-syndromet oppstår. Bytter man jobb uten å rydde, samler man tilganger som frimerker. 📮" },
+  { ikon:"🚪", t:"Slutter", hvem:"Lærer Lars", historie:"Lars har sagt opp og har siste arbeidsdag fredag. Rektor glemmer å si fra. Tre uker senere oppdager noen at kontoen hans fortsatt er aktiv – og brukt i går.",
+    gjor:["Leder melder sluttdato <b>så fort den er kjent</b> – helst automatisk fra HR-systemet.","Kontoen stenges <b>senest ved arbeidstidens slutt siste dag</b> (straks ved konflikt eller oppsigelse på dagen).","Alle roller i fagsystemene fjernes – ikke bare innloggingen.","Sjekk felles postkasser, delte mapper og kontoer i eksterne tjenester.","Er kontoen brukt etter sluttdato? Da er det et <b>avvik</b> – se Brannøvelsen."],
+    tips:"Spøkelseskontoer er en angripers drøm: ingen eier dem, og ingen savner dem. 👻" },
+];
+const SPESIAL = [
+  ["🍼 Lang permisjon", "Ved permisjon over noen måneder: deaktiver eller fjern sensitive roller etter kommunens rutine, og gjenopprett ved retur."],
+  ["🧑‍🎓 Lærlinger og praksisstudenter", "Egen rolle med begrenset tilgang og fast sluttdato. Veileder er ansvarlig."],
+  ["🤝 Innleid / konsulent", "Samme regler som ansatte: navngitt konto, sluttdato, og avtale om taushetsplikt."],
+  ["🏃 Akutt slutt", "Ved avskjed eller konflikt: steng kontoen <i>før</i> samtalen er ferdig, ikke etter."],
+];
+function romLivet(rom){
+  return romRamme(rom, `
+  ${ulla(`Alle ansatte går gjennom tre faser: de <b>starter</b>, de <b>bytter jobb</b>, og de <b>slutter</b>. (På fagspråket heter det «joiner – mover – leaver».) Trykk på hver fase og følg våre tre helter.`)}
+  <div class="tidslinje" role="tablist" aria-label="Faser">
+    ${LIVSLOP.map((l, i) => `<button class="tl-steg" role="tab" data-i="${i}" aria-selected="${i === 0}"><span class="prikk" aria-hidden="true">${l.ikon}</span><span class="tt">${l.t}</span></button>`).join("")}
+  </div>
+  <div id="livPanel" class="card" role="tabpanel"></div>
+
+  <h2>Spesialtilfeller 🎪</h2>
+  <div class="grid g2">${SPESIAL.map(([t, b]) => `<div class="card"><h3>${t}</h3><p>${b}</p></div>`).join("")}</div>
+  `);
+}
+function initLivet(){
+  const vis = i => {
+    const l = LIVSLOP[i];
+    $$(".tl-steg").forEach(b => b.setAttribute("aria-selected", b.dataset.i == i));
+    $("#livPanel").innerHTML = `
+      <span class="tag">${l.ikon} ${l.t}</span>
+      <h3 style="margin-top:8px">Historien om ${l.hvem}</h3>
+      <blockquote style="margin:8px 0;padding:10px 14px;background:#fffaf0;border:1.5px dashed #d8c7a5;border-radius:10px;font-style:italic">${l.historie}</blockquote>
+      <h3>Slik gjør vi det riktig</h3>
+      <ul class="sjekk">${l.gjor.map(g => `<li>${g}</li>`).join("")}</ul>
+      <p class="muted">💡 ${l.tips}</p>`;
+  };
+  $$(".tl-steg").forEach(b => b.addEventListener("click", () => vis(+b.dataset.i)));
+  vis(0);
+}
+
+/* ---------- Rom 5: Bestillingsluka ---------- */
+const SAKER = [
+  { fra:"Leder, hjemmetjenesten – via bestillingsskjemaet",
+    tekst:"Ny sykepleier, Siri, starter 1. september i fast stilling. Bestiller rollen «Sykepleier hjemmetjeneste» i journalsystemet. Taushetserklæring er signert.",
+    valg:["Godkjenn og utfør","Avslå","Send tilbake for mer info"], riktig:0,
+    f:"Helt etter boka: riktig bestiller, riktig kanal, standardrolle, startdato og signert taushetserklæring. Utfør, dokumenter, og nyt øyeblikket. ☕" },
+  { fra:"Leder, servicetorget – på Teams",
+    tekst:"«Hei! Nyansatte Per kan vel bare få samme tilganger som Gunnar? Han kan alt, så da slipper vi å fylle ut skjema.»",
+    valg:["Kopier Gunnar, det er effektivt","Send tilbake: bestill rolle via skjema","Gi Per admin så han kan fikse selv"], riktig:1,
+    f:"Aldri kopier en annen bruker! Gunnar har samlet tilganger i 30 år. Be lederen bestille <b>rollen</b> Per trenger, via skjemaet." },
+  { fra:"En ansatt i regnskap – på e-post, ingen leder på kopi",
+    tekst:"«Kan jeg få admin i økonomisystemet? Det er så tungvint å vente på dere hver gang jeg skal endre noe. Mvh. Mona»",
+    valg:["Godkjenn – hun virker grei","Avslå – leder må bestille, og admin er ikke tjenstlig behov","Gi admin i én uke"], riktig:1,
+    f:"Ansatte bestiller ikke tilganger til seg selv, og «tungvint» er ikke tjenstlig behov. Svar hyggelig, og be Mona ta det med lederen sin." },
+  { fra:"Systemeier, sak/arkiv – via bestillingsskjemaet",
+    tekst:"Leverandøren skal oppgradere systemet tirsdag 08–16 og trenger fjerntilgang. Databehandleravtale finnes.",
+    valg:["Gi permanent tilgang, så slipper vi dette neste gang","Godkjenn med tidsbegrensning, MFA og logging","Avslå – leverandører er skumle"], riktig:1,
+    f:"Leverandørtilgang skal være <b>åpen bare når jobben gjøres</b>: tidsbegrenset, med tofaktor, navngitte personer og logging. Steng etterpå og sjekk loggen." },
+  { fra:"Leder, økonomi – via bestillingsskjemaet",
+    tekst:"Kari skal både registrere nye leverandører i leverandørregisteret og attestere og anvise utbetalinger. «Hun er så effektiv!»",
+    valg:["Godkjenn – effektivitet er bra","Avslå og forklar arbeidsdeling","Godkjenn, men be henne være forsiktig"], riktig:1,
+    f:"Klassisk brudd på <b>arbeidsdeling</b>: den som oppretter leverandøren, skal ikke også kunne betale til den. Kari er sikkert ærlig – men systemet skal ikke kreve at hun er det." },
+  { fra:"Styrer, barnehage – via bestillingsskjemaet",
+    tekst:"Sommervikar Ola skal jobbe 20. juni–10. august og trenger tilgang til foreldrekommunikasjon for sin avdeling.",
+    valg:["Godkjenn uten sluttdato","Godkjenn med sluttdato 10. august","Avslå – vikarer får ingen tilgang"], riktig:1,
+    f:"Vikarer skal ha det de trenger – men med <b>sluttdato fra dag én</b>. Da rydder systemet opp selv, og du kan ha sommerferie med god samvittighet. 🏖️" },
+  { fra:"Rektor – på telefon",
+    tekst:"«Å, forresten, Lærer Lars sluttet for tre uker siden. Kan dere stenge kontoen hans?» Du ser at kontoen ble brukt i går kveld.",
+    valg:["Steng i morgen, det haster ikke","Steng nå, sikre loggen og meld avvik","Spør Lars om han har brukt den"], riktig:1,
+    f:"Steng <b>med en gang</b>. Kontoen er brukt etter sluttdato, så det er et mulig avvik: sikre loggen, meld i avvikssystemet og varsle leder. Rektoren får en vennlig påminnelse om å melde sluttdato i tide." },
+  { fra:"Avdelingsleder, NAV-kontoret – via bestillingsskjemaet",
+    tekst:"«Vi trenger en felles innlogging, <i>nav-felles</i>, som alle i resepsjonen kan bruke. Det er så mye enklere enn at alle logger inn selv.»",
+    valg:["Lag felleskonto – enkelt er bra","Avslå: alle skal ha personlig konto","Lag felleskonto, men bytt passord hver måned"], riktig:1,
+    f:"Med en felleskonto kan ingen se <b>hvem</b> som gjorde hva – og da er loggen verdiløs. Personlige kontoer, gjerne med rask brukerveksling. «Enklere» er ikke et argument." },
+];
+function romBestilling(rom){
+  return romRamme(rom, `
+  ${ulla(`Velkommen til luka! Her strømmer bestillingene inn – fra skjema, e-post, Teams og, dessverre, fra folk som stopper deg i kantina. Hva gjør du? Husk de seks nøklene!`)}
+  <div class="card" style="background:#eaf5f4;margin-bottom:18px">
+    <h3>🧾 Sjekklisten for hver bestilling</h3>
+    <ul class="sjekk">
+      <li><b>Riktig bestiller?</b> Nærmeste leder (eller den som har fullmakt).</li>
+      <li><b>Riktig kanal?</b> Det faste bestillingsskjemaet – ikke telefon, e-post eller kantina.</li>
+      <li><b>Tjenstlig behov?</b> Hvilken arbeidsoppgave krever tilgangen?</li>
+      <li><b>Riktig rolle?</b> Standardrolle for stillingen, minst mulig.</li>
+      <li><b>Arbeidsdeling ok?</b> Gir kombinasjonen mulighet til å gjøre noe alene?</li>
+      <li><b>Sluttdato?</b> Alltid for vikarer, prosjekter og leverandører.</li>
+      <li><b>Dokumentert?</b> Saksnummer, hvem godkjente, når utført.</li>
+    </ul>
+  </div>
+  <p>Behandle sakene: <span class="poeng" id="lukePoeng">0 / ${SAKER.length}</span></p>
+  <div id="saker">
+    ${SAKER.map((s, i) => `
+      <div class="card sak" data-i="${i}">
+        <div class="fra">📨 Sak ${i + 1} · ${s.fra}</div>
+        <blockquote>${s.tekst}</blockquote>
+        <div class="valg">${s.valg.map((v, j) => `<button data-j="${j}">${v}</button>`).join("")}</div>
+        <div class="svar"></div>
+      </div>`).join("")}
+  </div>
+  `, { manuell:false });
+}
+function initBestilling(rom){
+  let riktige = 0, besvart = 0;
+  $$("#saker .sak").forEach(kort => {
+    const s = SAKER[kort.dataset.i];
+    $$("button", kort).forEach(b => b.addEventListener("click", () => {
+      const ok = +b.dataset.j === s.riktig;
+      $$("button", kort).forEach(x => { x.disabled = true; if (+x.dataset.j === s.riktig) x.classList.add("riktig"); });
+      if (!ok) b.classList.add("feil");
+      const svar = $(".svar", kort);
+      svar.className = "svar vis " + (ok ? "ok" : "nei");
+      svar.innerHTML = (ok ? "✅ " : "❌ ") + s.f;
+      besvart++; if (ok) riktige++;
+      $("#lukePoeng").textContent = `${riktige} / ${SAKER.length}`;
+      if (besvart === SAKER.length){ tilstand.poeng[rom.id] = riktige; fullfor(rom.id, riktige === SAKER.length ? "Feilfri i luka! Du er luke-legende 📮" : "Luka er tom – bra jobba! 📮"); }
+    }));
+  });
+}
+
+/* ---------- Rom 6: Superhelt-hjørnet ---------- */
+const SANNUSANN = [
+  { p:"Det er greit å lese e-post og surfe med admin-kontoen, så lenge man er forsiktig.", s:false, f:"Admin-kontoen er kappa – den tas bare på når du skal redde verden. Daglig arbeid skjer med vanlig konto, så en lur lenke i e-posten ikke får superkrefter." },
+  { p:"Servicekontoer (kontoer som systemer bruker for å snakke sammen) skal ha en navngitt eier.", s:true, f:"Ellers blir de foreldreløse spøkelser. Eier, formål og passord/nøkkel skal dokumenteres, og de skal ikke brukes til vanlig innlogging." },
+  { p:"Felleskontoen «resepsjon1» er grei – alle vet jo passordet.", s:false, f:"«Alle vet passordet» er akkurat problemet. Ingen sporbarhet, ingen kontroll." },
+  { p:"Leverandørens fjerntilgang bør være stengt når de ikke jobber hos oss.", s:true, f:"Åpne ved behov, steng etterpå. Leverandører er en vanlig vei inn for angripere." },
+  { p:"Tofaktorautentisering (MFA) er bare for de paranoide.", s:false, f:"MFA stopper de aller fleste angrep med stjålne passord. Påbudt for admin, fjerntilgang og alt med sensitive data." },
+  { p:"Nødtilgang («knus glasset») skal alltid kontrolleres i etterkant.", s:true, f:"Nødtilgang er en fin sikkerhetsventil i akutte situasjoner – men hver eneste bruk skal begrunnes og gjennomgås." },
+];
+function romSuper(rom){
+  return romRamme(rom, `
+  ${ulla(`Noen kontoer har superkrefter. Med stor makt følger … ja, du vet. Her er reglene for de spesielle kontoene.`)}
+  <div class="grid g2">
+    <div class="card"><h3>🦸 Administratorkontoer</h3><ul class="sjekk">
+      <li>Egen admin-konto, <b>atskilt fra den daglige</b> kontoen.</li>
+      <li>Alltid tofaktor (MFA).</li>
+      <li>Så <b>få som mulig</b> – og bare så lenge som nødvendig.</li>
+      <li>Alt som gjøres, logges.</li>
+      <li>Vurderes oftere enn andre tilganger, f.eks. hvert halvår.</li></ul></div>
+    <div class="card"><h3>🤖 Servicekontoer</h3><ul class="sjekk">
+      <li>Navngitt eier og dokumentert formål.</li>
+      <li>Kan ikke brukes til vanlig innlogging.</li>
+      <li>Bare de rettighetene integrasjonen trenger.</li>
+      <li>Sterkt passord/nøkkel, lagret trygt – ikke i et Excel-ark.</li></ul></div>
+    <div class="card"><h3>🧰 Leverandører og eksterne</h3><ul class="sjekk">
+      <li>Databehandleravtale på plass når de behandler personopplysninger.</li>
+      <li>Navngitte personer, ikke «support@leverandør».</li>
+      <li>Åpnes ved behov, stenges etterpå. Tofaktor alltid.</li>
+      <li>Logg og sjekk hva de gjorde.</li></ul></div>
+    <div class="card"><h3>👥 Felleskontoer</h3><ul class="sjekk nei">
+      <li>Unngå! Ingen kan se hvem som gjorde hva.</li>
+      <li>Må de finnes (f.eks. en infoskjerm): ingen tilgang til personopplysninger, navngitt eier og dokumentert unntak.</li></ul></div>
+    <div class="card" style="grid-column:1/-1;background:#fff4cf"><h3>🚨 Nødtilgang – «knus glasset»</h3>
+      <p>I helse og omsorg kan det oppstå akutte situasjoner der noen må se en journal de normalt ikke har tilgang til. Da kan systemet ha en <b>nødtilgang</b>: brukeren må oppgi begrunnelse, alt logges ekstra, og <b>hver bruk kontrolleres i etterkant</b> av leder. Nødtilgang som «snarvei» i hverdagen er et avvik.</p></div>
+  </div>
+
+  <h2>Sant eller usant? 🤔</h2>
+  <p><span class="poeng" id="suPoeng">0 / ${SANNUSANN.length}</span></p>
+  <div id="sannusann">
+    ${SANNUSANN.map((q, i) => `
+      <div class="card sak" data-i="${i}">
+        <b>${q.p}</b>
+        <div class="valg"><button data-v="1">👍 Sant</button><button data-v="0">👎 Usant</button></div>
+        <div class="svar"></div>
+      </div>`).join("")}
+  </div>
+  `, { manuell:false });
+}
+function initSuper(rom){
+  let riktige = 0, besvart = 0;
+  $$("#sannusann .sak").forEach(kort => {
+    const q = SANNUSANN[kort.dataset.i];
+    $$("button", kort).forEach(b => b.addEventListener("click", () => {
+      const ok = (b.dataset.v === "1") === q.s;
+      $$("button", kort).forEach(x => { x.disabled = true; if ((x.dataset.v === "1") === q.s) x.classList.add("riktig"); });
+      if (!ok) b.classList.add("feil");
+      const svar = $(".svar", kort);
+      svar.className = "svar vis " + (ok ? "ok" : "nei");
+      svar.innerHTML = (ok ? "✅ " : "❌ ") + `<b>${q.s ? "Sant" : "Usant"}.</b> ` + q.f;
+      besvart++; if (ok) riktige++;
+      $("#suPoeng").textContent = `${riktige} / ${SANNUSANN.length}`;
+      if (besvart === SANNUSANN.length){ tilstand.poeng[rom.id] = riktige; fullfor(rom.id, "Kappa henger på plass igjen 🦸"); }
+    }));
+  });
+}
+
+/* ---------- Rom 7: Vårrengjøringen ---------- */
+const BRUKERE = [
+  { n:"Anne Andersen", rolle:"Bilagsregistrering", sist:"I går", hr:"Aktiv – regnskapsmedarbeider", fasit:"behold", f:"Alt stemmer: aktiv, riktig rolle, i bruk." },
+  { n:"Sindre Sommer", rolle:"Bilagsregistrering", sist:"14.08.2025", hr:"Sommervikar – kontrakt utløpt", fasit:"fjern", f:"Kontrakten er utløpt. Klassisk spøkelseskonto – og et tegn på at sluttdato ikke ble satt." },
+  { n:"Gunnar Gammel", rolle:"Admin, Attestering, Anvisning, Leverandørregister + 3", sist:"I dag", hr:"Aktiv – jobber nå i kultur", fasit:"fjern", f:"Gunnar trenger ingenting i økonomisystemet lenger. Fjern rollene (og ta en hyggelig prat med ham)." },
+  { n:"test123", rolle:"Admin", sist:"03.02.2022", hr:"Finnes ikke i HR", fasit:"fjern", f:"Testbrukere med admin i produksjon er et yndet mål for angripere. Bort med den!" },
+  { n:"Konsulent Lev AS", rolle:"Fjerntilgang drift", sist:"12.03.2026", hr:"Ekstern – avtalen utløp i mars", fasit:"fjern", f:"Ingen avtale, ingen tilgang. Steng og sjekk når den sist ble brukt." },
+  { n:"Mona Mor", rolle:"Attestering", sist:"For 5 måneder siden", hr:"Foreldrepermisjon – tilbake i august", fasit:"behold", f:"Hun er fortsatt ansatt og kommer tilbake. Behold – eller deaktiver midlertidig hvis kommunens rutine sier det." },
+  { n:"okonomi-felles", rolle:"Bilagsregistrering, Rapporter", sist:"Forrige uke", hr:"Felleskonto – «noen» vet passordet", fasit:"fjern", f:"Felleskonto uten eier og sporbarhet. Gi de som trenger det personlige kontoer." },
+  { n:"Kari Kasserer", rolle:"Anvisning", sist:"I dag", hr:"Aktiv – økonomisjef", fasit:"behold", f:"Riktig person med riktig rolle. Hun får beholde den. 👍" },
+];
+function romVar(rom){
+  return romRamme(rom, `
+  ${ulla(`Det er april, fuglene kvitrer, og systemeier ber om den <b>årlige gjennomgangen</b> av økonomisystemet «Kroner &amp; Øre». Du har tatt ut brukerlista og sammenlignet med HR. Hvem får bli, og hvem må ut?`)}
+  <div class="card ikke-print" style="overflow-x:auto">
+    <table class="tab" id="varTab">
+      <thead><tr><th>Bruker</th><th>Roller</th><th>Sist innlogget</th><th>HR sier</th><th>Din vurdering</th></tr></thead>
+      <tbody>
+        ${BRUKERE.map((b, i) => `
+          <tr data-i="${i}">
+            <td><b>${b.n}</b><div class="forklar"></div></td>
+            <td>${b.rolle}</td><td>${b.sist}</td><td>${b.hr}</td>
+            <td><div class="vipp" role="group" aria-label="Vurdering for ${esc(b.n)}"><button data-v="behold">Behold</button><button data-v="fjern">Fjern</button></div></td>
+          </tr>`).join("")}
+      </tbody>
+    </table>
+    <div class="rad" style="margin-top:14px"><button class="btn" id="leverVar" disabled>Lever gjennomgangen 📋</button><span id="varRes" style="font-weight:800"></span></div>
+  </div>
+
+  <h2>Slik gjør du gjennomgangen</h2>
+  <div class="grid g2">
+    <div class="card"><h3>📅 Hvor ofte?</h3><ul class="sjekk">
+      <li><b>Minst én gang i året</b> for alle systemer.</li>
+      <li><b>Oftere</b> (f.eks. hvert halvår) for helse, barnevern, økonomi og administratorkontoer.</li>
+      <li>Legg den inn i årshjulet, så den ikke «glemmes».</li></ul></div>
+    <div class="card"><h3>🔁 Hvordan?</h3><ul class="sjekk">
+      <li>Ta ut liste over brukere og roller fra systemet.</li>
+      <li>Sammenlign med HR: aktive, sluttede, permisjoner.</li>
+      <li>Send hver leder lista for egne ansatte: <i>«Skal disse ha dette?»</i></li>
+      <li>Fjern det som ikke bekreftes innen fristen.</li>
+      <li>Dokumenter og rapporter til systemeier.</li></ul></div>
+  </div>
+  ${ulla(`Se etter disse varseltegnene: konto som ikke er brukt på 90 dager, kontoer uten eier, testbrukere, felleskontoer, utløpte avtaler og folk med veldig mange roller. Ingen svar fra lederen er ikke et «ja».`)}
+  `, { manuell:false });
+}
+function initVar(rom){
+  const valg = {};
+  $$("#varTab tr[data-i]").forEach(tr => {
+    $$(".vipp button", tr).forEach(b => b.addEventListener("click", () => {
+      if ($("#varTab").classList.contains("vist")) return;
+      valg[tr.dataset.i] = b.dataset.v;
+      $$(".vipp button", tr).forEach(x => x.classList.toggle("på", x === b));
+      $("#leverVar").disabled = Object.keys(valg).length < BRUKERE.length;
+    }));
+  });
+  $("#leverVar").addEventListener("click", () => {
+    let riktige = 0;
+    $("#varTab").classList.add("vist");
+    $$("#varTab tr[data-i]").forEach(tr => {
+      const b = BRUKERE[tr.dataset.i], ok = valg[tr.dataset.i] === b.fasit;
+      if (ok) riktige++;
+      tr.classList.add(ok ? "ok" : "nei");
+      $(".forklar", tr).innerHTML = `${ok ? "✅" : "❌"} <b>${b.fasit === "behold" ? "Behold" : "Fjern"}.</b> ${b.f}`;
+    });
+    $("#leverVar").disabled = true;
+    $("#varRes").textContent = `${riktige} av ${BRUKERE.length} riktig ${riktige === BRUKERE.length ? "– skinnende rent! ✨" : riktige >= 6 ? "– nesten støvfritt! 🧹" : "– les forklaringene i tabellen 🧹"}`;
+    tilstand.poeng[rom.id] = riktige;
+    fullfor(rom.id, "Vårrengjøringen er ferdig! 🧹✨");
+  });
+}
+
+/* ---------- Rom 8: Loggboka ---------- */
+const LOGG = [
+  { tid:"08:02", t:"Sykepleier Siri åpnet journalen til pasient A. Pasienten står på arbeidslista hennes i dag.", m:false, f:"Helt normalt – hun skal besøke pasienten." },
+  { tid:"09:00", t:"Systemansvarlig endret Siris rolle etter bestilling i sak 2026/2231.", m:false, f:"Godkjent bestilling med saksnummer. Slik skal det se ut." },
+  { tid:"10:30", t:"Lege åpnet journal via NØDTILGANG. Begrunnelse: «Akutt innleggelse, bevisstløs pasient».", m:false, f:"Nødtilgangen ser riktig brukt ut – men den skal likevel kontrolleres i etterkant." },
+  { tid:"12:40", t:"Helsefagarbeider Hans åpnet journalen til en pasient som ikke er på lista hans. Pasienten bor i samme gate som Hans. Ingen registrering.", m:true, f:"Snoking hos naboen? Ingen tjenstlig grunn. Klassisk sak – følg opp med leder." },
+  { tid:"14:05", t:"Superbruker Sara åpnet 47 journaler på 3 minutter.", m:true, f:"Uvanlig mønster. Kan være en feil, et misbruk eller en kapret konto. Må sjekkes." },
+  { tid:"15:20", t:"Saksbehandler Per søkte opp en kjent lokalpolitiker i folkeregisteret. Ingen sak er knyttet til personen.", m:true, f:"Nysgjerrighet på kjendiser er en av de vanligste formene for snoking." },
+  { tid:"16:45", t:"Sykepleier Siri dokumenterte medisinutdeling hos pasient A.", m:false, f:"Normal oppfølging av morgenens besøk." },
+  { tid:"03:12", t:"Kontoen «lev-drift» logget inn fra et utenlandsk nettverk. Ingen avtalt jobb denne natta.", m:true, f:"Leverandørkonto brukt uten avtale, midt på natta, fra utlandet. Steng nå og varsle!" },
+];
+function romLogg(rom){
+  return romRamme(rom, `
+  ${ulla(`Loggen er gjesteboka ved døra. Den er bare verdt noe hvis <b>noen faktisk leser den</b>. Her er et utdrag fra journalsystemet i hjemmetjenesten. Trykk på linjene som ser mistenkelige ut, og sjekk svaret. 🔍`)}
+  <div class="card logg" id="loggboks">
+    ${LOGG.map((l, i) => `<button class="logglinje" data-i="${i}" aria-pressed="false"><span class="tid">${l.tid}</span><span>${l.t}</span><span class="fork"></span></button>`).join("")}
+    <div class="rad" style="margin-top:10px"><button class="btn" id="sjekkLogg">Sjekk loggen 🔍</button><span id="loggRes" style="font-weight:800;font-family:inherit"></span></div>
+  </div>
+
+  <h2>Reglene for logging</h2>
+  <div class="grid g2">
+    <div class="card"><h3>📒 Hva skal logges?</h3><ul class="sjekk">
+      <li>Innlogging og mislykkede forsøk.</li>
+      <li>Oppslag i og endringer av personopplysninger – særlig helse, barnevern og NAV.</li>
+      <li>Endringer i tilganger og roller (hvem ga hva til hvem).</li>
+      <li>Alt som gjøres med admin-, service- og leverandørkontoer.</li></ul></div>
+    <div class="card"><h3>🔎 Hvordan følge opp?</h3><ul class="sjekk">
+      <li>Faste <b>stikkprøver</b> – f.eks. månedlig – etter en fast rutine.</li>
+      <li>Se etter: oppslag på seg selv, familie, naboer og kjente personer, uvanlige tidspunkter og store mengder.</li>
+      <li>Fortell ansatte at det logges og kontrolleres. Det alene forebygger mye.</li>
+      <li>Oppbevar loggen så lenge rutinen og regelverket sier – og beskytt den mot endring.</li></ul></div>
+  </div>
+  <div class="lovboks">📌 Innbyggere kan ha rett til å få vite hvem som har sett opplysningene deres (f.eks. innsyn i logg etter pasientjournalloven). Loggen må derfor kunne tas ut på en ordentlig måte.</div>
+  `, { manuell:false });
+}
+function initLogg(rom){
+  $$("#loggboks .logglinje").forEach(b => b.addEventListener("click", () => {
+    if ($("#loggboks").classList.contains("vist")) return;
+    b.classList.toggle("merket"); b.setAttribute("aria-pressed", b.classList.contains("merket"));
+  }));
+  $("#sjekkLogg").addEventListener("click", () => {
+    let riktige = 0;
+    $("#loggboks").classList.add("vist");
+    $$("#loggboks .logglinje").forEach(b => {
+      const l = LOGG[b.dataset.i], merket = b.classList.contains("merket"), ok = merket === l.m;
+      if (ok) riktige++;
+      b.classList.remove("merket"); b.classList.add(ok ? "riktig" : "feil");
+      $(".fork", b).innerHTML = `${l.m ? "🚩 Mistenkelig" : "🟢 OK"} – ${l.f}`;
+    });
+    $("#sjekkLogg").disabled = true;
+    $("#loggRes").textContent = `${riktige} av ${LOGG.length} riktig vurdert ${riktige === LOGG.length ? "– Sherlock Holmes er sjalu! 🕵️" : ""}`;
+    tilstand.poeng[rom.id] = riktige;
+    fullfor(rom.id, "Loggdetektiv-merket er ditt 🔍");
+  });
+}
+
+/* ---------- Rom 9: Brannøvelsen ---------- */
+const BRANNSTEG = [
+  "Stopp lekkasjen: steng eller juster tilgangen med en gang.",
+  "Si fra til leder og registrer avviket i avvikssystemet.",
+  "Sikre logger og dokumentasjon – ikke slett eller endre noe.",
+  "Behandlingsansvarlig vurderer melding til Datatilsynet innen 72 timer (personvernombudet gir råd).",
+  "Vurder om de berørte innbyggerne skal varsles.",
+  "Finn årsaken og fiks rutinen. Lær av det – ikke let etter syndebukker.",
+];
+function romBrann(rom){
+  return romRamme(rom, `
+  ${ulla(`Uff da! Under vårrengjøringen oppdager du at <b>Gunnar fortsatt hadde tilgang til barnevernssystemet</b> – tre år etter at han byttet jobb. Loggen viser at han har åpnet to saker forrige måned. Hva gjør du – og i hvilken rekkefølge? Trykk stegene i riktig rekkefølge.`)}
+  <div class="grid g2">
+    <div class="card"><h3>🧩 Stegene (stokket)</h3><div class="steg" id="brannValg"></div></div>
+    <div class="card"><h3>🚒 Din rekkefølge</h3><ol class="rekke" id="brannRekke"></ol>
+      <div class="rad" style="margin-top:10px"><button class="btn lys" id="brannNull">Start på nytt</button><span id="brannRes" style="font-weight:800"></span></div></div>
+  </div>
+
+  <h2>Avvik er gull 🏅</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Hva er et tilgangsavvik?</h3><ul class="sjekk">
+      <li>Noen har tilgang de ikke skulle hatt (eller har brukt den).</li>
+      <li>Konto i bruk etter at personen har sluttet.</li>
+      <li>Delte passord eller felleskontoer med personopplysninger.</li>
+      <li>Snoking i journaler eller saker.</li>
+      <li>Tilgang gitt uten godkjent bestilling.</li></ul></div>
+    <div class="card" style="background:#fff4cf"><h3>Kultur slår rutine</h3>
+      <p><b>Skam er ikke et sikkerhetstiltak.</b> Hvis folk er redde for å melde avvik, får vi aldri vite om dem – og da kan vi heller ikke fikse dem.</p>
+      <p>Den som melder et avvik, skal få et <b>«takk!»</b>, ikke et sukk. Den som melder sin egen tabbe, fortjener en kake. 🎂</p></div>
+  </div>
+  `, { manuell:false });
+}
+function initBrann(rom){
+  let rekke = [];
+  const tegn = () => {
+    const brukt = new Set(rekke);
+    $("#brannValg").innerHTML = rekkefolge.map(i => `<button data-i="${i}" class="${brukt.has(i) ? "brukt" : ""}">${BRANNSTEG[i]}</button>`).join("");
+    $("#brannRekke").innerHTML = rekke.map((i, pos) => `<li class="${i === pos ? "" : "feil"}">${BRANNSTEG[i]}</li>`).join("");
+    $$("#brannValg button").forEach(b => b.addEventListener("click", () => { rekke.push(+b.dataset.i); tegn(); sjekk(); }));
+  };
+  const sjekk = () => {
+    if (rekke.length < BRANNSTEG.length) { $("#brannRes").textContent = ""; return; }
+    const riktige = rekke.filter((v, i) => v === i).length;
+    $("#brannRes").textContent = riktige === BRANNSTEG.length ? "🔥 Slukket! Perfekt rekkefølge." : `${riktige} av ${BRANNSTEG.length} på riktig plass – prøv igjen!`;
+    if (riktige === BRANNSTEG.length){ tilstand.poeng[rom.id] = riktige; fullfor(rom.id, "Brannen er slukket! 🚒"); }
+  };
+  const rekkefolge = stokk(BRANNSTEG.map((_, i) => i));
+  $("#brannNull").addEventListener("click", () => { rekke = []; tegn(); sjekk(); });
+  tegn();
+}
+
+/* ---------- Rom 10: Eksamen og diplom ---------- */
+const QUIZ = [
+  { q:"Hvem skal bestille tilgang for en nyansatt?", a:["Den nyansatte selv","Nærmeste leder","Den som har vært her lengst","IT, de vet best"], r:1 },
+  { q:"Hva betyr «minste privilegium»?", a:["Ledere får mest tilgang","Gi bare den tilgangen som trengs for jobben","Nyansatte får minst lønn","At admin har minst å gjøre"], r:1 },
+  { q:"En ansatt bytter avdeling. Hva skjer med de gamle tilgangene?", a:["Beholdes, det kan være nyttig","Fjernes – et jobbytte er slutt + start","Gis til etterfølgeren","Ingenting, de forsvinner av seg selv"], r:1 },
+  { q:"Når skal kontoen til en som slutter, stenges?", a:["Senest ved slutten av siste arbeidsdag","Etter et halvår","Ved neste årlige gjennomgang","Når noen husker det"], r:0 },
+  { q:"Hvorfor bør vi unngå felleskontoer?", a:["De er dyre","Ingen kan se hvem som gjorde hva","De har for korte passord","Det er ikke noe galt med dem"], r:1 },
+  { q:"Hvor ofte bør tilganger minst gjennomgås?", a:["Aldri, hvis ingen klager","Hvert tiende år","Minst én gang i året – oftere for sensitive systemer","Bare når Datatilsynet ringer"], r:2 },
+  { q:"Du oppdager at en sluttet ansatt har brukt kontoen sin. Hva er det første du gjør?", a:["Sender e-post til personen","Stenger tilgangen med en gang","Venter til mandag","Sletter loggen så ingen blir lei seg"], r:1 },
+  { q:"Innen hvor lang tid skal et brudd på personopplysningssikkerheten som hovedregel meldes til Datatilsynet?", a:["24 timer","72 timer","30 dager","Det trengs ikke"], r:1 },
+  { q:"Hva er den beste måten å behandle en som melder sin egen tabbe på?", a:["Kjeft","Ignorer det","Takk dem – og kanskje kake","Legg tabben ut på intranettet"], r:2 },
+];
+function romEksamen(rom){
+  return romRamme(rom, `
+  ${ulla(`Siste rom! Ni spørsmål. Får du minst sju riktige, blir du offisielt utnevnt til <b>Tilgangsmester i Gran kommune</b>. Ingen stress – Lekestua har ubegrenset med omprøver. 🎓`)}
+  <div id="quiz">
+    ${QUIZ.map((s, i) => `
+      <div class="card sak" data-i="${i}">
+        <b>${i + 1}. ${s.q}</b>
+        <div class="valg">${s.a.map((a, j) => `<button data-j="${j}">${a}</button>`).join("")}</div>
+      </div>`).join("")}
+  </div>
+  <div class="rad"><span class="poeng" id="quizPoeng">0 / ${QUIZ.length}</span><button class="btn lys" id="quizNy">Ta eksamen på nytt</button></div>
+  <div id="diplomSone" style="margin-top:24px"></div>
+  `, { manuell:false });
+}
+function initEksamen(rom){
+  let riktige = 0, besvart = 0;
+  $$("#quiz .sak").forEach(kort => {
+    const s = QUIZ[kort.dataset.i];
+    $$("button", kort).forEach(b => b.addEventListener("click", () => {
+      const ok = +b.dataset.j === s.r;
+      $$("button", kort).forEach(x => { x.disabled = true; if (+x.dataset.j === s.r) x.classList.add("riktig"); });
+      if (!ok) b.classList.add("feil");
+      besvart++; if (ok) riktige++;
+      $("#quizPoeng").textContent = `${riktige} / ${QUIZ.length}`;
+      if (besvart === QUIZ.length) ferdigQuiz(riktige);
+    }));
+  });
+  $("#quizNy").addEventListener("click", () => ruter());
+  if (tilstand.ferdig[rom.id] && tilstand.poeng[rom.id] >= 7) visDiplomSkjema();
+
+  function ferdigQuiz(r){
+    tilstand.poeng[rom.id] = Math.max(tilstand.poeng[rom.id] || 0, r); lagre();
+    if (r >= 7){ fullfor(rom.id, "Bestått! Du er Tilgangsmester 🎓"); visDiplomSkjema(); }
+    else $("#diplomSone").innerHTML = ulla(`${r} av ${QUIZ.length} – nesten! Se over forklaringene i rommene og prøv igjen. Ulla tror på deg. 💪`);
+  }
+}
+function visDiplomSkjema(){
+  $("#diplomSone").innerHTML = `
+    <div class="card ikke-print" style="background:#eaf5f4">
+      <h3>🎉 Gratulerer! Skriv inn navnet ditt for å lage diplomet</h3>
+      <div class="rad"><label for="navnFelt" class="muted">Navn</label><input class="tekst" id="navnFelt" value="${esc(tilstand.navn || "")}" placeholder="F.eks. Kari Nordmann"><button class="btn sol" id="skrivUt">🖨️ Skriv ut diplom</button></div>
+    </div>
+    <div class="diplom" style="margin-top:18px" id="diplom">
+      <div style="font-size:3rem" aria-hidden="true">🏆</div>
+      <div class="tag">Lekestue Gran kommune</div>
+      <h2>Diplom</h2>
+      <p>Det bekreftes herved at</p>
+      <div class="navn" id="diplomNavn">${esc(tilstand.navn || "Ditt navn her")}</div>
+      <p style="margin-top:14px">har gjennomført alle rom i Lekestua og er utnevnt til</p>
+      <p style="font-size:1.5rem;font-weight:900;color:var(--coral);margin:.2em 0">Tilgangsmester 🔑</p>
+      <p class="muted">med rett til å si «Har du en godkjent bestilling på det?» med et lurt smil.</p>
+      <p class="muted" style="font-size:.85rem;margin-top:18px">Utstedt ${new Date().toLocaleDateString("nb-NO", { day:"numeric", month:"long", year:"numeric" })} · Signert: Ugla Ulla 🦉</p>
+      <div class="stempel">Godkjent ✔<br>Ugla Ulla</div>
+    </div>`;
+  $("#navnFelt").addEventListener("input", e => { tilstand.navn = e.target.value; lagre(); $("#diplomNavn").textContent = e.target.value || "Ditt navn her"; });
+  $("#skrivUt").addEventListener("click", () => window.print());
+}
+
+/* ---------- Jukselappen ---------- */
+function visJukselapp(){
+  return `
+  <div class="rom-head">
+    <div class="stort-ikon" style="background:var(--sun)" aria-hidden="true">📋</div>
+    <div><span class="tag">Heng den ved skjermen</span><h1>Jukselappen</h1><div class="muted" style="font-weight:700">Alt det viktigste på én side</div></div>
+  </div>
+  <div class="rad ikke-print" style="margin:16px 0"><button class="btn sol" onclick="window.print()">🖨️ Skriv ut</button><a class="btn lys" href="#/">← Tilbake til Lekestua</a></div>
+
+  <div class="card" style="background:#eaf5f4"><h3 style="font-size:1.3rem">🔑 Riktig person · riktig tilgang · riktig tid · spor av alt</h3></div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>✅ Før du gir en tilgang</h3><ul class="sjekk">
+      <li>Bestilt av nærmeste leder, i riktig kanal</li>
+      <li>Tjenstlig behov er beskrevet</li>
+      <li>Standardrolle – minst mulig</li>
+      <li>Arbeidsdeling er ivaretatt</li>
+      <li>Sluttdato for vikarer, prosjekter og eksterne</li>
+      <li>Tofaktor (MFA) er på</li>
+      <li>Saksnummer og dokumentasjon er på plass</li></ul></div>
+    <div class="card"><h3>🚪 Livets gang</h3><ul class="sjekk">
+      <li><b>Starter:</b> bestilles før dag 1, standardrolle, sluttdato ved midlertidig</li>
+      <li><b>Bytter:</b> gamle tilganger ut, nye inn</li>
+      <li><b>Slutter:</b> stengt senest siste arbeidsdag</li>
+      <li><b>Permisjon:</b> følg rutinen for deaktivering</li></ul></div>
+    <div class="card"><h3>🦸 Spesialkontoer</h3><ul class="sjekk">
+      <li>Egen admin-konto, alltid MFA</li>
+      <li>Servicekontoer har eier og formål</li>
+      <li>Leverandører: åpne ved behov, steng etterpå</li>
+      <li>Felleskontoer: nei takk</li>
+      <li>Nødtilgang kontrolleres alltid</li></ul></div>
+    <div class="card"><h3>🧹 Gjennomgang</h3><ul class="sjekk">
+      <li>Minst årlig – halvårlig for sensitive systemer og admin</li>
+      <li>Sammenlign med HR</li>
+      <li>Ledere bekrefter sine ansatte</li>
+      <li>Ikke bekreftet = fjernes</li>
+      <li>Rapport til systemeier</li></ul></div>
+    <div class="card"><h3>🔍 Logg</h3><ul class="sjekk">
+      <li>Oppslag, endringer, rolleendringer og admin logges</li>
+      <li>Faste stikkprøver</li>
+      <li>Se etter: seg selv, familie, naboer, kjendiser, natt og masseoppslag</li></ul></div>
+    <div class="card" style="background:#fdece7"><h3>🚒 Når noe går galt</h3><ol style="padding-left:1.2em;margin:.3em 0">
+      <li>Steng tilgangen</li><li>Si fra og meld avvik</li><li>Sikre loggen</li><li>Vurder melding til Datatilsynet (72 t)</li><li>Vurder å varsle de berørte</li><li>Fiks årsaken – lær, ikke straff</li></ol></div>
+  </div>
+
+  <h2>Ordliste for travle folk 📖</h2>
+  <dl class="ordliste card">
+    <dt>Tilgangsstyring (IAM)</dt><dd>Å sørge for at riktige personer har riktige tilganger til riktig tid. Altså nøkkelforvaltning med strøm.</dd>
+    <dt>Autentisering</dt><dd>Å bevise <i>hvem</i> du er (passord, tofaktor, BankID).</dd>
+    <dt>Autorisasjon</dt><dd>Hva du får <i>lov</i> til når du først er inne (rollene dine).</dd>
+    <dt>MFA / tofaktor</dt><dd>Noe du vet (passord) + noe du har (telefon, kodebrikke). Som en dør med to låser.</dd>
+    <dt>Rollebasert tilgang (RBAC)</dt><dd>Tilganger samles i roller som følger stillingen, ikke personen.</dd>
+    <dt>Joiner – mover – leaver</dt><dd>Starter, bytter jobb, slutter. De tre øyeblikkene der tilganger oftest går galt.</dd>
+    <dt>Systemeier</dt><dd>Leder som eier systemet og risikoen, og bestemmer reglene.</dd>
+    <dt>Systemansvarlig</dt><dd>Deg! Den som forvalter tilgangene i praksis.</dd>
+    <dt>Databehandleravtale</dt><dd>Avtale med en leverandør som behandler personopplysninger på kommunens vegne.</dd>
+    <dt>Nødtilgang («knus glasset»)</dt><dd>Utvidet tilgang i akutte situasjoner, som alltid begrunnes og kontrolleres etterpå.</dd>
+    <dt>Spøkelseskonto</dt><dd>Konto som lever videre etter at eieren har gått. Skremmende, men lett å fjerne.</dd>
+    <dt>Gunnar-syndromet</dt><dd>Når noen samler tilganger fra alle stillingene de har hatt. Ikke Gunnars feil – men vår jobb å rydde.</dd>
+  </dl>
+  <p class="muted" style="font-size:.85rem;margin-top:16px">Lekestue Gran kommune · Opplæringsmateriell. Kommunens egne rutiner og internkontroll gjelder alltid.</p>`;
+}
+
+/* ---------- Ruter ---------- */
+const RENDER = {
+  garderoben:[romGarderoben], nokkelknippet:[romNokkel, initNokkel], rollespillet:[romRoller, initRoller],
+  livetsgang:[romLivet, initLivet], bestillingsluka:[romBestilling, initBestilling], superhelt:[romSuper, initSuper],
+  varrengjoring:[romVar, initVar], loggboka:[romLogg, initLogg], brannovelse:[romBrann, initBrann], eksamen:[romEksamen, initEksamen],
+};
+function ruter(){
+  const id = location.hash.replace(/^#\/?/, "");
+  const app = $("#app");
+  const rom = ROM.find(r => r.id === id);
+  if (rom){
+    const [vis, init] = RENDER[rom.id];
+    app.innerHTML = vis(rom);
+    if (init) init(rom);
+    const k = $("#ferdigKnapp"); if (k) k.addEventListener("click", () => fullfor(rom.id));
+    document.title = `${rom.tittel} – Lekestue Gran kommune`;
+  } else if (id === "jukselapp"){
+    app.innerHTML = visJukselapp();
+    document.title = "Jukselappen – Lekestue Gran kommune";
+  } else {
+    app.innerHTML = visForside();
+    document.title = "Lekestue Gran kommune – tilgangsstyring for systemansvarlige";
+    const n = $("#nullstill");
+    if (n) n.addEventListener("click", () => { if (confirm("Nullstille all framdrift i Lekestua?")){ tilstand.ferdig = {}; tilstand.poeng = {}; lagre(); oppdaterGiv(); ruter(); } });
+  }
+  window.scrollTo(0, 0);
+  app.focus({ preventScroll:true });
+}
+
+/* ---------- Småmoro ---------- */
+let toastTimer;
+function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("vis"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("vis"), 2800); }
+
+function konfetti(antall){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("#konfetti"), ctx = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const farger = ["#ef5b3c","#ffc93c","#8fd6bf","#11585b","#d9cdf5","#bfe3f5"];
+  const biter = Array.from({ length: antall }, () => ({
+    x: Math.random() * c.width, y: -20 - Math.random() * c.height * .4, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4,
+    s: 6 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .3, f: farger[Math.floor(Math.random() * farger.length)],
+  }));
+  let t0 = performance.now();
+  (function tegn(t){
+    ctx.clearRect(0, 0, c.width, c.height);
+    biter.forEach(b => { b.x += b.vx; b.y += b.vy; b.vy += .05; b.r += b.vr;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.fillStyle = b.f; ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); ctx.restore(); });
+    if (t - t0 < 3500) requestAnimationFrame(tegn); else ctx.clearRect(0, 0, c.width, c.height);
+  })(t0);
+}
+
+$("#storTekst").addEventListener("click", e => {
+  const på = document.documentElement.classList.toggle("stor");
+  e.currentTarget.setAttribute("aria-pressed", på);
+});
+addEventListener("hashchange", () => ruter());
+oppdaterGiv();
+ruter();
+</script>
+</body>
+</html>
