@@ -4475,7 +4475,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7', '1.32': 'cbc5bb275403e28b',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -6862,4 +6862,81 @@ test('Miljødata i admin: overvåking av kildene, og bare administrator kan endr
     const std = await kjor('PUT', '/api/admin/miljo/filter', { kropp: { standard: true } }); assert.deepEqual(std.json.avvik, []);
     assert.equal((await kjor('DELETE', '/api/admin/miljo/filter')).status, 405);
   } finally { MF.settMiljofilter(null); }
+});
+
+test('Eksterne miljødatatjenester: admin legger til WMS/ArcGIS/OGC API, alt går via serveren og interne adresser avvises', async () => {
+  const E = await import('../js/miljo-eksterne.js');
+  const PX = await import('../miljo-ekstern-proxy.js');
+  const MO = await import('../miljo-overvaking.js');
+  const MF = await import('../js/miljofilter.js');
+  const P = await import('../js/pefc-data.js');
+  // Validering av oppsettet
+  assert.throws(() => E.rensEkstern({ type: 'wms', url: 'http://x.no/wms', navn: 'A', lag: ['a'] }), /https/);
+  for (const u of ['https://localhost/wms', 'https://10.0.0.1/wms', 'https://intern.railway.internal/x', 'https://bruker:pw@x.no/wms', 'https://x.no:8080/wms']) assert.throws(() => E.rensEkstern({ type: 'wms', url: u, navn: 'A', lag: ['a'] }), /https/, u);
+  assert.throws(() => E.rensEkstern({ type: 'wms', url: 'https://x.no/wms', navn: 'A', lag: [] }), /lag/);
+  assert.throws(() => E.rensEkstern({ type: 'arcgis', url: 'https://x.no/arcgis/rest/services/a/MapServer', navn: 'A', lag: ['0'], filter: "a='1'; DROP" }), /;/);
+  const ag = E.rensEkstern({ type: 'arcgis', url: 'https://x.no/arcgis/rest/services/a/MapServer/3', navn: 'Viltområder i Gran', lag: ['3'], filter: "Verdi IN ('A')", bruk: { pefc: true }, pefc: { type: 'artsomrade', navnFelt: 'Navn' } });
+  assert.equal(ag.url, 'https://x.no/arcgis/rest/services/a/MapServer'); assert.equal(ag.id, 'viltomrader-i-gran'); assert.equal(ag.vektor, false); assert.equal(ag.bruk.pefc, true);
+  assert.equal(E.rensEkstern({ type: 'arcgis', url: 'https://x.no/a/FeatureServer/0', navn: 'B', lag: ['0'] }).vektor, true);
+  assert.equal(E.rensEkstern({ type: 'wms', url: 'https://x.no/wms', navn: 'Viltområder i Gran', lag: ['a'] }, { eksisterende: [ag] }).id, 'viltomrader-i-gran-2');
+  assert.equal(E.offentlig(ag).url, undefined, 'appen får ikke adressen');
+  assert.deepEqual(['10.1.2.3', '127.0.0.1', '169.254.169.254', '192.168.0.1', '172.20.0.1', '100.100.1.1', '::1', 'fd00::1', '::ffff:10.0.0.1'].filter((ip) => !PX.erIntern(ip)), []);
+  assert.equal(PX.erIntern('151.101.1.1'), false);
+  // Adressene bygges fra oppsettet
+  const wms = E.rensEkstern({ type: 'wms', url: 'https://x.no/geoserver/wms?map=a', navn: 'W', lag: ['l1', 'l2'], filter: "kat='A'" });
+  const tj = { [wms.id]: wms, [ag.id]: ag };
+  const kall = [];
+  const hent = async (url, o) => { kall.push(url); assert.equal(o.redirect, 'manual');
+    if (url.includes('omdiriger')) return { ok: false, status: 302, headers: new Map() };
+    if (url.includes('/query?')) return { ok: true, status: 200, headers: new Map([['content-type', 'application/json']]), arrayBuffer: async () => Buffer.from(JSON.stringify(url.includes('returnCountOnly') ? { count: url.includes('Verdi') ? 5 : 50 } : { type: 'FeatureCollection', features: [{ type: 'Feature', id: 7, geometry: { type: 'Polygon', coordinates: [[[10.001, 60.001], [10.009, 60.001], [10.009, 60.009], [10.001, 60.009], [10.001, 60.001]]] }, properties: { Navn: 'Hiområde' } }] })) };
+    return { ok: true, status: 200, headers: new Map([['content-type', 'image/png']]), arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer }; };
+  const offentligDns = async () => [{ address: '151.101.1.1' }];
+  const px = PX.lagEksternProxy({ hent, oppslag: offentligDns, tjeneste: (id) => tj[id] });
+  const w = new URL(px.kartUrl(wms, 'bbox=1,2,3,4&crs=3857&w=256&h=256'));
+  assert.equal(w.searchParams.get('map'), 'a'); assert.equal(w.searchParams.get('LAYERS'), 'l1,l2'); assert.equal(w.searchParams.get('STYLES'), ''); assert.equal(w.searchParams.get('CRS'), 'EPSG:3857'); assert.equal(w.searchParams.get('CQL_FILTER'), "kat='A'");
+  const a = new URL(px.kartUrl(ag, 'bbox=1,2,3,4&crs=25833&w=512&h=512'));
+  assert.equal(a.pathname, '/arcgis/rest/services/a/MapServer/export'); assert.equal(a.searchParams.get('layers'), 'show:3'); assert.deepEqual(JSON.parse(a.searchParams.get('layerDefs')), { 3: "Verdi IN ('A')" });
+  assert.equal(px.kartUrl(wms, 'bbox=1,2,3&crs=3857'), null); assert.equal(px.kartUrl(wms, 'bbox=1,2,3,4&crs=4326'), null); assert.equal(px.kartUrl(wms, 'bbox=1,2,3,4&w=5000&h=1'), null);
+  assert.equal((await px.kart(wms.id, 'bbox=1,2,3,4&crs=3857&w=256&h=256')).ct, 'image/png');
+  await assert.rejects(px.objekter(ag.id, 'bbox=10,60,12,61'), /for stort/);
+  assert.equal((await px.objekter(ag.id, 'bbox=10,60,10.01,60.01')).features.length, 1);
+  assert.deepEqual(await px.antall(ag), { antall: 50, filtrert: 5 });
+  await assert.rejects(px.kart('finnes-ikke', 'bbox=1,2,3,4'), /Finner ikke/);
+  // Interne nett (DNS) og omdirigeringer avvises
+  const intern = PX.lagEksternProxy({ hent, oppslag: async () => [{ address: '10.0.0.5' }], tjeneste: (id) => tj[id] });
+  await assert.rejects(intern.kart(wms.id, 'bbox=1,2,3,4&crs=3857&w=256&h=256'), /internt nett/);
+  await assert.rejects(px.prov({ type: 'wms', url: 'https://x.no/omdiriger' }), /omdirigerer/);
+  // Admin-API, lagring og det åpne filteret
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const fil = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'miljo-e-')), 'miljofilter.json');
+  try {
+    const m = MO.lagMiljoOvervaking({ fil, hent, oppslag: offentligDns });
+    const kjor = (metode, url, { admin = 'admin@x.no', kropp } = {}) => new Promise((ok) => {
+      const h = {}; const req = { method: metode, url, headers: {}, socket: {}, on: (e, f) => { h[e] = f; if (e === 'end') setTimeout(() => { if (kropp) h.data?.(Buffer.from(JSON.stringify(kropp))); f(); }, 0); } };
+      const res = { writeHead(st, hd) { this.status = st; this.hoder = hd; }, end(b) { let j = null; try { j = JSON.parse(b); } catch { /* bilde */ } ok({ status: this.status, hoder: this.hoder, json: j, b }); } };
+      if (!MO.miljoApi(m, { erAdmin: () => admin }, req, res, new URL(url, 'http://x').pathname)) ok(null);
+    });
+    assert.equal((await kjor('PUT', '/api/admin/miljo/ekstern', { admin: false, kropp: { tjeneste: ag } })).status, 403);
+    const ny = await kjor('PUT', '/api/admin/miljo/ekstern', { kropp: { tjeneste: { type: 'arcgis', url: 'https://x.no/arcgis/rest/services/a/MapServer', navn: 'Viltområder', lag: ['3'], filter: "Verdi IN ('A')", bruk: { kart: true, pefc: true }, pefc: { type: 'artsomrade', navnFelt: 'Navn' } } } });
+    assert.equal(ny.status, 200); assert.equal(ny.json.lagret, 'viltomrader'); assert.equal(ny.json.eksterne[0].av, 'admin@x.no');
+    assert.equal((await kjor('PUT', '/api/admin/miljo/ekstern', { kropp: { tjeneste: { type: 'wms', url: 'https://127.0.0.1/wms', navn: 'X', lag: ['a'] } } })).status, 400);
+    const apen = await kjor('GET', '/api/miljofilter', { admin: null });
+    assert.equal(apen.json.eksterne.length, 1); assert.equal(apen.json.eksterne[0].url, undefined);
+    const bilde = await kjor('GET', '/api/miljodata/ekstern/viltomrader/kart?bbox=1,2,3,4&crs=3857&w=256&h=256', { admin: null });
+    assert.equal(bilde.status, 200); assert.equal(bilde.hoder['Content-Type'], 'image/png');
+    assert.equal((await kjor('GET', '/api/miljodata/ekstern/ukjent/kart?bbox=1,2,3,4', { admin: null })).status, 404);
+    // Overvåkes som de faste kildene
+    const s = await m.sjekk(); const r = s.kilder.find((k) => k.ekstern && k.id === 'viltomrader');
+    assert.equal(r.status, 'ok'); assert.equal(r.siste.antall, 50); assert.equal(r.siste.filtrert, 5);
+    // Lagret og lest inn igjen; innsyn og sletting av administratoren
+    const m2 = MO.lagMiljoOvervaking({ fil, hent, oppslag: offentligDns }); assert.equal(m2.eksterne()[0].navn, 'Viltområder');
+    assert.deepEqual(Object.keys(m2.eksport('admin@x.no')), ['eksterneTjenester']); m2.slettBruker('admin@x.no'); assert.equal(m2.status().eksterne[0].av, null);
+    // PEFC-miljødata henter objektene på eiendommen via serveren
+    MF.settEksterne(apen.json.eksterne, 'https://server.test'); MF.settMiljofilter({ mis: { vis: false }, vern: { vis: false }, hb13: { vis: false }, nin: { vis: false }, utvalgte: { vis: false }, art: { vis: false }, friluft: { vis: false }, kultur: { vis: false } });
+    const grense = { type: 'Polygon', coordinates: [[[10, 60], [10.01, 60], [10.01, 60.01], [10, 60.01], [10, 60]]] };
+    const pk = []; const d = await P.hentMiljodata(grense, { hent: async (u) => { pk.push(u); return { ok: true, json: async () => ({ type: 'FeatureCollection', features: [{ type: 'Feature', id: 7, geometry: grense, properties: { Navn: 'Hiområde' } }] }) }; } });
+    assert.match(pk[0], /^https:\/\/server\.test\/api\/miljodata\/ekstern\/viltomrader\/objekter\?bbox=/);
+    assert.equal(d.objekter.length, 1); assert.equal(d.objekter[0].type, 'artsomrade'); assert.equal(d.objekter[0].navn, 'Hiområde (Viltområder)'); assert.deepEqual(d.kilder['ekst-viltomrader'].krav, [3, 22]);
+    assert.equal((await kjor('DELETE', '/api/admin/miljo/ekstern?id=viltomrader')).json.eksterne.length, 0);
+  } finally { MF.settEksterne([], ''); MF.settMiljofilter(null); }
 });

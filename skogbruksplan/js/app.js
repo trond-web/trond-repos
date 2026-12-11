@@ -114,7 +114,8 @@ import { lagPlanSynk, merkSlettet, lenkeMedKode, API as SYNK_API } from './plan-
 import { KART as PLAN_KART, GRUPPER as PLAN_GRUPPER, hent as hentArealplan, analyser as analyserArealplan, vurdering as planVurdering, bestandTekst as planBestandTekst, punktUrl as planPunktUrl, tolkPunkt as tolkPlanPunkt, formalInfo } from './arealplan.js';
 import * as NABO from './naboeiendommer.js';
 import * as NATUR from './naturdata.js';
-import { hentMiljofilter, vedEndring as vedMiljofilter, vis as visMiljo } from './miljofilter.js';
+import { hentMiljofilter, vedEndring as vedMiljofilter, vis as visMiljo, eksterneTjenester, tjenesteBase } from './miljofilter.js';
+import { lagKartlag as lagEksterntLag } from './miljo-eksterne.js';
 import * as KULTUR from './kulturminner.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, mb as skyMb, merkSky, erForTomt } from './sky.js';
 import { lagSatellittVisning, bestandStripeHtml, SATELLITT_AAR, SISTE_SATELLITTAAR } from './satellitt.js';
@@ -279,8 +280,23 @@ function initKart() {
       if (skjultAvFilter.delete(lag)) { lagKontroll.addOverlay(lag, navn); if (paa()) lag.addTo(kart); }
       if (lag !== kulturLag && kart.hasLayer(lag)) lag.redraw();
     }
+    // Eksterne tjenester som administrator har lagt til (js/miljo-eksterne.js). Valget huskes per tjeneste.
+    const nokkel = JSON.stringify(eksterneTjenester().filter((t) => t.bruk?.kart));
+    if (nokkel !== eksternNokkel) {
+      eksternNokkel = nokkel;
+      for (const l of eksterneLag) { lagKontroll.removeLayer(l); if (kart.hasLayer(l)) kart.removeLayer(l); }
+      eksterneLag = [];
+      for (const t of eksterneTjenester().filter((x) => x.bruk?.kart)) {
+        const l = lagEksterntLag(L, t, tjenesteBase(), { pane: 'analysePane' }); l._skogiqEkstern = t.id; eksterneLag.push(l);
+        lagKontroll.addOverlay(l, `${t.ikon} ${t.navn}`);
+        let v = null; try { v = localStorage.getItem(`skogiq-ekstern-${t.id}`); } catch { /* privat modus */ }
+        if (v === '1' || (v === null && t.visning?.standardPaa)) l.addTo(kart);
+      }
+    }
     try { tegnLegend(); } catch { /* kartet er ikke ferdig ennå */ }
   };
+  let eksterneLag = []; let eksternNokkel = '';
+  kart.on('overlayadd overlayremove', (e) => { if (e.layer?._skogiqEkstern) { try { localStorage.setItem(`skogiq-ekstern-${e.layer._skogiqEkstern}`, e.type === 'overlayadd' ? '1' : '0'); } catch { /* privat modus */ } } });
   vedMiljofilter(brukMiljofilter); hentMiljofilter(SYNK_API);
 
   kart.on('click', (e) => {

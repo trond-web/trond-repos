@@ -1,6 +1,7 @@
 // Admin: overvåking av miljødatakildene og miljøfilteret (miljo-overvaking.js på serveren, js/miljofilter.js i appen).
 // Statustabellen oppdateres hvert minutt. Filterskjemaet tegnes bare på nytt når det lagres eller tilbakestilles, så det
 // ikke forsvinner mens administrator endrer det.
+import { lagEksternEditor, eksternListe } from './admin-miljo-ekstern.js';
 import { KILDER, STANDARD, NIN_KVALITET, HB13_VERDI, RODLISTE, ARTSFUNKSJON, FRILUFT, rensFilter, avvik } from './miljofilter.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -63,7 +64,7 @@ export function lagAdminMiljo({ API = '', hode = () => ({}), rot = () => documen
     const feil = data.kilder.filter((k) => k.status === 'feil');
     el.innerHTML = `${feil.length ? `<div class="varsel" style="border-left-color:var(--danger)">⚠ ${feil.map((k) => `<b>${esc(k.navn)}</b>: ${esc(k.siste?.melding || 'feiler')}`).join('<br>')}</div>` : ''}
       <div class="tabell"><table><thead><tr><th>Kilde</th><th>Status</th><th class="t">Svartid</th><th class="t">Oppetid 24 t</th><th class="t">7 d</th><th class="t">Objekter</th><th class="t">Med filteret</th><th>Sist sjekket</th><th>Siste sjekker</th></tr></thead><tbody>
-      ${data.kilder.map((k) => `<tr><td class="navn"><b>${esc(k.navn)}</b><br><span class="hint">${esc(k.eier)}${data.filter[k.id] && !data.filter[k.id].vis ? ' · <b>skjult i løsningen</b>' : ''}</span></td>
+      ${data.kilder.map((k) => `<tr><td class="navn"><b>${esc(k.navn)}</b><br><span class="hint">${esc(k.eier)}${(data.filter[k.id] && !data.filter[k.id].vis) || k.skjult ? ' · <b>skjult i løsningen</b>' : ''}${k.ekstern ? ' · <span class="pille">ekstern</span>' : ''}</span></td>
         <td>${prikk(k.status)}${STATUS[k.status][1]}${k.status === 'feil' && k.sistOk ? `<br><span class="hint">sist i drift ${tid(k.sistOk)}</span>` : ''}${k.siste?.deler ? `<br><span class="hint">${k.siste.deler.map((d) => `${d.ok ? '✓' : '✗'} ${esc(d.navn)}`).join('<br>')}</span>` : ''}</td>
         <td class="t">${sek(k.siste?.ms)}</td><td class="t">${prosent(k.oppetid24)}</td><td class="t">${prosent(k.oppetid7)}</td>
         <td class="t">${tall(k.siste?.antall)}</td><td class="t">${k.siste?.filtrert != null && k.siste.filtrert !== k.siste.antall ? `${tall(k.siste.filtrert)}<br><span class="hint">${Math.round((k.siste.filtrert / Math.max(1, k.siste.antall)) * 100)} %</span>` : k.siste?.antall != null ? 'alle' : '–'}</td>
@@ -86,18 +87,27 @@ export function lagAdminMiljo({ API = '', hode = () => ({}), rot = () => documen
     const el = rot(); if (!el) return;
     if (!el.querySelector('[data-miljo-status]')) {
       el.innerHTML = `<div class="kort"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">🌿 Miljødata – overvåking</h2><button type="button" data-miljo-sjekk>Sjekk nå</button></div><div data-miljo-status style="margin-top:10px">Henter …</div></div>
-        <div class="kort"><h2>🌿 Miljødata – filter</h2><div data-miljo-filter>Henter …</div></div>`;
+        <div class="kort"><h2>🌿 Miljødata – filter</h2><div data-miljo-filter>Henter …</div></div>
+        <div class="kort" data-miljo-ekstern></div><div data-miljo-editor></div>`;
       kobl(el);
     }
     try { data = ny || await kall('/api/admin/miljo'); } catch (e) { el.querySelector('[data-miljo-status]').innerHTML = `<p class="feil">${esc(e.message)}</p>`; return; }
     if (data.aktiv === false) { el.innerHTML = '<div class="kort"><h2>🌿 Miljødata</h2><p class="hint">Overvåkingen er slått av på serveren (MILJO_OVERVAKING=0).</p></div>'; return; }
     visStatus();
     if (!endret || ny) visFilter();
+    const ek = el.querySelector('[data-miljo-ekstern]'); if (ek) ek.innerHTML = eksternListe(data);
   }
 
+  const editor = lagEksternEditor({ kall: (sti, valg) => kall(sti, valg), ferdig: (d) => last(d) });
   function kobl(el) {
     if (kobletTil === el) return; kobletTil = el;
     el.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-e-ny]')) { editor.apne(el.querySelector('[data-miljo-editor]')); return; }
+      const en = e.target.closest('[data-e-endre]'); if (en) { editor.apne(el.querySelector('[data-miljo-editor]'), data.eksterne.find((t) => t.id === en.dataset.eEndre)); return; }
+      const ev = e.target.closest('[data-e-vis]');
+      if (ev) { const t = data.eksterne.find((x) => x.id === ev.dataset.eVis); try { await last(await kall('/api/admin/miljo/ekstern', { method: 'PUT', body: JSON.stringify({ tjeneste: { ...t, vis: !t.vis } }) })); } catch (x) { alert(x.message); } return; }
+      const es = e.target.closest('[data-e-slett]');
+      if (es) { const t = data.eksterne.find((x) => x.id === es.dataset.eSlett); if (!confirm(`Slette «${t.navn}»? Den forsvinner for alle brukere.`)) return; try { await last(await kall(`/api/admin/miljo/ekstern?id=${encodeURIComponent(t.id)}`, { method: 'DELETE' })); } catch (x) { alert(x.message); } return; }
       const s = e.target.closest('[data-miljo-sjekk]');
       if (s) { s.disabled = true; s.textContent = 'Sjekker …'; try { const d = await kall('/api/admin/miljo/sjekk', { method: 'POST' }); data = d; visStatus(); } catch (x) { alert(x.message); } s.disabled = false; s.textContent = 'Sjekk nå'; return; }
       if (e.target.closest('[data-mf-angre]')) { visFilter(); return; }

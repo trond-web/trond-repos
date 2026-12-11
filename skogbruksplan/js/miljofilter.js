@@ -103,13 +103,19 @@ export const artMed = ({ rodliste, prioritert, funksjon }, f = aktivt) => f.art.
 export const artskartStatus = (f = aktivt) => f.artskart.kategorier.join(',');
 
 // ---------- appen: hent filteret fra serveren (huskes for bruk uten nett) ----------
+// Eksterne tjenester (js/miljo-eksterne.js) følger med: listen og adressen til serveren som henter dem.
+let eksterne = []; let base = '';
+export const eksterneTjenester = () => eksterne;
+export const tjenesteBase = () => base;
+export function settEksterne(liste, b = base) { eksterne = Array.isArray(liste) ? liste.filter((t) => t && t.id && t.vis !== false) : []; base = b; }
 const LS = 'skogiq-miljofilter';
-export async function hentMiljofilter(base = '', { hent = fetch, lager = globalThis.localStorage } = {}) {
-  try { const l = lager?.getItem(LS); if (l) settMiljofilter(JSON.parse(l).filter); } catch { /* privat modus eller ødelagt */ }
+export async function hentMiljofilter(b = '', { hent = fetch, lager = globalThis.localStorage } = {}) {
+  base = b;
+  try { const l = lager?.getItem(LS); if (l) { const d = JSON.parse(l); settEksterne(d.eksterne, b); settMiljofilter(d.filter); } } catch { /* privat modus eller ødelagt */ }
   try {
-    const r = await hent(`${base}/api/miljofilter`, { cache: 'no-store' }); if (!r.ok) return aktivt;
-    const d = await r.json(); settMiljofilter(d.filter);
-    try { lager?.setItem(LS, JSON.stringify({ filter: aktivt })); } catch { /* fullt eller privat */ }
+    const r = await hent(`${b}/api/miljofilter`, { cache: 'no-store' }); if (!r.ok) return aktivt;
+    const d = await r.json(); settEksterne(d.eksterne, b); settMiljofilter(d.filter);
+    try { lager?.setItem(LS, JSON.stringify({ filter: aktivt, eksterne })); } catch { /* fullt eller privat */ }
   } catch { /* uten nett: forrige eller standard */ }
   return aktivt;
 }

@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.79.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.80.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -915,6 +915,17 @@ Admin-siden viser status for alle miljødatakildene i løsningen og lar administ
 - Appen henter filteret fra `/api/miljofilter` (åpent) ved oppstart og husker det i nettleseren til bruk uten nett. En skjult kilde tas ut av kartet og lagvelgeren.
 - Nøkkelbiotoper og miljøfigurer som eieren har i egen plan, vises alltid. Punktoppslag i kartet viser alt på stedet.
 - `GET /api/admin/miljo`, `PUT /api/admin/miljo/filter` og `POST /api/admin/miljo/sjekk` er bare for administrator. Det lagres når og av hvilken administrator filteret sist ble endret (slettes med kontoen og er med i innsynet).
+
+### Eksterne miljødatatjenester (`js/miljo-eksterne.js`, `js/admin-miljo-ekstern.js`, `miljo-ekstern-proxy.js`)
+
+Administrator kan legge til egne tjenester med miljødata under «Eksterne miljødatatjenester» i admin (høyst 30):
+1. **Tjenesten:** type (WMS, ArcGIS REST MapServer/FeatureServer eller OGC API Features) og https-adresse. «Hent lag fra tjenesten» leser GetCapabilities, ArcGIS-tjenestebeskrivelsen eller OGC-samlingene og foreslår navn og eier. Velg ett eller flere lag.
+2. **Navn og kilde:** navn i løsningen, eier, ikon, kildetekst og beskrivelse.
+3. **Filter:** SQL where (ArcGIS), CQL2-tekst (OGC API) eller CQL_FILTER (WMS fra GeoServer). Filterbyggeren henter feltene og verdiene fra tjenesten: velg felt, hent verdier, kryss av og bruk dem som filter, legg til med OG/ELLER eller utelat dem. «Test tjenesten og filteret» viser antall objekter totalt og med filteret (WMS: om kartbildet virker).
+4. **Visning:** gjennomsiktighet, zoomområde, farge (vektor), tegnforklaring, WMS-versjon, stiler og bildeformat, og om laget er slått på som standard.
+5. **Bruk:** vis i løsningen, kartlag i fullversjonen (og dermed kartbilde og PDF), SkogIQ Felt, overvåking, og PEFC-miljødata med objekttype (naturtype, artsområde, verneområde, kulturminne …) og felt for navn, lenke og dato.
+
+Alt går via serveren: appen får bare id, navn og visning (ikke adressen) fra `/api/miljofilter`, og henter kartbilder fra `/api/miljodata/ekstern/<id>/kart` (bildetjenester i Web Mercator) og objekter fra `/api/miljodata/ekstern/<id>/objekter?bbox=` (GeoJSON, vektorlag fra zoom 11 og PEFC, høyst 3000 objekter og 1,2° × 0,6°). Serveren bygger adressen hos tjenesten fra det lagrede oppsettet, godtar bare offentlige https-adresser uten port og innlogging, avviser vertsnavn som peker til interne nett (også etter DNS-oppslag), følger ikke omdirigeringer, bufrer svar i 10 minutter og har en grense per IP. Tjenesten ser bare serveren og kartutsnittet, ikke hvem brukeren er. Tjenestene overvåkes sammen med de faste kildene.
 
 ## Sikkerhetskopi (`backup.js`, admin.html, `verktoy/gjenopprett-backup.mjs`)
 

@@ -3,9 +3,13 @@
 // 7 dager. Administrator ser status og endrer filteret i admin (js/admin-miljo.js). Filteret er åpent for appen
 // (/api/miljofilter): det sier bare hvilke offentlige miljødata som vises. Det lagres hvilken administrator som endret
 // filteret og når. Sjekkene sender ingen opplysninger om brukere, bare faste spørringer mot de offentlige tjenestene.
+// Administrator kan også legge til eksterne tjenester (WMS, ArcGIS, OGC API Features). De lagres her, overvåkes som de
+// faste kildene og hentes via serveren (miljo-ekstern-proxy.js, /api/miljodata/ekstern/<id>/kart|objekter).
 import fs from 'node:fs';
 import path from 'node:path';
 import { KILDER, MD, STANDARD, rensFilter, avvik, settMiljofilter } from './js/miljofilter.js';
+import { rensEkstern, offentlig, MAKS_TJENESTER, TYPER } from './js/miljo-eksterne.js';
+import { lagEksternProxy } from './miljo-ekstern-proxy.js';
 
 const DOGN = 24 * 3600 * 1000;
 const BEHOLD = 7 * DOGN;
@@ -14,9 +18,10 @@ const TREG_MS = 8000;
 const ARTSKART_OMRADE = 'POLYGON((10.6 60.3,10.8 60.3,10.8 60.4,10.6 60.4,10.6 60.3))';
 const UA = { 'User-Agent': 'SkogIQ.ai miljodata (skogiq-production.up.railway.app)' };
 
-export function lagMiljoOvervaking({ fil = null, hent = fetch, intervall = 30 * 60 * 1000, forsteEtter = 60 * 1000, tidsfrist = 20000, naa = () => Date.now() } = {}) {
-  let tilstand = { filter: rensFilter(), endret: null, av: null, historikk: {} };
-  try { if (fil && fs.existsSync(fil)) { const d = JSON.parse(fs.readFileSync(fil, 'utf8')); tilstand = { ...tilstand, ...d, filter: rensFilter(d.filter), historikk: d.historikk || {} }; } } catch (e) { console.warn('Miljøfilter: kunne ikke lese', e.message); }
+export function lagMiljoOvervaking({ fil = null, hent = fetch, oppslag, intervall = 30 * 60 * 1000, forsteEtter = 60 * 1000, tidsfrist = 20000, naa = () => Date.now() } = {}) {
+  let tilstand = { filter: rensFilter(), endret: null, av: null, historikk: {}, eksterne: [] };
+  try { if (fil && fs.existsSync(fil)) { const d = JSON.parse(fs.readFileSync(fil, 'utf8')); tilstand = { ...tilstand, ...d, filter: rensFilter(d.filter), historikk: d.historikk || {}, eksterne: [] }; for (const t of d.eksterne || []) { try { tilstand.eksterne.push({ ...rensEkstern(t, { eksisterende: tilstand.eksterne }), id: t.id, endret: t.endret || null, av: t.av || null }); } catch { /* ugyldig oppsett hoppes over */ } } } } catch (e) { console.warn('Miljøfilter: kunne ikke lese', e.message); }
+  const proxy = lagEksternProxy({ hent, ...(oppslag ? { oppslag } : {}), tjeneste: (id) => tilstand.eksterne.find((t) => t.id === id) || null });
   settMiljofilter(tilstand.filter);
   const lagre = () => { if (!fil) return; try { fs.mkdirSync(path.dirname(fil), { recursive: true }); const tmp = `${fil}.tmp`; fs.writeFileSync(tmp, JSON.stringify(tilstand)); fs.renameSync(tmp, fil); } catch (e) { console.warn('Miljøfilter: kunne ikke lagre', e.message); } };
 
@@ -67,6 +72,13 @@ export function lagMiljoOvervaking({ fil = null, hent = fetch, intervall = 30 * 
         const h = (tilstand.historikk[k.id] ||= []); h.push(rad);
         const grense = naa() - BEHOLD; while (h.length && h[0].t < grense) h.shift();
       }));
+      await Promise.all(tilstand.eksterne.filter((t) => t.overvak).map(async (t) => {
+        const t0 = Date.now(); const rad = { t: naa(), ok: true, ms: 0 };
+        try { Object.assign(rad, await proxy.antall(t)); } catch (e) { rad.ok = false; rad.melding = String(e.message || e).slice(0, 200); rad.kode = e.kode || null; }
+        rad.ms = Date.now() - t0;
+        const h = (tilstand.historikk[`ekst:${t.id}`] ||= []); h.push(rad);
+        const grense = naa() - BEHOLD; while (h.length && h[0].t < grense) h.shift();
+      }));
       tilstand.sistSjekket = naa(); lagre();
       return status();
     })().finally(() => { pagaar = null; });
@@ -75,50 +87,102 @@ export function lagMiljoOvervaking({ fil = null, hent = fetch, intervall = 30 * 
 
   const statusFor = (r) => (!r ? 'ukjent' : !r.ok ? 'feil' : r.ms > TREG_MS ? 'treg' : 'ok');
   const oppetid = (h, ms) => { const fra = naa() - ms; const x = h.filter((r) => r.t >= fra); return x.length ? Math.round((x.filter((r) => r.ok).length / x.length) * 1000) / 10 : null; };
+  const brukesTekst = (t) => [t.bruk.kart && 'Kartlag', t.bruk.felt && 'SkogIQ Felt', t.bruk.pefc && 'PEFC-miljødata'].filter(Boolean).join(', ') || 'Ingen steder';
+  function rad(nokkel, info) {
+    const h = tilstand.historikk[nokkel] || []; const siste = h[h.length - 1] || null;
+    const sistOk = [...h].reverse().find((r) => r.ok) || null;
+    return { ...info, status: statusFor(siste), siste, sistOk: sistOk ? sistOk.t : null, oppetid24: oppetid(h, DOGN), oppetid7: oppetid(h, BEHOLD), historikk: h.slice(-48).map((r) => ({ t: r.t, ok: r.ok, ms: r.ms })) };
+  }
   function status() {
     return {
       filter: tilstand.filter, standard: STANDARD, avvik: avvik(tilstand.filter), endret: tilstand.endret, av: tilstand.av, sistSjekket: tilstand.sistSjekket || null, tregGrense: TREG_MS,
-      kilder: KILDER.map((k) => {
-        const h = tilstand.historikk[k.id] || []; const siste = h[h.length - 1] || null;
-        const sistOk = [...h].reverse().find((r) => r.ok) || null;
-        return { id: k.id, navn: k.navn, eier: k.eier, brukes: k.brukes, utenVis: !!k.utenVis, status: statusFor(siste), siste, sistOk: sistOk ? sistOk.t : null, oppetid24: oppetid(h, DOGN), oppetid7: oppetid(h, BEHOLD), historikk: h.slice(-48).map((r) => ({ t: r.t, ok: r.ok, ms: r.ms })) };
-      }),
+      kilder: [...KILDER.map((k) => rad(k.id, { id: k.id, navn: k.navn, eier: k.eier, brukes: k.brukes, utenVis: !!k.utenVis })),
+        ...tilstand.eksterne.filter((t) => t.overvak).map((t) => rad(`ekst:${t.id}`, { id: t.id, navn: `${t.ikon} ${t.navn}`, eier: t.eier || new URL(t.url).hostname, brukes: brukesTekst(t), ekstern: true, skjult: !t.vis }))],
+      eksterne: tilstand.eksterne, typer: TYPER, maksTjenester: MAKS_TJENESTER,
     };
   }
 
   function settFilter(f, av) { tilstand.filter = rensFilter(f); tilstand.endret = naa(); tilstand.av = av || null; settMiljofilter(tilstand.filter); lagre(); return status(); }
 
+  // Ny eller endret ekstern tjeneste (id = eksisterende id ved endring). Kaster feil med norsk tekst.
+  function lagreEkstern(t, av) {
+    const finnes = t?.id ? tilstand.eksterne.find((x) => x.id === t.id) : null;
+    if (t?.id && !finnes) throw Object.assign(new Error('Finner ikke tjenesten'), { status: 404 });
+    if (!finnes && tilstand.eksterne.length >= MAKS_TJENESTER) throw Object.assign(new Error(`Høyst ${MAKS_TJENESTER} eksterne tjenester`), { status: 400 });
+    const ny = { ...rensEkstern(t, { eksisterende: tilstand.eksterne }), endret: naa(), av: av || null };
+    if (finnes) tilstand.eksterne[tilstand.eksterne.indexOf(finnes)] = ny; else tilstand.eksterne.push(ny);
+    lagre(); return ny;
+  }
+  function slettEkstern(id) {
+    const i = tilstand.eksterne.findIndex((x) => x.id === id); if (i < 0) return false;
+    tilstand.eksterne.splice(i, 1); delete tilstand.historikk[`ekst:${id}`]; lagre(); return true;
+  }
+
   let tidtaker = null; let forste = null;
   return {
-    filter: () => tilstand.filter, status, sjekk, settFilter,
-    // Administratoren som sist endret filteret, er den eneste personopplysningen her.
-    slettBruker(u) { if (u && tilstand.av === u) { tilstand.av = null; lagre(); } },
-    eksport: (u) => (u && tilstand.av === u ? { sistEndretFilteret: tilstand.endret } : null),
+    filter: () => tilstand.filter, status, sjekk, settFilter, proxy, lagreEkstern, slettEkstern,
+    eksterne: () => tilstand.eksterne.filter((t) => t.vis).map(offentlig),
+    // Administratoren som sist endret filteret eller en ekstern tjeneste, er den eneste personopplysningen her.
+    slettBruker(u) { if (!u) return; let e = false; if (tilstand.av === u) { tilstand.av = null; e = true; } for (const t of tilstand.eksterne) if (t.av === u) { t.av = null; e = true; } if (e) lagre(); },
+    eksport: (u) => { if (!u) return null; const ut = { ...(tilstand.av === u ? { sistEndretFilteret: tilstand.endret } : {}), ...(tilstand.eksterne.some((t) => t.av === u) ? { eksterneTjenester: tilstand.eksterne.filter((t) => t.av === u).map((t) => ({ navn: t.navn, endret: t.endret })) } : {}) }; return Object.keys(ut).length ? ut : null; },
     start() { if (tidtaker) return; forste = setTimeout(() => sjekk().catch(() => {}), forsteEtter); forste.unref?.(); tidtaker = setInterval(() => sjekk().catch(() => {}), intervall); tidtaker.unref?.(); },
     stopp() { clearTimeout(forste); clearInterval(tidtaker); tidtaker = null; },
   };
 }
 
-// /api/miljofilter (åpent: appen trenger utvalget før innlogging) og /api/admin/miljo* (bare administrator).
-export function miljoApi(m, { erAdmin, cors = () => ({}) }, req, res, sti, ekstraHoder = {}) {
-  if (sti !== '/api/miljofilter' && sti !== '/api/admin/miljo' && sti !== '/api/admin/miljo/filter' && sti !== '/api/admin/miljo/sjekk') return false;
+const EKST = /^\/api\/miljodata\/ekstern\/([a-z0-9-]{1,40})\/(kart|objekter)$/;
+const lesKropp = (req, maks = 40000) => new Promise((ok) => { let n = 0; const d = []; req.on('data', (b) => { n += b.length; if (n > maks) { req.destroy(); ok(null); } else d.push(b); }); req.on('end', () => { try { ok(JSON.parse(Buffer.concat(d).toString('utf8') || '{}')); } catch { ok(null); } }); req.on('error', () => ok(null)); });
+
+// /api/miljofilter og /api/miljodata/ekstern/* (åpne: appen trenger utvalget og kartbildene før innlogging, og bilder
+// lastes uten innloggingshode) og /api/admin/miljo* (bare administrator).
+export function miljoApi(m, { erAdmin, cors = () => ({}), begrens = null }, req, res, sti, ekstraHoder = {}) {
+  const ekst = sti.match(EKST);
+  if (!ekst && sti !== '/api/miljofilter' && !sti.startsWith('/api/admin/miljo')) return false;
+  if (sti.startsWith('/api/admin/miljo') && !/^\/api\/admin\/miljo(\/filter|\/sjekk|\/ekstern|\/ekstern\/prov)?$/.test(sti)) return false;
   const json = (s, o, cache = 'no-store') => { res.writeHead(s, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache, ...cors(req), ...ekstraHoder }); res.end(JSON.stringify(o)); return true; };
   if (sti === '/api/miljofilter') {
     if (req.method !== 'GET') return json(405, { feil: 'Metoden er ikke tillatt' });
-    return json(200, { filter: m ? m.filter() : rensFilter() }, 'public, max-age=60');
+    return json(200, { filter: m ? m.filter() : rensFilter(), eksterne: m ? m.eksterne() : [] }, 'public, max-age=60');
+  }
+  if (ekst) {
+    if (req.method !== 'GET') return json(405, { feil: 'Metoden er ikke tillatt' });
+    if (!m) return json(503, { feil: 'Ikke slått på' });
+    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+    if (begrens && !begrens(ip)) return json(429, { feil: 'For mange forespørsler. Prøv igjen om litt.' });
+    const sok = new URL(req.url, 'http://x').search;
+    const p = ekst[2] === 'kart' ? m.proxy.kart(ekst[1], sok) : m.proxy.objekter(ekst[1], sok);
+    p.then((r) => {
+      if (ekst[2] === 'kart') { res.writeHead(200, { 'Content-Type': r.ct, 'Cache-Control': 'public, max-age=600', ...cors(req), ...ekstraHoder }); res.end(r.data); } else json(200, r, 'public, max-age=600');
+    }).catch((e) => json(e.status || 502, { feil: e.message }));
+    return true;
   }
   const a = erAdmin(req); if (!a) return json(a === null ? 401 : 403, { feil: 'Bare for administrator', innlogging: a === null });
   if (!m) return json(200, { aktiv: false });
+  const av = typeof a === 'string' ? a : null;
   if (sti === '/api/admin/miljo' && req.method === 'GET') return json(200, { aktiv: true, ...m.status() });
   if (sti === '/api/admin/miljo/sjekk' && req.method === 'POST') { m.sjekk().then((s) => json(200, { aktiv: true, ...s })).catch((e) => json(500, { feil: e.message })); return true; }
+  if (sti === '/api/admin/miljo/ekstern' && req.method === 'DELETE') {
+    const id = new URL(req.url, 'http://x').searchParams.get('id');
+    return m.slettEkstern(id) ? json(200, { aktiv: true, ...m.status() }) : json(404, { feil: 'Finner ikke tjenesten' });
+  }
+  if (sti === '/api/admin/miljo/ekstern/prov' && req.method === 'POST') {
+    lesKropp(req).then((k) => { if (!k || !TYPER[k.type]) return json(400, { feil: 'Velg type og adresse' }); return m.proxy.prov(k).then((r) => json(200, r)).catch((e) => json(e.status || 502, { feil: e.message })); });
+    return true;
+  }
+  if (sti === '/api/admin/miljo/ekstern' && (req.method === 'PUT' || req.method === 'POST')) {
+    lesKropp(req).then((k) => {
+      if (!k?.tjeneste) return json(400, { feil: 'Mangler tjeneste' });
+      let t; try { t = m.lagreEkstern(k.tjeneste, av); } catch (e) { return json(e.status || 400, { feil: e.message }); }
+      json(200, { aktiv: true, lagret: t.id, ...m.status() }); m.sjekk().catch(() => {}); return true;
+    });
+    return true;
+  }
   if (sti === '/api/admin/miljo/filter' && (req.method === 'PUT' || req.method === 'POST')) {
-    let n = 0; const d = [];
-    req.on('data', (b) => { n += b.length; if (n > 20000) req.destroy(); else d.push(b); });
-    req.on('end', () => {
-      let kropp; try { kropp = JSON.parse(Buffer.concat(d).toString('utf8') || '{}'); } catch { return json(400, { feil: 'Ugyldig JSON' }); }
+    lesKropp(req, 20000).then((kropp) => {
+      if (!kropp) return json(400, { feil: 'Ugyldig JSON' });
       const f = kropp.standard === true ? STANDARD : kropp.filter;
       if (!f || typeof f !== 'object') return json(400, { feil: 'Mangler filter' });
-      const svar = json(200, { aktiv: true, ...m.settFilter(f, typeof a === 'string' ? a : null) });
+      const svar = json(200, { aktiv: true, ...m.settFilter(f, av) });
       m.sjekk().catch(() => {}); // nye tall «med filteret»
       return svar;
     });

@@ -47,7 +47,7 @@ const TYPER = {
   '.bin': 'application/octet-stream', // skogskadeatlaset EFDA (data/efda, pakket med gzip)
 };
 // Mapper og filer som ikke skal publiseres.
-const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|package(-lock)?\.json|railway\.json)$|\/\./;
+const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|miljo-ekstern-proxy\.js|package(-lock)?\.json|railway\.json)$|\/\./;
 const KOMPRIMER = /^(text\/|application\/(json|geo\+json|manifest\+json)|image\/svg)/;
 
 const SIKKERHET = {
@@ -182,6 +182,7 @@ const kulturminneGrense = lagBegrensning({ perMinutt: 300 });
 // sjekkene; filteret er da standard.
 const miljo = process.env.MILJO_OVERVAKING === '0' ? null : lagMiljoOvervaking({ fil: process.env.MILJOFILTER_FIL || iData('miljofilter.json') });
 miljo?.start();
+const miljoGrense = lagBegrensning({ perMinutt: 900 }); // kartbilder og objekter fra eksterne miljøtjenester
 if (innlogging.registrering && !innlogging.permanent) console.warn('BRUKER_FIL er ikke satt – registrerte brukere forsvinner når serveren startes på nytt.');
 // John Deere Operations Center (se jd-relay.js). Uten JD_CLIENT_ID/JD_CLIENT_SECRET svarer /api/jd/status at det ikke er satt opp.
 const jdRelay = lagJdRelay({ klientId: process.env.JD_CLIENT_ID || '', hemmelighet: process.env.JD_CLIENT_SECRET || '', tilbakeUrl: process.env.JD_REDIRECT || '', api: process.env.JD_API || JD_SANDKASSE, fil: process.env.JD_FIL || iData('jd.json') });
@@ -219,7 +220,7 @@ const server = http.createServer(async (req, res) => {
   if (erMottakerKall(req.method, sti, '/api/tommer') && tilbudApi(tommerRelay, req, res, sti, SIKKERHET, '/api/tommer')) return;
   if (trehoydeApi(trehoyde, req, res, sti, SIKKERHET, corsFor, trehoydeGrense)) return;
   if (sentinel2Api(sentinel2, req, res, sti, SIKKERHET, corsFor, sentinel2Grense)) return;
-  if (miljoApi(miljo, { erAdmin: (q) => { const o = innlogging.fraForesporsel(q); return o ? (innlogging.erAdmin(o.u) ? o.u : false) : null; }, cors: corsFor }, req, res, sti, SIKKERHET)) return;
+  if (miljoApi(miljo, { erAdmin: (q) => { const o = innlogging.fraForesporsel(q); return o ? (innlogging.erAdmin(o.u) ? o.u : false) : null; }, cors: corsFor, begrens: miljoGrense }, req, res, sti, SIKKERHET)) return;
   if (kulturminneApi(kulturminner, req, res, sti, SIKKERHET, corsFor, kulturminneGrense)) return;
   if (krevInnlogging(innlogging, req, res, sti, SIKKERHET)) return;
   // Tilbudsforespørsler kan gå til innkjøpere/entreprenører i nettverket: de får dem i innboksen og som melding i chatten.
