@@ -6,7 +6,8 @@
 import { geoTilUtm } from './proj.js';
 import { hentNibioKml } from './nibio-vektor.js';
 import { parseKml } from './kommuneanalyse.js';
-import { overlapper } from './pefc.js';
+import { overlapper, OBJEKTTYPER } from './pefc.js';
+import { pefcObjekt } from './miljo-eksterne.js';
 import * as MF from './miljofilter.js';
 
 const MD = 'https://kart.miljodirektoratet.no/arcgis/rest/services';
@@ -142,7 +143,16 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
   steg('kultur', 'Kulturminner (sikringssoner)', 'Riksantikvaren', async (legg) => {
     for (const k of await hentKulturminner(bb, { hent })) legg('kulturminne', k.navn, k.geometri, { kildeId: k.kildeId, beskrivelse: k.beskrivelse, lenke: k.lenke }, k.dato);
   });
-  logg('Henter miljødata fra 8 kilder samtidig …');
+  // Eksterne tjenester som administrator har lagt til, med PEFC-type (js/miljo-eksterne.js), hentes via SkogIQ-serveren.
+  for (const t of MF.eksterneTjenester().filter((x) => x.bruk?.pefc && x.pefc?.type)) {
+    KILDE_KRAV[`ekst-${t.id}`] ||= OBJEKTTYPER[t.pefc.type]?.krav || [3];
+    steg(`ekst-${t.id}`, t.navn, t.eier || 'Ekstern tjeneste', async (legg) => {
+      const r = await hent(`${MF.tjenesteBase()}/api/miljodata/ekstern/${encodeURIComponent(t.id)}/objekter?bbox=${bb.map((x) => x.toFixed(5)).join(',')}`);
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).feil) || `HTTP ${r.status}`);
+      for (const f of (await r.json()).features || []) { const o = pefcObjekt(t, f); legg(o.type, o.navn, o.geometri, { kildeId: o.kildeId, lenke: o.lenke, ekstern: t.id }, o.dato); }
+    });
+  }
+  logg(`Henter miljødata fra ${rekkefolge.length} kilder samtidig …`);
   await Promise.all(venter);
   // Samme rekkefølge som før (kilde for kilde), uansett hvilken kilde som svarte først.
   ut.sort((x, y) => rekkefolge.indexOf(x.kildeNokkel) - rekkefolge.indexOf(y.kildeNokkel));

@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.80.0 – 🌐 Egne miljødatatjenester i admin (2026-12-11)
+
+*Nytt.* Administrator kan nå legge til egne kartjenester med miljødata (WMS, ArcGIS og OGC API Features), for eksempel fra kommunen eller fylket. Velg lag, bygg filter fra feltene og verdiene i tjenesten og test det, og velg visning og hvor tjenesten skal brukes: kartet, SkogIQ Felt og PEFC-miljødata. Tjenestene overvåkes sammen med de andre kildene. Alt hentes via SkogIQ-serveren, så tjenesten ser ikke hvem du er. Personvernerklæringen er oppdatert (versjon 1.32).
+
 ## 2.79.0 – 🌿 Miljødata: overvåking og filter i admin (2026-12-11)
 
 *Nytt.* Admin viser nå status for alle miljødatakildene: nøkkelbiotoper, verneområder, naturtyper, arter, friluftsliv, kulturminner, artsfunn og rødlista. Du ser om kilden er i drift, svartid, oppetid og hvor mange objekter som vises. Administrator kan også velge hvilke miljødata som vises i kart, PEFC, kommuneanalyse og artsfilter. Standardfilteret er det samme utvalget som før. Personvernerklæringen er oppdatert (versjon 1.31).

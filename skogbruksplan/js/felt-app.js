@@ -41,7 +41,8 @@ import { lagPlanSynk, merkSlettet, flettPlaner, API as SYNK_API } from './plan-s
 import * as TH from './trehoyde.js';
 import * as NATUR from './naturdata.js';
 import * as KULTUR from './kulturminner.js';
-import { hentMiljofilter, vedEndring as vedMiljofilter, vis as visMiljo } from './miljofilter.js';
+import { hentMiljofilter, vedEndring as vedMiljofilter, vis as visMiljo, eksterneTjenester, tjenesteBase } from './miljofilter.js';
+import { lagKartlag as lagEksterntLag } from './miljo-eksterne.js';
 import { overlapper } from './pefc.js';
 import { misFigurer, misKartlag } from './miljokart.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, erForTomt } from './sky.js';
@@ -195,7 +196,13 @@ function initKart() {
   };
   naturLag = L.layerGroup();
   // Miljøfilteret (admin) bestemmer hvilke av lagene som er med, og utvalget av naturtyper og arter.
-  const brukMiljofilter = () => { for (const [id, l] of Object.entries(naturDeler)) { if (!visMiljo(id)) naturLag.removeLayer(l); else { naturLag.addLayer(l); if (id !== 'kultur' && kart.hasLayer(l)) l.redraw(); } } };
+  let eksterne = []; let eksternNokkel = '';
+  const brukMiljofilter = () => {
+    for (const [id, l] of Object.entries(naturDeler)) { if (!visMiljo(id)) naturLag.removeLayer(l); else { naturLag.addLayer(l); if (id !== 'kultur' && kart.hasLayer(l)) l.redraw(); } }
+    // Eksterne tjenester som administrator har valgt for SkogIQ Felt, følger naturlagene.
+    const liste = eksterneTjenester().filter((t) => t.bruk?.felt); const n = JSON.stringify(liste);
+    if (n !== eksternNokkel) { eksternNokkel = n; for (const l of eksterne) naturLag.removeLayer(l); eksterne = liste.map((t) => lagEksterntLag(L, t, tjenesteBase(), { pane: 'naturPane' })); for (const l of eksterne) naturLag.addLayer(l); }
+  };
   brukMiljofilter(); vedMiljofilter(brukMiljofilter); hentMiljofilter(SYNK_API);
   misLag = L.featureGroup().addTo(kart);
   kantsoneLag = L.layerGroup().addTo(kart); // alltid synlig – gjelder all aktivitet i skogen
