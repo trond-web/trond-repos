@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.78.4 – 🏛 Kulturminner i kartbilde og PDF (2026-12-11)
+
+*Forbedret.* Kulturminner fra Riksantikvaren kommer nå med når du lagrer kartet som bilde eller PDF. Riksantikvaren tillater ikke at nettleseren bruker kartet i bilder, så det hentes via SkogIQ-serveren. Riksantikvaren ser bare kartutsnittet, ikke hvem du er. Personvernerklæringen er oppdatert (versjon 1.30).
+
 ## 2.78.3 – 🥽 Lettere virtuell skog (2026-12-11)
 
 *Forbedret.* Den virtuelle skogen tegner nå under halvparten så mange trekanter, så den går jevnere på store eiendommer, på mobil og i VR-briller. Bakkeplantene er detaljerte bare nærmest deg og blir enklere og glissere lenger ut. Trærne får den detaljerte modellen innen 45 m (35 m i VR), og trær som uansett er skjult i tåka tegnes ikke.

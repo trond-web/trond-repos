@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.78.3** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.78.4** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1636,7 +1636,8 @@ Bildet tegnes fra kartlagene som er slått på i Leaflet-kartet (`kartlagListe` 
 - **Flater, linjer og punkter** tegnes med stilen de har i kartet (farge, strekbredde, stipling, fyll). SVG-skravur (MiS, myr, impediment) tegnes fra de samme mønstrene.
 - **Etiketter og merker** (bestandsnummer, teignavn, ikoner) tegnes med teksten, skriften og fargen de har i kartet.
 - **Bakgrunn «Som i kartet»:** topografisk, gråtone og flyfoto hentes rett i UTM (skarpere). Andre grunnkart tegnes fra kartlaget.
-- Tillater en tjeneste ikke bruk i bilde (CORS), hoppes laget over, og brukeren får beskjed. Det gjelder i dag kulturminner fra Riksantikvaren.
+- Tillater en tjeneste ikke bruk i bilde (CORS), hoppes laget over, og brukeren får beskjed.
+- Kulturminner fra Riksantikvaren tillater ikke CORS. De hentes derfor via serveren (`/api/kulturminner/wms`, `kulturminne-proxy.js`). Serveren slipper bare gjennom kartbilder (GetMap, PNG, høyst 2048 × 2048) av de tre kulturminnelagene og bygger parameterne på nytt. Bildene bufres 15 minutter i minnet, og det er en grense per IP. `KULTURMINNER=0` slår det av.
 
 Skriv ut i 100 % (ikke «tilpass til side»), så stemmer målestokken.
 

@@ -4475,7 +4475,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -6749,4 +6749,23 @@ test('NIBIO uten KML: stiene kobles riktig selv når kartet tegner i en annen re
     const f = fig.find((x) => x.id === Number(id)); const xs = koord.trim().split(' ').map((p) => Number(p.split(',')[0]));
     assert.equal(Math.round(Math.min(...xs)), f.px[0], `figur ${id}`); assert.equal(Math.round(Math.max(...xs)), f.px[2], `figur ${id}`);
   }
+});
+
+test('Kulturminner til kartbilde og PDF: serveren slipper bare gjennom kartbilder av kulturminnelagene', async () => {
+  const K = await import('../kulturminne-proxy.js');
+  const KB = await import('../js/kartbilde.js');
+  // Slik appen bygger adressen (Leaflet-WMS med 1.1.1) mot serveren
+  const sok = KB.wmsUtmUrl('/api/kulturminner/wms', { service: 'WMS', request: 'GetMap', version: '1.1.1', layers: 'Lokaliteter,Sikringssoner,Lokalitetsikoner', styles: '', format: 'image/png', transparent: true }, { boks: [590000, 6700000, 591000, 6701000], w: 1000, h: 1000 }, 25832).split('?')[1];
+  const url = K.kulturminneUrl(sok);
+  assert.ok(url.startsWith('https://kart.ra.no/wms/kulturminner2?'), url);
+  const p = new URL(url).searchParams; assert.equal(p.get('SRS'), 'EPSG:25832'); assert.equal(p.get('LAYERS'), 'Lokaliteter,Sikringssoner,Lokalitetsikoner'); assert.equal(p.get('BBOX'), '590000,6700000,591000,6701000');
+  // Bare kjente lag, GetMap, PNG og rimelig størrelse; ekstra parametere sendes ikke videre
+  const gyldig = 'SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=Lokaliteter&CRS=EPSG:25833&BBOX=1,2,3,4&WIDTH=256&HEIGHT=256&FORMAT=image/png';
+  assert.ok(K.kulturminneUrl(gyldig)); assert.ok(!/HEMMELIG/.test(K.kulturminneUrl(`${gyldig}&HEMMELIG=1`)));
+  for (const feil of [gyldig.replace('GetMap', 'GetFeatureInfo'), gyldig.replace('LAYERS=Lokaliteter', 'LAYERS=Noe'), gyldig.replace('WIDTH=256', 'WIDTH=5000'), gyldig.replace('BBOX=1,2,3,4', 'BBOX=1,2,3'), gyldig.replace('image/png', 'text/html'), gyldig.replace('EPSG:25833', 'x'), gyldig.replace('BBOX=1,2,3,4', 'BBOX=1,2,3,4e9')]) assert.equal(K.kulturminneUrl(feil), null, feil);
+  // Svar bufres, og bare bilder slippes gjennom
+  let kall = 0; const hent = async () => { kall++; return { ok: true, headers: new Map([['content-type', 'image/png']]), arrayBuffer: async () => new Uint8Array([137, 80]).buffer }; };
+  const proxy = K.lagKulturminneProxy({ hent }); await proxy(url); await proxy(url); assert.equal(kall, 1);
+  const html = K.lagKulturminneProxy({ hent: async () => ({ ok: true, headers: new Map([['content-type', 'text/html']]), arrayBuffer: async () => new ArrayBuffer(0) }) });
+  await assert.rejects(html(url));
 });
