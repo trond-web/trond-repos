@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.76.2** (2026-12-10) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.77.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1616,6 +1616,28 @@ En veiviser i tre steg lar skogeieren få pris på en jobb uten å sette seg inn
 - **Hver forespørsel viser:** mottakerne, hvor mange som har åpnet og svart, svarfristen (merket hvis den er passert) og status.
 - **Nye svar:** Svarene hentes automatisk når listen vises (høyst hvert andre minutt), eller med «Hent svar». Svar du ikke har sett i oppdragets Utfører-fane, merkes «nytt», også på fanen Oppdrag.
 - **Ferdig:** «Ferdig – se forespørselen» i veiviseren åpner oppdraget i Utfører-fanen.
+
+## Georeferert kartbilde (`js/kartbilde.js`, `js/kartbilde-ui.js`)
+
+«Kartbilde» i verktøylinja over kartet eksporterer et utsnitt av kartet som georeferert JPG. Dra ut en rute i kartet, med musa eller fingeren. Velg så bakgrunn, oppløsning, koordinatsystem og innhold, og last ned en ZIP med:
+
+- `navn.jpg` – bildet
+- `navn.jgw` – verdensfil: pikselstørrelse og koordinaten til midten av pikselen øverst til venstre
+- `navn.prj` – projeksjonen (ESRI-WKT), som ArcGIS bruker
+- `navn.jpg.aux.xml` – projeksjonen med EPSG-kode, som GDAL og QGIS bruker
+- `LES_MEG.txt` – koordinatsystem, utsnitt, oppløsning, kilder og hvordan filene brukes
+
+Detaljer:
+
+- **Koordinatsystem:** Bildet lages i EUREF89 UTM 32, 33 eller 35 (EPSG:25832/25833/25835). Sonen foreslås etter lengdegraden.
+- **Utsnitt:** Ruta i kartet er Web Mercator. Bildet dekker den omsluttende UTM-boksen, rundet utover til hele piksler.
+- **Bakgrunn:**
+  - Kartverkets WMS: topografisk kart og gråtone, hentet direkte i UTM i ruter på opptil 4096 piksler.
+  - Esris flyfoto: kartflisene (Web Mercator) hentes seks om gangen og regnes om til UTM i nettleseren (`omprojiser`). Omregningen er nøyaktig i et rutenett hvert 16. piksel og interpoleres imellom, med bilineær fargeinterpolasjon. Den gjøres i striper på 256 rader, så minnebruken holder seg nede. Esris eksporttjeneste ble ikke brukt, fordi den ga tidsavbrudd på store og detaljerte bilder.
+  - Hvit bakgrunn.
+  - Kartverkets ruter hentes fire om gangen.
+- **Oppløsning:** 0,25–10 m per piksel. Den fineste som gir et bilde under 16 millioner piksler og 12 000 piksler per side, velges automatisk. Det er grensen mobilnettlesere klarer.
+- **Innhold:** Bestand farget som i kartet (etter valget i «Farge etter»), bestandsnummer og eiendomsgrense. Alt tegnes i nettleseren med samme omregning som verdensfila. Kilden står nederst til høyre i bildet.
 
 ## Lister og kart henger sammen
 

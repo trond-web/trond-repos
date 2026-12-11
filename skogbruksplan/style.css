@@ -2244,3 +2244,15 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 /* Lister ↔ kart: rader for bestandet under musepekeren i kartet */
 .kart-hover { outline: 2px solid #00a3e0; outline-offset: -2px; background-color: color-mix(in srgb, #00a3e0 10%, transparent) !important; }
 .fy-kant { color: #12a150; font-weight: 600; }
+/* Kartbilde (georeferert eksport) */
+.kartbilde-velger, .kartbilde-velger .leaflet-interactive { cursor: crosshair !important; }
+.leaflet-container.kartbilde-velger, .leaflet-container.kartbilde-velger * { touch-action: none !important; }
+.kb-panel label { display: flex; flex-direction: column; gap: 3px; margin: 6px 0; font-size: 12.5px; color: var(--text-2); }
+.kb-panel select { font-size: 13px; padding: 5px 6px; }
+.kb-topp { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.kb-str { margin: 4px 0; font-weight: 600; font-size: 12.5px; }
+.kb-str.feil { color: #c0392b; }
+.kb-innhold { border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; margin: 6px 0; }
+.kb-innhold label { flex-direction: row; align-items: center; gap: 6px; margin: 3px 0; color: var(--text); }
+.kb-knapper { display: flex; gap: 6px; margin: 8px 0 4px; flex-wrap: wrap; }
+@media (max-width: 760px) { .kb-panel .kb-lang { display: none; } .kb-panel label { margin: 3px 0; } .kb-panel .hint { margin: 2px 0; } }

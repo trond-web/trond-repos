@@ -6634,3 +6634,43 @@ test('Oppdrag fra foryngelsestiltak: flekker, plantetall og treslag hentes fra t
   assert.equal(oppdrag.find((o) => o.type === 'markberedning').felt.flekker, 280, 'veid snitt (260·10 + 280·30) / 40 = 275 → 280');
   const pl = oppdrag.find((o) => o.type === 'planting'); assert.equal(pl.felt.planter, 210); assert.equal(pl.felt.treslag, 'Furu');
 });
+
+test('Kartbilde: georeferert JPG – UTM-utsnitt, verdensfil, projeksjon, ruter og bakgrunn i UTM', async () => {
+  const KB = await import('../js/kartbilde.js'); const { geoTilUtm, utmTilGeo } = await import('../js/proj.js');
+  assert.equal(KB.standardSone(10.5), 32); assert.equal(KB.standardSone(15), 33); assert.equal(KB.standardSone(25), 35);
+  const sv = [10.45, 59.83]; const no = [10.47, 59.84];
+  const u = KB.utsnitt(sv, no, { opplosning: 0.5 });
+  assert.equal(u.sone, 32); assert.equal(u.epsg, 25832);
+  // Utsnittet dekker alle fire hjørnene, og kantene ligger på hele piksler.
+  for (const [lon, lat] of [[sv[0], sv[1]], [no[0], sv[1]], [no[0], no[1]], [sv[0], no[1]]]) { const [x, y] = geoTilUtm(lon, lat, 32); assert.ok(x >= u.xmin && x <= u.xmax && y >= u.ymin && y <= u.ymax); }
+  assert.equal(u.xmin % 0.5, 0); assert.equal(u.bredde, (u.xmax - u.xmin) / 0.5);
+  // Verdensfil: pikselstørrelse, rotasjon 0, og midten av pikselen øverst til venstre.
+  const w = KB.verdensfil(u).trim().split(/\r\n/).map(Number);
+  assert.deepEqual(w.slice(0, 4), [0.5, 0, 0, -0.5]); assert.equal(w[4], u.xmin + 0.25); assert.equal(w[5], u.ymax - 0.25);
+  // Et punkt i kartet havner på riktig piksel.
+  const [px, py] = KB.tilPiksel(u)(...geoTilUtm(10.46, 59.835, 32)); const [x, y] = [w[4] + (px - 0.5) * w[0], w[5] + (py - 0.5) * w[3]];
+  const fasit = geoTilUtm(10.46, 59.835, 32); assert.ok(Math.abs(x - fasit[0]) < 1e-6 && Math.abs(y - fasit[1]) < 1e-6);
+  assert.match(KB.prj(33), /ETRS_1989_UTM_Zone_33N.*Central_Meridian",15\.0/); assert.match(KB.auxXml(35), /AUTHORITY\[&quot;EPSG&quot;,&quot;25835&quot;\]|AUTHORITY\["EPSG","25835"\]/);
+  // Store utsnitt: grovere oppløsning så bildet ikke blir for stort for nettleseren.
+  const r = KB.bestOpplosning([10.2, 59.7], [10.6, 59.9]); assert.ok(!KB.forStort(KB.utsnitt([10.2, 59.7], [10.6, 59.9], { opplosning: r }))); assert.ok(r >= 2);
+  // Bakgrunnen hentes i ruter som dekker hele bildet uten overlapp.
+  const ru = KB.ruter({ ...u, bredde: 9000, hoyde: 5000 }, 4000); assert.equal(ru.length, 6); assert.equal(ru.reduce((s, x) => s + x.w * x.h, 0), 9000 * 5000);
+  assert.match(KB.bakgrunnUrl('topo', ru[0], 25832), /wms\.topo\?.*CRS=EPSG:25832&BBOX=[\d.]+,[\d.]+,[\d.]+,[\d.]+&WIDTH=4000&HEIGHT=4000/);
+  assert.equal(KB.bakgrunnUrl('flyfoto', ru[0], 25832), null, 'flyfoto hentes som fliser');
+  // Flyfoto: fliser i Web Mercator regnes om til UTM. Et kunstig flisbilde der fargen er pikselposisjonen, viser at hver
+  // UTM-piksel henter fargen fra riktig sted (innenfor en halv flispiksel).
+  const liten = { ...u, bredde: 200, hoyde: 120, xmax: u.xmin + 100, ymin: u.ymax - 60 };
+  const fp = KB.flisPlan(liten, { maksZoom: 19 }); assert.ok(fp.bakke <= 0.5 && fp.bakke > 0.5 / 2.2, `zoom ${fp.z}, ${fp.bakke} m`);
+  assert.ok(KB.flisPlan(u, { maksZoom: 19, maks: 1e6 }).z < fp.z, 'færre fliser når mosaikken blir for stor');
+  const kb = fp.bredde; const kh = fp.hoyde; const kilde = new Float32Array(kb * kh * 4);
+  for (let y = 0; y < kh; y++) for (let x = 0; x < kb; x++) { const o = (y * kb + x) * 4; kilde[o] = x; kilde[o + 1] = y; }
+  const ut = KB.omprojiser(kilde, kb, kh, fp, liten, new Float32Array(200 * 120 * 4));
+  for (const [px, py] of [[0, 0], [117, 63], [199, 119]]) {
+    const [lon, lat] = utmTilGeo(liten.xmin + (px + 0.5) * 0.5, liten.ymax - (py + 0.5) * 0.5, 32); const [mx, my] = KB.mercPiksel(lon, lat, fp.z);
+    const o = (py * 200 + px) * 4; assert.ok(Math.abs(ut[o] - (mx - fp.x0 * 256 - 0.5)) < 0.05 && Math.abs(ut[o + 1] - (my - fp.y0 * 256 - 0.5)) < 0.05, `piksel ${px},${py}`);
+  }
+  assert.equal(KB.bakgrunnUrl('hvit', ru[0], 25832), null);
+  assert.equal(KB.trygtNavn('Asker 37/1 – Sætre'), 'Asker_37_1_Saetre');
+  assert.deepEqual(KB.utmFra([10.46, 59.835], 32), geoTilUtm(10.46, 59.835, 32));
+  assert.match(KB.lesMeg(u, { navn: 'x', bakgrunn: 'topo' }), /EPSG:25832[\s\S]*x\.jgw[\s\S]*© Kartverket/);
+});
