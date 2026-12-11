@@ -206,13 +206,13 @@ export function lagKartbilde({ L, kart, rot, hentPlan, fargeFor, fargeNavn = () 
       const blob = await new Promise((ok) => lerret.toBlob(ok, 'image/jpeg', valg.kvalitet));
       if (!blob) throw new Error('Bildet ble for stort for nettleseren. Velg grovere oppløsning eller en mindre rute.');
       const navn = KB.trygtNavn(`${planNavn()}_kart_${u.opplosning}m`);
-      const innhold = kartlagListe().filter((x) => !valg.lagAv.has(x.navn)).map((x) => lagEtikett(x.navn));
+      const innhold = kartlagListe().filter((x) => !valg.lagAv.has(x.navn)).map((x) => lagEtikett(x.navn)).filter((n) => !advarsler.has(n)); // lag som ikke kunne hentes, står under «Ikke med»
       const filer = [
         { navn: `${navn}.jpg`, data: new Uint8Array(await blob.arrayBuffer()) },
         { navn: `${navn}.jgw`, data: KB.verdensfil(u) },
         { navn: `${navn}.prj`, data: KB.prj(u.sone) },
         { navn: `${navn}.jpg.aux.xml`, data: KB.auxXml(u.sone) },
-        { navn: 'LES_MEG.txt', data: KB.lesMeg(u, { navn, bakgrunn: bakgrunnNokkel() || 'hvit', bakgrunnNavn: bakgrunnNokkel() ? null : grunnkartInfo().navn, innhold, kilder, app }) },
+        { navn: 'LES_MEG.txt', data: KB.lesMeg(u, { navn, bakgrunn: bakgrunnNokkel() || 'hvit', bakgrunnNavn: bakgrunnNokkel() ? null : grunnkartInfo().navn, innhold, ikkeMed: [...advarsler], kilder, app }) },
       ];
       lastNed(`${navn}.zip`, new Blob([lagZip(filer)], { type: 'application/zip' }));
       arbeider = false; tegnPanel();
