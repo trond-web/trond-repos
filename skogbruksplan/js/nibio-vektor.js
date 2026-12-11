@@ -90,18 +90,39 @@ export function kmlFraSvgOgGml(svg, gml, { lag, bbox, w, h, srs = 'EPSG:25833', 
   // Kartserveren tegner figurene i samme rekkefølge som GetFeatureInfo lister dem. Stiene kobles derfor i rekkefølge,
   // med et lite vindu for figurer som ikke tegnes (under en piksel) og figurer i flere deler. Stien må ligge innenfor
   // figurens boks; best treff på sidene som ikke er klippet i bildekanten vinner.
-  const grupper = new Map(); let ukoblet = 0; let j = 0; const TOL = 1.5; const VINDU = 8;
+  // Kommer rekkefølgen ut av takt (kartserveren tegner ikke alltid i samme rekkefølge som den lister), eller passer
+  // ingen figur i vinduet godt, søkes det blant alle figurene (via et rutenett av boksene), og rekken tas opp igjen der.
+  const grupper = new Map(); let ukoblet = 0; let j = 0; const TOL = 1.5; const VINDU = 8; const GOD = 3;
   const iKant = (v, kant) => Math.abs(v - kant) < 0.6;
+  const CELLE = 64; const nett = new Map();
+  bokser.forEach((bk, k) => {
+    if (!bk) return;
+    for (let cx = Math.floor(bk[0] / CELLE); cx <= Math.floor(bk[2] / CELLE); cx++) for (let cy = Math.floor(bk[1] / CELLE); cy <= Math.floor(bk[3] / CELLE); cy++) {
+      const n = `${cx},${cy}`; if (!nett.has(n)) nett.set(n, []); nett.get(n).push(k);
+    }
+  });
   stier.forEach((st, i) => {
     if (!objekter.length) { grupper.set(`s${i}`, [...st.ringer]); return; }
     const [p0, p1, p2, p3] = st.bb; const kant = [iKant(p0, -MARG_PX), iKant(p1, -MARG_PX), iKant(p2, w + MARG_PX), iKant(p3, h + MARG_PX)];
-    let best = -1; let bestScore = Infinity;
-    for (let k = Math.max(0, j - 1); k < Math.min(objekter.length, j + VINDU); k++) {
-      const bk = bokser[k]; if (!bk) continue;
-      if (p0 < bk[0] - TOL || p1 < bk[1] - TOL || p2 > bk[2] + TOL || p3 > bk[3] + TOL) continue; // ikke innenfor figurens boks
+    const passer = (k) => {
+      const bk = bokser[k]; if (!bk) return Infinity;
+      if (p0 < bk[0] - TOL || p1 < bk[1] - TOL || p2 > bk[2] + TOL || p3 > bk[3] + TOL) return Infinity; // ikke innenfor figurens boks
       let score = 0; [p0, p1, p2, p3].forEach((v, n) => { if (!kant[n]) score += Math.abs(v - bk[n]); });
-      score += Math.abs(k - j) * 0.5 + (k < j ? 4 : 0); // foretrekk neste i rekken
-      if (score < bestScore) { bestScore = score; best = k; }
+      return score;
+    };
+    let best = -1; let bestScore = Infinity; let bestPass = Infinity;
+    for (let k = Math.max(0, j - 1); k < Math.min(objekter.length, j + VINDU); k++) {
+      const pass = passer(k); if (pass === Infinity) continue;
+      const score = pass + Math.abs(k - j) * 0.5 + (k < j ? 4 : 0); // foretrekk neste i rekken
+      if (score < bestScore) { bestScore = score; best = k; bestPass = pass; }
+    }
+    if (best < 0 || bestPass > GOD) {
+      const mx = Math.floor(((p0 + p2) / 2) / CELLE); const my = Math.floor(((p1 + p3) / 2) / CELLE);
+      for (const k of nett.get(`${mx},${my}`) || []) {
+        const pass = passer(k); if (pass === Infinity) continue;
+        const score = pass + Math.min(Math.abs(k - j), 50) * 0.01;
+        if (pass < bestPass - 0.5 || (best < 0 && score < bestScore)) { bestScore = score; best = k; bestPass = pass; }
+      }
     }
     if (best < 0) { ukoblet++; return; }
     j = best + 1;

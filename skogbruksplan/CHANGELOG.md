@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.78.2 – 🌲 Bestandene kommer med på store eiendommer (2026-12-11)
+
+*Rettet.* På noen eiendommer med mange bestand ble bare en del av bestandene fra den tidligere skogbruksplanen og SR16 med når planen ble laget. Resten ble fylt inn som store bestand uten data. Flatene fra NIBIO kobles nå riktig til egenskapene sine også når NIBIOs kart tegner dem i en annen rekkefølge enn listen. Lag planen på nytt for å få alle bestandene.
+
 ## 2.78.1 – 🗺 Kartbilde og PDF viser det du ser i kartet (2026-12-11)
 
 *Forbedret.* Georeferert bilde og PDF tar nå med alle kartlagene som er slått på i kartet, med samme farger, streker, skravur og rekkefølge: bestand og bestandsnummer, eiendomsgrense, nøkkelbiotoper, uproduktiv mark, kantsoner, veier, naturtyper, arter, SR16, markfuktighet, bratthet, arealplaner, egne lag og mer. Bakgrunnen er som standard grunnkartet du har valgt (også ØK-kart og satellitt). Du kan krysse av hvilke kartlag som skal med. PDF-en får tegnforklaring for hvert kartlag og kildene i bunnteksten. Tillater en tjeneste ikke at kartet brukes i et bilde, får du beskjed om hvilket lag som mangler.
