@@ -2256,3 +2256,7 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 .kb-innhold label { flex-direction: row; align-items: center; gap: 6px; margin: 3px 0; color: var(--text); }
 .kb-knapper { display: flex; gap: 6px; margin: 8px 0 4px; flex-wrap: wrap; }
 @media (max-width: 760px) { .kb-panel .kb-lang { display: none; } .kb-panel label { margin: 3px 0; } .kb-panel .hint { margin: 2px 0; } }
+.kb-format { display: flex; gap: 4px; margin: 2px 0 6px; }
+.kb-format .knapp { flex: 1; }
+.kb-format .knapp.aktiv { background: var(--accent, #2f6b3a); color: #fff; border-color: transparent; }
+.kb-panel input[type=text] { width: 100%; }

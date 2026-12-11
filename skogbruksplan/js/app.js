@@ -353,27 +353,42 @@ function fargeFor(b) {
 }
 
 const LEGEND_LS = 'skogiq-tegnforklaring'; let legendLukket = (() => { try { return localStorage.getItem(LEGEND_LS) !== 'apen'; } catch { return true; } })();
+// Fargene bestandene har i kartet (etter «Farg etter»), som en liste – brukt av tegnforklaringen og PDF-utskriften.
+// tom: ingen fyllfarge (bare kant). hint: liten forklaring under.
+function fargePoster(modus = $('#fargeEtter').value) {
+  const p = (farge, tekst) => ({ farge, tekst }); const tom = (tekst) => ({ farge: 'transparent', tekst, tom: true });
+  let tittel = ''; let poster = []; let hint = '';
+  if (modus === 'hogstklasse' || modus === 'framskrevet') {
+    tittel = modus === 'framskrevet' ? `Hogstklasse i ${IAAR + Number($('#frAar').value)}` : 'Hogstklasse';
+    poster = HOGSTKLASSER.map((h) => p(HK_FARGER[h - 1], HK_NAVN[h]));
+    if (modus === 'hogstklasse' && S.bestand.some((b) => !hk(b))) poster.push(tom('Ukjent (mangler bonitet eller alder)'));
+  } else if (modus === 'treslag') { tittel = 'Treslag'; poster = Object.entries(TRESLAG).map(([k, v]) => p(css(`--ts-${k.toLowerCase()}`), v)); }
+  else if (modus === 'bonitet') { tittel = 'Bonitet (H40)'; poster = [6, 11, 17, 23, 26].map((v) => p(rampe(v, 6, 26), `${v}`)); }
+  else if (modus === 'vegetasjon') {
+    const koder = [...new Set(S.bestand.map((b) => b.vegetasjon?.kode).filter(Boolean))].sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b));
+    tittel = 'Vegetasjonstype';
+    poster = koder.map((k) => p(vegFarge(k), `${k} ${VEG_TYPER[k]?.navn || S.bestand.find((b) => b.vegetasjon?.kode === k).vegetasjon.navn}`));
+    if (S.bestand.some((b) => !b.vegetasjon?.kode)) poster.push(tom('Ikke satt'));
+    if (S.bestand.some((b) => b.vegetasjon?.kilde === 'anslag')) hint = 'Stiplet kant = anslått fra treslag og bonitet';
+  } else if (modus === 'volum') { tittel = 'Volum m³/daa'; poster = [0, 10, 20, 30, 45].map((v) => p(rampe(v, 0, 45), v === 45 ? '45+' : `${v}`)); }
+  else if (modus === 'terreng') { tittel = 'Avstand til bilvei'; poster = [0, 250, 500, 750, 1000].map((v) => p(rampe(v, 0, 1000), v === 1000 ? '1000 m +' : `${v} m`)); poster.push(tom('Ingen veier registrert')); }
+  else if (/risiko$/.test(modus)) { tittel = $('#fargeEtter').selectedOptions[0].textContent; poster = [...RISIKONIVAA].reverse().map((n) => p(n.farge, n.navn)); hint = 'Se Skogbrand → Forebygging'; }
+  else if (modus === 'skjotsel') { tittel = 'Skjøtselsbehov'; poster = [p(SKJOTSEL_FARGER.ungskog, 'Ungskogpleie (HK II)'), p(SKJOTSEL_FARGER.tynning, 'Tynning (HK III–IV)'), tom('Ikke behov, eller tiltak er planlagt')]; }
+  else if (modus === 'flater') {
+    const t = flaterTidslinje(); const r = t?.aar.find((x) => x.aar === flAarValgt);
+    tittel = `Hogstflater ${flAarValgt}`; poster = [p(FLATE_FARGER.hogd, 'Hogges dette året'), p(FLATE_FARGER.aapen, 'Åpen flate (hogd, ungskog under 2 m)'), p(FLATE_FARGER.lukket, 'Lukket hogst dette året')];
+    if (r) hint = `Største flate ${fmt(r.maksFlate, 1)} daa${t.grense ? ` (grense ${t.grense} daa)` : ''}. Velg år under Tiltak → Hogstflater år for år.`;
+  } else if (modus === 'tiltak') { tittel = 'Første planlagte tiltak'; poster = [p(TILTAK_FARGER.hogst, 'Hogst'), p(TILTAK_FARGER.kultur, 'Skogkultur'), p(TILTAK_FARGER.annet, 'Annet'), tom('Ingen')]; }
+  return { tittel, poster, hint };
+}
+
 function tegnLegend() {
   const modus = $('#fargeEtter').value;
   const rad = (farge, tekst) => `<div><i style="background:${farge}${HK_FARGER.includes(farge) ? ';box-shadow:inset 0 0 0 1.5px #1b1c19' : ''}"></i>${esc(tekst)}</div>`;
-  let html = '';
-  if (modus === 'hogstklasse' || modus === 'framskrevet') {
-    if (modus === 'framskrevet') html += `<b>Hogstklasse i ${IAAR + Number($('#frAar').value)}</b>`;
-    html += HOGSTKLASSER.map((h) => rad(HK_FARGER[h - 1], HK_NAVN[h])).join('');
-    if (modus === 'hogstklasse' && S.bestand.some((b) => !hk(b))) html += rad('transparent;border:1px solid #999', 'Ukjent (mangler bonitet eller alder)');
-  } else if (modus === 'treslag') html = Object.entries(TRESLAG).map(([k, v]) => rad(css(`--ts-${k.toLowerCase()}`), v)).join('');
-  else if (modus === 'bonitet') html = '<b>Bonitet (H40)</b>' + [6, 11, 17, 23, 26].map((v) => rad(rampe(v, 6, 26), `${v}`)).join('');
-  else if (modus === 'vegetasjon') {
-    const koder = [...new Set(S.bestand.map((b) => b.vegetasjon?.kode).filter(Boolean))].sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b));
-    html = '<b>Vegetasjonstype</b>' + koder.map((k) => rad(vegFarge(k), `${k} ${VEG_TYPER[k]?.navn || S.bestand.find((b) => b.vegetasjon?.kode === k).vegetasjon.navn}`)).join('')
-      + (S.bestand.some((b) => !b.vegetasjon?.kode) ? rad('transparent;border:1px solid #999', 'Ikke satt') : '')
-      + (S.bestand.some((b) => b.vegetasjon?.kilde === 'anslag') ? '<div class="hint" style="font-size:11px">Stiplet kant = anslått fra treslag og bonitet</div>' : '');
-  } else if (modus === 'volum') html = '<b>Volum m³/daa</b>' + [0, 10, 20, 30, 45].map((v) => rad(rampe(v, 0, 45), v === 45 ? '45+' : `${v}`)).join('');
-  else if (modus === 'terreng') html = '<b>Avstand til bilvei</b>' + [0, 250, 500, 750, 1000].map((v) => rad(rampe(v, 0, 1000), v === 1000 ? '1000 m +' : `${v} m`)).join('') + rad('transparent;border:1px solid #999', 'Ingen veier registrert');
-  else if (/risiko$/.test(modus)) html = `<b>${$('#fargeEtter').selectedOptions[0].textContent}</b>` + [...RISIKONIVAA].reverse().map((n) => rad(n.farge, n.navn)).join('') + '<div class="hint" style="font-size:11px">Se Skogbrand → Forebygging</div>';
-  else if (modus === 'skjotsel') html = '<b>Skjøtselsbehov</b>' + rad(SKJOTSEL_FARGER.ungskog, 'Ungskogpleie (HK II)') + rad(SKJOTSEL_FARGER.tynning, 'Tynning (HK III–IV)') + rad('transparent;border:1px solid #999', 'Ikke behov, eller tiltak er planlagt');
-  else if (modus === 'flater') { const t = flaterTidslinje(); const r = t?.aar.find((x) => x.aar === flAarValgt); html = `<b>Hogstflater ${flAarValgt}</b>` + rad(FLATE_FARGER.hogd, 'Hogges dette året') + rad(FLATE_FARGER.aapen, 'Åpen flate (hogd, ungskog under 2 m)') + rad(FLATE_FARGER.lukket, 'Lukket hogst dette året') + (r ? `<div class="hint" style="font-size:11px">Største flate ${fmt(r.maksFlate, 1)} daa${t.grense ? ` (grense ${t.grense} daa)` : ''}. Velg år under Tiltak → Hogstflater år for år.</div>` : ''); }
-  else if (modus === 'tiltak') html = '<b>Første planlagte tiltak</b>' + rad(TILTAK_FARGER.hogst, 'Hogst') + rad(TILTAK_FARGER.kultur, 'Skogkultur') + rad(TILTAK_FARGER.annet, 'Annet') + rad('transparent;border:1px solid #999', 'Ingen');
+  const fp = fargePoster(modus);
+  let html = (fp.tittel && modus !== 'hogstklasse' && modus !== 'treslag' ? `<b>${esc(fp.tittel)}</b>` : '')
+    + fp.poster.map((x) => rad(x.tom ? 'transparent;border:1px solid #999' : x.farge, x.tekst)).join('')
+    + (fp.hint ? `<div class="hint" style="font-size:11px">${esc(fp.hint)}</div>` : '');
   const kat = [...new Set((S.markslag || []).map((f) => f.kategori))];
   const mis = misFigurer(S);
   if (mis.length && kart.hasLayer(misLag)) {
@@ -3874,6 +3889,7 @@ function kobleHendelser() {
   const kartbilde = lagKartbilde({
     L, kart, rot: () => $('#bildePanel'), hentPlan: () => S, fargeFor, melding, lastNed, app: APPNAVN,
     fargeNavn: () => { const v = $('#fargeEtter'); return v.value ? v.options[v.selectedIndex]?.text || '' : ''; },
+    legende: () => fargePoster(),
     planNavn: () => S.eiendom?.navn || 'kartbilde',
     settKartKlikk: (fn) => { kartKlikk = fn; },
   });

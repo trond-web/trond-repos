@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.78.0 – 🖨 Skriv ut kartet som PDF (2026-12-11)
+
+*Nytt.* Kartbilde har fått valget «PDF for utskrift». Dra ut en rute over området, og velg papir (A4 eller A3), retning og målestokk – eller la SkogIQ.ai velge den minste standard målestokken der hele ruta får plass. Den blå rammen i kartet viser hva som kommer på arket. Du velger selv om arket skal ha tittel, målestokk (målestokkstall og strekmålestokk), tegnforklaring og nordpil. Bunnteksten viser koordinatsystem, kilde og dato. Skriv ut i 100 % (ikke «tilpass til side»), så stemmer målestokken.
+
 ## 2.77.0 – 🖼 Eksporter georeferert kartbilde (2026-12-11)
 
 *Nytt.* Med «Kartbilde» over kartet drar du ut en rute og laster ned et georeferert JPG-bilde av området. Du velger bakgrunn (topografisk kart, gråtone, flyfoto eller hvit), oppløsning og koordinatsystem (EUREF89 UTM 32, 33 eller 35). Bestandene kan være farget som i kartet, med bestandsnummer og eiendomsgrense. ZIP-fila har bildet, verdensfil (.jgw), projeksjon (.prj og .aux.xml) og en LES_MEG. Pakk ut alt i samme mappe, så legger bildet seg på riktig sted i QGIS, ArcGIS og andre GIS-programmer. Ruta kan også dras ut med fingeren på mobil.
