@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.77.0 – 🖼 Eksporter georeferert kartbilde (2026-12-11)
+
+*Nytt.* Med «Kartbilde» over kartet drar du ut en rute og laster ned et georeferert JPG-bilde av området. Du velger bakgrunn (topografisk kart, gråtone, flyfoto eller hvit), oppløsning og koordinatsystem (EUREF89 UTM 32, 33 eller 35). Bestandene kan være farget som i kartet, med bestandsnummer og eiendomsgrense. ZIP-fila har bildet, verdensfil (.jgw), projeksjon (.prj og .aux.xml) og en LES_MEG. Pakk ut alt i samme mappe, så legger bildet seg på riktig sted i QGIS, ArcGIS og andre GIS-programmer. Ruta kan også dras ut med fingeren på mobil.
+
 ## 2.76.2 – 💚 Gir SkogIQ.ai deg nytte? (2026-12-10)
 
 *Forbedret.* Om SkogIQ.ai spør nå om løsningen gjør skogbruket ditt enklere, og om den bør leve videre. Har du eller virksomheten din lyst til å bidra med et beløp, et sponsorat eller et samarbeid, finner du kontaktinformasjonen der.

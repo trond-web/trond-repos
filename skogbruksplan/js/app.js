@@ -80,6 +80,7 @@ import { angre as angreAjourforing } from './ajourforing.js';
 import * as FY from './foryngelse.js';
 import { lagHurtigTilbud } from './tilbud-hurtig.js';
 import { lagMaaling } from './maaling-ui.js';
+import { lagKartbilde } from './kartbilde-ui.js';
 import { lagNettverk } from './nettverk-ui.js';
 import { WMS as FUKT_WMS, LAG as FUKT_LAG, KLASSER as FUKT_KLASSER, perBestand as fuktPerBestand, vurdering as fuktVurdering, dekodPng as fuktDekod } from './markfukt.js';
 import { hentBratthet, flater as brattFlater, statistikk as brattStat, vurdering as brattVurdering, KLASSER as BRATT_KLASSER } from './bratthet.js';
@@ -3869,7 +3870,16 @@ function kobleHendelser() {
     settKartKlikk: (fn) => { kartKlikk = fn; },
     visBestand: (id) => { if (S.bestand.some((b) => b.id === id)) { velgBestand(id); visFane('bestand'); } },
   });
-  $('#maalBtn').addEventListener('click', () => { if (maaling.aktiv()) { maaling.stopp(); return; } if (tegning) stoppTegning(); if (deling) stoppDeling(); avsluttGrenseRedigering(); maaling.start('areal'); if (erMobil()) settArk('lav'); });
+  // Georeferert kartbilde (kartbilde-ui.js): dra ut en rute og last ned JPG med verdensfil og projeksjon.
+  const kartbilde = lagKartbilde({
+    L, kart, rot: () => $('#bildePanel'), hentPlan: () => S, fargeFor, melding, lastNed, app: APPNAVN,
+    fargeNavn: () => { const v = $('#fargeEtter'); return v.value ? v.options[v.selectedIndex]?.text || '' : ''; },
+    planNavn: () => S.eiendom?.navn || 'kartbilde',
+    settKartKlikk: (fn) => { kartKlikk = fn; },
+  });
+  $('#bildePanel').addEventListener('click', kartbilde.klikk); $('#bildePanel').addEventListener('change', kartbilde.endre);
+  $('#bildeBtn').addEventListener('click', () => { if (kartbilde.aktiv()) { kartbilde.stopp(); return; } if (maaling.aktiv()) maaling.stopp(); if (tegning) stoppTegning(); if (deling) stoppDeling(); avsluttGrenseRedigering(); kartbilde.start(); if (erMobil()) settArk('lav'); });
+  $('#maalBtn').addEventListener('click', () => { if (maaling.aktiv()) { maaling.stopp(); return; } if (kartbilde.aktiv()) kartbilde.stopp(); if (tegning) stoppTegning(); if (deling) stoppDeling(); avsluttGrenseRedigering(); maaling.start('areal'); if (erMobil()) settArk('lav'); });
   document.addEventListener('click', (e) => {
     const k = e.target.closest('[data-r-handling]'); if (!k) return;
     const type = k.dataset.rapport; const h = k.dataset.rHandling;
