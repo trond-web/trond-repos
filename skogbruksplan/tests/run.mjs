@@ -6733,3 +6733,20 @@ test('Kartbilde: kartlagene som i kartet – WMS i UTM, Leaflet-ringer, gjennoms
   assert.deepEqual(KP.legendePlass([{ tekst: 'a' }, { tekst: 'b' }, { type: 'overskrift', tekst: 'H' }, { tekst: 'c' }], 2).pos[2], { k: 1, r: 0 });
   for (const [i, l] of leg.entries()) if (l.type === 'overskrift') assert.ok(pos[i].r < rader - 1);
 });
+
+test('NIBIO uten KML: stiene kobles riktig selv når kartet tegner i en annen rekkefølge enn figurlista', async () => {
+  const N = await import('../js/nibio-vektor.js');
+  // 30 figurer i et rutenett; GetFeatureInfo lister dem i én rekkefølge, SVG-en tegner dem stokket (slik NIBIO gjør for
+  // store eiendommer). Før kom koblingen ut av takt og mistet de fleste figurene.
+  const fig = []; for (let i = 0; i < 30; i++) { const x = (i % 6) * 15 + 2; const y = Math.floor(i / 6) * 18 + 2; fig.push({ id: 100 + i, px: [x, y, x + 10 + (i % 3), y + 12 + (i % 4)] }); }
+  const gml = `<msGMLOutput><lag_layer>${fig.map((f) => `<lag_feature><gml:boundedBy><gml:Box srsName="EPSG:4326"><gml:coordinates>${f.px[0]},${100 - f.px[3]} ${f.px[2]},${100 - f.px[1]}</gml:coordinates></gml:Box></gml:boundedBy><gid>${f.id}</gid></lag_feature>`).join('')}</lag_layer></msGMLOutput>`;
+  const stokket = fig.map((f, i) => ({ f, n: (i * 17) % 30 })).sort((a, b) => a.n - b.n).map((x) => x.f);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">${stokket.map(({ px: [x0, y0, x1, y1] }) => `<path fill="rgb(10%,50%,10%)" d="M ${x0} ${y1} L ${x1} ${y1} L ${x1} ${y0} L ${x0} ${y0} Z"/>`).join('')}</svg>`;
+  const kml = N.kmlFraSvgOgGml(svg, gml, { lag: 'lag', bbox: [0, 0, 100, 100], w: 100, h: 100, srs: 'EPSG:4326' });
+  assert.equal(N.kmlFraSvgOgGml.sist.ukoblet, 0); assert.equal(N.kmlFraSvgOgGml.sist.placemarks, 30);
+  // Hver figur har fått sin egen sti (riktig boks).
+  for (const [, id, koord] of kml.matchAll(/<name>lag\.(\d+)<\/name>[\s\S]*?<coordinates>([^<]+)<\/coordinates>/g)) {
+    const f = fig.find((x) => x.id === Number(id)); const xs = koord.trim().split(' ').map((p) => Number(p.split(',')[0]));
+    assert.equal(Math.round(Math.min(...xs)), f.px[0], `figur ${id}`); assert.equal(Math.round(Math.max(...xs)), f.px[2], `figur ${id}`);
+  }
+});

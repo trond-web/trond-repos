@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.78.1** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.78.2** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -2126,6 +2126,7 @@ Når planen lages, hentes markslag fra NIBIOs arealressurskart AR5 (`js/markslag
   1. Egenskapsoppslaget (GetFeatureInfo) gir flatene i ruten med utstrekning.
   2. Hver flate som mangler, hentes med KML filtrert på `sl_sdeid` (`FILTER`), som gir hele flaten.
   3. Gir heller ikke det noe, hentes geometrien fra SVG-utskriften med samme filter (`svgTilGeometri`). Oppløsningen er opptil 4000 px over flatens utstrekning.
+- **NIBIO uten KML (`js/nibio-vektor.js`):** NIBIO har fjernet KML. Flatene hentes derfor som SVG-kart, og egenskapene som GetFeatureInfo (GML) for samme utsnitt. Hver sti i SVG-en kobles til figuren med best passende avgrensningsboks, først i listens rekkefølge. Kommer rekkefølgen ut av takt (det skjer på store eiendommer med mange figurer), eller passer ingen figur godt, søkes det blant alle figurene via et rutenett av boksene. Før mistet for eksempel Øvre Eiker 177/2 de fleste bestandene fra den tidligere planen og SR16 (871 daa ble ett bestand uten data). Nå kommer 215 bestand og 414 SR16-flater med, og en kontroll mot NIBIOs punktspørringer ga 40 av 40 riktige.
 - **Fart for store eiendommer:** Rutene hos NIBIO (AR5, skogbruksplan, SR16 og MiS) hentes med opptil 6 samtidige kall (`begrens` i `js/markslag.js`), og resultatene settes sammen i fast rekkefølge. Hull i dekningen regnes rute for rute: eiendommen deles i kvadranter ned til ca. 400 m, og bare figurene som overlapper ruten trekkes fra, i én operasjon. Uproduktiv mark og planbestand trekkes også fra i én operasjon (`minusAlle`). For Flå 22/1 (11 455 daa, 12 teiger) gikk dette fra ca. 5,5 til under 2 minutter, med samme resultat.
 
 ## Rapporter (fanen «Rapporter»)
