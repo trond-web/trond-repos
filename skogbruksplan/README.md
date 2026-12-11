@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.78.2** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.78.3** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -327,7 +327,7 @@ område som ikke kan drives med vanlige maskiner. Knappen **⛰ Bratthet** slår
   - **Gran:** seks greinkranser i lag med ujevne, litt hengende kanter og spiss topp, i mørk blågrønn. Kronen går helt ned i ung skog og blir kortere med alderen og tettheten.
   - **Furu:** gråbrun stamme nederst og rødoransje øverst. Kronen er flat og klumpete, høyt oppe, med synlige greiner.
   - **Bjørk:** hvit stamme med svarte flekker og mørk, sprukket bark nederst. Kronen er luftig og lys gulgrønn, laget av mange klumper og tynne greiner.
-- **Nivå av detaljer:** Trær nærmere enn 60 m (45 m i VR) får den detaljerte modellen, og trær lenger unna får enkle former. Fordelingen oppdateres når du har gått mer enn 6 m. Det er en åpning på 2–3 m rundt startpunktet, så du ikke starter inne i en krone.
+- **Nivå av detaljer:** Trær nærmere enn 45 m (35 m i VR) får den detaljerte modellen, og trær lenger unna får enkle former. Trær bak tåkegrensen (sikten) tegnes ikke, siden de uansett har samme farge som himmelen. Fordelingen oppdateres når du har gått mer enn 6 m. Det er en åpning på 2–3 m rundt startpunktet, så du ikke starter inne i en krone.
 - **Hogstflate (HK I):** livsløpstrær, eventuelt plantede småplanter og lauvoppslag.
 - **Plassering:** Trærne står tilfeldig, men fast for hvert bestand, innenfor bestandsgrensen. Grensene vises som gule linjer på bakken.
 - **Bakkevegetasjon etter vegetasjonstypen** (`js/skog3d-veg.js` og `js/skog3d-bunn.js`):
@@ -342,7 +342,7 @@ område som ikke kan drives med vanlige maskiner. Knappen **⛰ Bratthet** slår
     - **Fjell og annen mark:** lavhei, rishei, grasmark og ur.
   - Mangler vegetasjonstypen, anslås den av treslag og bonitet, og HUD-en viser «(anslått)". Låg bonitet gir lyng- eller lavtype, middels gir blåbærtype og høy gir småbregnetype.
   - **Lys:** Hogstflater får mer gras og urter. Tett ungskog (over 600 trær/daa) har 45 % av feltsjiktet, og tett granskog har 60 %.
-  - Plantene lages i ruter på 5 × 5 m innen 35 m fra deg (25 m i VR), med høyst 30 000 planter. Små planter vises bare innen 16 m, og rutene bygges på nytt når du har gått 6 m. Plantene står i flekker og er faste for hvert bestand.
+  - Plantene lages i ruter på 5 × 5 m innen 35 m fra deg (25 m i VR), med høyst 30 000 planter. Små planter vises bare innen 16 m, og rutene bygges på nytt når du har gått 6 m. Plantene er detaljerte bare innen 10 m. Lenger ut får de en enkel form med samme farger, og fra 16 m blir de gradvis glissere (ytterst står ca. 35 % igjen, litt større). Det holder modellen lett også på store eiendommer og i VR. Plantene står i flekker og er faste for hvert bestand.
 - **Antall og terreng:** Det er høyst ca. 30 000 trær. Radiusen (opptil 250 m) krymper i tett ungskog. Terrenget hentes fra Kartverket (DTM1) med et punkt for omtrent hver 12. meter, høyst 41 × 41 punkter. Da kommer koller, søkk og bekkedaler fram. Uten nett blir det flatt.
 - **Omgivelser** (`js/skog3d-omgivelser.js` for data og `js/skog3d-objekter.js` for 3D). Alt hentes direkte fra åpne tjenester, samtidig med terrenget. Hver kilde kan feile eller bruke for lang tid (over 25 s) uten at resten stopper:
 

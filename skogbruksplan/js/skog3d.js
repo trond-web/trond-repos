@@ -195,7 +195,7 @@ export async function aapneVirtuellSkog({ S, b, inn, melding = () => {} }) {
   // Trær: gran, furu og bjørk med detaljerte modeller nær deg og enkle former lenger unna (skog3d-traer.js).
   const treData = (traer) => traer.map((t) => { const [x, y, z] = tilScene(t.x, t.y); return { x, y, z, h: t.h, kroneStart: t.kroneStart, kroneBredde: t.kroneBredde, art: t.art, tykkelse: t.tykkelse, merke: t.merke }; });
   let treLag = lagTreLag(THREE, scene, treData(skog.traer));
-  treLag.oppdater(0, 0, { tvang: true });
+  treLag.oppdater(0, 0, { tvang: true, synlig: scene.fog.far });
   // 🎄 Juletema (skog3d-jul.js): nisser, reinsdyr og pyntede graner rundt deg – bare fra 20. november til nyttår.
   const julLag = erJul3d() ? lagJulLag(THREE, scene, { traer: treData(skog.traer), hoyde, R }) : null;
   // Bakkevegetasjon (feltsjiktet) rundt deg ut fra vegetasjonstypen (skog3d-bunn.js)
@@ -261,7 +261,7 @@ export async function aapneVirtuellSkog({ S, b, inn, melding = () => {} }) {
     const s2 = bid && planBestand.find((x) => x.b.id === bid);
     framtid = s2 ? { bid, scenario, f: lagScenario(s2.b, scenario) } : null;
     const ny = lagSkog(alleBestand, { start, inn, radius: R, maks: MAKS_TRAER * 1.5, fri, overstyr: framtid ? { [bid]: framtid.f } : {} });
-    treLag.dispose(); treLag = lagTreLag(THREE, scene, treData(ny.traer)); julLag?.settTraer(treData(ny.traer)); treLag.oppdater(dolly.position.x, dolly.position.z, { tvang: true, avstand: renderer.xr.isPresenting ? 45 : 60 });
+    treLag.dispose(); treLag = lagTreLag(THREE, scene, treData(ny.traer)); julLag?.settTraer(treData(ny.traer)); treLag.oppdater(dolly.position.x, dolly.position.z, { tvang: true, avstand: renderer.xr.isPresenting ? 35 : 45, synlig: scene.fog.far });
     // Bakkevegetasjonen etter lyset i framtidsskogen
     const fl = flater.map((x) => (framtid && x.b?.id === framtid.bid ? { ...x, profil: vegProfil({ ...x.b, alder: framtid.f.alder, hogstklasse: framtid.f.hk, treantall: framtid.f.scenario === 'merket' ? framtid.f.treantallFor : framtid.f.treantall, ungskog: null }, { inn }) } : x));
     bunnLag.dispose(); bunnLag = lagBunnLag(THREE, scene, fl, { hoyde, inn, grense: R, hinder }); bunnLag.oppdater(dolly.position.x, -dolly.position.z, { tvang: true, radius: renderer.xr.isPresenting ? 25 : 35 }); vaerLag.paaNytt();
@@ -397,7 +397,7 @@ export async function aapneVirtuellSkog({ S, b, inn, melding = () => {} }) {
     const r = Math.hypot(dolly.position.x, dolly.position.z); if (r > R - 2) { dolly.position.x *= (R - 2) / r; dolly.position.z *= (R - 2) / r; }
     if (iBygning(omg, dolly.position.x, -dolly.position.z)) { dolly.position.x = forrige[0]; dolly.position.z = forrige[1]; } // ikke gjennom vegger
     const x = dolly.position.x; const y = -dolly.position.z; dolly.position.y = hoyde(x, y);
-    if (t - hudTid > 250) { hudTid = t; oppdaterHud(x, y); treLag.oppdater(dolly.position.x, dolly.position.z, { avstand: renderer.xr.isPresenting ? 45 : 60 }); bunnLag.oppdater(x, y, { radius: renderer.xr.isPresenting ? 25 : 35 }); }
+    if (t - hudTid > 250) { hudTid = t; oppdaterHud(x, y); treLag.oppdater(dolly.position.x, dolly.position.z, { avstand: renderer.xr.isPresenting ? 35 : 45, synlig: scene.fog.far }); bunnLag.oppdater(x, y, { radius: renderer.xr.isPresenting ? 25 : 35 }); }
     if (t - kartTid > 100) { kartTid = t; tegnKart(x, y); }
     camera.getWorldPosition(kameraPos); vaerLag.oppdater(dt, [kameraPos.x, kameraPos.y, kameraPos.z]);
     renderer.render(scene, camera);

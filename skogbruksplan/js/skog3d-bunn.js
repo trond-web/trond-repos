@@ -14,6 +14,43 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const BREDDE = { lav: 4, mose: 6, torvmose: 6, lyng: 1.4, blabaer: 1.3, tyttebaer: 2, einer: 0.4, stein: 1.5, gras: 0.9, starr: 0.7, urter: 0.8, bregne: 1.2, hoystaude: 0.55 };
 const LITEN = 0.22; // planter lavere enn dette vises bare innen NAER_SMAA m
 const NAER_SMAA = 16;
+// Ytelse: detaljerte planter bare nærmest; lenger unna en enkel form med samme farger (ca. 20 trekanter i stedet for 100–250),
+// og glissere jo lenger ut (de som står igjen blir litt større, så bakken ser like dekket ut).
+const NAER_DETALJ = 10; // m
+const TYNN_FRA = 16; // m
+const MAKS_DETALJ = 6000; // per plantetype
+
+// Enkle former for planter langt unna: én klump (gras og starr: noen få strå), farget etter gjennomsnittsfargen
+// nederst og øverst i den detaljerte modellen. Grunnflate i y = 0, høyde 1, bredde ca. 1 – som de detaljerte.
+export function lagFjernModeller(THREE, M) {
+  const snitt = (g) => {
+    const p = g.attributes.position; const c = g.attributes.color; const lo = [0, 0, 0, 0]; const hi = [0, 0, 0, 0];
+    for (let i = 0; i < p.count; i++) { const t = p.getY(i) < 0.5 ? lo : hi; t[0] += c.getX(i); t[1] += c.getY(i); t[2] += c.getZ(i); t[3]++; }
+    const fin = (t, alt) => (t[3] ? t.slice(0, 3).map((v) => v / t[3]) : alt);
+    const a = fin(lo, null); const b = fin(hi, a || [0.3, 0.45, 0.2]); return [a || b, b];
+  };
+  const blad = (vinkel, bredde) => { const g = new THREE.PlaneGeometry(bredde, 1, 1, 1); g.translate(0, 0.5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * (1 - y * 0.85), y * 0.9, y * y * 0.3); } g.rotateY(vinkel); return g.toNonIndexed(); };
+  const form = (type) => {
+    if (type === 'gras' || type === 'starr' || type === 'bregne') {
+      const deler = [0, 1, 2, 3, 4].map((i) => blad(i * 1.26 + 0.3, type === 'bregne' ? 0.3 : 0.16));
+      const n = deler.reduce((t, g) => t + g.attributes.position.count, 0); const pos = new Float32Array(n * 3); let o = 0;
+      for (const g of deler) { pos.set(g.attributes.position.array, o * 3); o += g.attributes.position.count; g.dispose(); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); return g;
+    }
+    if (type === 'einer') return new THREE.ConeGeometry(0.4, 1, 6).translate(0, 0.5, 0).toNonIndexed();
+    const flat = ['lav', 'mose', 'torvmose'].includes(type);
+    const g = new THREE.IcosahedronGeometry(1, 0); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.45, Math.max(0, p.getY(i) * (flat ? 0.6 : 0.5) + (flat ? 0.3 : 0.5)), p.getZ(i) * 0.45);
+    return g;
+  };
+  const ut = {};
+  for (const [type, detalj] of Object.entries(M)) {
+    const g = form(type); const [a, b] = snitt(detalj); const p = g.attributes.position; const c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const t = Math.min(1, Math.max(0, p.getY(i))); for (let k = 0; k < 3; k++) c[i * 3 + k] = a[k] + (b[k] - a[k]) * t; }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); ut[type] = g;
+  }
+  return ut;
+}
 
 export function lagBunnModeller(THREE) {
   const tilFlat = (g) => (g.index ? g.toNonIndexed() : g);
@@ -80,10 +117,11 @@ export function lagBunnModeller(THREE) {
 // Bunnlaget: bestand = [{ b, mp }] i lokale meter, hoyde(x, y) = terrenget.
 // bestand: [{ b, mp }] eller [{ id, mp, profil }] (markslag); første treff gjelder. hinder(x, y) → noe = ingen planter.
 export function lagBunnLag(THREE, scene, bestand, { hoyde = () => 0, inn = STANDARD_INNSTILLINGER, radius = 35, grense = Infinity, hinder = null } = {}) {
-  const modeller = lagBunnModeller(THREE);
+  const modeller = lagBunnModeller(THREE); const fjernModeller = lagFjernModeller(THREE, modeller);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const mesh = {};
-  for (const [type, geo] of Object.entries(modeller)) { const m = new THREE.InstancedMesh(geo, mat, MAKS); m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(m); mesh[type] = m; }
+  const lagMesh = (geo, kap) => { const m = new THREE.InstancedMesh(geo, mat, kap); m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(m); return m; };
+  const mesh = {}; const fjern = {};
+  for (const [type, geo] of Object.entries(modeller)) { mesh[type] = lagMesh(geo, MAKS_DETALJ); fjern[type] = lagMesh(fjernModeller[type], MAKS); }
   const nokkel = (s) => s.b?.id ?? s.id;
   const profiler = new Map(); const profil = (s) => { const k = nokkel(s); if (!profiler.has(k)) profiler.set(k, s.profil || vegProfil(s.b, { inn })); return profiler.get(k); };
   const finn = lagOppslag(bestand);
@@ -112,28 +150,33 @@ export function lagBunnLag(THREE, scene, bestand, { hoyde = () => 0, inn = STAND
     const n = Math.ceil(r / RUTE) + 1; const ci = Math.floor(x / RUTE); const cj = Math.floor(y / RUTE);
     for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) { const d = Math.hypot((i + 0.5) * RUTE - x, (j + 0.5) * RUTE - y); if (d <= r + RUTE) celler.push([d, i, j]); }
     celler.sort((a, b) => a[0] - b[0]);
-    const tell = Object.fromEntries(Object.keys(mesh).map((t) => [t, 0])); antall = 0;
+    const tell = Object.fromEntries(Object.keys(mesh).map((t) => [t, 0])); const tellF = { ...tell }; antall = 0;
+    const naer = Math.min(NAER_DETALJ, r * 0.4); const tynn = Math.min(TYNN_FRA, r * 0.6);
     for (const [, i, j] of celler) {
       for (const p of rute(i, j)) {
         if (antall >= MAKS) break;
         const d = Math.hypot(p.x - x, p.y - y); if (d > r || (p.h < LITEN && d > NAER_SMAA)) continue;
-        const m = mesh[p.type]; if (!m) continue;
-        const b = p.h * (BREDDE[p.type] || 1) * (0.8 + p.v * 0.4);
-        m4.compose(v.set(p.x, p.z, -p.y), q.setFromAxisAngle(opp, p.rot), sk.set(b, p.h, b)); m.setMatrixAt(tell[p.type], m4);
-        const t = 0.82 + p.v * 0.3; m.setColorAt(tell[p.type], c.setRGB(t * (0.96 + p.v * 0.08), t, t * (1.04 - p.v * 0.08)));
-        tell[p.type]++; antall++;
+        if (!mesh[p.type]) continue;
+        // Glissere utover: ca. 35 % står igjen ytterst, og de blir litt større.
+        let stor = 1;
+        if (d > tynn) { const behold = 1 - ((d - tynn) / Math.max(1, r - tynn)) * 0.65; if (hash(r3(p.x), r3(p.y), 0, 31) > behold) continue; stor = 1 + (1 - behold) * 0.5; }
+        const detalj = d < naer && tell[p.type] < MAKS_DETALJ; const m = detalj ? mesh[p.type] : fjern[p.type]; const teller = detalj ? tell : tellF;
+        const b = p.h * (BREDDE[p.type] || 1) * (0.8 + p.v * 0.4) * stor;
+        m4.compose(v.set(p.x, p.z, -p.y), q.setFromAxisAngle(opp, p.rot), sk.set(b, p.h * stor, b)); m.setMatrixAt(teller[p.type], m4);
+        const t = 0.82 + p.v * 0.3; m.setColorAt(teller[p.type], c.setRGB(t * (0.96 + p.v * 0.08), t, t * (1.04 - p.v * 0.08)));
+        teller[p.type]++; antall++;
       }
     }
-    for (const [t, m] of Object.entries(mesh)) { m.count = tell[t]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const [t, m] of Object.entries(mesh)) for (const [mm, n] of [[m, tell[t]], [fjern[t], tellF[t]]]) { mm.count = n; mm.instanceMatrix.needsUpdate = true; if (mm.instanceColor) mm.instanceColor.needsUpdate = true; }
     return true;
   }
   return {
     oppdater,
     antall: () => antall,
-    perType: () => Object.fromEntries(Object.entries(mesh).map(([t, m]) => [t, m.count])),
+    perType: () => Object.fromEntries(Object.entries(mesh).map(([t, m]) => [t, m.count + fjern[t].count])),
     // Skjul plantetyper (f.eks. under snø); de andre vises.
-    skjul(typer = []) { const sett = new Set(typer); for (const [t, m] of Object.entries(mesh)) m.visible = !sett.has(t); },
+    skjul(typer = []) { const sett = new Set(typer); for (const [t, m] of Object.entries(mesh)) { m.visible = !sett.has(t); fjern[t].visible = m.visible; } },
     profil: (s) => profil(s),
-    dispose() { for (const m of Object.values(mesh)) { scene.remove(m); m.geometry.dispose(); m.dispose?.(); } mat.dispose(); ruter.clear(); },
+    dispose() { for (const m of [...Object.values(mesh), ...Object.values(fjern)]) { scene.remove(m); m.geometry.dispose(); m.dispose?.(); } mat.dispose(); ruter.clear(); },
   };
 }
