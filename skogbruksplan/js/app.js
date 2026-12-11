@@ -3934,6 +3934,8 @@ function kobleHendelser() {
     L, kart, rot: () => $('#bildePanel'), hentPlan: () => S, fargeFor, melding, lastNed, app: APPNAVN,
     fargeNavn: () => { const v = $('#fargeEtter'); return v.value ? v.options[v.selectedIndex]?.text || '' : ''; },
     legende: () => fargePoster(),
+    // Kulturminnekartet tillater ikke CORS: hentes via serveren (kulturminne-proxy.js), så det kommer med i bildet og PDF-en.
+    wmsMellomledd: (url) => (url === KULTUR.KART.url ? `${SYNK_API}/api/kulturminner/wms` : null),
     kartlag: () => kartlagInfo(),
     planNavn: () => S.eiendom?.navn || 'kartbilde',
     settKartKlikk: (fn) => { kartKlikk = fn; },

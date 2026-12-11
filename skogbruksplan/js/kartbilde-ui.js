@@ -8,7 +8,7 @@ import { lagZip } from './maskindata.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function lagKartbilde({ L, kart, rot, hentPlan, fargeFor, fargeNavn = () => '', etikett = (b) => b.nr, melding, lastNed, settKartKlikk, planNavn = () => 'kartbilde', legende = () => ({ poster: [] }), kartlag = () => ({}), app = 'SkogIQ.ai' }) {
+export function lagKartbilde({ L, kart, rot, hentPlan, fargeFor, fargeNavn = () => '', etikett = (b) => b.nr, melding, lastNed, settKartKlikk, planNavn = () => 'kartbilde', legende = () => ({ poster: [] }), kartlag = () => ({}), wmsMellomledd = () => null, app = 'SkogIQ.ai' }) {
   let aktiv = false; let rute = null; let start = null; let ramme = null; let arbeider = false; let utskrift = null;
   const valg = { bakgrunn: 'kart', lagAv: new Set(), opplosning: null, sone: null, kvalitet: 0.9,
     format: 'zip', papir: 'A4', retning: 'auto', malestokk: 0, tittel: '', visTittel: true, visMalestokk: true, visLegende: true, visNordpil: true };
@@ -357,7 +357,7 @@ export function lagKartbilde({ L, kart, rot, hentPlan, fargeFor, fargeNavn = () 
       // WMS hentes rett i UTM med samme lag og stil som i kartet. Støtter ikke tjenesten UTM, brukes kartflisene.
       try {
         const liste = KB.ruter(u, 2048); let neste = 0;
-        const arbeid = async () => { while (neste < liste.length) { const r = liste[neste++]; lg.drawImage(await lastBilde(KB.wmsUtmUrl(l._url, l.wmsParams, r, u.epsg)), r.px, r.py, r.w, r.h); } };
+        const arbeid = async () => { while (neste < liste.length) { const r = liste[neste++]; lg.drawImage(await lastBilde(KB.wmsUtmUrl(wmsMellomledd(l._url) || l._url, l.wmsParams, r, u.epsg)), r.px, r.py, r.w, r.h); } };
         await Promise.all(Array.from({ length: Math.min(4, liste.length) }, arbeid));
         lg.getImageData(0, 0, 1, 1); ok = true;
       } catch { lg.clearRect(0, 0, u.bredde, u.hoyde); }

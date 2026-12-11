@@ -25,6 +25,7 @@ import { lagSkadevarsel, skadevarselApi } from './skadevarsel.js';
 import { lagTommerpriser, tommerpriserApi } from './tommerpriser.js';
 import { lagTrehoyde, trehoydeApi, lagBegrensning } from './trehoyde.js';
 import { lagSentinel2, sentinel2Api } from './sentinel2.js';
+import { lagKulturminneProxy, kulturminneApi } from './kulturminne-proxy.js';
 
 const ROT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8080;
@@ -173,6 +174,9 @@ const trehoydeGrense = lagBegrensning();
 // Nyeste satellittbilder (sentinel2.js): Sentinel-2-scener fra AWS Open Data, skyfri sammenstilling per sommer.
 const sentinel2 = process.env.SENTINEL2 === '0' ? null : lagSentinel2();
 const sentinel2Grense = lagBegrensning({ perMinutt: 600 });
+// Kulturminner fra Riksantikvaren til kartbilde og PDF (kulturminne-proxy.js): kart.ra.no tillater ikke CORS. KULTURMINNER=0 slår det av.
+const kulturminner = process.env.KULTURMINNER === '0' ? null : lagKulturminneProxy();
+const kulturminneGrense = lagBegrensning({ perMinutt: 300 });
 if (innlogging.registrering && !innlogging.permanent) console.warn('BRUKER_FIL er ikke satt – registrerte brukere forsvinner når serveren startes på nytt.');
 // John Deere Operations Center (se jd-relay.js). Uten JD_CLIENT_ID/JD_CLIENT_SECRET svarer /api/jd/status at det ikke er satt opp.
 const jdRelay = lagJdRelay({ klientId: process.env.JD_CLIENT_ID || '', hemmelighet: process.env.JD_CLIENT_SECRET || '', tilbakeUrl: process.env.JD_REDIRECT || '', api: process.env.JD_API || JD_SANDKASSE, fil: process.env.JD_FIL || iData('jd.json') });
@@ -210,6 +214,7 @@ const server = http.createServer(async (req, res) => {
   if (erMottakerKall(req.method, sti, '/api/tommer') && tilbudApi(tommerRelay, req, res, sti, SIKKERHET, '/api/tommer')) return;
   if (trehoydeApi(trehoyde, req, res, sti, SIKKERHET, corsFor, trehoydeGrense)) return;
   if (sentinel2Api(sentinel2, req, res, sti, SIKKERHET, corsFor, sentinel2Grense)) return;
+  if (kulturminneApi(kulturminner, req, res, sti, SIKKERHET, corsFor, kulturminneGrense)) return;
   if (krevInnlogging(innlogging, req, res, sti, SIKKERHET)) return;
   // Tilbudsforespørsler kan gå til innkjøpere/entreprenører i nettverket: de får dem i innboksen og som melding i chatten.
   if (tilbudApi(tilbudRelay, req, res, sti, SIKKERHET, '/api/tilbud', {
