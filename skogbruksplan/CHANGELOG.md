@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.78.5 – 🖼 Riktig kartlagliste i LES_MEG (2026-12-11)
+
+*Rettet.* Kartlag som ikke kunne tas med i det georefererte kartbildet, sto likevel under «Kartlag» i LES_MEG.txt. Nå står de under «Ikke med».
+
 ## 2.78.4 – 🏛 Kulturminner i kartbilde og PDF (2026-12-11)
 
 *Forbedret.* Kulturminner fra Riksantikvaren kommer nå med når du lagrer kartet som bilde eller PDF. Riksantikvaren tillater ikke at nettleseren bruker kartet i bilder, så det hentes via SkogIQ-serveren. Riksantikvaren ser bare kartutsnittet, ikke hvem du er. Personvernerklæringen er oppdatert (versjon 1.30).

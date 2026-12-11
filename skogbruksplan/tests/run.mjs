@@ -6673,6 +6673,7 @@ test('Kartbilde: georeferert JPG – UTM-utsnitt, verdensfil, projeksjon, ruter 
   assert.equal(KB.trygtNavn('Asker 37/1 – Sætre'), 'Asker_37_1_Saetre');
   assert.deepEqual(KB.utmFra([10.46, 59.835], 32), geoTilUtm(10.46, 59.835, 32));
   assert.match(KB.lesMeg(u, { navn: 'x', bakgrunn: 'topo' }), /EPSG:25832[\s\S]*x\.jgw[\s\S]*© Kartverket/);
+  assert.match(KB.lesMeg(u, { navn: 'x', bakgrunn: 'topo', innhold: ['Veier'], ikkeMed: ['Kulturminner (Riksantikvaren)'] }), /Kartlag: Veier\r\nIkke med[^\r]*: Kulturminner \(Riksantikvaren\)/); // lag som ikke kunne hentes, listes ikke som med
 });
 
 test('Kartbilde: PDF for utskrift – målestokk, ramme og gyldig PDF med bilde', async () => {

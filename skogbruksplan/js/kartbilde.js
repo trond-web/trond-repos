@@ -167,7 +167,7 @@ export function pikselRinger(geom, u) {
 const tall = (v, d = 0) => Number(v).toLocaleString('nb-NO', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/ /g, ' ');
 export const storrelseTekst = (u) => `${tall(u.bredde)} × ${tall(u.hoyde)} piksler · ${tall(u.meterBredde / 1000, 2)} × ${tall(u.meterHoyde / 1000, 2)} km · ${String(u.opplosning).replace('.', ',')} m per piksel`;
 
-export function lesMeg(u, { navn, bakgrunn, bakgrunnNavn = null, kilder = [], innhold = [], dato = new Date().toISOString().slice(0, 10), app = 'SkogIQ.ai' } = {}) {
+export function lesMeg(u, { navn, bakgrunn, bakgrunnNavn = null, kilder = [], innhold = [], ikkeMed = [], dato = new Date().toISOString().slice(0, 10), app = 'SkogIQ.ai' } = {}) {
   const b = BAKGRUNNER[bakgrunn];
   return [
     `Georeferert kartbilde fra ${app}`, '',
@@ -185,6 +185,7 @@ export function lesMeg(u, { navn, bakgrunn, bakgrunnNavn = null, kilder = [], in
     'Bildet legger seg da på riktig sted. Filene må ha samme navn og ligge sammen.', '',
     `Bakgrunn: ${bakgrunnNavn || b?.navn || 'ingen'}${b?.kilde ? ` – ${b.kilde}` : ''}`,
     ...(innhold.length ? [`Kartlag: ${innhold.join(', ')}`] : []),
+    ...(ikkeMed.length ? [`Ikke med (tjenesten tillater ikke bruk i bilde, eller svarte ikke): ${ikkeMed.join(', ')}`] : []),
     ...(kilder.length ? [`Kilder: ${kilder.join(' · ')}`] : []),
     '',
   ].join('\r\n');
