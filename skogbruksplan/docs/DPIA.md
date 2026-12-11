@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.30 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.31 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -66,7 +66,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | Oppdrag til entreprenør (`feltoppdrag`) | Oppdraget og hele skogbruksplanen sendt til én valgt entreprenør i nettverket; entreprenørens rapport med framdrift, miljøsjekk, avvik med bilder og posisjon, navn og signatur | Avtale | Til oppdraget trekkes eller en konto slettes; høyst 1 år etter avslutning |
 | Produksjonsplan for tømmer (`produksjon`) | Innkjøperens eller entreprenørens produksjonsplan: drifter, maskinlag, mottak og ordre med navn på leverandør eller skogeier, kunde og entreprenør | Avtale | Til planen tømmes eller kontoen slettes |
 | John Deere (`jd`) | Tilgangsnøkler til Operations Center | Brukerens initiativ | Til brukeren kobler fra |
-| Kart og offentlige data (`offentlig`) | Koordinater og eiendomsnummer i oppslag; IP-adressen hos leverandørene. Trehøyde fra satellitt (Meta/WRI, versjon 1.26) og de nyeste Sentinel-2-bildene (Copernicus, versjon 1.27) hentes via SkogIQ-serveren fra AWS Open Data: AWS ser bare kartrutene og bildefilene serveren ber om. Kulturminnekartet fra Riksantikvaren hentes via serveren til kartbilde og PDF (versjon 1.30): Riksantikvaren ser bare kartutsnittet, ikke hvem som spør | Avtale | Lagres ikke av SkogIQ.ai (kartrutene bufres midlertidig i minnet, uten opplysninger om hvem som spurte) |
+| Kart og offentlige data (`offentlig`) | Koordinater og eiendomsnummer i oppslag; IP-adressen hos leverandørene. Trehøyde fra satellitt (Meta/WRI, versjon 1.26) og de nyeste Sentinel-2-bildene (Copernicus, versjon 1.27) hentes via SkogIQ-serveren fra AWS Open Data: AWS ser bare kartrutene og bildefilene serveren ber om. Kulturminnekartet fra Riksantikvaren hentes via serveren til kartbilde og PDF (versjon 1.30): Riksantikvaren ser bare kartutsnittet, ikke hvem som spør. Miljøfilteret (versjon 1.31): administrator velger hvilke miljødata som vises for alle, og serveren lagrer når og av hvilken administrator filteret ble endret. Serveren sjekker de offentlige miljødatakildene jevnlig med faste spørringer uten opplysninger om brukere | Avtale | Lagres ikke av SkogIQ.ai (kartrutene bufres midlertidig i minnet, uten opplysninger om hvem som spurte) |
 | Spør AI og lesing av PDF med KI (`ai`) | Spørsmål og plansammendrag til Anthropic, med brukerens egen nøkkel. Fra versjon 1.25 også hele PDF-en (virkesoppgjør, kontrakt eller tilbud) når brukeren selv velger «Les med KI» for filer som ikke kan leses i nettleseren | Brukerens initiativ | Lagres ikke på serveren. PDF-er leses i nettleseren og forkastes når dataene er hentet ut |
 | Talegjenkjenning (`tale`) | Lyd fra mikrofonen til nettleserleverandørens talegjenkjenning (Google, Apple, Meta), bare etter ja i appen og når brukeren trykker 🎙 | Brukerens initiativ | Lagres ikke av SkogIQ.ai; leverandørens vilkår gjelder |
 | Integrasjons-API (`api`) | Planer i skylagringen via API-nøkkel; nøkkelmetadata og logg over kall (uten innhold) | Avtale | Til nøkkelen trekkes tilbake / kontoen slettes; logg 1000 kall |

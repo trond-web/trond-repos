@@ -5,6 +5,7 @@
 // Ingen DOM – kan testes i Node.
 import { overlapper } from './pefc.js';
 import { lagBoksIndeks, boksFor, stegvis } from './proj.js';
+import * as MF from './miljofilter.js';
 
 export const MD = 'https://kart.miljodirektoratet.no/arcgis';
 export const KART = {
@@ -15,12 +16,8 @@ export const FARGE = { nin: '#2e9e6a', art: '#b5179e' };
 // Kartbilder fra ArcGIS «export» med samme utvalg som ellers (layerDefs), så store funksjonsområder for vanlige arter
 // (f.eks. trekkveier og beite for elg) ikke dekker hele kartet. NiN: høy/svært høy/moderat kvalitet, og lavere kvalitet
 // bare når naturtypen er truet eller nær truet. Dekningskartet (kartlagte områder) tas ikke med.
-const TRUET_NIN = 'UK_Truet=1 OR UK_NærTruet=1';
-const VIKTIG_ART = "roedlisteStatus LIKE 'CR%' OR roedlisteStatus LIKE 'EN%' OR roedlisteStatus LIKE 'VU%' OR roedlisteStatus LIKE 'NT%' OR prioritertArt=1 OR funksjon IN (3,7,8)";
-export const EKSPORT = {
-  nin: { tjeneste: 'naturtyper_nin', lag: 'show:2,3,4,5,6,7', defs: { 5: TRUET_NIN, 6: TRUET_NIN, 7: TRUET_NIN } },
-  art: { tjeneste: 'artfunksjon', lag: 'show:0', defs: { 0: VIKTIG_ART } },
-};
+// Utvalget styres av miljøfilteret (miljofilter.js, endres av administrator). Standard: se STANDARD der.
+export const EKSPORT = { get nin() { return MF.ninEksport(); }, get art() { return MF.artEksport(); } };
 export function eksportUrl(type, [x0, y0, x1, y1], px = 256) {
   const e = EKSPORT[type];
   const q = new URLSearchParams({ bbox: [x0, y0, x1, y1].map((v) => v.toFixed(2)).join(','), bboxSR: '3857', imageSR: '3857', size: `${px},${px}`, format: 'png32', transparent: 'true', layers: e.lag, layerDefs: JSON.stringify(e.defs), f: 'image' });
@@ -54,7 +51,7 @@ export function tolkNin(p = {}) {
     truet, naerTruet, aar: Number(p['Kartleggingsår']) || null, lenke: lenke(p.Faktaark), okosystem: p['Hovedøkosystem'] || null,
   };
 }
-export const viktigNin = (n) => (n.kvalitet && n.kvalitet <= 3) || n.truet || n.naerTruet;
+export const viktigNin = (n) => MF.ninMed(n); // standard: moderat kvalitet eller bedre, eller truet / nær truet
 export function tolkArt(p = {}) {
   // Rødlistestatus kan ha et tegn bak koden, f.eks. «NTº».
   const rl = p.roedlisteStatus ? String(p.roedlisteStatus).replace(/[^A-Z]/g, '') || null : null;
@@ -63,7 +60,7 @@ export function tolkArt(p = {}) {
     funksjonTekst: FUNKSJON[Number(p.funksjon)] || 'funksjonsområde', rodliste: rl, rodlisteTekst: RODLISTE[rl] || null, prioritert: Number(p.prioritertArt) === 1, lenke: lenke(p.faktaark),
   };
 }
-export const viktigArt = (a) => ['CR', 'EN', 'VU', 'NT'].includes(a.rodliste) || a.prioritert || [3, 7, 8].includes(a.funksjon);
+export const viktigArt = (a) => MF.artMed(a); // standard: rødlistet (CR–NT), prioritert, eller hi-, spill- og yngleområder
 export function tekst(o) {
   if (o.type === 'nin') return `${o.navn}${o.omrade ? ` (${o.omrade})` : ''} – ${o.kvalitetTekst}${o.truet ? ', truet naturtype' : o.naerTruet ? ', nær truet naturtype' : ''}`;
   return `${o.navn} – ${o.funksjonTekst}${o.rodliste ? ` (${o.rodliste}${o.rodlisteTekst ? `, ${o.rodlisteTekst}` : ''})` : ''}${o.prioritert ? ', prioritert art' : ''}`;
@@ -82,6 +79,7 @@ export function tolkPunkt(type, json) { return (json?.features || []).map((f) =>
 export async function hentForBoks(bb, { hent = fetch, framdrift = () => {} } = {}) {
   const ut = { nin: [], art: [] };
   for (const [type, tj, tolk, viktig] of [['nin', 'naturtyper_nin', tolkNin, viktigNin], ['art', 'artfunksjon', tolkArt, viktigArt]]) {
+    if (!MF.vis(type)) continue; // slått av i miljøfilteret
     let antall = 0;
     for (let side = 0; side < 40; side++) {
       const q = new URLSearchParams({ where: '1=1', geometry: bb.join(','), geometryType: 'esriGeometryEnvelope', inSR: '4326', outSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: '*', returnGeometry: 'true', maxAllowableOffset: '0.00005', geometryPrecision: '6', f: 'geojson', resultOffset: String(antall) });

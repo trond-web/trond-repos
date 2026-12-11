@@ -17,6 +17,7 @@
 // arter vises med grov posisjon eller er skjult.
 import { punktIGeometri, geoTilUtm } from './proj.js';
 import { hogstklasseFor, treslagAndel, STANDARD_INNSTILLINGER } from './model.js';
+import { artskartStatus, vis as visMiljo } from './miljofilter.js';
 
 export const ARTSKART = 'https://artskart.artsdatabanken.no/publicapi/api/observations/list';
 export const RODLISTE = 'https://lister.artsdatabanken.no/odata/v1/SpeciesAssessment2021';
@@ -69,7 +70,7 @@ export function rensFunn(o) {
 }
 
 // Henter rødlistede funn rundt eiendommen. hent = fetch. Gir { funn, totalt, avkortet }.
-export async function hentArtsfunn(grense, { hent = fetch, status = 'CR,EN,VU,NT,DD', sideStr = 1000, maksSider = 5, buffer = 200 } = {}) {
+export async function hentArtsfunn(grense, { hent = fetch, status = artskartStatus() /* miljøfilteret; standard CR,EN,VU,NT,DD */, sideStr = 1000, maksSider = 5, buffer = 200 } = {}) {
   const q = (side) => `${ARTSKART}?${new URLSearchParams({ 'filter.wktPolygon': wkt(boks(grense, buffer)), 'filter.crs': 'EPSG:4326', crs: 'EPSG:4326', 'filter.status': status, pageSize: String(sideStr), pageIndex: String(side) })}`;
   const funn = []; let totalt = 0; let sider = 1;
   for (let s = 0; s < Math.min(sider, maksSider); s++) {
@@ -207,6 +208,7 @@ export function vurderBestand(data, bestand, { inn = STANDARD_INNSTILLINGER, iAa
 
 // Henter funn og rødlistevurderinger for eiendommen. Gir data som lagres i planen (S.artsfunn).
 export async function hentForEiendom(grense, { hent = fetch, naa = () => new Date() } = {}) {
+  if (!visMiljo('artskart')) return { hentet: naa().toISOString(), funn: [], arter: {}, totalt: 0, avkortet: false, kilde: KILDE, avslatt: true }; // slått av i miljøfilteret
   const { funn, totalt, avkortet } = await hentArtsfunn(grense, { hent });
   const arter = await hentRodliste(funn.map((f) => ({ sciId: f.sciId, navn: f.navn })), { hent });
   return { hentet: naa().toISOString(), funn, arter, totalt, avkortet, kilde: KILDE };

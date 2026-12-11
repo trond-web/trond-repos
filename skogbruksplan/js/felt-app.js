@@ -41,6 +41,7 @@ import { lagPlanSynk, merkSlettet, flettPlaner, API as SYNK_API } from './plan-s
 import * as TH from './trehoyde.js';
 import * as NATUR from './naturdata.js';
 import * as KULTUR from './kulturminner.js';
+import { hentMiljofilter, vedEndring as vedMiljofilter, vis as visMiljo } from './miljofilter.js';
 import { overlapper } from './pefc.js';
 import { misFigurer, misKartlag } from './miljokart.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, erForTomt } from './sky.js';
@@ -187,11 +188,15 @@ function initKart() {
   bestandLag = L.featureGroup().addTo(kart);
   // Naturverdier som i fullversjonen: NiN-naturtyper og arter (Miljødirektoratet, WMS) og nøkkelbiotoper (MiS) fra planen.
   kart.createPane('naturPane'); kart.getPane('naturPane').style.zIndex = 430; kart.getPane('naturPane').style.pointerEvents = 'none';
-  naturLag = L.layerGroup([
-    NATUR.lagKartlag(L, 'nin', { pane: 'naturPane', opacity: 0.6 }),
-    NATUR.lagKartlag(L, 'art', { pane: 'naturPane', opacity: 0.6 }),
-    L.tileLayer.wms(KULTUR.KART.url, { layers: KULTUR.KART.lag, format: 'image/png', transparent: true, opacity: 0.85, pane: 'naturPane', maxZoom: 20, attribution: 'Kulturminner © Riksantikvaren' }),
-  ]);
+  const naturDeler = {
+    nin: NATUR.lagKartlag(L, 'nin', { pane: 'naturPane', opacity: 0.6 }),
+    art: NATUR.lagKartlag(L, 'art', { pane: 'naturPane', opacity: 0.6 }),
+    kultur: L.tileLayer.wms(KULTUR.KART.url, { layers: KULTUR.KART.lag, format: 'image/png', transparent: true, opacity: 0.85, pane: 'naturPane', maxZoom: 20, attribution: 'Kulturminner © Riksantikvaren' }),
+  };
+  naturLag = L.layerGroup();
+  // Miljøfilteret (admin) bestemmer hvilke av lagene som er med, og utvalget av naturtyper og arter.
+  const brukMiljofilter = () => { for (const [id, l] of Object.entries(naturDeler)) { if (!visMiljo(id)) naturLag.removeLayer(l); else { naturLag.addLayer(l); if (id !== 'kultur' && kart.hasLayer(l)) l.redraw(); } } };
+  brukMiljofilter(); vedMiljofilter(brukMiljofilter); hentMiljofilter(SYNK_API);
   misLag = L.featureGroup().addTo(kart);
   kantsoneLag = L.layerGroup().addTo(kart); // alltid synlig – gjelder all aktivitet i skogen
   if (ls.get(LS.natur) !== '0') naturLag.addTo(kart);
