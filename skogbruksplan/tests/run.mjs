@@ -6706,3 +6706,30 @@ test('Kartbilde: PDF for utskrift – målestokk, ramme og gyldig PDF med bilde'
   const uten = Buffer.from(KP.lagKartPdf({ jpeg, bilde: [100, 80], oppsett: KP.oppsett({}), malestokk: 5000, visMalestokk: false, nordpil: false })).toString('latin1');
   assert.doesNotMatch(uten, /lestokk|\(N\) Tj|Tegnforklaring/);
 });
+
+test('Kartbilde: kartlagene som i kartet – WMS i UTM, Leaflet-ringer, gjennomsiktige fliser og tegnforklaring', async () => {
+  const KB = await import('../js/kartbilde.js'); const KP = await import('../js/kartpdf.js');
+  // WMS-laget fra kartet hentes rett i UTM med samme lag og stil.
+  const rute = { boks: [590000.1234, 6630000, 590500, 6630400], w: 1000, h: 800 };
+  const u13 = KB.wmsUtmUrl('https://wms.example.no/wms?', { service: 'WMS', request: 'GetMap', layers: 'a,b', styles: '', format: 'image/png', transparent: true, version: '1.3.0', width: 256, height: 256, crs: 'EPSG:3857' }, rute, 25832);
+  assert.match(u13, /^https:\/\/wms\.example\.no\/wms\?SERVICE=WMS&REQUEST=GetMap&LAYERS=a%2Cb&STYLES=&FORMAT=image%2Fpng&TRANSPARENT=true&VERSION=1\.3\.0&CRS=EPSG%3A25832&BBOX=590000\.123%2C6630000%2C590500%2C6630400&WIDTH=1000&HEIGHT=800$/);
+  const u11 = KB.wmsUtmUrl('https://x.no/wms?map=y', { layers: 'k', version: '1.1.1', srs: 'EPSG:3857' }, rute, 25833);
+  assert.match(u11, /\?map=y&LAYERS=k&VERSION=1\.1\.1&SRS=EPSG%3A25833&BBOX=/); assert.doesNotMatch(u11, /CRS=/);
+  // Leaflets getLatLngs (polygon, multipolygon, linje) → ringer.
+  const ll = (lng, lat) => ({ lng, lat });
+  assert.deepEqual(KB.latLngRinger([ll(1, 2), ll(3, 4)]), [[[1, 2], [3, 4]]]);
+  assert.deepEqual(KB.latLngRinger([[[ll(1, 2)], [ll(5, 6)]], [[ll(7, 8)]]]), [[[1, 2]], [[5, 6]], [[7, 8]]]);
+  // Gjennomsiktige fliser: fargen vektes med gjennomsiktigheten, så kantene ikke blir mørke.
+  const u = KB.utsnitt([10.46, 59.835], [10.462, 59.836], { sone: 32, opplosning: 1 });
+  const fp = KB.flisPlan(u, { maksZoom: 17 }); const kilde = new Uint8ClampedArray(fp.bredde * fp.hoyde * 4);
+  for (let i = 0; i < kilde.length; i += 8) { kilde[i] = 200; kilde[i + 1] = 40; kilde[i + 2] = 10; kilde[i + 3] = 255; } // annenhver piksel rød, resten helt gjennomsiktig (svart)
+  const ut = KB.omprojiser(kilde, fp.bredde, fp.hoyde, fp, u, new Uint8ClampedArray(u.bredde * u.hoyde * 4), { alfa: true });
+  for (let i = 0; i < ut.length; i += 4) if (ut[i + 3] > 0) assert.ok(ut[i] >= 199 && ut[i + 1] <= 41, `piksel ${i / 4}: ${ut[i]},${ut[i + 1]}`);
+  assert.ok(ut.some((v, i) => i % 4 === 3 && v > 60 && v < 200), 'delvis gjennomsiktig');
+  // Tegnforklaringen: en overskrift står aldri nederst i en kolonne.
+  const leg = [{ tekst: 'a' }, { type: 'overskrift', tekst: 'H' }, { tekst: 'c' }, { tekst: 'd' }];
+  const { rader, pos } = KP.legendePlass(leg, 2);
+  assert.equal(rader, 3); assert.deepEqual(pos.map((x) => [x.k, x.r]), [[0, 0], [0, 1], [0, 2], [1, 0]]);
+  assert.deepEqual(KP.legendePlass([{ tekst: 'a' }, { tekst: 'b' }, { type: 'overskrift', tekst: 'H' }, { tekst: 'c' }], 2).pos[2], { k: 1, r: 0 });
+  for (const [i, l] of leg.entries()) if (l.type === 'overskrift') assert.ok(pos[i].r < rader - 1);
+});

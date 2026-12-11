@@ -72,6 +72,21 @@ export function bakgrunnUrl(navn, rute, epsg) {
   if (b?.wms) return `${b.wms}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${b.lag}&STYLES=&CRS=EPSG:${epsg}&BBOX=${bb}&WIDTH=${rute.w}&HEIGHT=${rute.h}&FORMAT=image/jpeg`;
   return null;
 }
+// Et WMS-kartlag fra kartet (Leaflets wmsParams) hentet rett i UTM for en rute – samme tjeneste, lag og stil som i
+// kartet, men uten omregning fra kartflisene.
+export function wmsUtmUrl(url, params, rute, epsg) {
+  const p = { ...params }; delete p.width; delete p.height; delete p.bbox; delete p.crs; delete p.srs;
+  const v13 = String(p.version || '1.1.1') >= '1.3';
+  const q = { ...p, [v13 ? 'crs' : 'srs']: `EPSG:${epsg}`, bbox: rute.boks.map((v) => +v.toFixed(3)).join(','), width: rute.w, height: rute.h };
+  const base = url.replace(/[?&]+$/, '');
+  return base + (base.includes('?') ? '&' : '?') + Object.entries(q).map(([k, v]) => `${encodeURIComponent(k.toUpperCase())}=${encodeURIComponent(v)}`).join('&');
+}
+// Leaflets getLatLngs() (vilkårlig nøstet) → liste med ringer [[lon, lat], …].
+export function latLngRinger(ll) {
+  if (!Array.isArray(ll) || !ll.length) return [];
+  if (!Array.isArray(ll[0])) return [ll.map((p) => [p.lng, p.lat])];
+  return ll.flatMap(latLngRinger);
+}
 
 // ---------- kartfliser (Web Mercator) → UTM ----------
 const R_JORD = 6378137; const FLIS = 256;
@@ -82,10 +97,10 @@ export function mercPiksel(lon, lat, z) {
 }
 // Flisene som dekker utsnittet: zoomnivå med pikselstørrelse på bakken minst like fin som bildet (men ikke flere
 // piksler enn nettleseren klarer), og flisområdet.
-export function flisPlan(u, { maksZoom = 19, maks = MAKS.piksler } = {}) {
+export function flisPlan(u, { maksZoom = 19, minZoom = 1, maks = MAKS.piksler } = {}) {
   const midt = utmTilGeo((u.xmin + u.xmax) / 2, (u.ymin + u.ymax) / 2, u.sone);
   const bakke = (z) => (2 * Math.PI * R_JORD * Math.cos((midt[1] * Math.PI) / 180)) / (FLIS * 2 ** z);
-  let z = Math.min(maksZoom, Math.max(1, Math.ceil(Math.log2(bakke(0) / u.opplosning))));
+  let z = Math.min(maksZoom, Math.max(1, minZoom, Math.ceil(Math.log2(bakke(0) / u.opplosning))));
   const omraade = (zz) => {
     const pk = []; const steg = 8;
     for (let i = 0; i <= steg; i++) for (const [x, y] of [[u.xmin + (i / steg) * (u.xmax - u.xmin), u.ymin], [u.xmin + (i / steg) * (u.xmax - u.xmin), u.ymax], [u.xmin, u.ymin + (i / steg) * (u.ymax - u.ymin)], [u.xmax, u.ymin + (i / steg) * (u.ymax - u.ymin)]]) pk.push(mercPiksel(...utmTilGeo(x, y, u.sone), zz));
@@ -94,7 +109,7 @@ export function flisPlan(u, { maksZoom = 19, maks = MAKS.piksler } = {}) {
     return { z: zz, x0, y0, x1, y1, bredde: (x1 - x0 + 1) * FLIS, hoyde: (y1 - y0 + 1) * FLIS, antall: (x1 - x0 + 1) * (y1 - y0 + 1) };
   };
   let o = omraade(z);
-  while (z > 1 && o.bredde * o.hoyde > maks) o = omraade(--z);
+  while (z > Math.max(1, minZoom) && o.bredde * o.hoyde > maks) o = omraade(--z);
   return { ...o, bakke: bakke(z) };
 }
 export const flisUrl = (mal, z, x, y) => mal.replace('{z}', z).replace('{x}', x).replace('{y}', y);
@@ -102,7 +117,8 @@ export const flisUrl = (mal, z, x, y) => mal.replace('{z}', z).replace('{x}', x)
 // Regner en mosaikk av fliser (RGBA, øverst til venstre i flis x0,y0) om til UTM-bildet. Den nøyaktige omregningen
 // gjøres i et rutenett hvert 16. piksel og interpoleres lineært imellom (feilen er langt under en piksel), og fargen
 // hentes bilineært fra mosaikken. ut: RGBA for radene fra–til (u.bredde × (til − fra)), så bildet kan lages i striper.
-export function omprojiser(kilde, kb, kh, plan, u, ut, { fra = 0, til = u.hoyde } = {}) {
+// alfa: gjennomsiktige kartlag (WMS-overlegg o.l.) – fargen vektes med gjennomsiktigheten, så kantene ikke blir mørke.
+export function omprojiser(kilde, kb, kh, plan, u, ut, { fra = 0, til = u.hoyde, alfa = false } = {}) {
   const S = 16; const gx = Math.ceil(u.bredde / S) + 1; const gy = Math.ceil(u.hoyde / S) + 1;
   const mx = new Float64Array(gx * gy); const my = new Float64Array(gx * gy);
   const ox = plan.x0 * FLIS; const oy = plan.y0 * FLIS; const r = u.opplosning;
@@ -121,6 +137,12 @@ export function omprojiser(kilde, kb, kh, plan, u, ut, { fra = 0, til = u.hoyde 
       const x0 = Math.max(0, Math.min(kb - 2, Math.floor(sx))); const y0 = Math.max(0, Math.min(kh - 2, Math.floor(sy)));
       const tx = Math.max(0, Math.min(1, sx - x0)); const ty = Math.max(0, Math.min(1, sy - y0));
       const k00 = (y0 * kb + x0) * 4; const k10 = k00 + 4; const k01 = k00 + kb * 4; const k11 = k01 + 4; const o = ((py - fra) * u.bredde + px) * 4;
+      if (alfa) {
+        const w00 = (1 - tx) * (1 - ty) * kilde[k00 + 3]; const w10 = tx * (1 - ty) * kilde[k10 + 3]; const w01 = (1 - tx) * ty * kilde[k01 + 3]; const w11 = tx * ty * kilde[k11 + 3];
+        const sum = w00 + w10 + w01 + w11; ut[o + 3] = sum;
+        for (let c = 0; c < 3; c++) ut[o + c] = sum ? (kilde[k00 + c] * w00 + kilde[k10 + c] * w10 + kilde[k01 + c] * w01 + kilde[k11 + c] * w11) / sum : 0;
+        continue;
+      }
       for (let c = 0; c < 3; c++) ut[o + c] = (kilde[k00 + c] * (1 - tx) + kilde[k10 + c] * tx) * (1 - ty) + (kilde[k01 + c] * (1 - tx) + kilde[k11 + c] * tx) * ty;
       ut[o + 3] = 255;
     }
@@ -145,7 +167,7 @@ export function pikselRinger(geom, u) {
 const tall = (v, d = 0) => Number(v).toLocaleString('nb-NO', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/ /g, ' ');
 export const storrelseTekst = (u) => `${tall(u.bredde)} × ${tall(u.hoyde)} piksler · ${tall(u.meterBredde / 1000, 2)} × ${tall(u.meterHoyde / 1000, 2)} km · ${String(u.opplosning).replace('.', ',')} m per piksel`;
 
-export function lesMeg(u, { navn, bakgrunn, innhold = [], dato = new Date().toISOString().slice(0, 10), app = 'SkogIQ.ai' } = {}) {
+export function lesMeg(u, { navn, bakgrunn, bakgrunnNavn = null, kilder = [], innhold = [], dato = new Date().toISOString().slice(0, 10), app = 'SkogIQ.ai' } = {}) {
   const b = BAKGRUNNER[bakgrunn];
   return [
     `Georeferert kartbilde fra ${app}`, '',
@@ -161,8 +183,9 @@ export function lesMeg(u, { navn, bakgrunn, innhold = [], dato = new Date().toIS
     `  ${navn}.jpg.aux.xml  koordinatsystemet for GDAL og QGIS`, '',
     'Bruk: pakk ut alle filene i samme mappe og åpne jpg-fila i QGIS, ArcGIS eller et annet GIS-program.',
     'Bildet legger seg da på riktig sted. Filene må ha samme navn og ligge sammen.', '',
-    `Bakgrunn: ${b?.navn || 'ingen'}${b?.kilde ? ` – ${b.kilde}` : ''}`,
-    ...(innhold.length ? [`Innhold: ${innhold.join(', ')}`] : []),
+    `Bakgrunn: ${bakgrunnNavn || b?.navn || 'ingen'}${b?.kilde ? ` – ${b.kilde}` : ''}`,
+    ...(innhold.length ? [`Kartlag: ${innhold.join(', ')}`] : []),
+    ...(kilder.length ? [`Kilder: ${kilder.join(' · ')}`] : []),
     '',
   ].join('\r\n');
 }

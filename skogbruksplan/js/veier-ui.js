@@ -397,6 +397,7 @@ export function initVeier({ kart, hentPlan, endret, melding, nyId, settKartKlikk
     oppdater() { valgtVei = null; valgtPunkt = null; forslag = []; stoppTegning(); tegnKart(); tegn(); },
     vis() { tegn(); },
     synlig(ja) { if (ja) lag.addTo(kart); else lag.remove(); },
+    kartlag: lag, // for kartbildet/PDF-en (navn og tegnforklaring)
     avstand(bestandId) { const S = hentPlan(); return terrengtransport(S.bestand.filter((b) => b.id === bestandId), reg().veier).get(bestandId); },
     terrengtransport() { const S = hentPlan(); return terrengtransport(S.bestand, reg().veier); },
     maks: () => inn().maksTerrengtransport,

@@ -382,6 +382,50 @@ function fargePoster(modus = $('#fargeEtter').value) {
   return { tittel, poster, hint };
 }
 
+// Kartlagene for kartbildet og PDF-en (kartbilde-ui.js): navn per lag (som i lagvelgeren), grunnkartet, lag som ikke
+// skal med (valgt punkt, GPS-posisjon, markeringer mens man tegner), og tegnforklaring per lag.
+const GRUNNKART_NAVN = { graa: 'Topografisk (gråtone)', topo: 'Topografisk', ok: 'ØK-kart (N5)', okForste: 'ØK førsteutgave', flyfoto: 'Flyfoto', satellitt: 'Satellitt (Sentinel-2)' };
+function kartlagInfo() {
+  const navn = new Map();
+  for (const x of lagKontroll?._layers || []) if (x.overlay) navn.set(x.layer, x.name.replace(/^[^\p{L}\d]+/u, '').trim());
+  for (const [l, n] of [[bestandLag, 'Bestand'], [etikettLag, 'Bestandsnummer'], [grenseLag, 'Eiendomsgrense'], [markslagLag, 'Uproduktiv mark'], [tiltaksflateLag, 'Tiltaksflater'],
+    [misLag, 'Nøkkelbiotoper og miljøfigurer'], [teigLag, 'Teiger'], [juletreLag, 'Juletrær'], [skiltLag, 'Skiltplan'], [driftsvegLag, 'Driftsveg'], [hogstdataLag, 'Hogstdata fra maskin'],
+    [stanfordLag, 'Hogstdata (StanForD)'], [veiVisning?.kartlag, 'Veier'], [regLag, 'Registreringer']]) if (l) navn.set(l, n);
+  const nokkel = Object.keys(grunnkart).find((k) => grunnkart[k] && kart.hasLayer(grunnkart[k]));
+  return {
+    navn, grunnkartLag: grunnkart, grunnkart: { nokkel, navn: GRUNNKART_NAVN[nokkel] || '', lag: grunnkart[nokkel] },
+    ignorer: [valgtPunkt, gpsMarkor, gpsSirkel, misMarkering, tegneLinje].filter(Boolean),
+    legende: () => kartlagLegende(navn),
+  };
+}
+// Tegnforklaring per kartlag (samme innhold som tegnforklaringen i kartet). alfa: lagets gjennomsiktighet i kartet.
+function kartlagLegende(navn) {
+  const ut = []; const p = (farge, tekst, ekstra = {}) => ({ farge, tekst, ...ekstra });
+  const leg = (lag, tittel, poster) => { if (lag && kart.hasLayer(lag) && poster.length) ut.push({ navn: navn.get(lag), tittel, poster }); };
+  const mis = misFigurer(S);
+  leg(misLag, 'Miljø', [...(mis.some((f) => f.type === 'mis') ? [p('#c2187a', 'Nøkkelbiotop (MiS)', { alfa: 0.5 })] : []), ...(mis.some((f) => f.type === 'miljofigur') ? [p('#c2187a', 'Miljøfigur (bestand)', { type: 'stiplet' })] : [])]);
+  leg(trehoydeLag, 'Trehøyde fra satellitt', TH.SKALA.map((k) => p(k.farge, k.leg, { alfa: 0.8 })));
+  leg(fuktLag, 'Markfuktighet', FUKT_KLASSER.map((k) => p(k.farge, k.leg, { alfa: 0.75 })));
+  if (S.artsfunn) leg(artsfunnLag, 'Rødlistede artsfunn', Object.entries(AF.KATEGORI).map(([k, v]) => p(v.farge, `${k} – ${v.navn}`)));
+  if (S.kantsone?.geometri) leg(kantsoneLag, 'Vann', [p('#3b8fe8', `Kantsone mot bekk, elv og vann – ${S.kantsone.bredde || 15} m`, { alfa: 0.45 })]);
+  leg(ninLag, 'Naturtyper', [p(NATUR.FARGE.nin, 'Naturtyper (NiN)', { alfa: 0.6 })]);
+  leg(artLag, 'Arter', [p(NATUR.FARGE.art, 'Arter – funksjonsområder', { alfa: 0.6 })]);
+  leg(kulturLag, 'Kulturminner', [p(KULTUR.FARGE, 'Kulturminner (Riksantikvaren)', { alfa: 0.85 })]);
+  leg(naboLag, 'Naboeiendommer', Object.values(NABO.STATUS).map((st) => p(st.farge, st.navn, st.fyll ? { alfa: Math.max(0.3, st.fyll) } : { type: 'linje' })));
+  const formal = (S.arealplan?.formal || []).slice(0, 6);
+  const planPoster = formal.length ? formal.map((f) => p(f.farge, `${f.navn}${f.plan === 'rp' ? ' (reg.)' : ''}`, { alfa: 0.55 })) : ['lnfr', 'spredt', 'bolig', 'fritid', 'gronn', 'samferdsel'].map((g) => p(PLAN_GRUPPER[g].farge, PLAN_GRUPPER[g].navn, { alfa: 0.55 }));
+  leg(kart.hasLayer(kpLag) ? kpLag : rpLag, 'Arealplaner', planPoster);
+  leg(bratthetLag, 'Bratthet (helning)', BRATT_KLASSER.slice(1).map((k) => p(k.farge, k.navn, { alfa: 0.6 })));
+  const vr = S.veier || {};
+  const harBil = (vr.veier || []).some((v) => (VEIKLASSER[v.klasse] || VEIKLASSER[0]).bilvei); const harTrak = (vr.veier || []).some((v) => !(VEIKLASSER[v.klasse] || VEIKLASSER[0]).bilvei);
+  leg(veiVisning?.kartlag, 'Veier', [...(harBil ? [p('#8a8a85', 'Bilvei', { type: 'linje' })] : []), ...(harTrak ? [p(VEISTIL.traktorvei.farge, 'Traktorvei', { type: 'stiplet' })] : []), ...(vr.stier?.length ? [p(VEISTIL.sti.farge, 'Sti', { type: 'stiplet' })] : [])]);
+  const kat = [...new Set((S.markslag || []).map((f) => f.kategori))];
+  leg(markslagLag, 'Uproduktiv mark', Object.keys(MARKSLAG).filter((k) => kat.includes(k)).map((k) => p(MARKSLAG[k].farge || '#ddd', MARKSLAG[k].kort)));
+  const fl = kart.hasLayer(tiltaksflateLag) ? synligeTiltaksflater(S, { iAar: IAAR }) : [];
+  leg(tiltaksflateLag, 'Tiltaksflater', [...(fl.some(({ t }) => t.status === 'utfort') ? [p('#1f8f5a', 'Utført (siste 2 år)', { alfa: 0.6 })] : []), ...(fl.some(({ t }) => t.status !== 'utfort') ? [p('#2a78d6', 'Planlagt', { alfa: 0.5 })] : [])]);
+  return ut;
+}
+
 function tegnLegend() {
   const modus = $('#fargeEtter').value;
   const rad = (farge, tekst) => `<div><i style="background:${farge}${HK_FARGER.includes(farge) ? ';box-shadow:inset 0 0 0 1.5px #1b1c19' : ''}"></i>${esc(tekst)}</div>`;
@@ -3890,6 +3934,7 @@ function kobleHendelser() {
     L, kart, rot: () => $('#bildePanel'), hentPlan: () => S, fargeFor, melding, lastNed, app: APPNAVN,
     fargeNavn: () => { const v = $('#fargeEtter'); return v.value ? v.options[v.selectedIndex]?.text || '' : ''; },
     legende: () => fargePoster(),
+    kartlag: () => kartlagInfo(),
     planNavn: () => S.eiendom?.navn || 'kartbilde',
     settKartKlikk: (fn) => { kartKlikk = fn; },
   });
