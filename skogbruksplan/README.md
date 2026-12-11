@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.77.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.78.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1616,6 +1616,17 @@ En veiviser i tre steg lar skogeieren få pris på en jobb uten å sette seg inn
 - **Hver forespørsel viser:** mottakerne, hvor mange som har åpnet og svart, svarfristen (merket hvis den er passert) og status.
 - **Nye svar:** Svarene hentes automatisk når listen vises (høyst hvert andre minutt), eller med «Hent svar». Svar du ikke har sett i oppdragets Utfører-fane, merkes «nytt», også på fanen Oppdrag.
 - **Ferdig:** «Ferdig – se forespørselen» i veiviseren åpner oppdraget i Utfører-fanen.
+
+## Kart som PDF for utskrift (`js/kartpdf.js`)
+
+I Kartbilde-panelet kan du velge «PDF for utskrift» i stedet for georeferert bilde. Du drar ut en rute og velger papir (A4/A3), retning (etter ruta, stående eller liggende), målestokk og bakgrunn. Disse er valgfrie på arket: tittel (standard er eiendomsnavnet), målestokk, tegnforklaring og nordpil.
+
+- **Målestokk:** «Tilpass ruta» velger den minste standard målestokken (1:500 … 1:100 000) der hele ruta får plass i kartrammen (`tilpassMalestokk`). Utsnittet legges midt i ruta (`kartUtsnitt`). Den blå rammen i kartet viser nøyaktig hva som kommer med.
+- **Kartbildet:** tegnes på samme måte som det georefererte bildet (bakgrunn, bestand, bestandsnummer, eiendomsgrense), i 200 dpi i UTM. Ved svært store ark senkes dpi så bildet holder seg innenfor nettleserens grense.
+- **Arket:** `lagKartPdf` skriver en PDF uten avhengigheter: kartbildet som JPEG (DCTDecode) i en ramme, og vektortekst og -grafikk (Helvetica, WinAnsi med æøå). Det gir skarp tekst ved utskrift. Under kartet er strekmålestokk med målestokkstall, tegnforklaring i kolonner og nordpil (rutenettnord, siden kartet er i UTM). Nederst står koordinatsystem, kilde og dato.
+- **Tegnforklaring:** følger «Farg etter» (`fargePoster` i `app.js`, som også bygger tegnforklaringen i kartet), pluss bestandsgrense og eiendomsgrense. Fargene blandes med hvitt som i kartet, der bestandene er halvt gjennomsiktige.
+
+Skriv ut i 100 % (ikke «tilpass til side»), så stemmer målestokken.
 
 ## Georeferert kartbilde (`js/kartbilde.js`, `js/kartbilde-ui.js`)
 

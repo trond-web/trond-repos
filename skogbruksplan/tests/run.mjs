@@ -6674,3 +6674,35 @@ test('Kartbilde: georeferert JPG – UTM-utsnitt, verdensfil, projeksjon, ruter 
   assert.deepEqual(KB.utmFra([10.46, 59.835], 32), geoTilUtm(10.46, 59.835, 32));
   assert.match(KB.lesMeg(u, { navn: 'x', bakgrunn: 'topo' }), /EPSG:25832[\s\S]*x\.jgw[\s\S]*© Kartverket/);
 });
+
+test('Kartbilde: PDF for utskrift – målestokk, ramme og gyldig PDF med bilde', async () => {
+  const KP = await import('../js/kartpdf.js');
+  const leg = [{ rgb: [10, 200, 30], tekst: 'Hogstklasse V – hogstmoden' }, { rgb: [27, 28, 25], tekst: 'Bestandsgrense', type: 'linje' }, { rgb: [208, 59, 59], tekst: 'Eiendomsgrense', type: 'stiplet' }];
+  const o = KP.oppsett({ papir: 'A4', tittel: 'Mitt kart', legende: leg });
+  assert.ok(o.ramme.w === 190 && o.ramme.h > 200 && o.ramme.y > 20, JSON.stringify(o.ramme));
+  const l = KP.oppsett({ papir: 'A3', liggende: true }); assert.equal(l.W, 420); assert.ok(l.ramme.h > KP.oppsett({ papir: 'A3', liggende: true, tittel: 'x' }).ramme.h, 'tittel tar plass');
+  // Minste standard målestokk der ruta får plass i rammen.
+  assert.equal(KP.tilpassMalestokk(900, 500, { w: 190, h: 240 }), 5000);
+  assert.equal(KP.tilpassMalestokk(950, 500, { w: 190, h: 240 }), 5000);
+  assert.equal(KP.tilpassMalestokk(960, 500, { w: 190, h: 240 }), 7500);
+  // Utsnittet: rammen i målestokk, midt i ruta, med piksler for 200 dpi.
+  const u = KP.kartUtsnitt([10.46, 59.835], { w: 190, h: 240 }, 5000, 32);
+  assert.ok(Math.abs(u.meterBredde - 950) < 1e-6 && Math.abs(u.meterHoyde - 1200) < 1e-6);
+  assert.equal(u.bredde, Math.round(190 / 25.4 * 200)); assert.equal(u.epsg, 25832);
+  const [cx, cy] = geoTilUtm(10.46, 59.835, 32); assert.ok(Math.abs((u.xmin + u.xmax) / 2 - cx) < 1e-6 && Math.abs((u.ymin + u.ymax) / 2 - cy) < 1e-6);
+  const s = KP.strekMalestokk(5000, 190); assert.equal(s.meter, 250); assert.equal(s.mm, 50); assert.equal(s.tekst, '250 m');
+  assert.equal(KP.strekMalestokk(50000, 190).tekst, '2,5 km');
+  assert.equal(KP.malestokkTekst(10000), '1:10 000');
+  // PDF-en: gyldig oppbygning, riktige xref-posisjoner, JPEG som bilde, æøå og valgfrie deler.
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+  const pdf = KP.lagKartPdf({ jpeg, bilde: [100, 80], oppsett: o, tittel: 'Mitt kart – Sætre', malestokk: 5000, legende: leg, bunntekst: 'EUREF89 UTM 32' });
+  const t = Buffer.from(pdf).toString('latin1');
+  assert.ok(t.startsWith('%PDF-1.4') && t.trimEnd().endsWith('%%EOF'));
+  const xref = Number(t.match(/startxref\n(\d+)/)[1]); assert.equal(t.slice(xref, xref + 4), 'xref');
+  const pos = [...t.slice(xref).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
+  pos.forEach((p, i) => assert.equal(t.slice(p, p + String(i + 1).length + 6), `${i + 1} 0 obj`));
+  assert.match(t, /\/Subtype \/Image \/Width 100 \/Height 80 .*\/Filter \/DCTDecode \/Length 9 >>\nstream\n\xff\xd8/);
+  assert.match(t, /S\\346tre/); assert.match(t, /M\\345lestokk 1:5 000/); assert.match(t, /\(N\) Tj/); assert.match(t, /Hogstklasse V/);
+  const uten = Buffer.from(KP.lagKartPdf({ jpeg, bilde: [100, 80], oppsett: KP.oppsett({}), malestokk: 5000, visMalestokk: false, nordpil: false })).toString('latin1');
+  assert.doesNotMatch(uten, /lestokk|\(N\) Tj|Tegnforklaring/);
+});

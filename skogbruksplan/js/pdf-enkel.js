@@ -100,3 +100,5 @@ export function lagPdf(blokker, { tittel = 'Dokument', bunntekst = '' } = {}) {
   const bytes = new Uint8Array(ut.length); for (let i = 0; i < ut.length; i++) bytes[i] = ut.charCodeAt(i) & 255;
   return bytes;
 }
+// Til andre PDF-moduler (js/kartpdf.js): tekst som PDF-streng (WinAnsi) og tekstbredde i punkt.
+export { pdfStreng, bredde as tekstBredde };
