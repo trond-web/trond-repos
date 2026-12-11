@@ -4475,7 +4475,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -6769,4 +6769,97 @@ test('Kulturminner til kartbilde og PDF: serveren slipper bare gjennom kartbilde
   const proxy = K.lagKulturminneProxy({ hent }); await proxy(url); await proxy(url); assert.equal(kall, 1);
   const html = K.lagKulturminneProxy({ hent: async () => ({ ok: true, headers: new Map([['content-type', 'text/html']]), arrayBuffer: async () => new ArrayBuffer(0) }) });
   await assert.rejects(html(url));
+});
+
+test('Miljøfilter: standarden gir samme utvalg som før, og admin kan snevre inn eller skjule kilder', async () => {
+  const MF = await import('../js/miljofilter.js');
+  const N = await import('../js/naturdata.js');
+  const P = await import('../js/pefc-data.js');
+  const A = await import('../js/artsfilter.js');
+  try {
+    MF.settMiljofilter(null);
+    // Standarden = utvalget som lå fast i koden før filteret kom
+    assert.equal(MF.artWhere(), "roedlisteStatus LIKE 'CR%' OR roedlisteStatus LIKE 'EN%' OR roedlisteStatus LIKE 'VU%' OR roedlisteStatus LIKE 'NT%' OR prioritertArt=1 OR funksjon IN (3,7,8)");
+    assert.equal(MF.hb13Where(), "Opphav = 'Naturtyper på land og i ferskvann (HB13)' AND Verdikategori IN ('Svært stor verdi','Stor verdi','Middels verdi')");
+    assert.equal(MF.friluftWhere(), "omraadeverdi IN ('sværtViktigFriluftslivsområde','viktigFriluftslivsområde')");
+    assert.deepEqual(MF.ninEksport(), { tjeneste: 'naturtyper_nin', lag: 'show:2,3,4,5,6,7', defs: { 5: 'UK_Truet=1 OR UK_NærTruet=1', 6: 'UK_Truet=1 OR UK_NærTruet=1', 7: 'UK_Truet=1 OR UK_NærTruet=1' } });
+    assert.equal(MF.artskartStatus(), 'CR,EN,VU,NT,DD');
+    assert.deepEqual(MF.avvik(MF.STANDARD), []);
+    // Rensing: ukjente kilder og verdier fjernes, manglende felt får standard
+    const r = MF.rensFilter({ x: { vis: false }, nin: { maksKvalitet: 9, truet: 'ja' }, art: { rodliste: ['EN', 'XX', 'CR', 'EN'], funksjoner: ['8', 99] }, hb13: { verdier: "'; DROP" } });
+    assert.equal(r.x, undefined); assert.equal(r.nin.maksKvalitet, 3); assert.equal(r.nin.truet, true);
+    assert.deepEqual(r.art.rodliste, ['CR', 'EN']); assert.deepEqual(r.art.funksjoner, [8]); assert.deepEqual(r.hb13.verdier, MF.STANDARD.hb13.verdier);
+    // Snevrere filter: bare svært høy/høy NiN uten truede, bare CR, ingen prioriterte, ingen funksjoner
+    MF.settMiljofilter({ nin: { maksKvalitet: 2, truet: false }, art: { rodliste: ['CR'], prioritert: false, funksjoner: [] } });
+    assert.equal(N.EKSPORT.nin.lag, 'show:2,3'); assert.deepEqual(N.EKSPORT.nin.defs, {});
+    assert.equal(N.EKSPORT.art.defs[0], "roedlisteStatus LIKE 'CR%'");
+    assert.equal(N.viktigNin({ kvalitet: 3, truet: true }), false); assert.equal(N.viktigNin({ kvalitet: 2 }), true);
+    assert.equal(N.viktigArt({ rodliste: 'EN', prioritert: true, funksjon: 8 }), false); assert.equal(N.viktigArt({ rodliste: 'CR' }), true);
+    assert.equal(MF.ninMedPefc(null), true); assert.equal(MF.ninMedPefc(3), false);
+    assert.deepEqual(MF.avvik(MF.miljofilter()), ['nin', 'art']);
+    // Tomt utvalg gir ingen treff, ikke alt
+    MF.settMiljofilter({ art: { rodliste: [], prioritert: false, funksjoner: [] }, friluft: { verdier: [] } });
+    assert.equal(MF.artWhere(), '1=0'); assert.equal(MF.friluftWhere(), '1=0');
+    // Skjulte kilder hentes ikke
+    let kall = 0; const hent = async () => { kall++; return { ok: true, json: async () => ({ features: [] }) }; };
+    MF.settMiljofilter({ kultur: { vis: false }, artskart: { vis: false } });
+    assert.deepEqual(await P.hentKulturminner([10, 60, 10.1, 60.1], { hent }), []);
+    const af = await A.hentForEiendom({ type: 'Polygon', coordinates: [[[10, 60], [10.01, 60], [10.01, 60.01], [10, 60.01], [10, 60]]] }, { hent });
+    assert.equal(af.avslatt, true); assert.equal(kall, 0);
+    // Appen henter filteret fra serveren og husker det til neste gang uten nett
+    const lager = new Map(); const ls = { getItem: (k) => lager.get(k) ?? null, setItem: (k, v) => lager.set(k, v) };
+    await MF.hentMiljofilter('https://x', { hent: async (u) => { assert.equal(u, 'https://x/api/miljofilter'); return { ok: true, json: async () => ({ filter: { vern: { vis: false } } }) }; }, lager: ls });
+    assert.equal(MF.vis('vern'), false); assert.equal(MF.vis('kultur'), true);
+    MF.settMiljofilter(null);
+    await MF.hentMiljofilter('', { hent: async () => { throw new Error('uten nett'); }, lager: ls });
+    assert.equal(MF.vis('vern'), false);
+  } finally { MF.settMiljofilter(null); }
+});
+
+test('Miljødata i admin: overvåking av kildene, og bare administrator kan endre filteret', async () => {
+  const MO = await import('../miljo-overvaking.js');
+  const MF = await import('../js/miljofilter.js');
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const fil = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'miljo-')), 'miljofilter.json');
+  const spurt = [];
+  const hent = async (url) => {
+    spurt.push(url); const u = new URL(url);
+    if (u.hostname === 'kart.miljodirektoratet.no') { if (url.includes('vern/')) return { ok: false, status: 503 }; const w = u.searchParams.get('where'); return { ok: true, json: async () => ({ count: w === '1=1' || w.startsWith("Opphav") && !w.includes('AND (') ? 1000 : 250 }) }; }
+    if (u.hostname === 'api.ra.no') return { ok: true, json: async () => ({ numberMatched: 42 }) };
+    if (u.hostname === 'artskart.artsdatabanken.no') return { ok: true, json: async () => ({ TotalCount: u.searchParams.get('filter.status') ? 7 : 70 }) };
+    if (u.hostname === 'kart.ra.no') return { ok: true, headers: new Map([['content-type', 'image/png']]), arrayBuffer: async () => new ArrayBuffer(4) };
+    return { ok: true, text: async () => 'Nokkelbiotop "value"' };
+  };
+  try {
+    const m = MO.lagMiljoOvervaking({ fil, hent });
+    const s = await m.sjekk();
+    const k = Object.fromEntries(s.kilder.map((x) => [x.id, x]));
+    assert.equal(k.vern.status, 'feil'); assert.match(k.vern.siste.melding, /503/);
+    assert.equal(k.nin.status, 'ok'); assert.equal(k.nin.siste.antall, 1000); assert.equal(k.nin.siste.filtrert, 250);
+    assert.equal(k.kultur.siste.antall, 42); assert.equal(k.artskart.siste.filtrert, 7); assert.equal(k.mis.status, 'ok');
+    assert.equal(k.nin.oppetid24, 100); assert.equal(k.vern.oppetid24, 0);
+    assert.ok(spurt.every((u) => !/bruker|epost|@/.test(u)), 'sjekkene sender ingen brukeropplysninger');
+    // API: åpent filter, admin-stier krever administrator
+    const kjor = (metode, url, { admin = 'admin@x.no', kropp } = {}) => new Promise((ok) => {
+      const h = {}; const req = { method: metode, url, headers: {}, on: (e, f) => { h[e] = f; if (e === 'end') setTimeout(() => { if (kropp) h.data?.(Buffer.from(JSON.stringify(kropp))); f(); }, 0); } };
+      const res = { writeHead(st, hd) { this.status = st; this.hoder = hd; }, end(b) { ok({ status: this.status, hoder: this.hoder, json: JSON.parse(b) }); } };
+      const svar = MO.miljoApi(m, { erAdmin: () => admin }, req, res, new URL(url, 'http://x').pathname);
+      if (!svar) ok(null);
+    });
+    assert.equal(await kjor('GET', '/api/annet'), null);
+    const apen = await kjor('GET', '/api/miljofilter', { admin: null }); assert.equal(apen.status, 200); assert.deepEqual(apen.json.filter, MF.rensFilter());
+    assert.equal((await kjor('GET', '/api/admin/miljo', { admin: null })).status, 401);
+    assert.equal((await kjor('PUT', '/api/admin/miljo/filter', { admin: false, kropp: { filter: { vern: { vis: false } } } })).status, 403);
+    const lagret = await kjor('PUT', '/api/admin/miljo/filter', { kropp: { filter: { vern: { vis: false }, nin: { maksKvalitet: 2 } } } });
+    assert.equal(lagret.status, 200); assert.equal(lagret.json.av, 'admin@x.no'); assert.deepEqual(lagret.json.avvik, ['vern', 'nin']);
+    assert.equal((await kjor('GET', '/api/miljofilter', { admin: null })).json.filter.vern.vis, false);
+    // Lagret på disk og lest inn igjen ved omstart
+    const m2 = MO.lagMiljoOvervaking({ fil, hent }); assert.equal(m2.filter().nin.maksKvalitet, 2); assert.equal(m2.status().av, 'admin@x.no');
+    assert.equal(m2.status().kilder.find((x) => x.id === 'nin').historikk.length, 1);
+    // Innsyn og sletting av administratoren som endret filteret
+    assert.ok(m2.eksport('admin@x.no')); assert.equal(m2.eksport('annen@x.no'), null);
+    m2.slettBruker('admin@x.no'); assert.equal(m2.status().av, null);
+    const std = await kjor('PUT', '/api/admin/miljo/filter', { kropp: { standard: true } }); assert.deepEqual(std.json.avvik, []);
+    assert.equal((await kjor('DELETE', '/api/admin/miljo/filter')).status, 405);
+  } finally { MF.settMiljofilter(null); }
 });

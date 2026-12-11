@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.79.0 – 🌿 Miljødata: overvåking og filter i admin (2026-12-11)
+
+*Nytt.* Admin viser nå status for alle miljødatakildene: nøkkelbiotoper, verneområder, naturtyper, arter, friluftsliv, kulturminner, artsfunn og rødlista. Du ser om kilden er i drift, svartid, oppetid og hvor mange objekter som vises. Administrator kan også velge hvilke miljødata som vises i kart, PEFC, kommuneanalyse og artsfilter. Standardfilteret er det samme utvalget som før. Personvernerklæringen er oppdatert (versjon 1.31).
+
 ## 2.78.5 – 🖼 Riktig kartlagliste i LES_MEG (2026-12-11)
 
 *Rettet.* Kartlag som ikke kunne tas med i det georefererte kartbildet, sto likevel under «Kartlag» i LES_MEG.txt. Nå står de under «Ikke med».

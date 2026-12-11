@@ -26,6 +26,7 @@ import { lagTommerpriser, tommerpriserApi } from './tommerpriser.js';
 import { lagTrehoyde, trehoydeApi, lagBegrensning } from './trehoyde.js';
 import { lagSentinel2, sentinel2Api } from './sentinel2.js';
 import { lagKulturminneProxy, kulturminneApi } from './kulturminne-proxy.js';
+import { lagMiljoOvervaking, miljoApi } from './miljo-overvaking.js';
 
 const ROT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8080;
@@ -46,7 +47,7 @@ const TYPER = {
   '.bin': 'application/octet-stream', // skogskadeatlaset EFDA (data/efda, pakket med gzip)
 };
 // Mapper og filer som ikke skal publiseres.
-const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|package(-lock)?\.json|railway\.json)$|\/\./;
+const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|package(-lock)?\.json|railway\.json)$|\/\./;
 const KOMPRIMER = /^(text\/|application\/(json|geo\+json|manifest\+json)|image\/svg)/;
 
 const SIKKERHET = {
@@ -121,11 +122,11 @@ const innlogging = lagInnlogging({
   bruker: process.env.APP_BRUKER || '', passord: process.env.APP_PASSORD || '', hemmelighet: process.env.APP_HEMMELIGHET || '',
   registrering: process.env.APP_REGISTRERING === '1', fil: process.env.BRUKER_FIL || null, admin: process.env.APP_ADMIN || '', kode: process.env.APP_REGISTRERINGSKODE || '',
   sendEpost: lagEpostSender({ nokkel: process.env.EPOST_NOKKEL || '', fra: process.env.EPOST_FRA || '' }),
-  ekstraBruker: (u) => ({ sky: sky.bruk(u) }), vedSlett: (u, b) => { sky.slettBruker(u); feltoppdrag?.slettBruker(u); apiNokler.slettForBruker(u); nettverk?.slettBruker(u); tilbakemelding?.slettBruker(u); produksjonsplan?.slettBruker(u); tommerpriser?.slettBruker(u); if (b?.profil?.bilde) profilbilder.slett(b.profil.bilde); },
+  ekstraBruker: (u) => ({ sky: sky.bruk(u) }), vedSlett: (u, b) => { sky.slettBruker(u); feltoppdrag?.slettBruker(u); apiNokler.slettForBruker(u); nettverk?.slettBruker(u); tilbakemelding?.slettBruker(u); produksjonsplan?.slettBruker(u); tommerpriser?.slettBruker(u); miljo?.slettBruker(u); if (b?.profil?.bilde) profilbilder.slett(b.profil.bilde); },
   // «Slett alle mine data» (kontoen beholdes): planer i skyen med papirkurv og historikk, oppdrag, produksjonsplan og tømmerprisbidrag.
   vedTom: (u) => { sky.tom(u); feltoppdrag?.slettBruker(u); produksjonsplan?.slettBruker(u); tommerpriser?.slettBruker(u); },
   // Innsyn/dataportabilitet: planlisten i skyen (planene eksporteres fra appen) og nettverket med chat.
-  eksport: (u) => ({ apiNokler: apiNokler.forBruker(u), skylagring: { ...sky.bruk(u), planer: [...sky.liste(u), ...sky.liste(u, { slettede: true })] }, nettverk: nettverk?.eksport(u) || null, feltoppdrag: feltoppdrag?.eksport(u) || [], tilbakemeldinger: tilbakemelding?.eksport(u) || [], produksjonsplan: produksjonsplan?.eksport(u) || null, tommerpriser: tommerpriser?.eksport(u) || null, profilbilde: (() => { const id = innlogging.lager?.hent(u)?.profil?.bilde; return id ? profilbilder.dataUrl(id) : null; })() }),
+  eksport: (u) => ({ apiNokler: apiNokler.forBruker(u), miljofilter: miljo?.eksport(u) || null, skylagring: { ...sky.bruk(u), planer: [...sky.liste(u), ...sky.liste(u, { slettede: true })] }, nettverk: nettverk?.eksport(u) || null, feltoppdrag: feltoppdrag?.eksport(u) || [], tilbakemeldinger: tilbakemelding?.eksport(u) || [], produksjonsplan: produksjonsplan?.eksport(u) || null, tommerpriser: tommerpriser?.eksport(u) || null, profilbilde: (() => { const id = innlogging.lager?.hent(u)?.profil?.bilde; return id ? profilbilder.dataUrl(id) : null; })() }),
 });
 // Låst ute som administrator? Sett ADMIN_TILBAKESTILL=<e-post/brukernavn> på Railway. Ved oppstart skrives en lenke for
 // nytt passord (24 timer, én gang) i loggen. Fjern variabelen etterpå – hver omstart lager en ny lenke.
@@ -177,6 +178,10 @@ const sentinel2Grense = lagBegrensning({ perMinutt: 600 });
 // Kulturminner fra Riksantikvaren til kartbilde og PDF (kulturminne-proxy.js): kart.ra.no tillater ikke CORS. KULTURMINNER=0 slår det av.
 const kulturminner = process.env.KULTURMINNER === '0' ? null : lagKulturminneProxy();
 const kulturminneGrense = lagBegrensning({ perMinutt: 300 });
+// Overvåking av miljødatakildene og miljøfilteret som administrator styrer (miljo-overvaking.js). MILJO_OVERVAKING=0 slår av
+// sjekkene; filteret er da standard.
+const miljo = process.env.MILJO_OVERVAKING === '0' ? null : lagMiljoOvervaking({ fil: process.env.MILJOFILTER_FIL || iData('miljofilter.json') });
+miljo?.start();
 if (innlogging.registrering && !innlogging.permanent) console.warn('BRUKER_FIL er ikke satt – registrerte brukere forsvinner når serveren startes på nytt.');
 // John Deere Operations Center (se jd-relay.js). Uten JD_CLIENT_ID/JD_CLIENT_SECRET svarer /api/jd/status at det ikke er satt opp.
 const jdRelay = lagJdRelay({ klientId: process.env.JD_CLIENT_ID || '', hemmelighet: process.env.JD_CLIENT_SECRET || '', tilbakeUrl: process.env.JD_REDIRECT || '', api: process.env.JD_API || JD_SANDKASSE, fil: process.env.JD_FIL || iData('jd.json') });
@@ -214,6 +219,7 @@ const server = http.createServer(async (req, res) => {
   if (erMottakerKall(req.method, sti, '/api/tommer') && tilbudApi(tommerRelay, req, res, sti, SIKKERHET, '/api/tommer')) return;
   if (trehoydeApi(trehoyde, req, res, sti, SIKKERHET, corsFor, trehoydeGrense)) return;
   if (sentinel2Api(sentinel2, req, res, sti, SIKKERHET, corsFor, sentinel2Grense)) return;
+  if (miljoApi(miljo, { erAdmin: (q) => { const o = innlogging.fraForesporsel(q); return o ? (innlogging.erAdmin(o.u) ? o.u : false) : null; }, cors: corsFor }, req, res, sti, SIKKERHET)) return;
   if (kulturminneApi(kulturminner, req, res, sti, SIKKERHET, corsFor, kulturminneGrense)) return;
   if (krevInnlogging(innlogging, req, res, sti, SIKKERHET)) return;
   // Tilbudsforespørsler kan gå til innkjøpere/entreprenører i nettverket: de får dem i innboksen og som melding i chatten.

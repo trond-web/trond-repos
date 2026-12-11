@@ -114,6 +114,7 @@ import { lagPlanSynk, merkSlettet, lenkeMedKode, API as SYNK_API } from './plan-
 import { KART as PLAN_KART, GRUPPER as PLAN_GRUPPER, hent as hentArealplan, analyser as analyserArealplan, vurdering as planVurdering, bestandTekst as planBestandTekst, punktUrl as planPunktUrl, tolkPunkt as tolkPlanPunkt, formalInfo } from './arealplan.js';
 import * as NABO from './naboeiendommer.js';
 import * as NATUR from './naturdata.js';
+import { hentMiljofilter, vedEndring as vedMiljofilter, vis as visMiljo } from './miljofilter.js';
 import * as KULTUR from './kulturminner.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, mb as skyMb, merkSky, erForTomt } from './sky.js';
 import { lagSatellittVisning, bestandStripeHtml, SATELLITT_AAR, SISTE_SATELLITTAAR } from './satellitt.js';
@@ -269,6 +270,18 @@ function initKart() {
   if (kv !== '0') kulturLag.addTo(kart);
   kart.on('overlayadd overlayremove', (e) => { if (e.layer === kulturLag) { try { localStorage.setItem(KULTUR_LS, kart.hasLayer(kulturLag) ? '1' : '0'); } catch { /* privat modus */ } } });
   kart.on('overlayadd overlayremove', (e) => { if (e.layer === ninLag || e.layer === artLag) { try { localStorage.setItem(NATUR_LS, kart.hasLayer(ninLag) || kart.hasLayer(artLag) ? '1' : '0'); } catch { /* privat modus */ } } });
+  // Miljøfilteret (admin): skjulte kilder tas ut av kartet og lagvelgeren, og NiN/arter tegnes på nytt med nytt utvalg.
+  const MILJO_KART = [[ninLag, 'nin', '🌿 Naturtyper (NiN, Miljødirektoratet)', () => lesNatur() !== '0'], [artLag, 'art', '🦉 Arter av nasjonal forvaltningsinteresse', () => lesNatur() !== '0'], [kulturLag, 'kultur', '🏛 Kulturminner (Riksantikvaren)', () => { try { return localStorage.getItem(KULTUR_LS) !== '0'; } catch { return true; } }]];
+  const skjultAvFilter = new Set();
+  const brukMiljofilter = () => {
+    for (const [lag, id, navn, paa] of MILJO_KART) {
+      if (!visMiljo(id)) { if (!skjultAvFilter.has(lag)) { skjultAvFilter.add(lag); lagKontroll.removeLayer(lag); if (kart.hasLayer(lag)) kart.removeLayer(lag); } continue; }
+      if (skjultAvFilter.delete(lag)) { lagKontroll.addOverlay(lag, navn); if (paa()) lag.addTo(kart); }
+      if (lag !== kulturLag && kart.hasLayer(lag)) lag.redraw();
+    }
+    try { tegnLegend(); } catch { /* kartet er ikke ferdig ennå */ }
+  };
+  vedMiljofilter(brukMiljofilter); hentMiljofilter(SYNK_API);
 
   kart.on('click', (e) => {
     if (kartKlikk) { kartKlikk(e.latlng); return; }

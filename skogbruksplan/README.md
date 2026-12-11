@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.78.5** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.79.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -901,6 +901,20 @@ Settes `EPOST_NOKKEL` og `EPOST_FRA` senere, sendes «Glemt passord» automatisk
   - Trykk viser den samme skogen, men anonym.
   - Serveren gir bare antall: `siste24`, `naa` og `timer[24]`. Den gir aldri navn eller e-post.
   - Personvernerklæringen (versjon 1.11) nevner dette under bruksstatistikk.
+
+## 🌿 Miljødata – overvåking og filter (admin, `miljo-overvaking.js`, `js/miljofilter.js`, `js/admin-miljo.js`)
+
+Admin-siden viser status for alle miljødatakildene i løsningen og lar administrator velge hvilke miljødata som vises for alle brukere.
+
+**Kildene** (`KILDER` i `js/miljofilter.js`): nøkkelbiotoper (MiS, NIBIO), verneområder, naturtyper etter DN-håndbok 13, naturtyper (NiN), utvalgte naturtyper, arter av nasjonal forvaltningsinteresse og friluftslivsområder (Miljødirektoratet), kulturminner (Riksantikvaren, både api.ra.no og kartet), artsfunn i Artskart og rødlista (Artsdatabanken).
+
+**Overvåking:** serveren sjekker hver kilde hver halvtime (første gang ett minutt etter oppstart) og husker resultatet i 7 dager i `miljofilter.json` på volumet. For ArcGIS-tjenestene hentes antall objekter totalt og med filteret (`returnCountOnly`), for Riksantikvaren `numberMatched`, for Artskart antall funn i et fast testområde. Admin viser status (i drift, treg over 8 s, feiler), svartid, oppetid siste 24 timer og 7 dager, antall objekter, andel med filteret og de siste sjekkene. «Sjekk nå» kjører en ny runde. Sjekkene sender ingen opplysninger om brukere. `MILJO_OVERVAKING=0` slår av overvåkingen, og da gjelder standardfilteret.
+
+**Filteret:** per kilde «Vis i løsningen», og for naturtyper (HB13 og NiN), arter, friluftsliv og Artskart hvilke verdier, kvaliteter, rødlistekategorier og funksjonsområder som tas med. ★ markerer standarden, som er utvalget slik det var før filteret kom (`STANDARD`). Kilder som avviker fra standarden, merkes. «Tilbakestill til standard» setter alt tilbake.
+- Filteret gjelder kartlagene (NiN, arter, kulturminner) i fullversjonen og SkogIQ Felt, PEFC-miljødata, kommuneanalysen, driftsveg, AR i felt og artsfilteret i bestandet.
+- Appen henter filteret fra `/api/miljofilter` (åpent) ved oppstart og husker det i nettleseren til bruk uten nett. En skjult kilde tas ut av kartet og lagvelgeren.
+- Nøkkelbiotoper og miljøfigurer som eieren har i egen plan, vises alltid. Punktoppslag i kartet viser alt på stedet.
+- `GET /api/admin/miljo`, `PUT /api/admin/miljo/filter` og `POST /api/admin/miljo/sjekk` er bare for administrator. Det lagres når og av hvilken administrator filteret sist ble endret (slettes med kontoen og er med i innsynet).
 
 ## Sikkerhetskopi (`backup.js`, admin.html, `verktoy/gjenopprett-backup.mjs`)
 

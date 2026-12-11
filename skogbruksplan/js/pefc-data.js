@@ -7,6 +7,7 @@ import { geoTilUtm } from './proj.js';
 import { hentNibioKml } from './nibio-vektor.js';
 import { parseKml } from './kommuneanalyse.js';
 import { overlapper } from './pefc.js';
+import * as MF from './miljofilter.js';
 
 const MD = 'https://kart.miljodirektoratet.no/arcgis/rest/services';
 // Hvilke PEFC-kravpunkter hver kilde brukes til.
@@ -52,6 +53,7 @@ async function arcgis(hent, tjeneste, bb, where = '1=1') {
 
 // Kulturminner (sikringssoner) fra Riksantikvaren i boksen bb = [minLon, minLat, maxLon, maxLat]. Brukes også av AR i felt.
 export async function hentKulturminner(bb, { hent = fetch } = {}) {
+  if (!MF.vis('kultur')) return []; // skjult i miljøfilteret (admin)
   const alle = [];
   let url = `https://api.ra.no/LokaliteterEnkeltminnerOgSikringssoner/collections/sikringssoner/items?f=json&limit=500&bbox=${bb.join(',')}`;
   for (let side = 0; url && side < 20; side++) {
@@ -88,6 +90,7 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
   };
   const rekkefolge = []; const venter = []; let ferdig = 0;
   const steg = (id, navn, eier, fn) => {
+    if (!MF.vis(id)) return; // slått av i miljøfilteret (admin)
     rekkefolge.push(id);
     kilder[id] = { id, navn, eier, hentet: new Date().toISOString(), antall: 0, dataFra: null, dataTil: null, feil: null, krav: KILDE_KRAV[id] };
     venter.push((async () => { try { await fn(leggFor(id)); } catch (e) { kilder[id].feil = e.message; feil.push(`${navn}: ${e.message}`); } logg(`${++ferdig} av ${rekkefolge.length} miljøkilder ferdig (sist: ${navn})`); })());
@@ -105,7 +108,7 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
   steg('hb13', 'Naturtyper (DN-håndbok 13)', 'Miljødirektoratet', async (legg) => {
     // Miljødirektoratet fjernet tjenesten naturtyper_hb13 i 2026. DN-håndbok 13-lokalitetene ligger nå i naturtyper_kuverdi
     // med verdi etter veilederen M-1941: A (svært viktig) ≈ stor eller svært stor verdi, B (viktig) ≈ middels verdi.
-    const hb13 = "Opphav = 'Naturtyper på land og i ferskvann (HB13)' AND Verdikategori IN ('Svært stor verdi','Stor verdi','Middels verdi')";
+    const hb13 = MF.hb13Where(); // miljøfilteret; standard: svært stor, stor og middels verdi
     for (const f of await arcgis(hent, 'naturtyper_kuverdi/MapServer/0', bb, hb13)) {
       const p = f.properties; const verdi = p.Verdikategori === 'Middels verdi' ? 'B' : 'A';
       legg('naturtype', `${p['Områdenavn'] || p.Naturtype || 'Naturtype'}${p['Områdenavn'] && p.Naturtype ? ` (${p.Naturtype})` : ''} – ${HB13_NAVN[verdi]}, ${String(p.Verdikategori || '').toLowerCase()}`, f.geometry, { verdi, kildeId: `hb13-${p.KuverdiNaturtypeId || p.OBJECTID}`, lenke: p.FaktaarkLokalitet || p.Faktaark }, p.Registreringsdato);
@@ -114,7 +117,7 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
   steg('nin', 'Naturtyper (NiN)', 'Miljødirektoratet', async (legg) => {
     for (const f of await arcgis(hent, 'naturtyper_nin/MapServer/0', bb)) {
       const p = f.properties; const kv = Number(p.Lokalitetskvalitet);
-      if (kv && kv > 3) continue; // moderat kvalitet eller bedre
+      if (!MF.ninMedPefc(kv)) continue; // miljøfilteret; standard: moderat kvalitet eller bedre
       legg('naturtype', `${p.Naturtype} (${p['Områdenavn'] || 'NiN'}) – ${NIN_KVALITET[kv] || 'ikke kvalitetsvurdert'}`, f.geometry, { kildeId: `nin-${p.NiNID}`, lenke: p.Faktaark }, p.Kartleggingsdato);
     }
   });
@@ -125,13 +128,13 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
     for (const f of await arcgis(hent, 'artfunksjon/MapServer/0', bb)) {
       const p = f.properties;
       const rl = String(p.roedlisteStatus || '').replace(/[^A-Z]/g, ''); // f.eks. «NTº»
-      const viktig = ['CR', 'EN', 'VU', 'NT'].includes(rl) || Number(p.prioritertArt) === 1 || [3, 7, 8].includes(Number(p.funksjon));
-      if (!viktig) continue; // f.eks. store beiteområder for elg tas ikke med
+      const viktig = MF.artMed({ rodliste: rl, prioritert: Number(p.prioritertArt) === 1, funksjon: p.funksjon });
+      if (!viktig) continue; // miljøfilteret; // f.eks. store beiteområder for elg tas ikke med
       legg('artsomrade', `${p.norskNavn || 'Art'} – ${ARTSFUNKSJON[p.funksjon] || 'funksjonsområde'}${rl ? ` (${rl})` : ''}${Number(p.prioritertArt) === 1 ? ', prioritert art' : ''}`, f.geometry, { kildeId: `art-${p.artForekomstId}`, lenke: p.faktaark }, p.registreringsDato);
     }
   });
   steg('friluft', 'Friluftslivsområder', 'Miljødirektoratet', async (legg) => {
-    for (const f of await arcgis(hent, 'friluftsliv_kartlagt/MapServer/0', bb, "omraadeverdi IN ('sværtViktigFriluftslivsområde','viktigFriluftslivsområde')")) {
+    for (const f of await arcgis(hent, 'friluftsliv_kartlagt/MapServer/0', bb, MF.friluftWhere())) { // miljøfilteret; standard: svært viktige og viktige
       const p = f.properties;
       legg('friluftsomrade', `${p.omraadenavn || 'Friluftslivsområde'} – ${p.omraadeverdi === 'sværtViktigFriluftslivsområde' ? 'svært viktig' : 'viktig'}`, f.geometry, { kildeId: `fri-${p.id || p.omraadenavn}`, lenke: p.faktaark }, p.datafangst_dato);
     }

@@ -3,6 +3,7 @@
 import { RAILWAY, gyldigToken } from './innlogging.js';
 import { lagAdminApi } from './admin-api.js';
 import { skogKort } from './admin-skog.js';
+import { lagAdminMiljo } from './admin-miljo.js';
 const ROLLENAVN = { skogeier: 'Skogeier/gårdbruker', entreprenor: 'Entreprenør', innkjoper: 'Innkjøper', radgiver: 'Rådgiver / regnskapsfører', offentlig: 'Offentlig' };
 
 const API = /github\.io$/.test(location.hostname) ? RAILWAY : '';
@@ -71,7 +72,8 @@ function vis(d) {
 }
 
 const adminApi = lagAdminApi({ API: /github\.io$/.test(location.hostname) ? RAILWAY : '', hode: () => (gyldigToken() ? { Authorization: `Bearer ${gyldigToken()}` } : {}) });
-async function last() { if (document.activeElement?.matches?.('[data-tb-svar]') || document.activeElement?.closest?.('#apiProv, #apiNyNokkel') || document.querySelector('dialog[open]')) return; /* ikke oppdater mens et svar skrives */ try { const d = await hent(); if (d) { vis(d); visBackup(); visTilbakemeldinger(); adminApi.vis(); } } catch (e) { $('#innhold').innerHTML = `<div class="kort feil">${esc(e.message)}</div>`; } }
+const miljo = lagAdminMiljo({ API, hode });
+async function last() { if (document.activeElement?.matches?.('[data-tb-svar]') || document.activeElement?.closest?.('#apiProv, #apiNyNokkel') || document.querySelector('dialog[open]')) return; /* ikke oppdater mens et svar skrives */ try { const d = await hent(); if (d) { vis(d); visBackup(); visTilbakemeldinger(); adminApi.vis(); miljo.last(); } } catch (e) { $('#innhold').innerHTML = `<div class="kort feil">${esc(e.message)}</div>`; } }
 
 // Tilbakemeldinger og forbedringsforslag (tilbakemelding.js): snitt av stjerner, fordeling, filter, status og svar.
 const TB_TYPE = { forslag: '💡 Forslag', feil: '🪲 Feil', ros: '🌸 Ros', annet: '🦉 Annet' };
