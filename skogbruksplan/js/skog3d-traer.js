@@ -100,7 +100,7 @@ export function lagTremodeller(THREE, { varianter = 3 } = {}) {
     R: farg(blob(0, 9, [0, 0.55, 0], [0.5, 0.42, 0.5], 0.25), () => [0.25, 0.42, 0.15]),
     S: stubbeTopp(),
   };
-  const enkelStamme = { G: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1).translate(0, 0.5, 0), () => [0.3, 0.24, 0.2]), F: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1).translate(0, 0.5, 0), () => [0.6, 0.38, 0.22]), L: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1).translate(0, 0.5, 0), () => [0.85, 0.84, 0.8]), R: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1).translate(0, 0.5, 0), () => [0.42, 0.4, 0.36]), S: farg(new THREE.CylinderGeometry(0.32, 0.4, 1, 5, 1).translate(0, 0.5, 0), () => [0.36, 0.28, 0.21]) };
+  const enkelStamme = { G: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1, true).translate(0, 0.5, 0), () => [0.3, 0.24, 0.2]), F: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1, true).translate(0, 0.5, 0), () => [0.6, 0.38, 0.22]), L: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1, true).translate(0, 0.5, 0), () => [0.85, 0.84, 0.8]), R: farg(new THREE.CylinderGeometry(0.3, 0.5, 1, 4, 1, true).translate(0, 0.5, 0), () => [0.42, 0.4, 0.36]), S: farg(new THREE.CylinderGeometry(0.32, 0.4, 1, 5, 1).translate(0, 0.5, 0), () => [0.36, 0.28, 0.21]) };
   return {
     krone: { G: [...Array(varianter)].map((_, v) => granKrone(v)), F: [...Array(varianter)].map((_, v) => furuKrone(v)), L: [...Array(varianter)].map((_, v) => bjorkKrone(v)), R: [...Array(varianter)].map((_, v) => rognKrone(v)), S: [stubbeTopp()] },
     stamme: { G: granStamme(), F: furuStamme(), L: bjorkStamme(), R: rognStamme(), S: stubbeStamme() },
@@ -111,7 +111,7 @@ export function lagTremodeller(THREE, { varianter = 3 } = {}) {
 // Merking i arbeidsinstruksen for ungskogpleie: fargen på hele treet (stamme og krone) ganges med disse.
 export const MERKE_FARGE = { fjern: [2.5, 0.5, 0.42], ros: [2, 1.35, 0.35], behold: [0.8, 1.25, 0.85] };
 // Instanser med LOD. traer: [{ x, z, y (bakke), h, kroneStart, kroneBredde, art, merke? }] i scenekoordinater.
-export function lagTreLag(THREE, scene, traer, { naer = 60 } = {}) {
+export function lagTreLag(THREE, scene, traer, { naer = 45 } = {}) {
   const mod = lagTremodeller(THREE);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const matKrone = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -135,14 +135,16 @@ export function lagTreLag(THREE, scene, traer, { naer = 60 } = {}) {
   const c = new THREE.Color();
   const settInn = (meshen, k, i, kilde) => { meshen.instanceMatrix.array.set(kilde.subarray(i * 16, i * 16 + 16), k * 16); meshen.setColorAt(k, c.setRGB(farge[i * 3], farge[i * 3 + 1], farge[i * 3 + 2])); };
   let sist = null;
-  function oppdater(x, z, { tvang = false, avstand = naer } = {}) {
-    if (!tvang && sist && Math.hypot(x - sist[0], z - sist[1]) < 6) return;
-    sist = [x, z]; const n2 = avstand * avstand;
+  // synlig: trær lenger unna enn dette er helt skjult i tåka (samme farge som himmelen) og tegnes ikke.
+  function oppdater(x, z, { tvang = false, avstand = naer, synlig = Infinity } = {}) {
+    if (!tvang && sist && Math.hypot(x - sist[0], z - sist[1]) < 6 && sist[2] === synlig) return;
+    sist = [x, z, synlig]; const n2 = avstand * avstand; const s2 = (synlig + 5) * (synlig + 5);
     for (const g of Object.values(grupper)) {
       let ns = 0; let es = 0; const nk = g.krone.map(() => 0);
       for (const i of g.ider) {
         const dx = traer[i].x - x; const dz = traer[i].z - z;
-        if (dx * dx + dz * dz < n2) { const v = i % g.krone.length; settInn(g.stamme, ns++, i, mStamme); settInn(g.krone[v], nk[v]++, i, mKrone); } else { settInn(g.enkelStamme, es, i, mStamme); settInn(g.enkel, es++, i, mKrone); }
+        const d2 = dx * dx + dz * dz; if (d2 > s2) continue;
+        if (d2 < n2) { const v = i % g.krone.length; settInn(g.stamme, ns++, i, mStamme); settInn(g.krone[v], nk[v]++, i, mKrone); } else { settInn(g.enkelStamme, es, i, mStamme); settInn(g.enkel, es++, i, mKrone); }
       }
       g.stamme.count = ns; g.enkelStamme.count = es; g.enkel.count = es; g.krone.forEach((k, v) => { k.count = nk[v]; });
       for (const k of [g.stamme, g.enkelStamme, g.enkel, ...g.krone]) { k.instanceMatrix.needsUpdate = true; if (k.instanceColor) k.instanceColor.needsUpdate = true; }

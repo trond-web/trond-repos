@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.78.3 – 🥽 Lettere virtuell skog (2026-12-11)
+
+*Forbedret.* Den virtuelle skogen tegner nå under halvparten så mange trekanter, så den går jevnere på store eiendommer, på mobil og i VR-briller. Bakkeplantene er detaljerte bare nærmest deg og blir enklere og glissere lenger ut. Trærne får den detaljerte modellen innen 45 m (35 m i VR), og trær som uansett er skjult i tåka tegnes ikke.
+
 ## 2.78.2 – 🌲 Bestandene kommer med på store eiendommer (2026-12-11)
 
 *Rettet.* På noen eiendommer med mange bestand ble bare en del av bestandene fra den tidligere skogbruksplanen og SR16 med når planen ble laget. Resten ble fylt inn som store bestand uten data. Flatene fra NIBIO kobles nå riktig til egenskapene sine også når NIBIOs kart tegner dem i en annen rekkefølge enn listen. Lag planen på nytt for å få alle bestandene.
