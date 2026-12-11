@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.78.1 – 🗺 Kartbilde og PDF viser det du ser i kartet (2026-12-11)
+
+*Forbedret.* Georeferert bilde og PDF tar nå med alle kartlagene som er slått på i kartet, med samme farger, streker, skravur og rekkefølge: bestand og bestandsnummer, eiendomsgrense, nøkkelbiotoper, uproduktiv mark, kantsoner, veier, naturtyper, arter, SR16, markfuktighet, bratthet, arealplaner, egne lag og mer. Bakgrunnen er som standard grunnkartet du har valgt (også ØK-kart og satellitt). Du kan krysse av hvilke kartlag som skal med. PDF-en får tegnforklaring for hvert kartlag og kildene i bunnteksten. Tillater en tjeneste ikke at kartet brukes i et bilde, får du beskjed om hvilket lag som mangler.
+
 ## 2.78.0 – 🖨 Skriv ut kartet som PDF (2026-12-11)
 
 *Nytt.* Kartbilde har fått valget «PDF for utskrift». Dra ut en rute over området, og velg papir (A4 eller A3), retning og målestokk – eller la SkogIQ.ai velge den minste standard målestokken der hele ruta får plass. Den blå rammen i kartet viser hva som kommer på arket. Du velger selv om arket skal ha tittel, målestokk (målestokkstall og strekmålestokk), tegnforklaring og nordpil. Bunnteksten viser koordinatsystem, kilde og dato. Skriv ut i 100 % (ikke «tilpass til side»), så stemmer målestokken.

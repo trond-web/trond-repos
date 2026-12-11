@@ -12,10 +12,21 @@ const MARG = 10; const PT = 72 / 25.4; // mm → punkt
 
 // Arket og kartrammen (mm, origo nede til venstre). Rammen gir plass til tittel øverst og en stripe nederst med
 // målestokk, tegnforklaring og nordpil – bare det som er valgt.
+// Plassering av tegnforklaringen i kolonner: en overskrift står aldri alene nederst i en kolonne.
+export function legendePlass(legende, kol) {
+  for (let rader = Math.max(1, Math.ceil(legende.length / kol)); ; rader++) {
+    const pos = []; let k = 0; let r = 0;
+    for (const [i, l] of legende.entries()) {
+      if (r >= rader || (l.type === 'overskrift' && r === rader - 1 && i < legende.length - 1)) { k++; r = 0; }
+      pos.push({ k, r }); r++;
+    }
+    if (k < kol) return { rader, pos };
+  }
+}
 export function oppsett({ papir = 'A4', liggende = false, tittel = '', legende = [], malestokk = true, nordpil = true } = {}) {
   const [a, b] = PAPIR[papir] || PAPIR.A4; const W = liggende ? b : a; const H = liggende ? a : b;
   const topp = tittel ? 14 : 0;
-  const kol = liggende ? 4 : 3; const rader = Math.ceil(legende.length / kol);
+  const kol = liggende ? 4 : 3; const rader = legende.length ? legendePlass(legende, kol).rader : 0;
   const stripe = Math.max(malestokk || nordpil ? 16 : 0, legende.length ? 8 + rader * 4.6 : 0) + 7; // + bunntekst
   return { W, H, kol, ramme: { x: MARG, y: MARG + stripe, w: W - 2 * MARG, h: H - 2 * MARG - stripe - topp }, stripe, topp };
 }
@@ -46,7 +57,7 @@ const farge = (rgb) => rgb.map((c) => n(c / 255)).join(' ');
 const tekst = (str, x, y, s, fet = false) => `BT /${fet ? 'F2' : 'F1'} ${s} Tf ${n(x)} ${n(y)} Td ${pdfStreng(rensTekst(str))} Tj ET`;
 const tekstB = (str, s, fet) => tekstBredde(rensTekst(str), s, fet);
 
-// jpeg: Uint8Array, bilde: [bredde, hoyde] i piksler. legende: [{ rgb:[r,g,b], tekst, type: 'flate'|'linje'|'stiplet', kant?:[r,g,b] }].
+// jpeg: Uint8Array, bilde: [bredde, hoyde] i piksler. legende: [{ rgb:[r,g,b], tekst, type: 'flate'|'linje'|'stiplet'|'overskrift', kant?:[r,g,b] }].
 export function lagKartPdf({ jpeg, bilde, oppsett: o, tittel = '', undertittel = '', malestokk = null, visMalestokk = true, legende = [], legendeTittel = 'Tegnforklaring', nordpil = true, bunntekst = '', dokTittel = 'Kart' }) {
   const p = (mm) => n(mm * PT); const c = []; const R = o.ramme;
   // Kartbildet og rammen
@@ -79,11 +90,12 @@ export function lagKartPdf({ jpeg, bilde, oppsett: o, tittel = '', undertittel =
   }
   // Tegnforklaring i kolonner mellom målestokken og nordpila
   if (legende.length) {
-    const bredde = hoyre - x; const kb = bredde / o.kol; const rader = Math.ceil(legende.length / o.kol);
+    const bredde = hoyre - x; const kb = bredde / o.kol; const { pos } = legendePlass(legende, o.kol);
     const topp = bunnY + o.stripe - 7 - 2;
     c.push(`0.1 0.1 0.1 rg ${tekst(legendeTittel, p(x), p(topp - 3), 8, true)}`);
     legende.forEach((l, i) => {
-      const k = Math.floor(i / rader); const r = i % rader; const lx = x + k * kb; const ly = topp - 8 - r * 4.6;
+      const { k, r } = pos[i]; const lx = x + k * kb; const ly = topp - 8 - r * 4.6;
+      if (l.type === 'overskrift') { let t = rensTekst(l.tekst); const maks = (kb - 1) * PT; while (t.length > 3 && tekstB(t, 7, true) > maks) t = `${t.slice(0, -2)}…`; c.push(`0.1 0.1 0.1 rg ${tekst(t, p(lx), p(ly + 0.3), 7, true)}`); return; }
       if (l.type === 'linje' || l.type === 'stiplet') c.push(`q ${farge(l.rgb)} RG 1.4 w ${l.type === 'stiplet' ? '[3 2] 0 d' : ''} ${p(lx)} ${p(ly + 1.4)} m ${p(lx + 6)} ${p(ly + 1.4)} l S Q`);
       else c.push(`${farge(l.rgb)} rg ${farge(l.kant || [40, 40, 40])} RG 0.4 w ${p(lx)} ${p(ly)} ${p(6)} ${p(3)} re B`);
       let t = rensTekst(l.tekst); const maks = (kb - 9) * PT; while (t.length > 3 && tekstB(t, 7) > maks) t = `${t.slice(0, -2)}…`;

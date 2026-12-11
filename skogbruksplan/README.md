@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.78.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.78.1** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -1622,9 +1622,21 @@ En veiviser i tre steg lar skogeieren få pris på en jobb uten å sette seg inn
 I Kartbilde-panelet kan du velge «PDF for utskrift» i stedet for georeferert bilde. Du drar ut en rute og velger papir (A4/A3), retning (etter ruta, stående eller liggende), målestokk og bakgrunn. Disse er valgfrie på arket: tittel (standard er eiendomsnavnet), målestokk, tegnforklaring og nordpil.
 
 - **Målestokk:** «Tilpass ruta» velger den minste standard målestokken (1:500 … 1:100 000) der hele ruta får plass i kartrammen (`tilpassMalestokk`). Utsnittet legges midt i ruta (`kartUtsnitt`). Den blå rammen i kartet viser nøyaktig hva som kommer med.
-- **Kartbildet:** tegnes på samme måte som det georefererte bildet (bakgrunn, bestand, bestandsnummer, eiendomsgrense), i 200 dpi i UTM. Ved svært store ark senkes dpi så bildet holder seg innenfor nettleserens grense.
+- **Kartbildet:** tegnes på samme måte som det georefererte bildet (se «Det du ser i kartet» under), i 200 dpi i UTM. Ved svært store ark senkes dpi så bildet holder seg innenfor nettleserens grense.
 - **Arket:** `lagKartPdf` skriver en PDF uten avhengigheter: kartbildet som JPEG (DCTDecode) i en ramme, og vektortekst og -grafikk (Helvetica, WinAnsi med æøå). Det gir skarp tekst ved utskrift. Under kartet er strekmålestokk med målestokkstall, tegnforklaring i kolonner og nordpil (rutenettnord, siden kartet er i UTM). Nederst står koordinatsystem, kilde og dato.
-- **Tegnforklaring:** følger «Farg etter» (`fargePoster` i `app.js`, som også bygger tegnforklaringen i kartet), pluss bestandsgrense og eiendomsgrense. Fargene blandes med hvitt som i kartet, der bestandene er halvt gjennomsiktige.
+- **Tegnforklaring:** følger «Farg etter» (`fargePoster` i `app.js`, som også bygger tegnforklaringen i kartet), pluss bestandsgrense og eiendomsgrense, og en egen del per kartlag som er med (`kartlagLegende` i `app.js`). Fargene blandes med hvitt etter gjennomsiktigheten i kartet. En overskrift står aldri alene nederst i en kolonne (`legendePlass`).
+
+### Det du ser i kartet (felles for bilde og PDF)
+
+Bildet tegnes fra kartlagene som er slått på i Leaflet-kartet (`kartlagListe` i `kartbilde-ui.js`), ikke fra planen. Navnene kommer fra lagvelgeren og `kartlagInfo()` i `app.js`; lag uten navn samles som «Andre kartlag». Brukeren kan krysse av hvilke lag som skal med.
+
+- **Rekkefølge:** etter kartets pane (z-indeks), og innenfor en pane i den rekkefølgen lagene ble lagt til – som i kartet.
+- **WMS-lag** (SR16, AR5, markfuktighet, naturtyper, arealplaner …) hentes rett i UTM med lagets egne parametre (`wmsUtmUrl`). Støtter ikke tjenesten UTM, brukes kartflisene.
+- **Fliser og egne flislag** (ØK-kart, trehøyde, satellitt) hentes i Web Mercator med lagets egen `getTileUrl`/`createTile` og regnes om til UTM med gjennomsiktighet (`omprojiser` med `alfa`). Lagets gjennomsiktighet og CSS-filter brukes som i kartet.
+- **Flater, linjer og punkter** tegnes med stilen de har i kartet (farge, strekbredde, stipling, fyll). SVG-skravur (MiS, myr, impediment) tegnes fra de samme mønstrene.
+- **Etiketter og merker** (bestandsnummer, teignavn, ikoner) tegnes med teksten, skriften og fargen de har i kartet.
+- **Bakgrunn «Som i kartet»:** topografisk, gråtone og flyfoto hentes rett i UTM (skarpere). Andre grunnkart tegnes fra kartlaget.
+- Tillater en tjeneste ikke bruk i bilde (CORS), hoppes laget over, og brukeren får beskjed. Det gjelder i dag kulturminner fra Riksantikvaren.
 
 Skriv ut i 100 % (ikke «tilpass til side»), så stemmer målestokken.
 
