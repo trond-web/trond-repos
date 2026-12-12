@@ -127,6 +127,7 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .merke.challengers { color: var(--chal); background: var(--chal-bg); }
 .merke.fis { color: var(--fis); background: var(--fis-bg); }
 .merke.turrenn { color: var(--tur); background: var(--tur-bg); }
+.merke.kort { color: var(--dempet); background: var(--flate2); }
 
 .flere { display: block; margin: 14px auto 0; font: inherit; font-weight: 600; padding: 9px 18px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; min-height: 40px; }
 
