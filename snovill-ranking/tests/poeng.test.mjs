@@ -234,3 +234,23 @@ test("seeding med eget navn og antall per pulje fyller puljene i rekkefølge", a
   // Like store puljer får standardnavn
   assert.equal(seedPuljer(lopere, 2, 10).puljer[1].navn, "Pulje 2");
 });
+
+test("Ski Classics: prolog teller med lav vekt, criterium fullt, sprint og lagtempo holdes utenfor", () => {
+  const liste = (start) => [rad("A", start), rad("B", start + 30), rad("C", start + 60)];
+  const sc = (id, navn, start) => ({ id, kilde: "skiclassics", serie: "pro", navn, dato: "2026-12-13", km: null, res: { M: liste(start), K: [] } });
+  const r = lagRanking(
+    [
+      sc("sc-1", "Bad Gastein Prologue", 1500), // 2,5 min
+      sc("sc-2", "Bad Gastein Criterium", 45000), // 75 min
+      sc("sc-3", "Bedřichov Sprint", 1800),
+      sc("sc-4", "Pro Team Tempo", 9000),
+      sc("sc-5", "Orsa Grönklitt ITT", 70000), // lang tempo, ~2 t
+    ],
+    { sesong: "2026-27", sesongNavn: "2026/27", oppdatert: "x" },
+  );
+  const niva = Object.fromEntries(r.lop.map((l) => [l.navn, l.niva]));
+  assert.deepEqual(niva, { "Bad Gastein Prologue": "kort", "Bad Gastein Criterium": "pro", "Orsa Grönklitt ITT": "pro" });
+  const prolog = r.lop.find((l) => l.niva === "kort");
+  const crit = r.lop.find((l) => l.navn === "Bad Gastein Criterium");
+  assert.ok(prolog.vekt.M <= REGLER.niva.kort && crit.vekt.M > prolog.vekt.M * 2);
+});

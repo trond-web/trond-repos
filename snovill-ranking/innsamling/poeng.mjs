@@ -13,7 +13,9 @@ import { navnNokkel, navnTokens, foldTekst } from "./felles.mjs";
 export const REGLER = {
   eksponent: 3,
   bonus: [50, 40, 32, 26, 22, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2],
-  niva: { pro: 1.0, challengers: 0.8, fis: 0.7, turrenn: 0.6 },
+  niva: { pro: 1.0, challengers: 0.8, fis: 0.7, turrenn: 0.6, kort: 0.3 },
+  // Ski Classics-renn med vinnertid under denne grensen (prolog, kort tempo) teller som «kort renn» med lav vekt
+  kortMinutter: 40,
   distanse: [
     [50, 1.0],
     [30, 0.9],
@@ -32,11 +34,14 @@ export const NIVA_NAVN = {
   challengers: "Ski Classics Challengers",
   fis: "FIS-langløp",
   turrenn: "Turrenn",
+  kort: "Kort renn (prolog og kort tempo, Ski Classics)",
 };
 
 // ---------- Utvalg av løp ----------
 
-const IKKE_LANGLOP_SC = /sprint|criterium|team tempo|pro team|heat|prolog|stage [2-9]/i;
+// Sprint og lagtempo kan ikke sammenlignes på tid (heat og lag). Criterium er et vanlig fellesstartrenn på ~30 km
+// og teller fullt; prolog og kort tempo teller med lav vekt (se kortMinutter).
+const IKKE_LANGLOP_SC = /sprint|team tempo|pro team|heat|stage [2-9]/i;
 const SORLIGE = /kangaroo|merino|perisher|hoppet|silverstar|sovereign/i; // vinter på sørlige halvkule / Nord-Amerika høst
 const RULLESKI = /rulle|roller|rollski|klarälvsloppet|alliansloppet|båstad|lipno|tanumsloppet|vaajmarathon|ring frei/i;
 
@@ -70,7 +75,9 @@ function rensLop(lop) {
   let km = lop.km;
   const vinnertid = Math.min(...[res.M[0]?.[3], res.K[0]?.[3]].filter(Boolean));
   if (km && Number.isFinite(vinnertid) && km / (vinnertid / 36_000) > MAKS_TROVERDIG_FART) km = null;
-  return { ...lop, km, res };
+  // Ski Classics oppgir ikke distansen i resultatene: kort vinnertid betyr prolog eller kort tempo
+  const kort = lop.kilde === "skiclassics" && Number.isFinite(vinnertid) && vinnertid < REGLER.kortMinutter * 600;
+  return { ...lop, km, res, kort };
 }
 
 // ---------- Klasser i samme arrangement ----------
@@ -304,6 +311,7 @@ export function bonus(plass) {
 }
 
 function nivaFor(lop) {
+  if (lop.kort) return "kort";
   if (lop.serie === "pro") return "pro";
   if (lop.serie === "challengers") return "challengers";
   if (lop.fis) return "fis";

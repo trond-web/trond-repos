@@ -31,7 +31,7 @@ function dato(iso, kort = false) {
 }
 
 function merke(niva) {
-  const tekst = { pro: "Pro Tour", challengers: "Challengers", fis: "FIS", turrenn: "Turrenn" }[niva] ?? niva;
+  const tekst = { pro: "Pro Tour", challengers: "Challengers", fis: "FIS", turrenn: "Turrenn", kort: "Kort renn" }[niva] ?? niva;
   return `<span class="merke ${esc(niva)}">${esc(tekst)}</span>`;
 }
 

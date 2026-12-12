@@ -29,7 +29,8 @@ Løpspoeng = Løpsvekt × (Tidspoeng + Plasseringsbonus)
 Tidspoeng = 100 × (vinnertid / egen tid)^3
 Plasseringsbonus = 50, 40, 32, 26, 22, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2 for plass 1–15
 Løpsvekt = Nivå × Distanse × Feltstyrke
-  Nivå:       Pro Tour 1,0 · Challengers 0,8 · FIS-løp 0,7 · øvrige turrenn 0,6
+  Nivå:       Pro Tour 1,0 · Challengers 0,8 · FIS-løp 0,7 · øvrige turrenn 0,6 · kort renn 0,3
+              (Ski Classics-prolog og kort tempo: vinnertid under 40 minutter)
   Distanse:   20–29 km 0,8 · 30–49 km 0,9 · 50 km og lengre 1,0
   Feltstyrke: 0,8–1,0 ut fra rankingpoengene til de ti beste i løpet (regnes i tre runder)
 Sesongpoeng = summen av de 8 beste løpspoengene
