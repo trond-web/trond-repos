@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.80.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.81.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -3007,6 +3007,18 @@ treslag finnes, brukes den.
 - **Kartet:** eiendomsgrenser med gnr/bnr fra Kartverkets matrikkel-WMS vises når du zoomer inn (fra ca. 1:40 000).
   Det kan slås av med «Eiendomsgrenser og gnr/bnr i kartet». Laget finnes også i lagvelgeren i hovedkartet.
 
+
+### 🛰 Nye hogstflater fra satellitt (`js/nye-hogstflater.js`, `js/nye-hogstflater-ui.js`)
+
+Eget valg i kommunefanen («🛰 Finn nye hogstflater»), uavhengig av SR16-analysen. Finner alle flater i kommunen som er hogd i perioden:
+
+- **Satellittdata:** hogstindeksen NBR = (NIR − SWIR2) / (NIR + SWIR2) fra Sentinel-2 (skyfri median for juni–august, `sentinel2.js`). For hele kommuner gir serveren rådata på zoom 12 (ca. 20 m piksler, NIR fra 20 m-oversikten i bildefilene), så en kommune er rundt 100–600 kartruter per sommer. Store kommuner (over 600 ruter) går over på zoom 11.
+- **Ny hogst:** det sto skog sommeren før (NBR minst 0,55), flaten er åpen nå (under 0,40), og fallet er minst 0,25. Bare piksler som er skog i AR5 (NIBIO, eller ikke kartlagt) tas med, så åker og eng holdes utenfor. Sammenhengende piksler (4-naboer, også over rutegrensene) blir én flate. Flater under 3 daa tas ikke med.
+- **Periode:** siste år, eller de siste 2–3 årene. Ved lengre perioder anslås hogståret fra somrene imellom (bare for rutene med funn).
+- **Resultat:** kart med egne farger per hogstår, liste med areal, hogstår og NBR før og nå, satellittbilde fra begge somrene, gårds- og bruksnummer ved klikk (Kartverket) og «Lag skogbruksplan», og nedlasting som GeoJSON og CSV. Resultatet lagres på enheten.
+- **Begrensninger:** ca. 20 m oppløsning – smale striper, gjennomhogst og små flater kommer ikke med. Stormfelling, brann og nydyrking gir samme utslag som hogst. Hogst om høsten og vinteren vises først sommeren etter.
+
+Ingen personopplysninger: AWS ser bare hvilke bildefiler serveren ber om, NIBIO bare kartutsnittet, og Kartverket bare punktet når du slår opp gnr/bnr.
 
 ### 🧪 Skadesimulering for hele kommunen (`js/kommunesim.js`, `js/kommunesim-ui.js`)
 

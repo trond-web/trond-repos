@@ -210,12 +210,14 @@
           <input id="komKommune" list="kommuneListe" placeholder="Kommune, f.eks. Nannestad" autocomplete="off" required aria-label="Kommune">
           <button id="komBtn" class="knapp primar" type="submit">Analyser kommunen</button>
           <button id="komOppdater" class="knapp" type="submit" title="Hent dataene på nytt i stedet for å bruke lagret analyse">Hent på nytt</button>
+          <button id="komHogstBtn" class="knapp" type="button" title="Finn alle flater i kommunen som er hogd det siste året (eller de siste 2–3 årene), fra satellittbilder (Sentinel-2)">🛰 Finn nye hogstflater</button>
         </form>
         <div id="komFramdrift" hidden>
           <progress id="komFramdriftBar" max="1" value="0"></progress>
           <div id="komFramdriftTekst" class="hint"></div>
         </div>
       </div>
+      <section class="kort ksim khogst" id="komHogst" hidden></section>
       <div id="komResultat" hidden>
         <p id="komInfo" class="kom-info"></p>
         <p id="komVei" class="hint kom-vei"></p>

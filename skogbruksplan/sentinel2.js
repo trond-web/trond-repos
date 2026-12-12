@@ -14,6 +14,7 @@ import { geoTilUtm } from './js/proj.js';
 export const KILDE = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com';
 const PREFIKS = 'sentinel-s2-l2a-cogs';
 export const ZOOM = 14; // rådata
+export const RA_ZOOM = { min: 12, maks: 14 }; // zoom 12–13: grovere rådata (ca. 20 m) for store områder, f.eks. en hel kommune
 export const BILDE_ZOOM = { min: 13, maks: 16 };
 export const FORSTE_AAR = 2017;
 export const MAANEDER = [6, 7, 8];
@@ -94,10 +95,10 @@ export function lagSentinel2({ kilde = KILDE, hent = (u, o) => fetch(u, o), maks
       lru(hoder, url, x, maksHoder); return x;
     });
   }
-  async function intern(url, tx, ty) {
-    const k = `${url}#${tx}/${ty}`; const f0 = fraBuffer(fliser, k, maksFliser); if (f0 !== undefined) return f0;
+  async function intern(url, tx, ty, nr = 0) {
+    const k = `${url}#${nr}#${tx}/${ty}`; const f0 = fraBuffer(fliser, k, maksFliser); if (f0 !== undefined) return f0;
     return en(k, async () => {
-      const h = await hode(url); const niva = h?.[0]; let f = null;
+      const h = await hode(url); const niva = h?.[nr]; let f = null;
       if (niva) {
         const i = ty * Math.ceil(niva.bredde / niva.flisB) + tx; const off = niva.offset[i]; const len = niva.lengde[i];
         if (len) { const data = await bytes(url, off, off + len); f = data ? { data: dekod(data, niva), niva } : null; }
@@ -106,10 +107,11 @@ export function lagSentinel2({ kilde = KILDE, hent = (u, o) => fetch(u, o), maks
     });
   }
   // Leser verdier for mange piksler i ett bånd: punkter [[kol, rad], …] i båndets oppløsning. Gir Array (null = mangler).
-  async function les(url, punkter) {
-    const h = await hode(url); const niva = h?.[0]; if (!niva) return punkter.map(() => null);
+  // nr: oversiktsnivå i COG-en (0 = full oppløsning, 1 = halv).
+  async function les(url, punkter, nr = 0) {
+    const h = await hode(url); const niva = h?.[nr]; if (!niva) return punkter.map(() => null);
     const trengs = new Map();
-    for (const [c, r] of punkter) { if (c < 0 || r < 0 || c >= niva.bredde || r >= niva.hoyde) continue; const k = `${Math.floor(c / niva.flisB)}/${Math.floor(r / niva.flisH)}`; if (!trengs.has(k)) trengs.set(k, intern(url, Math.floor(c / niva.flisB), Math.floor(r / niva.flisH))); }
+    for (const [c, r] of punkter) { if (c < 0 || r < 0 || c >= niva.bredde || r >= niva.hoyde) continue; const k = `${Math.floor(c / niva.flisB)}/${Math.floor(r / niva.flisH)}`; if (!trengs.has(k)) trengs.set(k, intern(url, Math.floor(c / niva.flisB), Math.floor(r / niva.flisH), nr)); }
     const ferdige = new Map(); for (const [k, p] of trengs) ferdige.set(k, await p);
     const spp = niva.spp || 1;
     return punkter.map(([c, r]) => {
@@ -169,16 +171,18 @@ export function lagSentinel2({ kilde = KILDE, hent = (u, o) => fetch(u, o), maks
   }
 
   // Skyfri NBR for sommeren: Uint8Array 256 × 256 med (NBR + 1) × 100 (0–200), INGEN der det ikke finnes data.
-  // Gir { data, datoer } eller null.
+  // Gir { data, datoer } eller null. På zoom 12 (ca. 20 m piksler) leses NIR fra oversiktsnivået på 20 m, som SWIR2,
+  // så en hel kommune kan gås gjennom uten å laste ned 10 m-bildene.
   async function ra(aar, z, x, y) {
-    if (!flisGyldig(z, x, y) || !aarGyldig(aar, iAar())) return null;
+    if (!flisGyldig(z, x, y, RA_ZOOM) || !aarGyldig(aar, iAar())) return null;
+    const grov = z <= 12;
     const obs = Array.from({ length: FLIS * FLIS }, () => []); const datoer = new Set();
     for (const g of piksler(z, x, y)) {
       const liste = (await scener(g.m, aar)).slice(0, SCENER_RA);
       for (const s of liste) {
         const p10 = g.E.map((E, k) => [Math.floor((E - s.x0) / 10), Math.floor((s.y0 - g.N[k]) / 10)]);
         const p20 = p10.map(([c, r]) => [c >> 1, r >> 1]);
-        const [scl, nir, swir] = await Promise.all([les(`${s.base}/SCL.tif`, p20), les(`${s.base}/B08.tif`, p10), les(`${s.base}/B12.tif`, p20)]);
+        const [scl, nir, swir] = await Promise.all([les(`${s.base}/SCL.tif`, p20), grov ? les(`${s.base}/B08.tif`, p20, 1) : les(`${s.base}/B08.tif`, p10), les(`${s.base}/B12.tif`, p20)]);
         let brukt = false;
         for (let k = 0; k < g.i.length; k++) {
           if (!GYLDIG_SCL.has(scl[k]) || !nir[k] || !swir[k]) continue;

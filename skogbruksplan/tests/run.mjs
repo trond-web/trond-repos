@@ -6940,3 +6940,49 @@ test('Eksterne miljødatatjenester: admin legger til WMS/ArcGIS/OGC API, alt gå
     assert.equal((await kjor('DELETE', '/api/admin/miljo/ekstern?id=viltomrader')).json.eksterne.length, 0);
   } finally { MF.settEksterne([], ''); MF.settMiljofilter(null); }
 });
+
+test('Nye hogstflater i kommunen fra satellitt (Sentinel-2 + AR5)', async () => {
+  const H = await import('../js/nye-hogstflater.js');
+  assert.equal(H.sisteSommer(new Date('2026-12-11')), 2026); assert.equal(H.sisteSommer(new Date('2026-03-01')), 2025);
+  // Kommune: 0,04° × 0,02° ved 60° N (ca. 2,2 × 2,2 km) – noen få fliser på zoom 12
+  const geo = { type: 'Polygon', coordinates: [[[10.50, 60.30], [10.54, 60.30], [10.54, 60.32], [10.50, 60.32], [10.50, 60.30]]] };
+  const z = 12; const N = 256 * 2 ** z; const fl = H.fliserFor(geo, z); assert.ok(fl.length >= 1 && fl.length <= 4, `fliser ${fl.length}`);
+  assert.equal(H.velgZoom(geo), 12);
+  // Hogstflate: 20 × 20 piksler midt i kommunen (ca. 19 m piksler → ca. 145 daa); en liten flate på 2 × 2 piksler; og åker (AR5)
+  const cx = Math.floor(H.pikselX(10.52, N)); const cy = Math.floor(H.pikselY(60.31, N));
+  const hogd = (gx, gy) => (gx >= cx && gx < cx + 20 && gy >= cy && gy < cy + 20) || (gx >= cx + 40 && gx < cx + 42 && gy >= cy && gy < cy + 2);
+  const aker = (gx, gy) => gx >= cx - 30 && gx < cx - 20 && gy >= cy && gy < cy + 10;
+  const ra = (aar, zz, x, y) => { const d = new Uint8Array(65536); for (let i = 0; i < d.length; i++) { const gx = x * 256 + (i % 256); const gy = y * 256 + Math.floor(i / 256); d[i] = aar >= 2026 && (hogd(gx, gy) || aker(gx, gy)) ? 120 : aar === 2025 && hogd(gx, gy) && gx < cx + 5 ? 115 : 175; } return d; };
+  const ar5 = async (zz, x, y) => { const m = new Uint8Array(65536).fill(1); for (let i = 0; i < m.length; i++) if (aker(x * 256 + (i % 256), y * 256 + Math.floor(i / 256))) m[i] = 0; return m; };
+  const kall = [];
+  const r = await H.finnNyeHogstflater(geo, { naaAar: 2026, periode: 1, z, hentRa: async (a, zz, x, y) => { kall.push(a); return ra(a, zz, x, y); }, hentAr5: ar5, nr: '9999' });
+  assert.equal(r.forAar, 2025); assert.equal(r.flater.length, 1, 'åkeren (AR5) og den lille flaten (under 3 daa) er ikke med');
+  const f = r.flater[0]; assert.ok(f.areal > 90 && f.areal < 130, `areal ${f.areal}`); assert.equal(f.hogstAar, 2026);
+  assert.equal(f.nbrFor, 0.75); assert.equal(f.nbrNaa, 0.2); assert.equal(f.geometri.type, 'Polygon');
+  assert.ok(Math.abs(f.senter[0] - 10.52) < 0.01 && Math.abs(f.senter[1] - 60.31) < 0.01);
+  assert.ok(!kall.includes(2024));
+  // Uten AR5-masken kommer åkeren med
+  const u = await H.finnNyeHogstflater(geo, { naaAar: 2026, periode: 1, z, hentRa: async (a, zz, x, y) => ra(a, zz, x, y), hentAr5: ar5, o: { ...H.STANDARD, bareSkog: false } });
+  assert.equal(u.flater.length, 2);
+  // Tre år: hogståret anslås fra somrene imellom (2024: skog, 2025: en del allerede åpen, 2026: alt åpent)
+  const t = await H.finnNyeHogstflater(geo, { naaAar: 2026, periode: 3, z, hentRa: async (a, zz, x, y) => ra(a, zz, x, y), hentAr5: ar5 });
+  assert.equal(t.forAar, 2023); assert.equal(t.flater.length, 1); assert.equal(t.flater[0].hogstAar, 2026);
+  assert.deepEqual(Object.keys(t.oppsummering.perAar), ['2026']);
+  await assert.rejects(H.finnNyeHogstflater(geo, { naaAar: 2018, periode: 3, hentRa: async () => null }), /2017/);
+  // Omriss: ring med hull og to deler som bare møtes i et hjørne
+  const p = []; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if (!(x === 2 && y === 2)) p.push([x, y]);
+  const o = H.omriss(p); assert.equal(o.length, 1); assert.equal(o[0].length, 2, 'ytre ring og hull'); assert.equal(o[0][0].length, 5); assert.equal(o[0][1].length, 5);
+  assert.equal(H.omriss([[0, 0], [1, 1]]).length, 2);
+  assert.equal(H.grupper(new Map([['0/0', Object.assign(new Uint8Array(65536), { 0: 1, 257: 1 })]])).length, 2, '4-naboer: diagonale piksler er hver sin flate');
+  // Over flisgrensen blir det én flate
+  const a = new Uint8Array(65536); a[255] = 1; const b2 = new Uint8Array(65536); b2[0] = 1;
+  assert.equal(H.grupper(new Map([['0/0', a], ['1/0', b2]])).length, 1);
+  // Kommunemasken følger grensen; AR5-fargene gir skog og annet
+  const m = H.kommuneMaske(H.ringerFor(geo, z), fl[0][0], fl[0][1]); assert.ok(m.some((v) => v === 1) && m.some((v) => v === 0));
+  const rgba = new Uint8Array(1024 * 1024 * 4); for (let i = 0; i < 1024 * 1024; i++) { const x = i % 1024; rgba.set(x < 512 ? [158, 204, 115, 255] : [255, 255, 76, 255], i * 4); }
+  const sk = H.ar5Skog(rgba, 1024); assert.equal(sk[0], 1); assert.equal(sk[255], 0);
+  assert.match(H.ar5Url(12, 2168, 1181), /^https:\/\/wms\.nibio\.no\/cgi-bin\/ar5\?.*SRS=EPSG:3857&BBOX=[-\d.,]+&WIDTH=1024&HEIGHT=1024/);
+  // Serveren gir grovere rådata på zoom 12–13 (hele kommuner)
+  const S2 = await import('../sentinel2.js'); assert.deepEqual(S2.RA_ZOOM, { min: 12, maks: 14 });
+  const e = H.egenskaper({ ...f, eiendom: [{ tekst: '20/1' }] }, { nr: '9999', navn: 'Test' }); assert.equal(e.GNR_BNR, '20/1'); assert.equal(e.PERIODE, '2025–2026');
+});
