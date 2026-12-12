@@ -4475,7 +4475,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7', '1.32': 'cbc5bb275403e28b',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7', '1.32': 'cbc5bb275403e28b', '1.33': '4ffe44444d48261c',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -6985,4 +6985,61 @@ test('Nye hogstflater i kommunen fra satellitt (Sentinel-2 + AR5)', async () => 
   // Serveren gir grovere rådata på zoom 12–13 (hele kommuner)
   const S2 = await import('../sentinel2.js'); assert.deepEqual(S2.RA_ZOOM, { min: 12, maks: 14 });
   const e = H.egenskaper({ ...f, eiendom: [{ tekst: '20/1' }] }, { nr: '9999', navn: 'Test' }); assert.equal(e.GNR_BNR, '20/1'); assert.equal(e.PERIODE, '2025–2026');
+});
+
+test('Miljødata: diagnose med forslag til tiltak og KI-svar som sjekkes', async () => {
+  const D = await import('../js/miljo-diagnose.js');
+  const MO = await import('../miljo-overvaking.js');
+  assert.deepEqual(D.filterFelt("Lokalitetskvalitet <= 3 OR UK_Truet=1 OR Navn IN ('a = b', 'c')"), ['Lokalitetskvalitet', 'UK_Truet', 'Navn']);
+  const naa = Date.parse('2026-12-12T10:00:00Z');
+  // Faste regler
+  const f = (proever, ekstra = {}) => D.regelForslag({ type: 'innebygd', vises: true, proever, ...ekstra }, { naa });
+  assert.equal(f([{ ok: false, status: 503 }])[0].id, '5xx');
+  assert.equal(f([{ ok: false, status: 503 }], { historikk: { sistOk: naa - 3 * 86400000 } }).find((x) => x.id === '5xx').handling, 'kontakt_leverandor');
+  assert.ok(f([{ ok: false, status: 503 }], { historikk: { sistOk: naa - 3 * 86400000 } }).some((x) => x.handling === 'skjul_kilde'), 'lang nedetid: foreslå å skjule');
+  assert.equal(f([{ ok: false, nettfeil: 'ENOTFOUND', vert: 'x.no' }])[0].id, 'dns');
+  assert.equal(f([{ ok: false, tidsavbrudd: true }])[0].handling, 'sjekk_igjen');
+  assert.equal(f([{ ok: false, tjenestefeil: 'Invalid query' }], { filterFelt: ['Verdi'], felter: ['verdikategori'] })[0].id, 'felt');
+  const ex = D.regelForslag({ type: 'ekstern', proever: [{ ok: false, status: 301, flyttetTil: 'https://ny.no/wms' }] }, { naa });
+  assert.equal(ex[0].handling, 'endre_tjeneste'); assert.deepEqual(ex[0].endring, { url: 'https://ny.no/wms' });
+  assert.equal(f([{ ok: true }], { siste: { ok: true, ms: 200, antall: 500, filtrert: 0 } })[0].id, 'filtertomt');
+  assert.equal(f([{ ok: true }])[0].id, 'ok');
+  // KI-svaret sjekkes mot diagnosen: endringer bare for eksterne tjenester og bare lag som finnes
+  const svar = { arsak: 'Laget har fått ny id', alvorlighet: 'hoy', hvor: 'leverandor', meldingTilLeverandor: '', tiltak: [
+    { tittel: 'Bytt lag', beskrivelse: '…', handling: 'endre_tjeneste', endring: { endrer: ['lag', 'url'], url: 'http://usikker.no', lag: ['3', '99'], filter: '' } },
+    { tittel: 'Ukjent', beskrivelse: '', handling: 'slett_alt', endring: { endrer: [], url: '', lag: [], filter: '' } }] };
+  const r = D.rensKiSvar(svar, { type: 'ekstern', lagliste: [{ id: '3' }] });
+  assert.deepEqual(r.tiltak[0].endring, { lag: ['3'] }, 'http-adresse og ukjent lag tas bort'); assert.equal(r.tiltak[1].handling, 'ingen');
+  assert.equal(D.rensKiSvar(svar, { type: 'innebygd', lagliste: [{ id: '3' }] }).tiltak[0].handling, 'kontakt_leverandor');
+  assert.deepEqual(D.KI_SKJEMA.required, ['arsak', 'alvorlighet', 'hvor', 'tiltak', 'meldingTilLeverandor']);
+  const k = D.tilKi({ av: 'admin@x.no', tjeneste: { navn: 'X', av: 'admin@x.no', endret: 1 }, proever: [{ utdrag: 'x'.repeat(2000) }] });
+  assert.ok(!JSON.stringify(k).includes('admin@x.no'), 'ingen e-post til KI'); assert.ok(k.proever[0].utdrag.length < 900);
+  // Serveren undersøker en innebygd kilde: laget er borte og tjenesten svarer 500
+  const hent = async (url) => {
+    const u = String(url);
+    if (u.includes('naturtyper_nin/MapServer/0/query')) return new Response(JSON.stringify({ error: { code: 400, message: 'Invalid or missing input parameters.', details: ["'Lokalitetskvalitet' is not a valid field"] } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (u.includes('naturtyper_nin/MapServer/0?')) return new Response(JSON.stringify({ name: 'nin', fields: [{ name: 'lokalitetskvalitet_ny' }, { name: 'UK_Truet' }] }), { status: 200 });
+    if (u.includes('naturtyper_nin/MapServer?')) return new Response(JSON.stringify({ layers: [{ id: 1, name: 'NiN alle' }] }), { status: 200 });
+    if (u.includes('vern/MapServer')) return new Response('<html>Internal error</html>', { status: 500 });
+    return new Response('{}', { status: 200 });
+  };
+  const m = MO.lagMiljoOvervaking({ hent, naa: () => naa });
+  const d = await m.diagnose('nin');
+  assert.equal(d.type, 'innebygd'); assert.equal(d.nokkel, 'nin'); assert.deepEqual(d.lagMangler, ['naturtyper_nin/MapServer/0']);
+  assert.ok(d.proever[0].tjenestefeil.includes('not a valid field'));
+  assert.ok(d.forslag.some((x) => x.id === 'felt' && x.tekst.includes('Lokalitetskvalitet')), JSON.stringify(d.forslag));
+  assert.ok(d.forslag.some((x) => x.id === 'lag'));
+  const v = await m.diagnose('vern'); assert.equal(v.proever[0].status, 500); assert.equal(v.forslag[0].id, '5xx'); assert.match(v.proever[0].utdrag, /Internal error/);
+  await assert.rejects(m.diagnose('finnesikke'), /Finner ikke/);
+  // API-et: bare administrator
+  const kjor = (admin, kropp) => new Promise((ok) => {
+    const h = {}; const req = { method: 'POST', url: '/api/admin/miljo/diagnose', headers: {}, socket: {}, on: (e, fn) => { h[e] = fn; if (e === 'end') setTimeout(() => { h.data?.(Buffer.from(JSON.stringify(kropp))); fn(); }, 0); } };
+    const res = { writeHead(s) { this.status = s; }, end(b) { ok({ status: this.status, json: JSON.parse(b) }); } };
+    MO.miljoApi(m, { erAdmin: () => admin }, req, res, '/api/admin/miljo/diagnose');
+  });
+  assert.equal((await kjor(false, { id: 'vern' })).status, 403);
+  const a = await kjor('admin@x.no', { id: 'vern' }); assert.equal(a.status, 200); assert.equal(a.json.id, 'vern');
+  // Standardmeldingen til leverandøren
+  const { standardMelding } = await import('../js/admin-miljo-diagnose.js');
+  assert.match(standardMelding(v), /HTTP 500/);
 });

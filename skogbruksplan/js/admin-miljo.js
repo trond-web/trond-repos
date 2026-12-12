@@ -2,6 +2,7 @@
 // Statustabellen oppdateres hvert minutt. Filterskjemaet tegnes bare på nytt når det lagres eller tilbakestilles, så det
 // ikke forsvinner mens administrator endrer det.
 import { lagEksternEditor, eksternListe } from './admin-miljo-ekstern.js';
+import { lagDiagnose } from './admin-miljo-diagnose.js';
 import { KILDER, STANDARD, NIN_KVALITET, HB13_VERDI, RODLISTE, ARTSFUNKSJON, FRILUFT, rensFilter, avvik } from './miljofilter.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,10 +63,10 @@ export function lagAdminMiljo({ API = '', hode = () => ({}), rot = () => documen
   function visStatus() {
     const el = rot().querySelector('[data-miljo-status]'); if (!el || !data) return;
     const feil = data.kilder.filter((k) => k.status === 'feil');
-    el.innerHTML = `${feil.length ? `<div class="varsel" style="border-left-color:var(--danger)">⚠ ${feil.map((k) => `<b>${esc(k.navn)}</b>: ${esc(k.siste?.melding || 'feiler')}`).join('<br>')}</div>` : ''}
+    el.innerHTML = `${feil.length ? `<div class="varsel" style="border-left-color:var(--danger)">⚠ ${feil.map((k) => `<b>${esc(k.navn)}</b>: ${esc(k.siste?.melding || 'feiler')} <button type="button" class="knapp liten" data-dg-diagnose="${k.ekstern ? 'ekst:' : ''}${esc(k.id)}">🔍 Finn årsak og tiltak</button>`).join('<br>')}</div>` : ''}
       <div class="tabell"><table><thead><tr><th>Kilde</th><th>Status</th><th class="t">Svartid</th><th class="t">Oppetid 24 t</th><th class="t">7 d</th><th class="t">Objekter</th><th class="t">Med filteret</th><th>Sist sjekket</th><th>Siste sjekker</th></tr></thead><tbody>
       ${data.kilder.map((k) => `<tr><td class="navn"><b>${esc(k.navn)}</b><br><span class="hint">${esc(k.eier)}${(data.filter[k.id] && !data.filter[k.id].vis) || k.skjult ? ' · <b>skjult i løsningen</b>' : ''}${k.ekstern ? ' · <span class="pille">ekstern</span>' : ''}</span></td>
-        <td>${prikk(k.status)}${STATUS[k.status][1]}${k.status === 'feil' && k.sistOk ? `<br><span class="hint">sist i drift ${tid(k.sistOk)}</span>` : ''}${k.siste?.deler ? `<br><span class="hint">${k.siste.deler.map((d) => `${d.ok ? '✓' : '✗'} ${esc(d.navn)}`).join('<br>')}</span>` : ''}</td>
+        <td>${prikk(k.status)}${STATUS[k.status][1]} <button type="button" class="knapp liten" data-dg-diagnose="${k.ekstern ? 'ekst:' : ''}${esc(k.id)}" title="Undersøk kilden og få forslag til tiltak (også med KI)" style="padding:1px 6px">🔍</button>${k.status === 'feil' && k.sistOk ? `<br><span class="hint">sist i drift ${tid(k.sistOk)}</span>` : ''}${k.siste?.deler ? `<br><span class="hint">${k.siste.deler.map((d) => `${d.ok ? '✓' : '✗'} ${esc(d.navn)}`).join('<br>')}</span>` : ''}</td>
         <td class="t">${sek(k.siste?.ms)}</td><td class="t">${prosent(k.oppetid24)}</td><td class="t">${prosent(k.oppetid7)}</td>
         <td class="t">${tall(k.siste?.antall)}</td><td class="t">${k.siste?.filtrert != null && k.siste.filtrert !== k.siste.antall ? `${tall(k.siste.filtrert)}<br><span class="hint">${Math.round((k.siste.filtrert / Math.max(1, k.siste.antall)) * 100)} %</span>` : k.siste?.antall != null ? 'alle' : '–'}</td>
         <td>${tid(k.siste?.t)}</td><td>${strek(k.historikk, data.tregGrense)}</td></tr>`).join('')}
@@ -86,7 +87,7 @@ export function lagAdminMiljo({ API = '', hode = () => ({}), rot = () => documen
   async function last(ny) {
     const el = rot(); if (!el) return;
     if (!el.querySelector('[data-miljo-status]')) {
-      el.innerHTML = `<div class="kort"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">🌿 Miljødata – overvåking</h2><button type="button" data-miljo-sjekk>Sjekk nå</button></div><div data-miljo-status style="margin-top:10px">Henter …</div></div>
+      el.innerHTML = `<div class="kort"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">🌿 Miljødata – overvåking</h2><button type="button" data-miljo-sjekk>Sjekk nå</button></div><div data-miljo-status style="margin-top:10px">Henter …</div><div data-miljo-diagnose hidden style="margin-top:10px"></div></div>
         <div class="kort"><h2>🌿 Miljødata – filter</h2><div data-miljo-filter>Henter …</div></div>
         <div class="kort" data-miljo-ekstern></div><div data-miljo-editor></div>`;
       kobl(el);
@@ -99,8 +100,9 @@ export function lagAdminMiljo({ API = '', hode = () => ({}), rot = () => documen
   }
 
   const editor = lagEksternEditor({ kall: (sti, valg) => kall(sti, valg), ferdig: (d) => last(d) });
+  const diagnose = lagDiagnose({ kall: (sti, valg) => kall(sti, valg), hentData: () => data, last: (d) => last(d), editor, rot });
   function kobl(el) {
-    if (kobletTil === el) return; kobletTil = el;
+    if (kobletTil === el) return; kobletTil = el; diagnose.kobl(el);
     el.addEventListener('click', async (e) => {
       if (e.target.closest('[data-e-ny]')) { editor.apne(el.querySelector('[data-miljo-editor]')); return; }
       const en = e.target.closest('[data-e-endre]'); if (en) { editor.apne(el.querySelector('[data-miljo-editor]'), data.eksterne.find((t) => t.id === en.dataset.eEndre)); return; }
@@ -122,6 +124,7 @@ export function lagAdminMiljo({ API = '', hode = () => ({}), rot = () => documen
       const m = el.querySelector('[data-mf-melding]'); if (m) m.textContent = 'Ikke lagret';
     });
     el.addEventListener('submit', async (e) => {
+      if (!e.target.closest('[data-mf-skjema]')) return;
       e.preventDefault(); const f = lesSkjema(e.target);
       const skjult = KILDER.filter((k) => !k.utenVis && !f[k.id].vis).map((k) => k.navn);
       if (skjult.length && !confirm(`Disse skjules for alle brukere:\n\n${skjult.join('\n')}\n\nLagre?`)) return;

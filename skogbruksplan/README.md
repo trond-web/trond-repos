@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.81.0** (2026-12-11) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.82.0** (2026-12-12) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -915,6 +915,16 @@ Admin-siden viser status for alle miljødatakildene i løsningen og lar administ
 - Appen henter filteret fra `/api/miljofilter` (åpent) ved oppstart og husker det i nettleseren til bruk uten nett. En skjult kilde tas ut av kartet og lagvelgeren.
 - Nøkkelbiotoper og miljøfigurer som eieren har i egen plan, vises alltid. Punktoppslag i kartet viser alt på stedet.
 - `GET /api/admin/miljo`, `PUT /api/admin/miljo/filter` og `POST /api/admin/miljo/sjekk` er bare for administrator. Det lagres når og av hvilken administrator filteret sist ble endret (slettes med kontoen og er med i innsynet).
+
+### 🔍 Diagnose og KI-forslag (`js/miljo-diagnose.js`, `js/admin-miljo-diagnose.js`)
+
+Hver kilde i overvåkingen har en 🔍-knapp (og «Finn årsak og tiltak» i varselet når den feiler). `POST /api/admin/miljo/diagnose` (bare administrator) undersøker kilden grundig:
+
+- **Innebygde kilder:** de faste adressene hentes direkte: antall med filteret, laget (feltene) og tjenesten (lagene). Feiler tjenesten, hentes også tjenestelisten. Hvert forsøk gir HTTP-status, svartid, nettverksfeil, omdirigering og et utdrag av svaret.
+- **Eksterne tjenester:** går gjennom proxyen, med samme vern mot interne adresser som ellers: lag, felt, antall og om laget finnes.
+- **Faste forslag** (`regelForslag`) ut fra feilen: DNS, sertifikat, tidsavbrudd, flyttet (3xx), tilgang (401/403), 404, 429, 5xx, felt i filteret som ikke finnes, lag som er borte, treg, tom, filteret tar bort alt, kraftig fall i antall, og forslag om å skjule kilden når den har feilet i over et døgn.
+- **🤖 Spør KI:** diagnosen sendes til Anthropic fra nettleseren med administratorens egen nøkkel (samme som «Spør AI»), uten navn og e-post. Svaret er strukturert (JSON-skjema): årsak, alvorlighet, hvor feilen ligger, tiltak og en melding til leverandøren. Svaret sjekkes (`rensKiSvar`): endringer bare for eksterne tjenester, bare https-adresser og bare lag som finnes.
+- **Tiltak bare når administrator trykker:** sjekk igjen, skjul kilden midlertidig (filteret eller tjenesten), åpne den eksterne tjenesten med endringen fylt inn (testes før lagring), eller kopier meldingen til leverandøren.
 
 ### Eksterne miljødatatjenester (`js/miljo-eksterne.js`, `js/admin-miljo-ekstern.js`, `miljo-ekstern-proxy.js`)
 
