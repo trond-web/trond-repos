@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.81.0 – 🛰 Nye hogstflater i kommunen (2026-12-11)
+
+*Nytt.* Nytt valg i kommunefanen: «Finn nye hogstflater» finner alle flater i kommunen som er hogd det siste året, eller de siste 2–3 årene, fra satellittbilder (Sentinel-2). Hogstindeksen for sommeren sammenlignes med en tidligere sommer, og jordbruk og annen mark holdes utenfor med AR5. Du får kart, liste med areal og hogstår, satellittbilde før og etter, gårds- og bruksnummer ved klikk og nedlasting som GeoJSON og CSV. Valget er uavhengig av SR16-analysen.
+
 ## 2.80.0 – 🌐 Egne miljødatatjenester i admin (2026-12-11)
 
 *Nytt.* Administrator kan nå legge til egne kartjenester med miljødata (WMS, ArcGIS og OGC API Features), for eksempel fra kommunen eller fylket. Velg lag, bygg filter fra feltene og verdiene i tjenesten og test det, og velg visning og hvor tjenesten skal brukes: kartet, SkogIQ Felt og PEFC-miljødata. Tjenestene overvåkes sammen med de andre kildene. Alt hentes via SkogIQ-serveren, så tjenesten ser ikke hvem du er. Personvernerklæringen er oppdatert (versjon 1.32).

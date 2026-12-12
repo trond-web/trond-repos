@@ -1,5 +1,6 @@
 // Fanen «Kommune»: analyse av en hel kommune med kart, liste, kriterier og kobling til planlaging for eiendommen.
 import { lagKommunesimUi } from './kommunesim-ui.js';
+import { lagHogstflaterUi } from './nye-hogstflater-ui.js';
 import { eiendomGrenseLag } from './eiendomslag.js';
 import { hentKommunedata, hentMis, klassifiser, oppsummer, perTreslag, eiendomIPunkt, STANDARD_KRITERIER, TRESLAG_REKKEFOLGE, merkMisOgVern, pakkKommunedata, pakkUtKommunedata } from './kommuneanalyse.js';
 import { TRESLAG } from './model.js';
@@ -70,12 +71,16 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
   let aktiv = false;
   let flateLag = new Map();
   // Skadesimulering for kommunen (eget kartlag; skjuler kategorilaget mens den er åpen).
-  const sim = lagKommunesimUi({ kart, melding, innstillinger, eiendomIPunkt, hentData: () => data, visVanlig: (paa) => { if (paa && aktiv) { lag.addTo(kart); vernLag.addTo(kart); tegnLegend(); } else { lag.remove(); vernLag.remove(); } } });
+  let hogst = null;
+  const sim = lagKommunesimUi({ kart, melding, innstillinger, eiendomIPunkt, hentData: () => data, visVanlig: (paa) => { if (paa && aktiv && !hogst?.aapen()) { lag.addTo(kart); vernLag.addTo(kart); tegnLegend(); } else { lag.remove(); vernLag.remove(); } } });
+  // 🛰 Nye hogstflater fra satellitt: eget valg, uavhengig av SR16-analysen (eget kartlag; skjuler kategorilaget mens det er åpent).
+  hogst = lagHogstflaterUi({ kart, melding, eiendomIPunkt, el: $('#komHogst'), visVanlig: (paa) => { if (paa && aktiv && !sim.aapen()) { lag.addTo(kart); vernLag.addTo(kart); tegnLegend(); } else if (!paa) { lag.remove(); vernLag.remove(); } } });
 
   const panel = $('#fane-kommune');
   $('#komKriterier').innerHTML = KRITERIE_FELT.map(([k, navn, steg]) => `<label>${navn}<input type="number" step="${steg}" data-k="${k}" id="krit-${k}" value="${kriterier[k]}"></label>`).join('');
 
   function tegnLegend() {
+    if (aktiv && hogst?.aapen()) { hogst.legend(); return; }
     if (!aktiv || !resultat) return;
     if (sim?.aapen()) { sim.legend(); return; }
     const k = KATEGORIER[kategori];
@@ -467,6 +472,11 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
 
   // Hendelser
   $('#komSkjema').addEventListener('submit', analyser);
+  $('#komHogstBtn').addEventListener('click', async () => {
+    const k = finnKommune($('#komKommune').value, await lastKommuner());
+    if (!k) { melding('Skriv kommunen først – navnet eller det firesifrede kommunenummeret.'); $('#komKommune').focus(); return; }
+    hogst.start(k);
+  });
   $('#komKommune').addEventListener('focus', lastKommuner, { once: true });
   panel.querySelectorAll('[data-kategori]').forEach((b) => b.addEventListener('click', () => { kategori = b.dataset.kategori; tegnListe(); tegnKart(); }));
   $('#komTreslag').addEventListener('change', () => { tegnListe(); tegnKart(); });
@@ -516,12 +526,12 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
 
   return {
     vis() {
-      aktiv = true; if (!sim.aapen()) { lag.addTo(kart); vernLag.addTo(kart); } sim.vis(); if (visDtw && dtwLag) dtwLag.addTo(kart); if ($('#komEiendom')?.checked) eiendomLag.addTo(kart);
+      aktiv = true; if (!sim.aapen() && !hogst.aapen()) { lag.addTo(kart); vernLag.addTo(kart); } sim.vis(); hogst.vis(); if (visDtw && dtwLag) dtwLag.addTo(kart); if ($('#komEiendom')?.checked) eiendomLag.addTo(kart);
       if (misMerker) stoppMisMerker = merkerVedZoom(kart, misMerker, 13);
       lastKommuner();
-      if (data) { tegnLegend(); kart.fitBounds(L.geoJSON(data.kommune.geometri).getBounds(), { padding: [10, 10] }); }
+      if (data && !hogst.aapen()) { tegnLegend(); kart.fitBounds(L.geoJSON(data.kommune.geometri).getBounds(), { padding: [10, 10] }); }
     },
-    skjul() { aktiv = false; eiendomGen++; sim.skjul(); lag.remove(); vernLag.remove(); dtwLag?.remove(); eiendomLag.remove(); stoppMisMerker?.(); stoppMisMerker = null; },
+    skjul() { aktiv = false; eiendomGen++; sim.skjul(); hogst.skjul(); lag.remove(); vernLag.remove(); dtwLag?.remove(); eiendomLag.remove(); stoppMisMerker?.(); stoppMisMerker = null; },
     oppdaterPriser() { if (data) oppdater(); },
     // Fra skadevarselet: analyser kommunen (eller bruk lagret analyse) og åpne simuleringen med varslet skadetype.
     async simulerFraVarsel(k) {
