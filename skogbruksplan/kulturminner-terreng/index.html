@@ -40,6 +40,22 @@
 <main class="flate">
   <section class="kartkolonne">
     <div id="kart" aria-label="Kart. Klikk for å flytte analyseområdet."></div>
+    <div class="kartverktoy" role="toolbar" aria-label="Kartverktøy">
+      <div class="segment" role="group" aria-label="Bakgrunnskart">
+        <button type="button" data-grunnkart="Terrengskygge (hele landet)" aria-pressed="true" title="Terrengskygge fra laserdata (hele landet)">⛰️ <span>Terreng</span></button>
+        <button type="button" data-grunnkart="Topografisk" aria-pressed="false" title="Topografisk kart med stier, veier og navn">🗺️ <span>Kart</span></button>
+        <button type="button" data-grunnkart="Flyfoto" aria-pressed="false" title="Flyfoto – sjekk om treffet er et hus, en vei eller en tømmervelte">📷 <span>Flyfoto</span></button>
+      </div>
+      <button type="button" id="minPos" title="Flytt ruta dit du er (GPS)">⌖ <span>Min posisjon</span></button>
+      <button type="button" id="tilRuta" title="Zoom til analyseområdet">▢ <span>Til ruta</span></button>
+      <button type="button" id="hjelp" class="hjelp-knapp" title="Slik leser du markoverflatekartet">❓ <span>Slik leser du kartet</span></button>
+    </div>
+    <div class="karthint" id="karthint" role="status" aria-live="polite"><span id="karthintTekst"></span><button type="button" id="karthintLukk" aria-label="Skjul tipset">✕</button></div>
+    <div class="blar" id="blar" hidden>
+      <button type="button" id="forrige" aria-label="Forrige treff">◀</button>
+      <span id="blarTekst"></span>
+      <button type="button" id="neste" aria-label="Neste treff">▶</button>
+    </div>
     <div class="tegnforklaring" id="tegnforklaring" aria-label="Tegnforklaring"></div>
   </section>
 
@@ -104,6 +120,49 @@
     </section>
   </aside>
 </main>
+
+<dialog class="guide" id="guide" aria-labelledby="guideTittel">
+  <form method="dialog" class="guide-topp"><h2 id="guideTittel">❓ Slik leser du markoverflatekartet</h2><button aria-label="Lukk">✕</button></form>
+  <div class="guide-innhold">
+    <section>
+      <h3>1. Velg område</h3>
+      <p>Den <b>stiplede ruta</b> er området som analyseres. Klikk i kartet for å flytte den, søk etter et sted øverst, eller trykk <b>⌖ Min posisjon</b> når du står i skogen. Velg størrelse i panelet (mindre rute = raskere).</p>
+    </section>
+    <section>
+      <h3>2. Analyser</h3>
+      <p>Trykk <b>Analyser området</b>. Høydemodellen fra laserskanning (1 punkt per meter) hentes fra Kartverket, og terrenget regnes om i nettleseren din på noen sekunder.</p>
+    </section>
+    <section>
+      <h3>3. Les fargene</h3>
+      <div class="guide-skala"><i></i><span>lavere</span><span>flatt</span><span>høyere</span></div>
+      <ul>
+        <li><b>Lokalt relieff:</b> terrenget minus de store formene. <span class="rod">Rødt</span> er litt høyere enn rundt, <span class="bla">blått</span> er litt lavere. En gravhaug blir en rød prikk, en kullgrop en blå prikk med rød ring.</li>
+        <li><b>Skyggerelieff:</b> terrenget belyst fra fire kanter, som et gipsmodell-kart. Bra for å se veier, voller og gamle åkre.</li>
+        <li><b>Kombinert:</b> begge deler. Dra <b>Dekkevne</b> ned for å se bakgrunnskartet under.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>4. Sirklene</h3>
+      <ul>
+        <li><b>Farge</b> = type (se tegnforklaringen nede til venstre). <b>Størrelse</b> = omtrent den virkelige størrelsen.</li>
+        <li><b>Tallet</b> er sikkerheten (0–100): hvor rund og lukket formen er, hvor høy eller dyp, og hvor flatt det er rundt. 70+ er tydelig, 50–69 middels, under 50 svakt.</li>
+        <li><b>Stiplet kant</b> = allerede registrert i Askeladden. <b>Brune stiplede flater</b> er registrerte kulturminner.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>5. Gå gjennom treffene</h3>
+      <p>Bruk <b>◀ ▶</b> nederst i kartet (sterkeste treff først), eller klikk i lista i panelet. Bytt til <b>📷 Flyfoto</b> for å sjekke om treffet bare er et hus, en vei eller en tømmervelte.</p>
+    </section>
+    <section>
+      <h3>Typiske lurendreiere 🕵️</h3>
+      <p>Maurtuer, rotvelter, store steiner, tømmervelter, grøfter, veifyllinger, kjørespor og grustak kan se ut som kulturminner. Bratt terreng gir flest falske treff. Treffene er en <b>leteliste</b>, ikke en fasit.</p>
+    </section>
+    <section>
+      <h3>Funnet noe?</h3>
+      <p>Ikke grav, bruk metallsøker eller kjør over det: kulturminner eldre enn 1537 er automatisk fredet. Ta bilde og meld fra til fylkeskommunen. Og si gjerne fra til oss med <b>💬 Si fra</b> – både om fullscorer og bom.</p>
+    </section>
+  </div>
+</dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script type="module" src="js/app.js"></script>

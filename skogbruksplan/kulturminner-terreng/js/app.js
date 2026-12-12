@@ -7,7 +7,19 @@ import { avstand } from './geo.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tall = (v, d = 1) => Number(v).toLocaleString('nb-NO', { maximumFractionDigits: d, minimumFractionDigits: d });
-const REGISTRERT_AVSTAND = 10; // m – kandidater nærmere enn dette et registrert kulturminne regnes som registrert
+// Hva du ser etter når du går ut og sjekker treffet.
+const FELT = {
+  haug: 'Rund, jevn haug, ofte med en grop på toppen (gammelt plyndringshull). Ligger gjerne på tørre, høye punkter med utsikt, ofte flere sammen.',
+  roys: 'Steinhaug, ofte mosegrodd, gjerne mange sammen ved gammel åker eller slåttemark.',
+  kullgrop: 'Trakt med jordvoll rundt og ofte svart kullag i bunnen. Ligger gjerne i skog nær myr (myrmalm).',
+  grop: 'Fangstgroper ligger ofte på rekke over et dyretrekk, i skar eller langs myrkanter. Tufter er firkantede.',
+  hulvei: 'Nedsenket vei, ofte flere parallelle spor ned en bakke. Følg den – den går som regel et sted.',
+  voll: 'Lav voll eller steinrekke, ofte langs gamle eiendoms- eller innmarksgrenser.',
+};
+const SIKKERHET_TEKST = { høy: 'tydelig form', middels: 'ganske tydelig', lav: 'svak form – mange slike er naturlige' };
+const REGISTRERT_AVSTAND = 10;
+const LITEN = matchMedia('(max-width: 860px)').matches; // mobil: kartet er lite, popupen ruller
+const POPUP = LITEN ? { maxWidth: 280, maxHeight: 210, autoPanPaddingTopLeft: [10, 60], autoPanPaddingBottomRight: [10, 70] } : { maxWidth: 340, autoPanPaddingTopLeft: [20, 110], autoPanPaddingBottomRight: [20, 80] }; // m – kandidater nærmere enn dette et registrert kulturminne regnes som registrert
 
 // ---------- Kart ----------
 const kvAttr = '© <a href="https://www.kartverket.no/">Kartverket</a>';
@@ -19,7 +31,7 @@ const grunnkart = {
 };
 const kulturminneWms = L.tileLayer.wms(URL.kulturminnerWms, { layers: 'Lokaliteter,Sikringssoner,Lokalitetsikoner', format: 'image/png', transparent: true, opacity: 0.85, maxZoom: 21, attribution: 'Riksantikvaren' });
 
-const kart = L.map('kart', { zoomControl: true, maxZoom: 21 });
+const kart = L.map('kart', { zoomControl: true, maxZoom: 21 }).setView([60.3515, 10.5025], 15);
 grunnkart['Terrengskygge (hele landet)'].addTo(kart);
 const lagKandidater = L.layerGroup().addTo(kart);
 const lagRegistrerte = L.layerGroup().addTo(kart);
@@ -30,14 +42,16 @@ L.control.layers(grunnkart, {
 }, { collapsed: true }).addTo(kart);
 L.control.scale({ imperial: false }).addTo(kart);
 
-let ramme = null; let overlegg = null;
+let ramme = null; let rammeEtikett = null; let overlegg = null;
 const tilstand = { lat: 60.3515, lon: 10.5025, side: 700, res: null, o: null, km: null, kandidater: [], merker: new Map() };
 
 function tegnRamme() {
   const o = omrade(tilstand.lat, tilstand.lon, tilstand.side);
   const b = [[o.sor, o.vest], [o.nord, o.ost]];
-  if (!ramme) ramme = L.rectangle(b, { color: '#5a3e1b', weight: 2, dashArray: '6 5', fill: false, interactive: false }).addTo(kart);
+  if (!ramme) { ramme = L.rectangle(b, { color: '#5a3e1b', weight: 2, dashArray: '6 5', fill: false, interactive: false }).addTo(kart); rammeEtikett = L.marker([o.nord, o.lon], { interactive: false, icon: L.divIcon({ className: 'ramme-etikett', html: '', iconSize: null }) }).addTo(kart); }
   else ramme.setBounds(b);
+  rammeEtikett.setLatLng([o.nord, o.lon]);
+  rammeEtikett.setIcon(L.divIcon({ className: 'ramme-etikett', iconSize: null, html: `<span>Analyseområde ${tilstand.side >= 1000 ? '1 × 1 km' : `${tilstand.side} × ${tilstand.side} m`}</span>` }));
 }
 
 function settOmrade(lat, lon, { zoom = false } = {}) {
@@ -51,15 +65,17 @@ function oppdaterLenke() {
   history.replaceState(null, '', `#${tilstand.lat.toFixed(5)},${tilstand.lon.toFixed(5)},${tilstand.side}`);
 }
 
-kart.on('click', (e) => { if (!tilstand.opptatt) settOmrade(e.latlng.lat, e.latlng.lng); });
+kart.on('click', (e) => { if (!tilstand.opptatt) { settOmrade(e.latlng.lat, e.latlng.lng); if (!tilstand.res || Math.abs(tilstand.o.lat - tilstand.lat) > 1e-6 || Math.abs(tilstand.o.lon - tilstand.lon) > 1e-6) hint('Ruta er flyttet. Trykk «Analyser området» i panelet for å lete her.'); } });
 
 // ---------- Tegnforklaring ----------
+let tfLukket = (() => { try { const v = localStorage.getItem('skogiq-km-tf-lukket'); return v == null ? matchMedia('(max-width: 860px)').matches : v === '1'; } catch { return false; } })();
 function tegnforklaring() {
   const v = document.querySelector('input[name=visning]:checked').value;
-  $('tegnforklaring').innerHTML = `
+  $('tegnforklaring').innerHTML = `<button type="button" class="tf-topp" data-tf-bytt aria-expanded="${!tfLukket}">Tegnforklaring <span aria-hidden="true">${tfLukket ? '▸' : '▾'}</span></button>
     ${tilstand.res && v !== 'skygge' ? '<b>Lokalt relieff</b><div class="skala"></div><div class="skalatekst"><span>−0,6 m</span><span>0</span><span>+0,6 m</span></div>' : ''}
     ${Object.entries(TYPER).map(([, t]) => `<span><i class="prikk" style="background:${t.farge}"></i>${esc(t.navn)}</span>`).join('')}
     <span><i class="reg-symbol"></i>Registrert kulturminne</span>`;
+  $('tegnforklaring').classList.toggle('lukket', tfLukket);
 }
 
 // ---------- Analyse ----------
@@ -71,6 +87,7 @@ async function kjorAnalyse() {
   tilstand.opptatt = true; $('analyser').disabled = true;
   const o = omrade(tilstand.lat, tilstand.lon, tilstand.side);
   try {
+    hint('');
     status('Henter laserdata og registrerte kulturminner … (spaden blir hjemme – vi graver bare digitalt)');
     const kmLøfte = hentKulturminner(o).catch((e) => { console.warn(e); return null; });
     const t = lesGeoTiff(await hentDtm(o));
@@ -90,6 +107,7 @@ async function kjorAnalyse() {
     const tid = Math.round(performance.now() - t0);
     status(`Ferdig. Høyder ${tall(res.hoydeMin, 0)}–${tall(res.hoydeMax, 0)} moh. Analysert på ${tall(tid / 1000, 1)} s.${km ? '' : ' (Klarte ikke å hente registrerte kulturminner.)'}`);
     kart.fitBounds(ramme.getBounds(), { padding: [20, 20] });
+    hint(tilstand.rekke.length ? 'Klikk på en sirkel for detaljer, eller bla med ◀ ▶ nederst – sterkeste treff først. Tallet er sikkerheten (0–100).' : 'Ingen treff med dette filteret. Prøv lavere «Minste sikkerhet» i panelet, eller flytt ruta.');
   } catch (e) {
     console.error(e);
     status(`Noe gikk galt: ${e.message}. Høydedata finnes bare for Norge – prøv et annet område eller en mindre rute.`, true);
@@ -139,7 +157,7 @@ function popup(k) {
   const rad = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   return `<h3 style="color:${t.farge}">${esc(t.navn)}</h3>
     <table>
-      ${rad('Sikkerhet', `${k.poeng} av 100 (${k.sikkerhet})`)}
+      ${rad('Sikkerhet', `<b>${k.poeng}</b> av 100 – ${k.sikkerhet} (${SIKKERHET_TEKST[k.sikkerhet] || ''})`)}
       ${k.diameter ? rad('Diameter', `ca. ${tall(k.diameter)} m`) : rad('Lengde × bredde', `ca. ${tall(k.lengde, 0)} × ${tall(k.bredde)} m`)}
       ${rad(k.fortegn > 0 ? 'Høyde' : 'Dybde', `ca. ${tall(k.hoyde, 2)} m`)}
       ${k.rundhet != null ? rad('Rundhet', `${tall(k.rundhet * 100, 0)} %`) : ''}
@@ -148,6 +166,7 @@ function popup(k) {
       ${rad('Posisjon', `${k.lat.toFixed(6)}, ${k.lon.toFixed(6)}`)}
     </table>
     <p style="margin:.3rem 0">${esc(t.tekst)}</p>
+    <p class="felt-tips"><b>👢 I felt:</b> ${esc(FELT[k.type] || '')}</p>
     ${k.registrert.length ? `<div class="reg"><b>Registrert her:</b><br>${k.registrert.slice(0, 3).map(regTekst).join('<hr style="border:0;border-top:1px solid #e0d0bb">')}</div>` : '<div class="reg">Ikke registrert i Askeladden innenfor 10 m. Kan være et nytt funn – eller noe naturlig.</div>'}
     <p style="margin:.4rem 0 0"><a href="https://norgeskart.no/#!?project=norgeskart&layers=1002&zoom=17&lat=${k.lat}&lon=${k.lon}&markerLat=${k.lat}&markerLon=${k.lon}" target="_blank" rel="noopener">Norgeskart</a> · <a href="https://www.google.com/maps?q=${k.lat},${k.lon}" target="_blank" rel="noopener">Veibeskrivelse</a></p>`;
 }
@@ -159,11 +178,15 @@ function tegnKandidater() {
     const t = TYPER[k.type];
     const r = k.diameter ? Math.max(2.5, k.diameter / 2) : Math.max(4, k.bredde);
     const m = L.circle([k.lat, k.lon], { radius: r, color: t.farge, weight: k.registrert.length ? 1.5 : 2.5, dashArray: k.registrert.length ? '3 3' : null, fillColor: t.farge, fillOpacity: 0.18 + 0.3 * (k.poeng / 100) })
-      .bindPopup(() => popup(k), { maxWidth: 340 }).bindTooltip(`${t.navn} (${k.poeng})`, { direction: 'top' });
-    const p = L.circleMarker([k.lat, k.lon], { radius: 4, color: '#fff', weight: 1.5, fillColor: t.farge, fillOpacity: 1 }).bindPopup(() => popup(k), { maxWidth: 340 });
+      .bindPopup(() => popup(k), POPUP).bindTooltip(`${t.navn} (${k.poeng})`, { direction: 'top' });
+    const p = L.circleMarker([k.lat, k.lon], { radius: 4, color: '#fff', weight: 1.5, fillColor: t.farge, fillOpacity: 1 }).bindPopup(() => popup(k), POPUP);
+    for (const lag of [m, p]) lag.on('popupopen', () => merkValgt(k.nr));
     lagKandidater.addLayer(m); lagKandidater.addLayer(p);
     tilstand.merker.set(k.nr, m);
   }
+  tilstand.rekke = [...vis].sort((a, b) => b.poeng - a.poeng);
+  if (!tilstand.rekke.some((k) => k.nr === tilstand.valgt)) tilstand.valgt = null;
+  oppdaterBlar();
   // Oppsummering og liste
   const alle = tilstand.kandidater.filter((k) => k.poeng >= Number($('minPoeng').value));
   const nye = vis.filter((k) => !k.registrert.length).length;
@@ -171,7 +194,7 @@ function tegnKandidater() {
   $('oppsummering').innerHTML = (vis.length ? '' : 'Ingen treff her. Enten er terrenget urørt, eller så var forfedrene uvanlig ryddige. ') + `Viser <b>${vis.length}</b> mulige kulturminner (${nye} ikke registrert).${reg != null ? ` Området har <b>${reg}</b> registrerte lokaliteter i Askeladden.` : ''}${alle.length > vis.length ? ` ${alle.length - vis.length} er skjult av filteret.` : ''}`;
   $('liste').innerHTML = vis.slice(0, 200).map((k) => {
     const t = TYPER[k.type];
-    return `<li tabindex="0" data-nr="${k.nr}"><i class="prikk" style="background:${t.farge}"></i><span><span class="navn">${esc(t.navn)}</span><br><span class="mer">${k.diameter ? `Ø ${tall(k.diameter)} m` : `${tall(k.lengde, 0)} m lang`} · ${k.fortegn > 0 ? 'h' : 'dybde'} ${tall(k.hoyde, 2)} m</span></span>${k.registrert.length ? '<span class="merke-reg">registrert</span>' : ''}<span class="poeng">${k.poeng}</span></li>`;
+    return `<li tabindex="0" data-nr="${k.nr}"${k.nr === tilstand.valgt ? ' class="valgt"' : ''}><i class="prikk" style="background:${t.farge}"></i><span><span class="navn">${esc(t.navn)}</span><br><span class="mer">${k.diameter ? `Ø ${tall(k.diameter)} m` : `${tall(k.lengde, 0)} m lang`} · ${k.fortegn > 0 ? 'h' : 'dybde'} ${tall(k.hoyde, 2)} m</span></span>${k.registrert.length ? '<span class="merke-reg">registrert</span>' : ''}<span class="poeng">${k.poeng}</span></li>`;
   }).join('') + (vis.length > 200 ? `<li class="mer">… og ${vis.length - 200} til. Øk minste sikkerhet for å se færre.</li>` : '');
 }
 
@@ -236,6 +259,66 @@ const fraListe = (e) => {
 $('liste').addEventListener('click', fraListe);
 $('liste').addEventListener('keydown', (e) => { if (e.key === 'Enter') fraListe(e); });
 
+// ---------- Navigering i kartet ----------
+function hint(tekst) {
+  const lukket = (() => { try { return sessionStorage.getItem('skogiq-km-hint') === '1'; } catch { return false; } })();
+  $('karthintTekst').textContent = tekst; $('karthint').hidden = !tekst || lukket;
+}
+$('karthintLukk').addEventListener('click', () => { $('karthint').hidden = true; try { sessionStorage.setItem('skogiq-km-hint', '1'); } catch { /* valgfritt */ } });
+
+function merkValgt(nr) {
+  tilstand.valgt = nr; oppdaterBlar();
+  for (const li of $('liste').querySelectorAll('li[data-nr]')) li.classList.toggle('valgt', Number(li.dataset.nr) === nr);
+  // Rull bare lista (ikke hele siden – på mobil skal kartet bli stående)
+  const ul = $('liste'); const li = ul.querySelector('li.valgt');
+  if (li && ul.scrollHeight > ul.clientHeight + 4) ul.scrollTop = li.offsetTop - ul.offsetTop - ul.clientHeight / 2;
+}
+function oppdaterBlar() {
+  const r = tilstand.rekke || []; $('blar').hidden = !r.length;
+  const i = r.findIndex((k) => k.nr === tilstand.valgt);
+  $('blarTekst').innerHTML = i < 0 ? `<b>${r.length}</b> treff – trykk ▶ for det sterkeste` : `Treff <b>${i + 1}</b> av ${r.length} · ${esc(TYPER[r[i].type].navn.replace('Mulig ', ''))} (${r[i].poeng})`;
+}
+function blaTil(retning) {
+  const r = tilstand.rekke || []; if (!r.length) return;
+  const i = r.findIndex((k) => k.nr === tilstand.valgt);
+  const ny = i < 0 ? (retning > 0 ? 0 : r.length - 1) : (i + retning + r.length) % r.length;
+  const m = tilstand.merker.get(r[ny].nr); if (!m) return;
+  $('karthint').hidden = true;
+  kart.setView(m.getLatLng(), Math.max(kart.getZoom(), 18)); m.openPopup();
+}
+$('forrige').addEventListener('click', () => blaTil(-1));
+$('neste').addEventListener('click', () => blaTil(1));
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, select, textarea, dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'n') { e.preventDefault(); blaTil(1); }
+  if (e.key === 'ArrowLeft' || e.key === 'p') { e.preventDefault(); blaTil(-1); }
+});
+
+function byttGrunnkart(navn) {
+  for (const [n, lag] of Object.entries(grunnkart)) { if (n === navn) lag.addTo(kart); else kart.removeLayer(lag); }
+  overlegg?.bringToBack(); for (const lag of Object.values(grunnkart)) lag.bringToBack?.();
+  visGrunnkart(navn);
+}
+const visGrunnkart = (navn) => { for (const b of document.querySelectorAll('[data-grunnkart]')) b.setAttribute('aria-pressed', String(b.dataset.grunnkart === navn)); };
+document.querySelector('.segment').addEventListener('click', (e) => { const b = e.target.closest('[data-grunnkart]'); if (b) byttGrunnkart(b.dataset.grunnkart); });
+kart.on('baselayerchange', (e) => visGrunnkart(Object.keys(grunnkart).find((n) => grunnkart[n] === e.layer)));
+
+$('tilRuta').addEventListener('click', () => kart.fitBounds(ramme.getBounds(), { padding: [30, 30] }));
+$('minPos').addEventListener('click', () => {
+  if (!navigator.geolocation) { status('Nettleseren kan ikke finne posisjonen din.', true); return; }
+  status('Finner deg … 🛰'); 
+  navigator.geolocation.getCurrentPosition((p) => { settOmrade(p.coords.latitude, p.coords.longitude, { zoom: true }); status('Ruta står der du er. Trykk «Analyser området».'); hint('Ruta står der du er. Trykk «Analyser området» i panelet.'); },
+    () => status('Fikk ikke posisjonen. Sjekk at nettleseren har lov til å bruke posisjon.', true), { enableHighAccuracy: true, timeout: 15000 });
+});
+$('hjelp').addEventListener('click', () => $('guide').showModal());
+kart.on('popupopen', () => document.body.classList.add('popup-aapen')); kart.on('popupclose', () => document.body.classList.remove('popup-aapen'));
+$('guide').addEventListener('click', (e) => { if (e.target === $('guide')) $('guide').close(); });
+$('tegnforklaring').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-tf-bytt]')) return;
+  tfLukket = !tfLukket; try { localStorage.setItem('skogiq-km-tf-lukket', tfLukket ? '1' : '0'); } catch { /* valgfritt */ }
+  tegnforklaring();
+});
+
 // ---------- Start ----------
 lagTypefilter();
 const fraHash = /^#(-?[\d.]+),(-?[\d.]+)(?:,(\d+))?/.exec(location.hash);
@@ -248,3 +331,4 @@ settOmrade(fraHash ? Number(fraHash[1]) : tilstand.lat, fraHash ? Number(fraHash
 tegnforklaring();
 if (fraHash) kjorAnalyse();
 else status('Eksempel: et gravfelt med mange gravhauger i Gran på Hadeland. Trykk «Analyser området» – vikingene har ventet lenge nok.');
+if (!fraHash) hint('👆 Klikk i kartet for å flytte den stiplede ruta, og trykk «Analyser området». Første gang? Trykk ❓ for en rask innføring.');
