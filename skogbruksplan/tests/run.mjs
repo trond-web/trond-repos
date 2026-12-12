@@ -4475,7 +4475,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.6': 'a0fb42021e2ae582',
   '1.7': 'ad76546af094b915',
   '1.8': '1b41be6f78760f90',
-  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7', '1.32': 'cbc5bb275403e28b', '1.33': '4ffe44444d48261c',
+  '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7', '1.32': 'cbc5bb275403e28b', '1.33': '4ffe44444d48261c', '1.34': 'e63dc2c558517a62',
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -7042,4 +7042,23 @@ test('Miljødata: diagnose med forslag til tiltak og KI-svar som sjekkes', async
   // Standardmeldingen til leverandøren
   const { standardMelding } = await import('../js/admin-miljo-diagnose.js');
   assert.match(standardMelding(v), /HTTP 500/);
+});
+
+test('Kulturminner i terrenget (beta): frittstående side med beta-preg, lenker fra SkogIQ og analysen virker', async () => {
+  const { readFileSync: les, existsSync: finnes } = await import('node:fs');
+  const html = les(new URL('../kulturminner-terreng/index.html', import.meta.url), 'utf8');
+  assert.match(html, /BETA/); assert.match(html, /frittstående prøveversjon/); assert.match(html, /smelte sammen med resten av SkogIQ/);
+  assert.match(html, /data-si-fra/); assert.match(html, /href="\.\.\/"/); assert.match(html, /kulturminneloven § 4/);
+  assert.match(html, /src="js\/beta\.js"/);
+  const beta = les(new URL('../kulturminner-terreng/js/beta.js', import.meta.url), 'utf8');
+  assert.match(beta, /from '\.\.\/\.\.\/js\/tilbakemelding-ui\.js'/); assert.ok(finnes(new URL('../js/tilbakemelding-ui.js', import.meta.url)));
+  assert.ok('Kulturminner i terrenget (beta)'.length <= 40, 'fanen får plass i tilbakemeldingen');
+  const idx = les(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(idx, /data-beta-lenke data-href="kulturminner-terreng\/"/); assert.match(idx, /href="kulturminner-terreng\/"/);
+  // Analysen: en gravhaug (Ø 14 m, h 1,2 m) i et skrått terreng
+  const { analyser } = await import('../kulturminner-terreng/js/terreng.js');
+  const w = 200; const h = 200; const z = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const r = Math.hypot(x - 100, y - 100) / 7; z[y * w + x] = 300 + 0.04 * x + 0.02 * y + (r < 1 ? 1.2 * (1 - r * r) : 0); }
+  const res = analyser(z, w, h, { dx: 1, dy: 1 }, {});
+  assert.ok(res.kandidater.some((k) => k.type === 'haug' && Math.hypot(k.x - 100, k.y - 100) < 4), JSON.stringify(res.kandidater.slice(0, 3)));
 });

@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.83.0 – 🏺 Kulturminner i terrenget (beta) (2026-12-12)
+
+*Nytt.* Nytt frittstående betaverktøy med litt jord på støvlene: «Kulturminner i terrenget» lager markoverflatekart fra laserdata og peker ut mulige gravhauger, rydningsrøyser, kullgroper, fangstgroper og hulveier, og sammenligner med registrerte kulturminner i Askeladden. Åpne det fra sidemenyen eller fra Planer. Foreløpig lever det sitt eget liv, men etter hvert smelter det sammen med eiendommen, skogbruksplanen og hogstplanleggingen i SkogIQ. Test det gjerne og si fra med «💬 Si fra». Spaden blir hjemme: automatisk fredete kulturminner skal ikke røres. Personvernerklæringen er oppdatert (versjon 1.34).
+
 ## 2.82.0 – 🔍 Diagnose og KI-forslag for miljødata i admin (2026-12-12)
 
 *Nytt.* Når en miljødatakilde feiler, er treg eller ser rar ut, kan administrator trykke 🔍 i overvåkingen. Serveren undersøker kilden grundig (svar, svartid, lag og felt i tjenesten og historikken) og gir forslag til tiltak. Med «Spør KI» får du årsak og konkrete tiltak fra KI med din egen Anthropic-nøkkel, som i «Spør AI». Tiltakene gjøres bare når du trykker: sjekk igjen, skjul kilden midlertidig, åpne den eksterne tjenesten med rettingen (testes før lagring) eller kopier en melding til leverandøren. Ingen opplysninger om brukere sendes til KI. Personvernerklæringen er oppdatert (versjon 1.33).

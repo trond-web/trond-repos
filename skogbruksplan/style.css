@@ -2260,3 +2260,6 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 .kb-format .knapp { flex: 1; }
 .kb-format .knapp.aktiv { background: var(--accent, #2f6b3a); color: #fff; border-color: transparent; }
 .kb-panel input[type=text] { width: 100%; }
+/* Kulturminner i terrenget (beta) */
+.rail-merke.beta { background: #c8f169; color: #1d2a12; right: 4px; font-size: 8px; letter-spacing: .04em; }
+.beta-pille { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .06em; background: #c8f169; color: #1d2a12; padding: 1px 6px; border-radius: 99px; vertical-align: 2px; transform: rotate(-3deg); }

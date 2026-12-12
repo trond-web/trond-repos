@@ -1366,6 +1366,8 @@ if (innloggetBruker()) startSkogen(); else window.addEventListener('skogiq-innlo
 const visProduksjonLenke = () => { const m = innloggetBruker(); for (const el of document.querySelectorAll('[data-produksjon-lenke]')) el.hidden = !(m && (erAktor(m) || m.admin)); };
 if (innloggetBruker()) visProduksjonLenke(); window.addEventListener('skogiq-innlogget', visProduksjonLenke); window.addEventListener('skogiq-profil', visProduksjonLenke);
 document.addEventListener('click', (e) => { const b = e.target.closest?.('button[data-produksjon-lenke]'); if (b) location.href = b.dataset.href; });
+// Kulturminner i terrenget (beta): frittstående side, skal etter hvert inn i SkogIQ.
+document.addEventListener('click', (e) => { const b = e.target.closest?.('button[data-beta-lenke]'); if (b) location.href = b.dataset.href; });
 // Smal sidemeny på PC (bare ikoner). Valget huskes i nettleseren; kartet får ny bredde.
 const settRailSmal = (paa) => {
   document.documentElement.classList.toggle('rail-smal', paa);
