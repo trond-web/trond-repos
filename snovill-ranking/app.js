@@ -61,11 +61,8 @@ async function start() {
     const valg = $("#sesong");
     valg.innerHTML = oversikt.sesonger.map((s) => `<option value="${esc(s.sesong)}">${esc(s.navn)}</option>`).join("");
     const fraAdresse = new URLSearchParams(location.search).get("sesong");
-    // Tidlig i en ny sesong er det få løp. Da vises den nyeste sesongen med minst ti løp.
-    const forvalgt =
-      oversikt.sesonger.find((s) => s.sesong === fraAdresse) ??
-      oversikt.sesonger.find((s) => s.lop >= 10) ??
-      oversikt.sesonger[0];
+    // Siden åpner på inneværende (nyeste) sesong. ?sesong=2025-26 i adressen åpner en annen.
+    const forvalgt = oversikt.sesonger.find((s) => s.sesong === fraAdresse) ?? oversikt.sesonger[0];
     if (!forvalgt) throw new Error("Ingen sesonger med resultater ennå");
     valg.value = forvalgt.sesong;
     valg.addEventListener("change", () => lastSesong(valg.value));
