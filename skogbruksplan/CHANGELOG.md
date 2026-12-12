@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.83.1 – 🎅 Rolige nisser og reinsdyr i den virtuelle skogen (2026-12-12)
+
+*Rettet.* Nissene og reinsdyrene i den virtuelle skogen ristet kraftig, særlig i VR. Animasjonen regnet tiden i millisekunder som om det var sekunder, så de vugget tusen ganger for fort. Nå hopper nissene rolig og ser mot deg, og reinsdyrene snur seg sakte mens de beiter.
+
 ## 2.83.0 – 🏺 Kulturminner i terrenget (beta) (2026-12-12)
 
 *Nytt.* Nytt frittstående betaverktøy med litt jord på støvlene: «Kulturminner i terrenget» lager markoverflatekart fra laserdata og peker ut mulige gravhauger, rydningsrøyser, kullgroper, fangstgroper og hulveier, og sammenligner med registrerte kulturminner i Askeladden. Åpne det fra sidemenyen eller fra Planer. Foreløpig lever det sitt eget liv, men etter hvert smelter det sammen med eiendommen, skogbruksplanen og hogstplanleggingen i SkogIQ. Test det gjerne og si fra med «💬 Si fra». Spaden blir hjemme: automatisk fredete kulturminner skal ikke røres. Personvernerklæringen er oppdatert (versjon 1.34).
