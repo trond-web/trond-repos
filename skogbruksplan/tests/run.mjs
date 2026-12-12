@@ -4911,6 +4911,13 @@ test('Juletema i den virtuelle skogen: 20. november – 31. desember', async () 
   const d = (m, dag) => new Date(2026, m - 1, dag, 12);
   assert.equal(erJul3d(d(11, 19)), false); assert.equal(erJul3d(d(11, 20)), true); assert.equal(erJul3d(d(12, 24)), true);
   assert.equal(erJul3d(d(12, 31)), true); assert.equal(erJul3d(new Date(2027, 0, 1, 0, 1)), false, 'fjernes 1. januar'); assert.equal(erJul3d(d(7, 1)), false);
+  // Nissene og reinsdyrene skal bevege seg rolig: tiden fra animasjonsløkka er i millisekunder (ristet før 2.83.1)
+  const { nisseBevegelse, reinRetning } = await import('../js/skog3d-jul.js');
+  for (const t0 of [1000, 123456.7, 3.6e6]) {
+    const a = nisseBevegelse(t0, 1); const b = nisseBevegelse(t0 + 16.7, 1);
+    assert.ok(Math.abs(a.hopp - b.hopp) < 0.005 && Math.abs(a.vugg - b.vugg) < 0.005, `nissen rister: ${JSON.stringify([a, b])}`);
+    assert.ok(Math.abs(reinRetning(t0, 2) - reinRetning(t0 + 16.7, 2)) < 0.005, 'reinsdyret rister');
+  }
 });
 
 test('Tilskudd: ordninger, beløp, region og frister tilpasset gården', async () => {

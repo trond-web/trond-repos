@@ -70,6 +70,11 @@ function lagJuletre(THREE) {
   return g;
 }
 
+// Bevegelsene. t er tiden fra animasjonsløkka i millisekunder (renderer.setAnimationLoop). Den ble brukt som sekunder,
+// så nissene og reinsdyrene ristet (tusen ganger for rask vugging). Nå: rolig hopp/vugg (ca. 1,5–4 s) og sakte beiting.
+export function nisseBevegelse(tMs, fase = 0) { const s = tMs / 1000; return { hopp: Math.abs(Math.sin(s * 2 + fase)) * 0.06, vugg: Math.sin(s * 1.5 + fase) * 0.06 }; }
+export function reinRetning(tMs, fase = 0) { const s = tMs / 1000; return Math.sin(s * 0.15 + fase) * 1.2 + fase; }
+
 // traer: trærne i scenekoordinater ({ x, y, z, h, kroneStart, kroneBredde, art }). hoyde(x, y) gir bakkehøyden.
 export function lagJulLag(THREE, scene, { traer = [], hoyde = () => 0, R = 200, pyntTraer = 28, kulerPerTre = 14, lysPerTre = 18 } = {}) {
   const gruppe = new THREE.Group(); gruppe.name = 'jul'; scene.add(gruppe);
@@ -127,9 +132,9 @@ export function lagJulLag(THREE, scene, { traer = [], hoyde = () => 0, R = 200, 
       if (!(Math.hypot(px - base[0], pz - base[1]) < 25)) plasser(px, pz);
       if (!(Math.hypot(px - senter[0], pz - senter[1]) < 15)) pynt(px, pz);
       // Lysene blinker rolig, nissene vugger og ser mot deg, reinsdyrene beiter.
-      lys.material.color.setScalar(0.75 + 0.25 * Math.sin(t * 2.2));
-      for (const n of nisser) { n.obj.rotation.y = Math.atan2(px - n.x, pz - n.z); n.obj.position.y = hoyde(n.x, -n.z) + Math.abs(Math.sin(t * 2 + n.fase)) * 0.06; n.obj.rotation.z = Math.sin(t * 1.5 + n.fase) * 0.06; }
-      for (const r of rein) r.obj.rotation.y = Math.sin(t * 0.15 + r.fase) * 1.2 + r.fase;
+      lys.material.color.setScalar(0.75 + 0.25 * Math.sin((t / 1000) * 2.2));
+      for (const n of nisser) { const b = nisseBevegelse(t, n.fase); n.obj.rotation.y = Math.atan2(px - n.x, pz - n.z); n.obj.position.y = hoyde(n.x, -n.z) + b.hopp; n.obj.rotation.z = b.vugg; }
+      for (const r of rein) r.obj.rotation.y = reinRetning(t, r.fase);
     },
     synlig(v) { gruppe.visible = v; },
     dispose() { scene.remove(gruppe); gruppe.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); },
