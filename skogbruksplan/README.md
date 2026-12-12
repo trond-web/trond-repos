@@ -1,6 +1,6 @@
 # SkogIQ.ai – forvaltning av skogbruksplandata
 
-**Versjon 2.82.0** (2026-12-12) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
+**Versjon 2.83.0** (2026-12-12) · [Versjonslogg](CHANGELOG.md) · Utviklet av **Trond Harald Sand**. Versjonsnummeret ligger i `js/versjon.js` og `package.json` (testene sjekker at de er like) og vises i appen (Om-boksen og versjonsmerket), i SkogIQ Felt, på kontroller-siden, i installasjonsbeskrivelsen, i rapportene og i utskrifter.
 
 > **Om SkogIQ.ai:** SkogIQ.ai er utviklet av Trond Harald Sand og bygger på 25 års erfaring med digitalisering i skogbruket. Løsningen er utviklet på fritiden og uten kommersielle formål. Fordi den drives som et privat initiativ, kan det ikke gis garantier for at tjenesten blir videreført eller vil være tilgjengelig i framtiden. Spørsmål eller tilbakemeldinger? Kontakt trond@strafferunden.no.
 >
@@ -415,6 +415,23 @@ Trykk **«🧑‍🌾 Spør lederen»** i den virtuelle skogen, eller **høyre g
   - Svarene er korte og muntlige, høyst tre setninger, og strømmes ut mens de skrives.
 - **Visning:** svaret står på en tavle ved siden av lederen, så det kan leses i brillene, og i panelet på skjermen. Det leses opp med en norsk stemme som kjører på enheten (`localService`). Nettbaserte stemmer brukes ikke, fordi de sender teksten ut.
 - **Snakk med lederen (🎙):** trykk 🎙 i panelet, eller hold inne venstre grep i VR, og still spørsmålet med stemmen. Talegjenkjenningen er nettleserens egen (Google i Chrome/Edge/Android, Apple i Safari, Meta i Quest-nettleseren), og lyden sendes dit. Første gang må brukeren si ja i en dialog som forklarer dette (lagres i `skogiq-tale-ok`). I VR ber lederen deg ta av brillene og trykke 🎙 én gang først. SkogIQ.ai lagrer verken lyd eller tekst. Behandlingen `tale` står i personvernerklæringen (versjon 1.13). Språket følger appen (norsk eller engelsk). Nettlesere uten talegjenkjenning (f.eks. Firefox) viser ikke 🎙.
+
+## 🏺 Kulturminner i terrenget (beta, frittstående: `kulturminner-terreng/`)
+
+Et frittstående betaverktøy som lager **markoverflatekart** (skyggerelieff og lokalt relieff) fra laserdata (DTM 1 m fra
+Kartverket) og peker ut **mulige kulturminner**: gravhauger, rydningsrøyser, kullgroper, fangstgroper og hulveier. Treffene
+sammenlignes med registrerte kulturminner i Askeladden (Riksantikvaren). Åpnes fra sidemenyen (🏺 Kulturminner, BETA) og
+fra kortet i «Planer». Siden ligger bak innloggingen som resten av SkogIQ.
+
+- **Beta med humor:** banner («fortsatt litt jord på støvlene»), testoppdrag og «💬 Si fra», som åpner den vanlige
+  tilbakemeldingen i SkogIQ med fanen «Kulturminner i terrenget (beta)» (`kulturminner-terreng/js/beta.js`). Banneret kan
+  lukkes (huskes i nettleseren).
+- **Frittstående foreløpig:** verktøyet er en kopi av `../kulturminner-terreng/` (GitHub Pages) med beta-preg. Det skal etter
+  hvert smelte sammen med SkogIQ: eiendommen, skogbruksplanen og hogstplanleggingen.
+- **Personvern:** alt hentes og beregnes i nettleseren, direkte fra Kartverket (Geonorge) og Riksantikvaren. Ingen ny
+  tredjepart og ingen lagring (erklæring 1.34).
+- **Lov:** kulturminner eldre enn 1537 og samiske eldre enn 100 år er automatisk fredet. Treffene er en leteliste for
+  feltkontroll, ikke en fasit.
 
 ## AR i felt – grenser, stier, miljø og kulturminner i terrenget (beta, SkogIQ Felt)
 

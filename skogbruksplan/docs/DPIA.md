@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.33 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.34 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -76,7 +76,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 **Dataflyt:**
 - Nettleseren snakker med SkogIQ-serveren (HTTPS, Bearer-token eller HttpOnly-kapsel).
 - Serveren lagrer data i JSON-filer på et Railway-volum.
-- Nettleseren henter kart og fagdata direkte fra offentlige kilder.
+- Nettleseren henter kart og fagdata direkte fra offentlige kilder. Fra versjon 1.34 gjelder det også betaverktøyet «Kulturminner i terrenget» (`kulturminner-terreng/`): høydemodell, stedsnavn og registrerte kulturminner hentes fra Kartverket (Geonorge) og Riksantikvaren for området brukeren analyserer. Analysen gjøres i nettleseren og lagres ikke. Ingen ny tredjepart og ingen ny lagring.
 - Valgfrie integrasjoner: Anthropic (fra nettleseren), nettleserens talegjenkjenning (Google, Apple eller Meta, fra nettleseren), John Deere (via serveren), Resend (e-post for glemt passord, via serveren) og Valhalla hos FOSSGIS e.V. i Tyskland (kjørerute for tømmerbil, fra nettleseren, bare koordinatene til velteplass og terminal; erklæring 1.17).
 - **Sikkerhetskopi** (`backup.js`): hele datamappen pakkes, komprimeres og krypteres (AES-256-GCM) én gang i døgnet. Kopiene ligger på volumet (7 stykker) og, når det er satt opp, i S3-kompatibel lagring i EU utenfor Railway (30 stykker). Nøkkelen (`BACKUP_NOKKEL`) oppbevares utenfor Railway, og kopier sendes aldri ut ukryptert.
 
