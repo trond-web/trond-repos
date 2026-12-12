@@ -90,9 +90,9 @@ export function lagEksternEditor({ kall, ferdig }) {
   }
 
   return {
-    apne(rot, tjeneste = null) {
+    apne(rot, tjeneste = null, { melding: m = '' } = {}) {
       el = rot; if (!el.dataset.koblet) { kobl(); el.dataset.koblet = '1'; }
-      t = tjeneste ? JSON.parse(JSON.stringify({ ...NY(), ...tjeneste })) : NY(); info = null; melding = ''; tegn();
+      t = tjeneste ? JSON.parse(JSON.stringify({ ...NY(), ...tjeneste })) : NY(); info = null; melding = m; tegn();
       el.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
       if (tjeneste) prov();
     },

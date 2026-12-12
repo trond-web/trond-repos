@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.82.0 – 🔍 Diagnose og KI-forslag for miljødata i admin (2026-12-12)
+
+*Nytt.* Når en miljødatakilde feiler, er treg eller ser rar ut, kan administrator trykke 🔍 i overvåkingen. Serveren undersøker kilden grundig (svar, svartid, lag og felt i tjenesten og historikken) og gir forslag til tiltak. Med «Spør KI» får du årsak og konkrete tiltak fra KI med din egen Anthropic-nøkkel, som i «Spør AI». Tiltakene gjøres bare når du trykker: sjekk igjen, skjul kilden midlertidig, åpne den eksterne tjenesten med rettingen (testes før lagring) eller kopier en melding til leverandøren. Ingen opplysninger om brukere sendes til KI. Personvernerklæringen er oppdatert (versjon 1.33).
+
 ## 2.81.0 – 🛰 Nye hogstflater i kommunen (2026-12-11)
 
 *Nytt.* Nytt valg i kommunefanen: «Finn nye hogstflater» finner alle flater i kommunen som er hogd det siste året, eller de siste 2–3 årene, fra satellittbilder (Sentinel-2). Hogstindeksen for sommeren sammenlignes med en tidligere sommer, og jordbruk og annen mark holdes utenfor med AR5. Du får kart, liste med areal og hogstår, satellittbilde før og etter, gårds- og bruksnummer ved klikk og nedlasting som GeoJSON og CSV. Valget er uavhengig av SR16-analysen.
