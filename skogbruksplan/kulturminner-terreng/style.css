@@ -113,3 +113,56 @@ output { min-width: 2em; text-align: right; font-variant-numeric: tabular-nums; 
 @media (prefers-color-scheme: dark) { .beta-banner { background: #33290f; color: #f3e7c2; border-color: #574616; } }
 @media (max-width: 640px) { .si-fra { display: none; } .beta-banner { font-size: .9rem; } }
 .beta-knapper .knapp, .beta-knapper .knapp-lys { width: auto; margin-top: 0; }
+
+/* Navigering i kartet */
+.kartverktoy { position: absolute; z-index: 600; top: 10px; left: 56px; right: 64px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.kartverktoy > *, .kartverktoy button { pointer-events: auto; }
+.kartverktoy button { font: inherit; font-size: .84rem; font-weight: 600; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); border-radius: 8px; padding: .38rem .6rem; cursor: pointer; box-shadow: var(--skygge); white-space: nowrap; }
+.kartverktoy button:hover { border-color: var(--aksent); }
+.kartverktoy button:focus-visible, .blar button:focus-visible { outline: 2px solid var(--aksent); outline-offset: 2px; }
+.segment { display: flex; border-radius: 8px; box-shadow: var(--skygge); }
+.segment button { box-shadow: none; border-radius: 0; margin-left: -1px; }
+.segment button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.segment button:last-child { border-radius: 0 8px 8px 0; }
+.segment button[aria-pressed="true"] { background: var(--aksent); color: #fff; border-color: var(--aksent); position: relative; }
+@media (prefers-color-scheme: dark) { .segment button[aria-pressed="true"] { color: #1b140c; } }
+.hjelp-knapp { background: #fff6d6 !important; border-color: #ecd98f !important; color: #3d3216 !important; }
+.karthint { position: absolute; z-index: 600; top: 54px; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100% - 120px)); display: flex; gap: .5rem; align-items: flex-start; background: rgb(38 32 25 / 88%); color: #fff; font-size: .86rem; line-height: 1.35; padding: .45rem .5rem .45rem .8rem; border-radius: 10px; box-shadow: var(--skygge); }
+.karthint[hidden] { display: none; }
+.karthint button { border: 0; background: transparent; color: #fff; opacity: .75; cursor: pointer; font-size: .9rem; padding: 0 .2rem; }
+.blar { position: absolute; z-index: 600; bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; background: var(--flate); border: 1px solid var(--linje); border-radius: 999px; padding: .25rem; box-shadow: var(--skygge); font-size: .86rem; white-space: nowrap; max-width: calc(100% - 20px); }
+.blar[hidden] { display: none; }
+.blar span { padding: 0 .3rem; overflow: hidden; text-overflow: ellipsis; }
+.blar button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--aksent); color: #fff; font-size: 1rem; cursor: pointer; flex: none; }
+@media (prefers-color-scheme: dark) { .blar button { color: #1b140c; } }
+.ramme-etikett span { position: absolute; transform: translate(-50%, -130%); white-space: nowrap; font: 600 12px/1 var(--sans); color: #fff; background: var(--aksent); padding: 4px 8px; border-radius: 6px; box-shadow: var(--skygge); }
+.liste li.valgt { background: var(--aksent-lys); box-shadow: inset 3px 0 0 var(--aksent); }
+.felt-tips { margin: .3rem 0 0; background: #eef5ea; border-radius: 6px; padding: .35rem .5rem; color: #23331f; }
+.tegnforklaring .tf-topp { all: unset; cursor: pointer; font-weight: 700; display: flex; justify-content: space-between; gap: .6rem; }
+.tegnforklaring.lukket > :not(.tf-topp) { display: none; }
+.tegnforklaring { bottom: 72px; }
+
+.guide { max-width: 640px; width: calc(100% - 24px); max-height: calc(100% - 40px); padding: 0; border: 0; border-radius: 14px; background: var(--flate); color: var(--tekst); box-shadow: 0 20px 60px rgb(0 0 0 / 35%); }
+.guide::backdrop { background: rgb(20 15 10 / 45%); }
+.guide-topp { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 1.1rem; background: var(--flate); border-bottom: 1px solid var(--linje); }
+.guide-topp h2 { margin: 0; font-size: 1.1rem; }
+.guide-topp button { border: 0; background: var(--flate-2); color: var(--tekst); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 1rem; }
+.guide-innhold { padding: .4rem 1.1rem 1.1rem; font-size: .92rem; }
+.guide-innhold h3 { font-size: .98rem; margin: .9rem 0 .25rem; }
+.guide-innhold p, .guide-innhold ul { margin: 0; }
+.guide-innhold ul { padding-left: 1.1rem; }
+.guide-innhold li { margin: .2rem 0; }
+.guide-skala { display: grid; grid-template-columns: 1fr 1fr 1fr; font-size: .78rem; color: var(--dempet); margin: .2rem 0 .4rem; max-width: 320px; }
+.guide-skala i { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #2850ff, #fff, #ff5541); border: 1px solid var(--linje); }
+.guide-skala span:nth-child(3) { text-align: center; } .guide-skala span:nth-child(4) { text-align: right; }
+
+@media (max-width: 860px) {
+  .kartverktoy { left: 52px; right: 56px; }
+  .kartverktoy button > span { display: none; }
+  .segment button > span { display: inline; }
+  .karthint { top: 56px; max-width: calc(100% - 20px); }
+  .tegnforklaring { bottom: auto; top: 60px; left: auto; right: 10px; max-width: 210px; }
+  .leaflet-popup-content { font-size: 12.5px; }
+  .popup-aapen .tegnforklaring { display: none; }
+}
+@media (max-width: 420px) { .segment button > span { display: none; } }

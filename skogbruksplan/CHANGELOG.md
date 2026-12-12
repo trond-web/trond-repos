@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.84.0 – 🧭 Lettere å finne fram i markoverflatekartet (2026-12-12)
+
+*Forbedret.* Kulturminner i terrenget (beta) har fått en verktøylinje i kartet med Terreng, Kart og Flyfoto, Min posisjon og Til ruta. «❓ Slik leser du kartet» forklarer fargene, sirklene og sikkerhetstallet, og hva som ofte lurer analysen (maurtuer, rotvelter og steiner). Bla gjennom treffene med ◀ ▶, sterkeste først. Hvert treff har tips om hva du ser etter i felt, og et hint i kartet sier hva du kan gjøre nå. På mobil er popupen kompakt og tegnforklaringen kan felles sammen.
+
 ## 2.83.1 – 🎅 Rolige nisser og reinsdyr i den virtuelle skogen (2026-12-12)
 
 *Rettet.* Nissene og reinsdyrene i den virtuelle skogen ristet kraftig, særlig i VR. Animasjonen regnet tiden i millisekunder som om det var sekunder, så de vugget tusen ganger for fort. Nå hopper nissene rolig og ser mot deg, og reinsdyrene snur seg sakte mens de beiter.

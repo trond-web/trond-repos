@@ -7057,6 +7057,7 @@ test('Kulturminner i terrenget (beta): frittstående side med beta-preg, lenker 
   assert.match(html, /BETA/); assert.match(html, /frittstående prøveversjon/); assert.match(html, /smelte sammen med resten av SkogIQ/);
   assert.match(html, /data-si-fra/); assert.match(html, /href="\.\.\/"/); assert.match(html, /kulturminneloven § 4/);
   assert.match(html, /src="js\/beta\.js"/);
+  assert.match(html, /id="guide"/); assert.match(html, /id="neste"/); assert.match(html, /data-grunnkart="Flyfoto"/); assert.match(html, /id="minPos"/);
   const beta = les(new URL('../kulturminner-terreng/js/beta.js', import.meta.url), 'utf8');
   assert.match(beta, /from '\.\.\/\.\.\/js\/tilbakemelding-ui\.js'/); assert.ok(finnes(new URL('../js/tilbakemelding-ui.js', import.meta.url)));
   assert.ok('Kulturminner i terrenget (beta)'.length <= 40, 'fanen får plass i tilbakemeldingen');
