@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.87.0 – ⛰ Finn eiendommer som må ha landskapsplan (2026-12-13)
+
+*Nytt.* Nytt kort i kommuneanalysen: «Eiendommer som må ha landskapsplan». SkogIQ legger et rutenett av punkter i skogen fra SR16, slår opp gårds- og bruksnummer hos Kartverket og anslår skogarealet per eiendom. Eiendommer over ca. 6 000 daa sjekkes nøyaktig med teiggrensene, og teiger av samme eiendom som er delt av vei eller bekk, regnes som sammenhengende. Lista viser eiendommene med påkrevd landskapsplan (over 10 000 daa sammenhengende produktiv skog) og dem som er nær grensen (8 000–10 000 daa), med kart, «Lag skogbruksplan» og CSV. Bare matrikkelnummer hentes – ingen eiere.
+
 ## 2.86.0 – 🥾 Merkede turruter fra Turrutebasen (2026-12-13)
 
 *Forbedret.* «Hent miljødata» i PEFC-fanen henter nå også merkede fotruter, skiløyper, sykkelruter og andre friluftsruter fra Kartverkets Turrutebasen. Rutene som går gjennom eiendommen, blir sti-objekter i PEFC: de gir varsel ved hogst i bestand de går gjennom, kommer med i klareringen før hogst, og telles under «Mye brukte stier» i landskapsplanen med kilometer per rutetype. Retningslinjene i landskapsplanen nevner rutene når eiendommen har dem.

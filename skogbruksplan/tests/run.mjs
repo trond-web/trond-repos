@@ -7130,3 +7130,32 @@ test('Turrutebasen: GML tolkes, ruter slås sammen per type og teller med i land
   assert.equal(sti.status, 'auto'); assert.match(sti.tekst, /1 km merkede turruter i Turrutebasen \(fotrute 1 km\)/);
   assert.match(LP.utkast(g, S).retningslinjer, /merkede turrutene/);
 });
+
+test('Landskapsplan i kommunen: finner eiendom med sammenhengende teig over 10 000 daa skog, uten eiere', async () => {
+  const K = await import('../js/landskapsplan-kommune.js');
+  const { utmTilGeo, arealM2 } = await import('../js/proj.js');
+  // Rektangler i UTM33 som lon/lat-polygoner.
+  const rekt = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => utmTilGeo(x, y, 33))] });
+  // Eiendom 1/1: to teiger delt av en 10 m bred vei (6 km² + 6 km² skog). Eiendom 2/1: 3 km² skog.
+  const tA = rekt(300000, 6700000, 303000, 6702000); const tB = rekt(300000, 6702010, 303000, 6704010); const tC = rekt(310000, 6700000, 313000, 6701000);
+  const flater = [];
+  for (const [x0, y0, x1, y1] of [[300000, 6700000, 303000, 6702000], [300000, 6702010, 303000, 6704010], [310000, 6700000, 313000, 6701000]]) {
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const xa = x0 + (x1 - x0) * i / 6; const xb = x0 + (x1 - x0) * (i + 1) / 6; const ya = y0 + (y1 - y0) * j / 4; const yb = y0 + (y1 - y0) * (j + 1) / 4; const g = rekt(xa, ya, xb, yb); flater.push({ geometri: g, areal: arealM2(g) / 1000, senter: utmTilGeo((xa + xb) / 2, (ya + yb) / 2, 33) }); }
+  }
+  const { punktIGeometri } = await import('../js/proj.js');
+  const teiger = [{ id: 11, g: tA, gnr: 1 }, { id: 12, g: tB, gnr: 1 }, { id: 21, g: tC, gnr: 2 }];
+  const kall = []; const hent = async (u) => {
+    kall.push(u); const q = new URL(u).searchParams;
+    if (/punkt/.test(u)) { const p = [Number(q.get('ost')), Number(q.get('nord'))]; const t = teiger.find((x) => punktIGeometri(p, x.g)); return { ok: true, json: async () => ({ eiendom: t ? [{ gardsnummer: t.gnr, bruksnummer: 1, festenummer: 0, kommunenummer: '3446', lokalid: t.id, meterFraPunkt: 0 }] : [] }) }; }
+    const gnr = Number(q.get('gardsnummer')); return { ok: true, json: async () => ({ features: teiger.filter((t) => t.gnr === gnr).map((t) => ({ geometry: t.g, properties: { lokalid: t.id, festenummer: 0 } })) }) };
+  };
+  assert.ok(K.velgAvstand(flater) >= 500);
+  const r = await K.finnLandskapsplanEiendommer({ kommune: { navn: 'Test' }, flater }, { hent, parallelle: 4 });
+  assert.equal(r.eiendommer.length, 1, JSON.stringify(r.eiendommer.map((e) => [e.tekst, e.storsteDaa])));
+  const e = r.eiendommer[0];
+  assert.equal(e.tekst, '1/1'); assert.equal(e.status, 'pliktig'); assert.equal(e.teigerIGruppe, 2, 'teiger delt av vei er sammenhengende');
+  { const fasit = (arealM2(tA) + arealM2(tB)) / 1000; assert.ok(Math.abs(e.storsteDaa - fasit) < fasit * 0.02, `${e.storsteDaa} vs ${fasit}`); }
+  assert.ok(!kall.some((u) => /eier|grunnbok/i.test(u)), 'henter ikke eiere');
+  assert.equal(K.status(9000), 'naer'); assert.equal(K.status(5000), 'under');
+  const idx = (await import('node:fs')).readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.match(idx, /id="komLp"/);
+});

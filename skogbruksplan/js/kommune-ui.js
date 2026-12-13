@@ -1,6 +1,7 @@
 // Fanen «Kommune»: analyse av en hel kommune med kart, liste, kriterier og kobling til planlaging for eiendommen.
 import { lagKommunesimUi } from './kommunesim-ui.js';
 import { lagHogstflaterUi } from './nye-hogstflater-ui.js';
+import { lagLandskapsplanKommuneUi } from './landskapsplan-kommune-ui.js';
 import { eiendomGrenseLag } from './eiendomslag.js';
 import { hentKommunedata, hentMis, klassifiser, oppsummer, perTreslag, eiendomIPunkt, STANDARD_KRITERIER, TRESLAG_REKKEFOLGE, merkMisOgVern, pakkKommunedata, pakkUtKommunedata } from './kommuneanalyse.js';
 import { TRESLAG } from './model.js';
@@ -68,7 +69,7 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
   const arealDaa = (g) => arealM2(g) / 1000;
   const lag = L.layerGroup();
   const vernLag = L.layerGroup();
-  let aktiv = false;
+  let aktiv = false; let lpkData = null;
   let flateLag = new Map();
   // Skadesimulering for kommunen (eget kartlag; skjuler kategorilaget mens den er åpen).
   let hogst = null;
@@ -76,6 +77,8 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
   // 🛰 Nye hogstflater fra satellitt: eget valg, uavhengig av SR16-analysen (eget kartlag; skjuler kategorilaget mens det er åpent).
   hogst = lagHogstflaterUi({ kart, melding, eiendomIPunkt, el: $('#komHogst'), visVanlig: (paa) => { if (paa && aktiv && !sim.aapen()) { lag.addTo(kart); vernLag.addTo(kart); tegnLegend(); } else if (!paa) { lag.remove(); vernLag.remove(); } } });
 
+  // ⛰ Eiendommer som må ha landskapsplan (PEFC krav 4), fra skogflatene i analysen.
+  const lpk = lagLandskapsplanKommuneUi({ kart, melding, el: $('#komLp'), lagPlanFor });
   const panel = $('#fane-kommune');
   $('#komKriterier').innerHTML = KRITERIE_FELT.map(([k, navn, steg]) => `<label>${navn}<input type="number" step="${steg}" data-k="${k}" id="krit-${k}" value="${kriterier[k]}"></label>`).join('');
 
@@ -396,6 +399,7 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
       ${median && median < new Date().getFullYear() - 5 ? '<br><span class="advarsel">Skog kan være hogd etter at SR16 ble målt. Kontroller mot flyfoto før du går videre.</span>' : ''}`;
     $('#komResultat').hidden = false;
     sim.nyData();
+    if (data !== lpkData) { lpkData = data; lpk.nyData(d); }
     veiStatus = ''; visVeiStatus();
     oppdater();
     if (!d.vei) beregnVei();
@@ -526,12 +530,12 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
 
   return {
     vis() {
-      aktiv = true; if (!sim.aapen() && !hogst.aapen()) { lag.addTo(kart); vernLag.addTo(kart); } sim.vis(); hogst.vis(); if (visDtw && dtwLag) dtwLag.addTo(kart); if ($('#komEiendom')?.checked) eiendomLag.addTo(kart);
+      aktiv = true; if (!sim.aapen() && !hogst.aapen()) { lag.addTo(kart); vernLag.addTo(kart); } sim.vis(); hogst.vis(); lpk.vis(); if (visDtw && dtwLag) dtwLag.addTo(kart); if ($('#komEiendom')?.checked) eiendomLag.addTo(kart);
       if (misMerker) stoppMisMerker = merkerVedZoom(kart, misMerker, 13);
       lastKommuner();
       if (data && !hogst.aapen()) { tegnLegend(); kart.fitBounds(L.geoJSON(data.kommune.geometri).getBounds(), { padding: [10, 10] }); }
     },
-    skjul() { aktiv = false; eiendomGen++; sim.skjul(); hogst.skjul(); lag.remove(); vernLag.remove(); dtwLag?.remove(); eiendomLag.remove(); stoppMisMerker?.(); stoppMisMerker = null; },
+    skjul() { aktiv = false; eiendomGen++; sim.skjul(); hogst.skjul(); lpk.skjul(); lag.remove(); vernLag.remove(); dtwLag?.remove(); eiendomLag.remove(); stoppMisMerker?.(); stoppMisMerker = null; },
     oppdaterPriser() { if (data) oppdater(); },
     // Fra skadevarselet: analyser kommunen (eller bruk lagret analyse) og åpne simuleringen med varslet skadetype.
     async simulerFraVarsel(k) {
