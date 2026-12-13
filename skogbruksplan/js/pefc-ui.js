@@ -232,7 +232,7 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
   function landskapsplanHtml() {
     const S = hentPlan();
     if (!S.bestand.length) return '<div class="tom">Planen har ingen bestand ennå.</div>';
-    const { g, utkast, fra, aar } = landskapsplanData(S, { iAar: IAAR, pefc: { P: P() } });
+    const { g, utkast, fra, aar, forslag } = landskapsplanData(S, { iAar: IAAR, pefc: { P: P() } });
     const lp = lpObj(); const a = g.avvirkning;
     const pl = (st) => `<span class="pefc-pille" style="--farge:${LP_ST[st][1]}">${LP_ST[st][0]}</span>`;
     const felt = (t, verdi, utk) => `<label class="skjema-felt lp-felt"><span>${esc(t.navn)}${t.fortrolig ? ' <span class="hint">(fortrolig – ikke i offentlig sammendrag)</span>' : ''}</span>
@@ -253,7 +253,7 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       </div>
       <h4 class="pefc-tema">Tema standarden krever</h4>
       <div class="lp-tema">${g.tema.map((t) => `<div class="lp-rad" data-status="${t.status}"><span class="lp-navn">${esc(t.navn)}</span>${pl(t.status)}<span class="hint">${esc(t.tekst)}</span></div>`).join('')}</div>
-      ${g.bvo.ok ? '' : bvoForslagHtml(S, g)}
+      ${forslag ? bvoForslagHtml(forslag) : ''}
       <h4 class="pefc-tema">Planperiode</h4>
       <div class="skjema to-kol">
         <label>Første år <input type="number" data-lpp="periodeFra" value="${lp.periodeFra ?? ''}" placeholder="${IAAR}"></label>
@@ -267,8 +267,7 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       <h4 class="pefc-tema">Strategier</h4>
       ${LP_TEKSTER.filter((t) => t.utkast).map((t) => felt(t, lp.tekster[t.id], utkast[t.id])).join('')}`;
   }
-  function bvoForslagHtml(S, g) {
-    const f = bvoForslag(S, P(), { mangler: g.bvo.mangler, iAar: IAAR });
+  function bvoForslagHtml(f) {
     const rad = (k) => `<tr${k.anbefalt ? ' class="lp-anbefalt"' : ''}><td>${k.id === 'kantsone' ? esc(k.nr) : `<button type="button" class="lp-lenke" data-pefc="bestand" data-id="${esc(k.id)}">${esc(k.nr)}</button>`}</td>
       <td class="tall">${fmt(k.daa, 1)}</td><td>${k.grunner.map(esc).join('<br>')}<br><button type="button" class="knapp liten" data-pefc="lp-bvo" data-id="${esc(k.id)}">Sett av som BVO</button></td></tr>`;
     return `<h4 class="pefc-tema">Forslag til nye BVO</h4>

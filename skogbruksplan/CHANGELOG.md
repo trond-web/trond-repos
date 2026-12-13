@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.90.0 – 📄 BVO-forslag i landskapsplanrapporten (2026-12-13)
+
+*Forbedret.* Når BVO-andelen er under 5 %, har landskapsplanrapporten nå et eget avsnitt med forslag til nye biologisk viktige områder. Avsnittet har et kart der foreslåtte og mulige BVO er markert, og en tabell med bestand, areal, begrunnelse og om arealet er foreslått. Forslagene kommer også med i CSV-filen. Det offentlige sammendraget viser bare hvor mange arealer som er funnet og hvor mye de dekker, fordi begrunnelsene kan avsløre sensitive arter og reir.
+
 ## 2.89.0 – 🌿 Forslag til nye biologisk viktige områder (BVO) (2026-12-13)
 
 *Forbedret.* Når BVO-andelen er under 5 % (PEFC krav 23), viser landskapsplankortet i PEFC-fanen nå hvor de manglende arealene kan finnes. SkogIQ rangerer bestand etter kategoriene i kravet: gammel skog over omløpsalder, edellauv- og sumpskog, eldre lauvskog, funn av truede arter, konsentrasjoner av nær truede skogarter, funksjonsområder for arter, andre verneformer og nærhet til rovfugl- og uglereir. Kantsoner mot vann kommer også med. Bestand som grenser til eksisterende BVO, har lav bonitet eller ligger bratt, får høyere poeng. De øverste forslagene dekker mangelen, og du kan sette dem av som BVO med ett trykk. Samtidig regner BVO-andelen nå mer nøyaktig etter kravteksten: verneområder teller automatisk bare når de er naturreservat, landskapsvernområde eller nasjonalpark, og artsområder bare når arten er truet eller prioritert. Det som ikke teller, vises i teksten og kommer med som forslag.
