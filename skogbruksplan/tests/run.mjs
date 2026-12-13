@@ -7175,3 +7175,43 @@ test('Landskapsplan i kommunen: lista eksporteres som rapport (kart, tabell, met
   const tom = lagLandskapsplanKommuneRapport({ eiendommer: [] }, { navn: 'Tom' });
   assert.match(tom, /Ingen eiendommer i kommunen/); assert.ok(!/NaN|undefined/.test(tom));
 });
+
+test('BVO etter krav 23: bare naturreservat/landskapsvern/nasjonalpark og truede/prioriterte artsområder teller, og forslag dekker mangelen', async () => {
+  const LP = await import('../js/landskapsplan.js');
+  assert.ok(LP.tellerSomBvo({ type: 'vern', navn: 'Naturreservat: Myra' }));
+  assert.ok(LP.tellerSomBvo({ type: 'vern', navn: 'Landskapsvernområde: Dalen' }));
+  assert.ok(!LP.tellerSomBvo({ type: 'vern', navn: 'Biotopvern: Tjernet' }));
+  assert.ok(LP.tellerSomBvo({ type: 'artsomrade', navn: 'Hubro – yngleområde (EN)' }));
+  assert.ok(LP.tellerSomBvo({ type: 'artsomrade', navn: 'Elvemusling – leveområde, prioritert art' }));
+  assert.ok(!LP.tellerSomBvo({ type: 'artsomrade', navn: 'Storfugl – leik (NT)' }));
+  assert.ok(!LP.tellerSomBvo({ type: 'sti', navn: 'Sti' }));
+  const d = lagDemo(2026); const S = { ...d, innstillinger: STANDARD_INNSTILLINGER, registreringer: [] };
+  for (const b of S.bestand) b.miljo = false;
+  const pf = tomPefc(); pf.hentet = '2026-12-13';
+  const med = S.bestand.filter((b) => b.geometri);
+  // Et biotopvern over et bestand teller ikke, men gir forslag.
+  const vb = med[0]; pf.objekter.push({ id: 'v1', type: 'vern', navn: 'Biotopvern: Tjernet', geometri: vb.geometri, kilde: 'offentlig' });
+  const g = LP.grunnlag(S, pf, { iAar: 2026 });
+  assert.ok(g.bvo.daa < 0.01, String(g.bvo.daa)); assert.ok(!g.bvo.ok); assert.ok(g.bvo.mangler > 0);
+  assert.match(g.tema.find((t) => t.id === 'bvo').tekst, /1 verneområder som ikke er naturreservat/);
+  // Et gammelt bestand og et sumpskogbestand blir kandidater; et ungt bestand uten grunner blir det ikke.
+  const gam = med[1]; gam.alder = 200; gam.bonitet = 8;
+  const sump = med[2]; sump.alder = 20; sump.vegetasjon = { kode: '8c' };
+  const ung = med[3]; ung.alder = 10; ung.vegetasjon = null; ung.treslag = 'G';
+  const f = LP.bvoForslag(S, pf, { iAar: 2026 });
+  const ids = f.kandidater.map((k) => k.id);
+  assert.ok(ids.includes(vb.id) && ids.includes(gam.id) && ids.includes(sump.id), ids.join());
+  assert.ok(!ids.includes(ung.id));
+  assert.match(f.kandidater.find((k) => k.id === gam.id).grunner.join(), /Gammel skog \(2\d\d år/);
+  assert.match(f.kandidater.find((k) => k.id === gam.id).grunner.join(), /Lav bonitet/);
+  assert.match(f.kandidater.find((k) => k.id === sump.id).grunner.join(), /Sumpskog/);
+  assert.ok(f.kandidater.some((k) => k.anbefalt));
+  for (let i = 1; i < f.kandidater.length; i++) assert.ok(f.kandidater[i - 1].poeng >= f.kandidater[i].poeng);
+  // Å sette av de anbefalte øker BVO-andelen, og de blir ikke foreslått igjen.
+  for (const k of f.kandidater.filter((x) => x.anbefalt)) pf.objekter.push(LP.bvoObjektFra(S, k, { id: `n${k.id}`, iDag: '2026-12-13' }));
+  const g2 = LP.grunnlag(S, pf, { iAar: 2026 });
+  assert.ok(g2.bvo.daa >= f.anbefaltDaa * 0.9, `${g2.bvo.daa} vs ${f.anbefaltDaa}`);
+  assert.equal(pf.objekter.at(-1).type, 'bvo'); assert.match(pf.objekter.at(-1).merknad, /BVO-forslag/);
+  const f2 = LP.bvoForslag(S, pf, { iAar: 2026 });
+  for (const k of f.kandidater.filter((x) => x.anbefalt)) assert.ok(!f2.kandidater.some((x) => x.id === k.id));
+});
