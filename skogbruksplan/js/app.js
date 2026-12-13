@@ -3083,6 +3083,7 @@ function tegnRapportKort() {
 function visRapport(type, { skrivUt = false } = {}) {
   if (!S.bestand.length) { melding('Planen har ingen bestand ennå.'); return; }
   aapenRapport = type;
+  $('#rapportVelg').hidden = false;
   const v = $('#rapportVisning');
   $('#rapportVelg').innerHTML = [...Object.entries(RAPPORTER).map(([k, r]) => [k, r.navn]), ['alle', 'Alle rapporter']].map(([k, n]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${esc(n)}</option>`).join('');
   $('#rapportTittel').textContent = S.eiendom.navn || 'Rapport';
@@ -3091,6 +3092,17 @@ function visRapport(type, { skrivUt = false } = {}) {
   ramme.onload = () => { if (skrivUt) setTimeout(() => ramme.contentWindow.print(), 400); skrivUt = false; };
   ramme.srcdoc = lagRapport(type, S, rapportKontekst());
   v.hidden = false;
+}
+// Ferdig HTML-rapport fra en annen modul (f.eks. kommunens landskapsplanliste), med egen CSV.
+function visRapportHtml(html, { tittel = 'Rapport', csv = null, skrivUt = false } = {}) {
+  aapenRapport = { egen: true, csv };
+  $('#rapportVelg').hidden = true;
+  $('#rapportTittel').textContent = tittel;
+  $('#rapportCsv').hidden = !csv;
+  const ramme = $('#rapportRamme');
+  ramme.onload = () => { if (skrivUt) setTimeout(() => ramme.contentWindow.print(), 400); skrivUt = false; };
+  ramme.srcdoc = html;
+  $('#rapportVisning').hidden = false;
 }
 function lastNedRapportCsv(type) { lastNed(filnavn(`${type}.csv`), lagRapportCsv(type, S, rapportKontekst()), 'text/csv'); }
 
@@ -3896,7 +3908,7 @@ function kobleHendelser() {
     },
   });
   arcgisVisning = lagArcgisUi({ hentPlan: () => S, endret, melding }); arcgisVisning.tegn();
-  kommuneVisning = initKommune({ kart, melding, innstillinger: inn, lastKommuner, finnKommune, lagPlanFor });
+  kommuneVisning = initKommune({ kart, melding, innstillinger: inn, lastKommuner, finnKommune, lagPlanFor, visRapportHtml });
   $('#genKommune').addEventListener('focus', lastKommuner, { once: true });
   $('#planListe').addEventListener('change', async (e) => {
     const rad = e.target.closest('.plan-rad'); if (!rad || !e.target.matches('[data-arealplan-kart]')) return;
@@ -3983,7 +3995,7 @@ function kobleHendelser() {
   $('#fane-rapporter').addEventListener('change', (e) => { if (e.target.id === 'rapportAar') rapportAar = Number(e.target.value); });
   $('#rapportVelg').addEventListener('change', (e) => visRapport(e.target.value));
   $('#rapportSkriv').addEventListener('click', () => $('#rapportRamme').contentWindow.print());
-  $('#rapportCsv').addEventListener('click', () => lastNedRapportCsv(aapenRapport));
+  $('#rapportCsv').addEventListener('click', () => (aapenRapport?.egen ? aapenRapport.csv?.() : lastNedRapportCsv(aapenRapport)));
   $('#rapportLukk').addEventListener('click', () => { $('#rapportVisning').hidden = true; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#rapportVisning').hidden) $('#rapportVisning').hidden = true; });
   $('#delFerdig').addEventListener('click', fullforDeling);

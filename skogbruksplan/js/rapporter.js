@@ -511,3 +511,58 @@ export function lagRapportCsv(type, S, opts = {}) {
   const rader = type === 'landskapsplan' || type === 'landskapsplanOffentlig' ? landskapsplanCsv(S, o) : type === 'hovedtall' ? hovedtallCsv(S, o) : type === 'bestandsliste' ? bestandslisteCsv(S, o) : type === 'hogstprognose' ? hogstprognoseCsv(S, o) : pefcCsv(S, o);
   return csv(rader);
 }
+
+// ---------- Kommune: eiendommer som må ha landskapsplan ----------
+// res = resultatet fra landskapsplan-kommune.js, kommune = { navn, nr, geometri }.
+export function lagLandskapsplanKommuneRapport(res, kommune) {
+  const FARGE = { pliktig: '#c0392b', naer: '#d68910' }; const NAVN = { pliktig: 'Påkrevd', naer: 'Nær grensen' };
+  const liste = res?.eiendommer || [];
+  const pl = liste.filter((e) => e.status === 'pliktig'); const na = liste.filter((e) => e.status === 'naer');
+  // Kart: kommunegrensen og eiendommene, nummerert som i tabellen.
+  const ringer = (g) => (!g ? [] : g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : []);
+  const alle = [...ringer(kommune?.geometri), ...liste.flatMap((e) => ringer(e.geometri))].flat();
+  let kartSvg = '';
+  if (alle.length) {
+    const W = 720; const H = 520;
+    let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+    for (const [x, y] of alle) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const kx = Math.cos((((y0 + y1) / 2) * Math.PI) / 180); const sk = Math.min((W - 20) / ((x1 - x0) * kx || 1e-6), (H - 20) / ((y1 - y0) || 1e-6));
+    const ox = (W - (x1 - x0) * kx * sk) / 2; const oy = (H - (y1 - y0) * sk) / 2;
+    const p = ([x, y]) => [ox + (x - x0) * kx * sk, oy + (y1 - y) * sk];
+    const sti = (g) => ringer(g).map((r) => `M${r.map((q) => p(q).map((v) => v.toFixed(1)).join(',')).join('L')}Z`).join('');
+    const meter = (kx * 111320) / sk; const ms = [500, 1000, 2000, 5000, 10000].find((m) => m / meter > 60) || 10000;
+    kartSvg = `<svg class="r-kart" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      ${kommune?.geometri ? `<path d="${sti(kommune.geometri)}" fill="#f4f6f2" stroke="#1b1c19" stroke-width="1.4" fill-rule="evenodd"/>` : ''}
+      ${liste.map((e) => (e.geometri ? `<path d="${sti(e.geometri)}" fill="${FARGE[e.status]}" fill-opacity="0.35" stroke="${FARGE[e.status]}" stroke-width="1.2" fill-rule="evenodd"/>` : '')).join('')}
+      ${liste.map((e, i) => { const pt = e.geometri && etikettPunkt(e.geometri); if (!pt) return ''; const [sx, sy] = p(pt); return `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="8" fill="#1b1c19" stroke="#fff" stroke-width="1.5"/><text x="${sx.toFixed(1)}" y="${(sy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${i + 1}</text>`; }).join('')}
+      <g transform="translate(${W - 20 - ms / meter},${H - 14})"><rect width="${(ms / meter).toFixed(1)}" height="4" fill="#1b1c19"/><text x="0" y="-4" class="r-skala">0</text><text x="${(ms / meter).toFixed(1)}" y="-4" class="r-skala" text-anchor="end">${ms >= 1000 ? `${ms / 1000} km` : `${ms} m`}</text></g>
+      <g transform="translate(16,16)"><path d="M0 14 L6 0 L12 14 L6 10 Z" fill="#1b1c19"/><text x="6" y="26" class="r-skala" text-anchor="middle">N</text></g></svg>`;
+  }
+  const kropp = `<header class="r-hode"><div><div class="r-merke">SkogIQ<span>.ai</span></div><h1>Eiendommer som må ha landskapsplan</h1>
+      <div class="r-eiendom">${esc(kommune?.navn || '')} kommune${kommune?.nr ? ` (${esc(kommune.nr)})` : ''}</div></div>
+      <div class="r-meta">Søkt ${res?.hentet ? new Date(res.hentet).toLocaleDateString('nb-NO') : '–'}<br>Utskrevet ${new Date().toLocaleDateString('nb-NO')}</div></header>
+    <p class="r-liten">Norsk PEFC Skogstandard (PEFC N 02:2022), kravpunkt 4: sammenhengende teiger med mer enn ${tall(LP.PLIKT_DAA)} daa produktiv skog skal ha landskapsplan, revidert minst hvert ${LP.REVISJON_AAR}. år.</p>
+    <section class="r-kpier">
+      <div class="r-kpi" style="border-top:4px solid ${FARGE.pliktig}"><b>${pl.length}</b><span>påkrevd landskapsplan</span></div>
+      <div class="r-kpi" style="border-top:4px solid ${FARGE.naer}"><b>${na.length}</b><span>nær grensen (8 000–10 000 daa)</span></div>
+      <div class="r-kpi"><b>${tall(pl.reduce((s, e) => s + (e.storsteDaa || 0), 0))} daa</b><span>skog i eiendommer med plikt</span></div>
+    </section>
+    <h2>Kart</h2>
+    ${kartSvg}
+    ${tegnforklaring([[FARGE.pliktig, 'Påkrevd landskapsplan'], [FARGE.naer, 'Nær grensen'], ['#f4f6f2', `${kommune?.navn || 'Kommunen'}`]])}
+    <h2>Eiendommer (${liste.length})</h2>
+    ${liste.length ? `<table><thead><tr><th class="t">Nr</th><th>Gnr/bnr</th><th>Status</th><th class="t">Største sammenhengende skog daa</th><th class="t">Skog alle teiger daa</th><th class="t">Teiger</th><th>Merknad</th></tr></thead><tbody>
+      ${liste.map((e, i) => `<tr><td class="t">${i + 1}</td><td>${esc(e.tekst)}</td><td><span class="r-pille" style="--f:${FARGE[e.status]}">${NAVN[e.status]}</span></td><td class="t">${tall(e.storsteDaa)}</td><td class="t">${tall(e.skogDaa)}</td><td class="t">${e.antallTeiger ?? '–'}${e.teigerIGruppe > 1 ? ` (${e.teigerIGruppe} sammenh.)` : ''}</td><td class="r-merk">${[e.sameie ? 'Sameie (teig med flere matrikkelenheter)' : '', e.anslag ? `Anslag – ${esc(e.feil || '')}` : ''].filter(Boolean).join('. ')}</td></tr>`).join('')}
+    </tbody></table>` : '<p>Ingen eiendommer i kommunen er over eller nær grensen.</p>'}
+    <h2>Metode</h2>
+    <p class="r-merk">Skogarealet er hentet fra skogressurskartet SR16 (NIBIO) i kommuneanalysen. Et rutenett av ${tall(res?.punkter)} punkter med ${tall(res?.d)} m mellomrom i skogen er slått opp i Kartverkets eiendomsregister (gårds- og bruksnummer), og skogarealet er anslått per eiendom. ${tall(res?.kandidater)} eiendommer med anslag over ca. 6 000 daa er sjekket nøyaktig: teiggrensene er hentet fra Kartverket, og arealet av skogflatene i hver teig er summert. Teiger av samme eiendom som ligger inntil 25 m fra hverandre (delt av vei eller bekk), regnes som sammenhengende.</p>
+    <h2>Forbehold</h2>
+    <ul class="r-merk"><li>SR16 skiller ikke helt mellom produktiv og uproduktiv skog – arealene er anslag og må kontrolleres mot skogbruksplanen.</li>
+      <li>Matrikkelen sier ikke hvem som eier hva. Eiere med flere tilgrensende eiendommer kan til sammen være over grensen uten å stå i lista.</li>
+      <li>Skog i nabokommuner er ikke med for teiger som krysser kommunegrensen.</li>
+      <li>Rapporten inneholder bare matrikkelnummer – ingen opplysninger om eiere.</li></ul>
+    <footer class="r-fot">Kilder: SR16 (NIBIO), eiendomsregisteret (Kartverket). Laget med ${signatur()}.</footer>`;
+  return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>Landskapsplan – ${esc(kommune?.navn || 'kommune')}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>${CSS}</style></head><body>${kropp}</body></html>`;
+}

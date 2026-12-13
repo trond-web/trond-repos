@@ -4,13 +4,14 @@ import * as K from './landskapsplan-kommune.js';
 import { PLIKT_DAA } from './landskapsplan.js';
 import { lagreVerdi, hentVerdi } from './store.js';
 import { fmt } from './charts.js';
+import { lagLandskapsplanKommuneRapport } from './rapporter.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FARGE = { pliktig: '#c0392b', naer: '#d68910' };
 const NAVN = { pliktig: 'Påkrevd', naer: 'Nær grensen' };
 
-export function lagLandskapsplanKommuneUi({ kart, melding, el, lagPlanFor }) {
+export function lagLandskapsplanKommuneUi({ kart, melding, el, lagPlanFor, visRapportHtml = () => {} }) {
   const lag = L.layerGroup(); const renderer = L.canvas({ padding: 0.3 });
   let data = null; let res = null; let arbeider = false; let stopp = false; let framdrift = null; let aktiv = false; let valgt = null; let antallPunkter = null;
   const nokkel = () => `landskapsplan-kommune:${data?.kommune?.nr}`;
@@ -53,7 +54,7 @@ export function lagLandskapsplanKommuneUi({ kart, melding, el, lagPlanFor }) {
           <span class="hint">${e.anslag ? `Anslag – ${esc(e.feil)}` : `Største sammenhengende skog${e.teigerIGruppe > 1 ? ` (${e.teigerIGruppe} teiger)` : ''}. Alle teiger: ${fmt(e.skogDaa)} daa i ${e.antallTeiger} ${e.antallTeiger === 1 ? 'teig' : 'teiger'}.`}${e.sameie ? ' Teig med flere matrikkelenheter (sameie).' : ''}</span>
           <span class="knapperad"><button type="button" class="knapp liten" data-lpk="vis" data-id="${esc(e.tekst)}">Vis</button><button type="button" class="knapp liten" data-lpk="plan" data-id="${esc(e.tekst)}">Lag skogbruksplan</button></span>
         </div>`).join('')}</div>` : '<div class="tom">Ingen eiendommer i kommunen er over eller nær grensen.</div>'}
-      <div class="knapperad"><button type="button" class="knapp" data-lpk="csv">Last ned CSV</button><button type="button" class="knapp" data-lpk="sok">Søk på nytt</button></div>
+      <div class="knapperad"><button type="button" class="knapp primar" data-lpk="rapport">Vis rapport</button><button type="button" class="knapp" data-lpk="pdf">Skriv ut / PDF</button><button type="button" class="knapp" data-lpk="csv">Last ned CSV</button><button type="button" class="knapp" data-lpk="sok">Søk på nytt</button></div>
       <p class="hint">Eiendommer som eies sammen med naboeiendommer, kan til sammen være over grensen uten å vises her – matrikkelen sier ikke hvem som eier hva. Skog utenfor kommunen er ikke med.</p>`;
   }
 
@@ -84,6 +85,7 @@ export function lagLandskapsplanKommuneUi({ kart, melding, el, lagPlanFor }) {
     if (h === 'sok') sok();
     if (h === 'stopp') stopp = true;
     if (h === 'csv') csv();
+    if ((h === 'rapport' || h === 'pdf') && res) visRapportHtml(lagLandskapsplanKommuneRapport(res, data.kommune), { tittel: `Landskapsplan – ${data.kommune.navn}`, csv, skrivUt: h === 'pdf' });
     if (h === 'vis' && x) { valgt = x.tekst; tegn(); tegnKart(); if (x.geometri) kart.fitBounds(L.geoJSON(x.geometri).getBounds(), { padding: [30, 30] }); }
     if (h === 'plan' && x && confirm(`Lage skogbruksplan for gnr/bnr ${x.tekst}? Planen som er åpen, lagres først.`)) lagPlanFor({ kommunenr: x.kommunenr, gnr: x.gnr, bnr: x.bnr, fnr: x.fnr });
   });
