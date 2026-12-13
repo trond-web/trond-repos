@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.91.0 – 🪵 Dødvedkart fra PathFinder (2026-12-13)
+
+*Nytt.* Nytt kartlag «Død ved (PathFinder, estimat)» viser død ved i tonn per hektar med 10 m oppløsning, fra det europeiske dødvedkartet til Moreno-Fernández mfl. Kartet er modellert fra prøveflatene i landsskogtakseringene i 11 land, også Norge. Når laget slås på, beregner SkogIQ død ved per bestand, med snitt, høyeste verdi og standardfeil, og markerer områder på eiendommen med mye død ved. Bestand med mye død ved får dette som begrunnelse i forslagene til nye biologisk viktige områder (BVO), og landskapsplanen viser snittet og områdene. Verdiene er estimater: gode til å peke ut hvor det kan være mye død ved, men usikre for små flater, så sjekk i felt. SkogIQ-serveren henter kartet fra Zenodo (CERN) uten opplysninger om deg eller eiendommen. Personvernerklæringen er oppdatert til versjon 1.35, og du blir bedt om å godta den ved neste innlogging.
+
 ## 2.90.0 – 📄 BVO-forslag i landskapsplanrapporten (2026-12-13)
 
 *Forbedret.* Når BVO-andelen er under 5 %, har landskapsplanrapporten nå et eget avsnitt med forslag til nye biologisk viktige områder. Avsnittet har et kart der foreslåtte og mulige BVO er markert, og en tabell med bestand, areal, begrunnelse og om arealet er foreslått. Forslagene kommer også med i CSV-filen. Det offentlige sammendraget viser bare hvor mange arealer som er funnet og hvor mye de dekker, fordi begrunnelsene kan avsløre sensitive arter og reir.

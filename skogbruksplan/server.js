@@ -26,6 +26,7 @@ import { lagTommerpriser, tommerpriserApi } from './tommerpriser.js';
 import { lagTrehoyde, trehoydeApi, lagBegrensning } from './trehoyde.js';
 import { lagSentinel2, sentinel2Api } from './sentinel2.js';
 import { lagKulturminneProxy, kulturminneApi } from './kulturminne-proxy.js';
+import { lagDodved, dodvedApi } from './dodved.js';
 import { lagMiljoOvervaking, miljoApi } from './miljo-overvaking.js';
 
 const ROT = path.dirname(fileURLToPath(import.meta.url));
@@ -47,7 +48,7 @@ const TYPER = {
   '.bin': 'application/octet-stream', // skogskadeatlaset EFDA (data/efda, pakket med gzip)
 };
 // Mapper og filer som ikke skal publiseres.
-const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|miljo-ekstern-proxy\.js|package(-lock)?\.json|railway\.json)$|\/\./;
+const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|dodved\.js|profilbilde\.js|miljo-overvaking\.js|miljo-ekstern-proxy\.js|package(-lock)?\.json|railway\.json)$|\/\./;
 const KOMPRIMER = /^(text\/|application\/(json|geo\+json|manifest\+json)|image\/svg)/;
 
 const SIKKERHET = {
@@ -175,6 +176,10 @@ const trehoydeGrense = lagBegrensning();
 // Nyeste satellittbilder (sentinel2.js): Sentinel-2-scener fra AWS Open Data, skyfri sammenstilling per sommer.
 const sentinel2 = process.env.SENTINEL2 === '0' ? null : lagSentinel2();
 const sentinel2Grense = lagBegrensning({ perMinutt: 600 });
+// Død ved (dodved.js): PathFinder-kartet over død ved på Zenodo (CC BY 4.0), lest bit for bit og levert som kartfliser og rådata.
+// Åpent som trehøyden, bare Norge og med grense per IP. DODVED=0 slår det av.
+const dodved = process.env.DODVED === '0' ? null : lagDodved();
+const dodvedGrense = lagBegrensning({ perMinutt: 600 });
 // Kulturminner fra Riksantikvaren til kartbilde og PDF (kulturminne-proxy.js): kart.ra.no tillater ikke CORS. KULTURMINNER=0 slår det av.
 const kulturminner = process.env.KULTURMINNER === '0' ? null : lagKulturminneProxy();
 const kulturminneGrense = lagBegrensning({ perMinutt: 300 });
@@ -220,6 +225,7 @@ const server = http.createServer(async (req, res) => {
   if (erMottakerKall(req.method, sti, '/api/tommer') && tilbudApi(tommerRelay, req, res, sti, SIKKERHET, '/api/tommer')) return;
   if (trehoydeApi(trehoyde, req, res, sti, SIKKERHET, corsFor, trehoydeGrense)) return;
   if (sentinel2Api(sentinel2, req, res, sti, SIKKERHET, corsFor, sentinel2Grense)) return;
+  if (dodvedApi(dodved, req, res, sti, SIKKERHET, corsFor, dodvedGrense)) return;
   if (miljoApi(miljo, { erAdmin: (q) => { const o = innlogging.fraForesporsel(q); return o ? (innlogging.erAdmin(o.u) ? o.u : false) : null; }, cors: corsFor, begrens: miljoGrense }, req, res, sti, SIKKERHET)) return;
   if (kulturminneApi(kulturminner, req, res, sti, SIKKERHET, corsFor, kulturminneGrense)) return;
   if (krevInnlogging(innlogging, req, res, sti, SIKKERHET)) return;
