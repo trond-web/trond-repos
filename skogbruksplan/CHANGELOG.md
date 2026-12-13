@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.85.0 – ⛰ Landskapsplan etter PEFC krav 4 (2026-12-13)
+
+*Nytt.* Nytt kort «Landskapsplan» i PEFC-fanen og to nye rapporter: en full landskapsplan og et offentlig sammendrag. Planen samler de 20 temaene standarden krever (teig, skogressurser, veier, stier, friluftsliv, restriksjoner, nøkkelbiotoper, arter, naturtyper, kulturminner, skred, vann, anadrom fisk, reindrift) og viser hva som kommer fra data, hva som er delvis og hva som mangler. Den beregner mulig gjennomsnittlig hogstkvantum for planperioden, andelen lukket hogst og andelen biologisk viktige områder (krav 23, minst 5 %), og finner mulige konsentrasjoner av nær truede skogarter i Artskart. Forslag til avvirknings-, investerings- og oppfølgingsstrategi og retningslinjer for hogstform lages automatisk og kan redigeres. Tema uten åpne data (anadrom fisk og elvemusling, vannressurser, viltbiotoper, reindrift og sensitive arter) beskrives av skogeier. Det offentlige sammendraget utelater rovfuglreir, tiurleiker, sensitive arter og økonomi. Påkrevd for sammenhengende teiger over 10 000 daa, frivillig ellers.
+
 ## 2.84.0 – 🧭 Lettere å finne fram i markoverflatekartet (2026-12-12)
 
 *Forbedret.* Kulturminner i terrenget (beta) har fått en verktøylinje i kartet med Terreng, Kart og Flyfoto, Min posisjon og Til ruta. «❓ Slik leser du kartet» forklarer fargene, sirklene og sikkerhetstallet, og hva som ofte lurer analysen (maurtuer, rotvelter og steiner). Bla gjennom treffene med ◀ ▶, sterkeste først. Hvert treff har tips om hva du ser etter i felt, og et hint i kartet sier hva du kan gjøre nå. På mobil er popupen kompakt og tegnforklaringen kan felles sammen.

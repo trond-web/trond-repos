@@ -7,6 +7,8 @@ import {
 import { KILDEREKKEFOLGE } from './datagrunnlag.js';
 import { TILTAKSTYPER } from './model.js';
 import { fmt } from './charts.js';
+import { landskapsplanData } from './rapporter.js';
+import { TEKSTER as LP_TEKSTER, MANUELLE as LP_MANUELLE, REVISJON_AAR } from './landskapsplan.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +30,7 @@ export function kildeStatus(k, naa = Date.now()) {
 }
 const NIVA = { fersk: { navn: 'Oppdatert', farge: 'var(--good)' }, bor: { navn: 'Bør oppdateres', farge: 'var(--warning)' }, gammel: { navn: 'Utdatert', farge: 'var(--critical)' }, mangler: { navn: 'Mangler', farge: 'var(--critical)' }, feil: { navn: 'Feil', farge: 'var(--critical)' }, manuell: { navn: 'Manuell', farge: 'var(--accent)' } };
 
-export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand, hentData }) {
+export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand, hentData, visRapport = () => {} }) {
   const lag = L.layerGroup();
   let funn = []; let status = {};
   let valgtObjekt = null; let aapenKlarering = null; let tegner = null; let synlig = false;
@@ -224,6 +226,51 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       <div class="manuelle">${manuelle.map(([n, v, niva, tekst]) => `<div class="manuell"><span class="prikk" style="--farge:${NIVA[niva].farge}"></span><span><b>${esc(n)}</b><span class="hint"> ${esc(tekst)}</span></span><span class="verdi">${v ? esc(v) : 'Ikke registrert'}</span></div>`).join('')}</div>`;
   }
 
+  // ---------- landskapsplan (krav 4) ----------
+  const LP_ST = { auto: ['Fra data', 'var(--good)'], delvis: ['Delvis', 'var(--warning)'], manuell: ['Beskrevet', 'var(--accent)'], mangler: ['Mangler', 'var(--critical)'] };
+  const lpObj = () => { const p = P(); if (!p.landskapsplan) p.landskapsplan = { periodeFra: null, periodeAar: REVISJON_AAR, tekster: {}, manuelt: {} }; p.landskapsplan.tekster ||= {}; p.landskapsplan.manuelt ||= {}; return p.landskapsplan; };
+  function landskapsplanHtml() {
+    const S = hentPlan();
+    if (!S.bestand.length) return '<div class="tom">Planen har ingen bestand ennå.</div>';
+    const { g, utkast, fra, aar } = landskapsplanData(S, { iAar: IAAR, pefc: { P: P() } });
+    const lp = lpObj(); const a = g.avvirkning;
+    const pl = (st) => `<span class="pefc-pille" style="--farge:${LP_ST[st][1]}">${LP_ST[st][0]}</span>`;
+    const felt = (t, verdi, utk) => `<label class="skjema-felt lp-felt"><span>${esc(t.navn)}${t.fortrolig ? ' <span class="hint">(fortrolig – ikke i offentlig sammendrag)</span>' : ''}</span>
+      <textarea data-lp="${t.id}" data-lp-gruppe="${LP_MANUELLE.some((m) => m.id === t.id) ? 'manuelt' : 'tekster'}" rows="${utk ? 5 : 3}" placeholder="${esc(t.hint || '')}">${esc(verdi ?? '')}</textarea>
+      ${utk && !String(verdi ?? '').trim() ? `<span class="hint">Tomt felt = forslaget under brukes i planen. <button type="button" class="knapp liten" data-pefc="lp-utkast" data-id="${t.id}">Rediger forslaget</button></span><span class="lp-utkast">${esc(utk)}</span>` : ''}</label>`;
+    return `<div class="lp-topp">
+        <div class="lp-kpi"><b>${fmt(g.produktivDaa)} daa</b><span>produktiv skog${g.teiger.length > 1 ? `, største teig ${fmt(g.storsteTeig)} daa` : ''}</span></div>
+        <div class="lp-kpi"><b>${g.pliktig ? 'Påkrevd' : 'Frivillig'}</b><span>${g.pliktig ? 'teig over 10 000 daa' : 'under 10 000 daa'}</span></div>
+        <div class="lp-kpi"><b>${a ? fmt(a.mulig) : '–'} m³/år</b><span>mulig hogstkvantum</span></div>
+        <div class="lp-kpi" style="--farge:${g.bvo.ok ? 'var(--good)' : 'var(--warning)'}"><b>${fmt(g.bvo.andel * 100, 1)} %</b><span>BVO (mål 5 %)</span></div>
+      </div>
+      <p class="hint">${g.tellere.auto} tema fra data, ${g.tellere.delvis} delvis, ${g.tellere.manuell} beskrevet av deg og <b>${g.tellere.mangler} mangler</b>. ${g.revisjon ? `Sist revidert ${g.revisjon.aar}${g.revisjon.utlopt ? ' – <b>revisjon er forfalt</b>' : `, neste revisjon senest ${g.revisjon.forfaller}`}.` : 'Ikke registrert som revidert.'}</p>
+      <div class="knapperad">
+        <button type="button" class="knapp primar" data-pefc="lp-vis" data-id="landskapsplan">Vis landskapsplan</button>
+        <button type="button" class="knapp" data-pefc="lp-pdf" data-id="landskapsplan">Skriv ut / PDF</button>
+        <button type="button" class="knapp" data-pefc="lp-vis" data-id="landskapsplanOffentlig">Offentlig sammendrag</button>
+        <button type="button" class="knapp" data-pefc="lp-revidert">Marker revidert ${IAAR}</button>
+      </div>
+      <h4 class="pefc-tema">Tema standarden krever</h4>
+      <div class="lp-tema">${g.tema.map((t) => `<div class="lp-rad" data-status="${t.status}"><span class="lp-navn">${esc(t.navn)}</span>${pl(t.status)}<span class="hint">${esc(t.tekst)}</span></div>`).join('')}</div>
+      <h4 class="pefc-tema">Planperiode</h4>
+      <div class="skjema to-kol">
+        <label>Første år <input type="number" data-lpp="periodeFra" value="${lp.periodeFra ?? ''}" placeholder="${IAAR}"></label>
+        <label>Lengde <select data-lpp="periodeAar">${opsj([[10, '10 år'], [15, '15 år']], lp.periodeAar ?? REVISJON_AAR)}</select></label>
+      </div>
+      <p class="hint">Planperiode ${fra}–${fra + aar - 1}.</p>
+      <h4 class="pefc-tema">Grunnlag og innspill</h4>
+      ${LP_TEKSTER.filter((t) => !t.utkast).map((t) => felt(t, lp.tekster[t.id])).join('')}
+      <h4 class="pefc-tema">Tema uten åpne data – beskriv selv</h4>
+      ${LP_MANUELLE.map((t) => felt(t, lp.manuelt[t.id])).join('')}
+      <h4 class="pefc-tema">Strategier</h4>
+      ${LP_TEKSTER.filter((t) => t.utkast).map((t) => felt(t, lp.tekster[t.id], utkast[t.id])).join('')}`;
+  }
+  function tegnLandskapsplan() {
+    const d = $('#pefcLandskapsplan'); if (!d) return;
+    if (d.open) $('#pefcLpInnhold').innerHTML = landskapsplanHtml();
+  }
+
   function tegn() {
     if (!$('#fane-pefc') || $('#fane-pefc').hidden) return;
     const p = P();
@@ -260,6 +307,7 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       <label>Landskapsplan sist revidert (år) <input type="number" data-e="landskapsplanAar" value="${e.landskapsplanAar ?? ''}" placeholder="Over 10 000 daa"></label>
       <label>Spredning av utenlandske treslag sist kontrollert (år) <input type="number" data-e="spredningKontrollAar" value="${e.spredningKontrollAar ?? ''}"></label>`;
 
+    tegnLandskapsplan();
     $('#pefcKrav').innerHTML = TEMA.map((tema, ti) => `<h4 class="pefc-tema">${esc(tema)}</h4>${KRAVPUNKTER.filter((k) => k.tema === ti).map((k) => {
       const st = status[k.nr]; const m = st.manuell || {};
       return `<details class="pefc-krav" data-krav="${k.nr}"><summary><span class="krav-nr">${k.nr}</span><span class="krav-tittel">${esc(k.tittel)}</span>${pille(st.status)}</summary>
@@ -287,6 +335,10 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
     if (h === 'zoom-objekt') { const o = p.objekter.find((x) => x.id === valgtObjekt); if (o) zoom(o.geometri); }
     if (h === 'slett-objekt' && confirm('Slette objektet?')) { p.objekter = p.objekter.filter((x) => x.id !== valgtObjekt); valgtObjekt = null; lagre(true); }
     if (h === 'vurdert') { p.kravstatus[id] = { status: 'ok', dato: new Date().toISOString().slice(0, 10) }; lagre(); melding('Merket som vurdert.'); }
+    if (h === 'lp-vis') visRapport(id);
+    if (h === 'lp-pdf') visRapport(id, { skrivUt: true });
+    if (h === 'lp-revidert') { p.eiendom.landskapsplanAar = IAAR; lagre(); melding(`Landskapsplanen er merket som revidert ${IAAR}.`); }
+    if (h === 'lp-utkast') { const S = hentPlan(); const { utkast } = landskapsplanData(S, { iAar: IAAR, pefc: { P: p } }); lpObj().tekster[id] = utkast[id] || ''; lagre(); panel.querySelector(`[data-lp="${id}"]`)?.focus(); }
     if (h === 'klarering') { aapenKlarering = aapenKlarering === id ? null : id; tegn(); document.querySelector(`.klarering[data-tiltak="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   });
   panel.addEventListener('change', (e) => {
@@ -305,6 +357,8 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       o[f.dataset.o] = ['sisteHekking', 'antall'].includes(f.dataset.o) ? Number(f.value) || null : f.value;
       lagre(['art'].includes(f.dataset.o)); return;
     }
+    if (f.dataset.lp) { lpObj()[f.dataset.lpGruppe][f.dataset.lp] = f.value; endret({ kart: false }); return; }
+    if (f.dataset.lpp) { lpObj()[f.dataset.lpp] = f.value === '' ? null : Number(f.value); lagre(); return; }
     if (f.dataset.e) { p.eiendom[f.dataset.e] = f.value === '' ? null : Number(f.value); lagre(); return; }
     if (f.dataset.m) {
       const nr = f.closest('[data-krav]').dataset.krav;
@@ -326,6 +380,7 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       if (el) el.textContent = r.feil.length ? `Ferdig, med feil: ${r.feil.join('; ')}` : 'Oppdatert.';
     } catch (e) { const el = $(statusEl); if (el) el.textContent = `Kunne ikke oppdatere: ${e.message}`; } finally { knapper.forEach((k) => { k.disabled = false; }); }
   }
+  $('#pefcLandskapsplan')?.addEventListener('toggle', tegnLandskapsplan);
   $('#pefcHentBtn').addEventListener('click', () => oppdater(['miljo'], '#pefcHentStatus'));
   panel.addEventListener('click', (e) => { if (e.target.id === 'pefcOppdaterAlle') oppdater(['miljo', 'nvdb', 'fkb', 'ssb'], '#pefcOppdaterStatus'); });
   $('#pefcNyBtn').addEventListener('click', () => startTegning($('#pefcNyType').value));

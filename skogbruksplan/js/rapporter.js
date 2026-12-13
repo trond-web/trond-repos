@@ -12,12 +12,15 @@ import { middelhoyde } from './ungskog.js';
 import { MIS, misMonster, misFigurer } from './miljokart.js';
 import { FARGE as NATUR_FARGE } from './naturdata.js';
 import { FARGE as KULTUR_FARGE } from './kulturminner.js';
+import * as LP from './landskapsplan.js';
 
 export const RAPPORTER = {
   hovedtall: { navn: 'Hovedtall', beskrivelse: 'Areal, volum, tilvekst og verdi fordelt på hogstklasse, treslag og bonitet, med kart og avvirkningsmuligheter.' },
   bestandsliste: { navn: 'Bestandsliste', beskrivelse: 'Alle bestand per teig med areal, treslag, bonitet, alder, høyde, treantall, volum, tilvekst, tiltak og merknader.', liggende: true },
   hogstprognose: { navn: 'Hogstprognose', beskrivelse: 'Planlagt hogst og hogstmodent volum per femårsperiode, med netto inntekt, tilvekst og utvikling i stående volum.' },
   pefc: { navn: 'PEFC-rapport', beskrivelse: 'Status for alle 30 kravpunkter i Norsk PEFC Skogstandard, avvik, miljøobjekter, klarering før hogst og datagrunnlag.' },
+  landskapsplan: { navn: 'Landskapsplan', beskrivelse: 'Landskapsplan etter PEFC krav 4: teig, skogressurser, miljø- og friluftsverdier, BVO-andel, hogstkvantum og strategier.', egen: true },
+  landskapsplanOffentlig: { navn: 'Landskapsplan – offentlig sammendrag', beskrivelse: 'Sammendraget standarden krever at skal kunne gis ut. Uten fortrolige opplysninger, sensitive arter og økonomi.', egen: true },
 };
 
 // ---------- hjelpere ----------
@@ -385,6 +388,83 @@ function pefcCsv(S, { pefc }) {
     [], ['Miljøobjekter'], ['Type', 'Navn', 'Kilde', 'Registrert'], ...(P.objekter || []).map((o) => [OBJEKTTYPER[o.type]?.navn || o.type, o.navn || '', o.kilde, o.registrert || ''])];
 }
 
+// ---------- 5. Landskapsplan (PEFC krav 4) ----------
+const LP_STATUS = { auto: ['Fra data', '#1e8449'], delvis: ['Delvis', '#d68910'], manuell: ['Beskrevet av eier', '#2e86c1'], mangler: ['Mangler', '#c0392b'] };
+// Typer som ikke vises i det offentlige sammendraget (sensitive lokaliteter).
+const LP_SKJULT = ['rovfuglreir', 'tiurleik', 'livslopstre'];
+export function landskapsplanData(S, { iAar, pefc }) {
+  const P = pefc?.P || S.pefc || {};
+  const lp = LP.landskapsplanFra(P);
+  const aar = Math.max(5, Math.round((lp.periodeAar || LP.REVISJON_AAR) / 5) * 5);
+  const fra = lp.periodeFra || iAar;
+  const h = hogstprognose(S, { iAar: fra, aar });
+  const g = LP.grunnlag(S, P, { iAar, h });
+  return { P, lp, g, h, fra, aar, utkast: LP.utkast(g, S) };
+}
+function landskapsplanHtml(S, { iAar, pefc, offentlig = false }) {
+  const { P, lp, g, fra, aar, utkast } = landskapsplanData(S, { iAar, pefc });
+  const a = g.avvirkning; const inn = S.innstillinger;
+  const tekst = (id) => String(lp.tekster[id] || '').trim() || String(utkast[id] || '').trim();
+  const avsnitt = (t) => (t ? t.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('') : '<p class="r-liten"><i>Ikke utfylt.</i></p>');
+  const pille = (st) => `<span class="r-pille" style="--f:${LP_STATUS[st][1]}">${LP_STATUS[st][0]}</span>`;
+  const obj = (P.objekter || []).filter((o) => o.geometri && o.type !== 'noekkelbiotop' && !(offentlig && LP_SKJULT.includes(o.type)));
+  const typer = [...new Set(obj.map((o) => o.type))].filter((t) => OBJEKTTYPER[t]);
+  const s = sammendrag(S.bestand, inn);
+  const manuelle = LP.MANUELLE.filter((m) => !(offentlig && m.fortrolig));
+  return `${hode(S, offentlig ? 'Landskapsplan – offentlig sammendrag' : 'Landskapsplan', iAar)}
+    <p class="r-liten">Landskapsplan etter ${esc(LP.KILDE)} Planperiode ${fra}–${fra + aar - 1}.${g.pliktig ? ' Eiendommen har sammenhengende teig over 10 000 daa produktiv skog, og landskapsplan er påkrevd.' : ' Eiendommen er under grensen på 10 000 daa sammenhengende produktiv skog; planen er frivillig.'}${offentlig ? ' Sammendraget er uten fortrolige opplysninger, sensitive artslokaliteter og økonomi.' : ''}</p>
+    <section class="r-kpier">
+      <div class="r-kpi"><b>${tall(g.produktivDaa)} daa</b><span>produktiv skog</span></div>
+      <div class="r-kpi"><b>${tall(s.volum)} m³</b><span>stående volum</span></div>
+      <div class="r-kpi"><b>${a ? tall(a.mulig) : '–'} m³/år</b><span>mulig hogstkvantum</span></div>
+      <div class="r-kpi" style="border-top:4px solid ${g.bvo.ok ? '#1e8449' : '#d68910'}"><b>${tall(g.bvo.andel * 100, 1)} %</b><span>BVO (krav ≥ 5 %)</span></div>
+    </section>
+    <h2>1. Formål og grunnlag</h2>
+    <p>Planen skal avklare utfordringer, muligheter og interessekonflikter, og gi en langsiktig strategi for bærekraftig forvaltning og et positivt klimabidrag. Den viser hvordan bestandsovergripende, landskapsøkologiske hensyn ivaretas, og revideres minst hvert ${LP.REVISJON_AAR}. år.</p>
+    ${LP.TEKSTER.filter((t) => !t.utkast).map((t) => `<h3>${esc(t.navn)}</h3>${avsnitt(tekst(t.id))}`).join('')}
+    <h2>2. Kart</h2>
+    ${svgKart(S, (b) => (b.miljo ? '#b9d7a8' : HK_FARGER[hkFor(b, inn)] || '#eee'), { hoyde: 460, etiketter: false, ekstra: [...obj.map((o) => ({ geometri: o.geometri, farge: OBJEKTTYPER[o.type]?.farge || '#555' })), ...(S.veier?.veier || []).filter((v) => v.geometri && v.status !== 'planlagt').map((v) => ({ geometri: v.geometri, farge: '#555', bredde: 1.6 }))] })}
+    ${tegnforklaring([...HOGSTKLASSER.map((x) => [HK_FARGER[x], HK_NAVN[x]]), ['#b9d7a8', 'Miljøfigur'], ['#555', 'Skogsvei'], ...typer.map((t) => [OBJEKTTYPER[t].farge, OBJEKTTYPER[t].navn])])}
+    <h2>3. Hva planen viser</h2>
+    <table><thead><tr><th>Tema i standarden</th><th style="width:120px">Status</th><th>Innhold</th></tr></thead><tbody>
+      ${g.tema.filter((t) => !(offentlig && t.id === 'truete')).map((t) => `<tr><td>${esc(t.navn)}</td><td>${pille(t.status)}</td><td class="r-merk">${esc(t.tekst)}${t.manuell && lp.manuelt[t.manuell] && !(offentlig && LP.MANUELLE.find((m) => m.id === t.manuell)?.fortrolig) ? `<br><b>Skogeier:</b> ${esc(lp.manuelt[t.manuell])}` : ''}</td></tr>`).join('')}
+    </tbody></table>
+    ${manuelle.some((m) => lp.manuelt[m.id] && !g.tema.some((t) => t.manuell === m.id)) ? manuelle.filter((m) => lp.manuelt[m.id] && !g.tema.some((t) => t.manuell === m.id)).map((m) => `<h3>${esc(m.navn)}</h3>${avsnitt(lp.manuelt[m.id])}`).join('') : ''}
+    <h2>4. Skogressursene</h2>
+    <table><thead><tr><th>Hogstklasse</th><th class="t">Areal daa</th><th class="t">Andel</th></tr></thead><tbody>
+      ${HOGSTKLASSER.map((x) => { const d = Object.values(s.perHk[x]).reduce((u, v) => u + v, 0); return `<tr><td>${esc(HK_NAVN[x])}</td><td class="t">${tall(d)}</td><td class="t">${tall(s.areal ? (d / s.areal) * 100 : 0)} %</td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td>Sum</td><td class="t">${tall(s.areal)}</td><td class="t">100 %</td></tr></tfoot></table>
+    <p>Stående volum ${tall(s.volum)} m³ (gran ${tall(s.perTreslag.G)}, furu ${tall(s.perTreslag.F)}, lauv ${tall(s.perTreslag.L)} m³). Årlig tilvekst ca. ${tall(s.tilvekst)} m³, som binder ca. ${tall(s.co2)} tonn CO₂ per år.</p>
+    <h2>5. Biologisk viktige områder (krav 23)</h2>
+    <p>${tall(g.bvo.daa)} daa er registrert som biologisk viktige områder (nøkkelbiotoper, miljøfigurer, verneområder, viktige naturtyper, artsområder, tiurleiker, myr/sumpskog, brannflater og egne BVO), som er ${tall(g.bvo.andel * 100, 1)} % av den produktive skogen. Kravet er minst 5 % (${tall(g.bvo.maal)} daa).${g.bvo.ok ? ' Kravet er oppfylt.' : ` Det mangler ca. ${tall(g.bvo.maal - g.bvo.daa)} daa – registrer flere BVO i PEFC-fanen.`}${g.bvo.kartfest ? ' Områdene skal være kartfestet, og skjøtsel skal godkjennes av skogbiologisk kompetanse.' : ' Eiendommen er under 1500 daa, og andelen kan dokumenteres med Landsskogtakseringens statistikk.'} Overlappende flater er bare telt én gang.</p>
+    <h2>6. Avvirkningsstrategi</h2>
+    ${a ? `<table><tbody>
+      <tr><td>Beregnet mulig gjennomsnittlig hogstkvantum</td><td class="t"><b>${tall(a.mulig)} m³/år</b></td></tr>
+      <tr><td>Tilvekst i snitt for perioden</td><td class="t">${tall(a.tilvekst)} m³/år</td></tr>
+      <tr><td>Planlagt hogst (sluttavvirkning, lukket hogst og tynning)</td><td class="t">${tall(a.planlagt)} m³/år</td></tr>
+      <tr><td>Hogstmodent og planlagt volum i perioden</td><td class="t">${tall(a.potensial)} m³/år</td></tr>
+      <tr><td>Andel lukket hogst av foryngelseshogsten</td><td class="t">${tall(a.lukketAndel * 100)} %</td></tr>
+      <tr><td>Stående volum ved start og slutt av perioden</td><td class="t">${tall(a.staaendeStart)} → ${tall(a.staaendeSlutt)} m³</td></tr></tbody></table>
+      <p class="r-liten">Mulig hogstkvantum = det som er hogstmodent eller planlagt i perioden, men ikke mer enn tilveksten, slik at stående volum ikke går ned. Beregnet med SkogIQs vekstmodell og PEFC-tabellen for laveste hogstalder.</p>` : ''}
+    ${avsnitt(tekst('avvirkning'))}
+    <h2>7. Investeringsstrategi</h2>
+    ${avsnitt(tekst('investering'))}
+    <h2>8. Retningslinjer for skogbrukstiltak</h2>
+    ${avsnitt(tekst('retningslinjer'))}
+    <h2>9. Oppfølging</h2>
+    ${avsnitt(tekst('oppfolging'))}
+    ${g.mangler.length && !offentlig ? `<h2>Dette mangler før planen er komplett</h2><ul>${g.mangler.map((t) => `<li><b>${esc(t.navn)}</b>: ${esc(t.tekst)}</li>`).join('')}</ul>` : ''}
+    ${offentlig ? '' : '<div class="r-signatur"><div>Sted og dato</div><div>Skogeier</div></div>'}
+    ${fot(offentlig ? 'Offentlig sammendrag av landskapsplanen. Fortrolige opplysninger er utelatt.' : 'Fortrolig plan – inneholder lokaliteter for sensitive arter. Del det offentlige sammendraget i stedet.')}`;
+}
+function landskapsplanCsv(S, { iAar, pefc }) {
+  const { g } = landskapsplanData(S, { iAar, pefc });
+  const a = g.avvirkning;
+  return [['Tema', 'Status', 'Innhold'], ...g.tema.map((t) => [t.navn, LP_STATUS[t.status][0], t.tekst]), [],
+    ['Produktiv skog daa', g.produktivDaa], ['BVO daa', g.bvo.daa], ['BVO andel %', g.bvo.andel * 100],
+    ...(a ? [['Mulig hogstkvantum m3/år', a.mulig], ['Tilvekst m3/år', a.tilvekst], ['Planlagt hogst m3/år', a.planlagt], ['Andel lukket hogst %', a.lukketAndel * 100]] : [])];
+}
+
 // ---------- felles ----------
 const CSS = `
 @page { size: A4 portrait; margin: 14mm 13mm 16mm; }
@@ -420,14 +500,14 @@ tfoot td, .r-sum td { font-weight: 700; border-top: 1px solid #1b1c19; border-bo
 
 export function lagRapport(type, S, { iAar = new Date().getFullYear(), pefc = null, verdi = null, aar = 30 } = {}) {
   const r = type === 'alle' ? { navn: 'Skogbruksplan – alle rapporter' } : RAPPORTER[type];
-  const en = (t) => (t === 'hovedtall' ? hovedtallHtml(S, { iAar, verdi }) : t === 'bestandsliste' ? bestandslisteHtml(S, { iAar }) : t === 'hogstprognose' ? hogstprognoseHtml(S, { iAar, aar }) : pefcHtml(S, { iAar, pefc }));
-  const kropp = type === 'alle' ? Object.keys(RAPPORTER).map(en).join('<div class="r-brudd"></div>') : en(type);
+  const en = (t) => (t === 'landskapsplan' || t === 'landskapsplanOffentlig' ? landskapsplanHtml(S, { iAar, pefc, offentlig: t === 'landskapsplanOffentlig' }) : t === 'hovedtall' ? hovedtallHtml(S, { iAar, verdi }) : t === 'bestandsliste' ? bestandslisteHtml(S, { iAar }) : t === 'hogstprognose' ? hogstprognoseHtml(S, { iAar, aar }) : pefcHtml(S, { iAar, pefc }));
+  const kropp = type === 'alle' ? Object.keys(RAPPORTER).filter((k) => !RAPPORTER[k].egen).map(en).join('<div class="r-brudd"></div>') : en(type);
   return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>${esc(r.navn)} – ${esc(S.eiendom?.navn || 'skogbruksplan')}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
     <style>${CSS}</style></head><body class="${r.liggende ? 'liggende' : ''}">${kropp}</body></html>`;
 }
 export function lagRapportCsv(type, S, opts = {}) {
   const o = { iAar: new Date().getFullYear(), ...opts };
-  const rader = type === 'hovedtall' ? hovedtallCsv(S, o) : type === 'bestandsliste' ? bestandslisteCsv(S, o) : type === 'hogstprognose' ? hogstprognoseCsv(S, o) : pefcCsv(S, o);
+  const rader = type === 'landskapsplan' || type === 'landskapsplanOffentlig' ? landskapsplanCsv(S, o) : type === 'hovedtall' ? hovedtallCsv(S, o) : type === 'bestandsliste' ? bestandslisteCsv(S, o) : type === 'hogstprognose' ? hogstprognoseCsv(S, o) : pefcCsv(S, o);
   return csv(rader);
 }
