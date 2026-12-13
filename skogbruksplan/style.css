@@ -2263,3 +2263,22 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 /* Kulturminner i terrenget (beta) */
 .rail-merke.beta { background: #c8f169; color: #1d2a12; right: 4px; font-size: 8px; letter-spacing: .04em; }
 .beta-pille { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .06em; background: #c8f169; color: #1d2a12; padding: 1px 6px; border-radius: 99px; vertical-align: 2px; transform: rotate(-3deg); }
+
+/* Landskapsplan (PEFC krav 4) */
+.lp-kort > summary { cursor: pointer; list-style: none; display: grid; gap: 2px; }
+.lp-kort > summary::-webkit-details-marker { display: none; }
+.lp-kort > summary h3 { margin: 0; display: inline; }
+.lp-kort > summary h3::after { content: ' ▸'; color: var(--muted); }
+.lp-kort[open] > summary h3::after { content: ' ▾'; }
+.lp-topp { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0 6px; }
+.lp-kpi { border: 1px solid var(--border); border-top: 4px solid var(--farge, var(--border-sterk)); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
+.lp-kpi b { display: block; font-size: 1.15em; } .lp-kpi span { color: var(--muted); font-size: 12px; }
+.lp-tema { display: grid; gap: 4px; }
+.lp-rad { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.lp-rad .hint { grid-column: 1 / -1; }
+.lp-rad[data-status="mangler"] { border-left: 4px solid var(--critical); }
+.lp-rad[data-status="delvis"] { border-left: 4px solid var(--warning); }
+.lp-navn { font-weight: 600; }
+.lp-felt { display: grid; gap: 4px; margin-bottom: 10px; }
+.lp-felt textarea { width: 100%; resize: vertical; }
+.lp-utkast { display: block; white-space: pre-wrap; font-size: 13px; color: var(--muted); background: var(--surface-2, var(--surface)); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; }

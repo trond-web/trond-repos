@@ -3063,7 +3063,7 @@ function verdiRapport() {
 }
 
 // ---------------------------------------------------------------- rapporter
-const RAPPORT_IKON = { hovedtall: '◔', bestandsliste: '☰', hogstprognose: '↗', pefc: '◈' };
+const RAPPORT_IKON = { hovedtall: '◔', bestandsliste: '☰', hogstprognose: '↗', pefc: '◈', landskapsplan: '⛰', landskapsplanOffentlig: '⛰' };
 let rapportAar = 30; let aapenRapport = null;
 function rapportKontekst() {
   return {
@@ -3768,6 +3768,7 @@ function kobleHendelser() {
     settKartKlikk: (fn) => { kartKlikk = fn; },
     visBestand: (id) => { velgBestand(id); visFane('bestand'); },
     hentData: hentDataForAktivPlan,
+    visRapport: (type, o) => visRapport(type, o),
   });
   skogbrandVisning = initSkogbrand({
     kart, hentPlan: () => S, endret, melding, nyId, iAar: IAAR, lastKlipping, skalerBilde,

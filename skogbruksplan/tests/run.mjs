@@ -7070,3 +7070,40 @@ test('Kulturminner i terrenget (beta): frittstående side med beta-preg, lenker 
   const res = analyser(z, w, h, { dx: 1, dy: 1 }, {});
   assert.ok(res.kandidater.some((k) => k.type === 'haug' && Math.hypot(k.x - 100, k.y - 100) < 4), JSON.stringify(res.kandidater.slice(0, 3)));
 });
+
+test('Landskapsplan (PEFC krav 4): tema, BVO-andel, hogstkvantum, utkast og offentlig sammendrag uten sensitive data', async () => {
+  const LP = await import('../js/landskapsplan.js');
+  const { landskapsplanData } = await import('../js/rapporter.js');
+  const d = lagDemo(2026);
+  const S = { ...d, innstillinger: STANDARD_INNSTILLINGER, registreringer: [] };
+  const b = S.bestand.find((x) => x.alder >= 90);
+  b.tiltak.push({ id: 'lh', type: 'lukkethogst', aar: 2028, status: 'planlagt' });
+  const pf = tomPefc();
+  // Et BVO som dekker et helt bestand, og et rovfuglreir som ikke skal med i det offentlige sammendraget.
+  const bvoB = S.bestand.find((x) => x.geometri && !x.miljo);
+  pf.objekter.push({ id: 'o1', type: 'bvo', navn: 'Gammel granskog', geometri: bvoB.geometri, kilde: 'egen' });
+  const c = bvoB.geometri.coordinates[0][0];
+  pf.objekter.push({ id: 'o2', type: 'rovfuglreir', navn: 'Hønsehaukreir ved Hemmelig-tjern', art: 'honsehauk', geometri: { type: 'Point', coordinates: c }, kilde: 'egen' });
+  pf.landskapsplan = { periodeFra: 2026, periodeAar: 15, tekster: { innspill: 'Turlaget ønsker stien skjermet.' }, manuelt: { truete: 'Fortrolig lokalitet X', anadrom: 'Ingen anadrome bekker.' } };
+  S.pefc = pf;
+  const { g, utkast } = landskapsplanData(S, { iAar: 2026, pefc: { P: pf } });
+  assert.equal(g.tema.length, 20);
+  assert.ok(!g.pliktig, 'demo er under 10 000 daa');
+  assert.ok(g.bvo.daa > (bvoB.areal || 0) * 0.7, `BVO ${g.bvo.daa} vs ${bvoB.areal}`);
+  assert.ok(g.avvirkning.mulig > 0 && g.avvirkning.mulig <= g.avvirkning.tilvekst + 1e-6);
+  assert.ok(g.avvirkning.lukketAndel > 0);
+  assert.equal(g.tema.find((t) => t.id === 'anadrom').status, 'manuell');
+  assert.equal(g.tema.find((t) => t.id === 'vilt').status, 'mangler');
+  assert.match(utkast.avvirkning, /hogstkvantum/);
+  const full = lagRapport('landskapsplan', S, { iAar: 2026, pefc: { P: pf } });
+  const off = lagRapport('landskapsplanOffentlig', S, { iAar: 2026, pefc: { P: pf } });
+  for (const h of [full, off]) assert.ok(!/NaN|undefined/.test(h));
+  assert.match(full, /Turlaget ønsker/); assert.match(full, /Fortrolig lokalitet X/); assert.match(full, /Ingen anadrome bekker/);
+  assert.match(off, /Turlaget ønsker/); assert.doesNotMatch(off, /Fortrolig lokalitet X/); assert.doesNotMatch(off, /Hemmelig-tjern|Hønsehauk/);
+  { const fu = kontroller(S, pf, { iAar: 2026 }); assert.doesNotMatch(lagRapport('alle', S, { iAar: 2026, pefc: { funn: fu, status: kravStatus(fu, pf), P: pf } }), /Landskapsplan –/); }
+  // NT-konsentrasjon: 4 ulike NT-skogarter innen 10 daa
+  const arter = {}; const funn = [];
+  for (let i = 0; i < 4; i++) { arter[i] = { habitat: ['Skog'], gruppe: 'Lav' }; funn.push({ id: `f${i}`, sciId: i, navn: `Art ${i}`, status: 'NT', lon: 10 + i * 0.0002, lat: 60, presisjon: 10 }); }
+  assert.equal(LP.ntKonsentrasjoner({ funn, arter }).length, 1);
+  assert.equal(LP.ntKonsentrasjoner({ funn: funn.slice(0, 3), arter }).length, 0);
+});
