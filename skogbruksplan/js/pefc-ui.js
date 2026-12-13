@@ -8,7 +8,7 @@ import { KILDEREKKEFOLGE } from './datagrunnlag.js';
 import { TILTAKSTYPER } from './model.js';
 import { fmt } from './charts.js';
 import { landskapsplanData } from './rapporter.js';
-import { TEKSTER as LP_TEKSTER, MANUELLE as LP_MANUELLE, REVISJON_AAR } from './landskapsplan.js';
+import { TEKSTER as LP_TEKSTER, MANUELLE as LP_MANUELLE, REVISJON_AAR, bvoForslag, bvoObjektFra } from './landskapsplan.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,6 +253,7 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       </div>
       <h4 class="pefc-tema">Tema standarden krever</h4>
       <div class="lp-tema">${g.tema.map((t) => `<div class="lp-rad" data-status="${t.status}"><span class="lp-navn">${esc(t.navn)}</span>${pl(t.status)}<span class="hint">${esc(t.tekst)}</span></div>`).join('')}</div>
+      ${g.bvo.ok ? '' : bvoForslagHtml(S, g)}
       <h4 class="pefc-tema">Planperiode</h4>
       <div class="skjema to-kol">
         <label>Første år <input type="number" data-lpp="periodeFra" value="${lp.periodeFra ?? ''}" placeholder="${IAAR}"></label>
@@ -265,6 +266,27 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
       ${LP_MANUELLE.map((t) => felt(t, lp.manuelt[t.id])).join('')}
       <h4 class="pefc-tema">Strategier</h4>
       ${LP_TEKSTER.filter((t) => t.utkast).map((t) => felt(t, lp.tekster[t.id], utkast[t.id])).join('')}`;
+  }
+  function bvoForslagHtml(S, g) {
+    const f = bvoForslag(S, P(), { mangler: g.bvo.mangler, iAar: IAAR });
+    const rad = (k) => `<tr${k.anbefalt ? ' class="lp-anbefalt"' : ''}><td>${k.id === 'kantsone' ? esc(k.nr) : `<button type="button" class="lp-lenke" data-pefc="bestand" data-id="${esc(k.id)}">${esc(k.nr)}</button>`}</td>
+      <td class="tall">${fmt(k.daa, 1)}</td><td>${k.grunner.map(esc).join('<br>')}<br><button type="button" class="knapp liten" data-pefc="lp-bvo" data-id="${esc(k.id)}">Sett av som BVO</button></td></tr>`;
+    return `<h4 class="pefc-tema">Forslag til nye BVO</h4>
+      <p class="hint">Det mangler ${fmt(f.mangler)} daa for å nå 5 %. ${f.kandidater.length ? `SkogIQ fant ${f.kandidater.length} mulige arealer etter kategoriene i krav 23. De øverste (uthevet, ${fmt(f.anbefaltDaa)} daa) ${f.nok ? 'dekker mangelen' : 'dekker ikke hele mangelen'}.` : 'SkogIQ fant ingen bestand som peker seg ut i dataene.'}
+      Forslagene er indikative og må vurderes i felt. Skjøtsel av BVO skal godkjennes av en person med skogbiologisk kompetanse. Tresatt impediment inntil BVO kan også tas med (inntil 25 % av arealet).</p>
+      ${f.kandidater.length ? `<div class="tabell-wrap"><table class="tabell lp-bvo"><thead><tr><th>Bestand</th><th class="tall">Daa</th><th>Hvorfor</th></tr></thead>
+      <tbody>${f.kandidater.slice(0, 25).map(rad).join('')}</tbody></table></div>
+      ${f.kandidater.some((k) => k.anbefalt) ? '<div class="knapperad"><button type="button" class="knapp" data-pefc="lp-bvo" data-id="anbefalte">Sett av alle uthevede som BVO</button></div>' : ''}` : ''}`;
+  }
+  function settAvBvo(id) {
+    const S = hentPlan(); const p = P();
+    const f = bvoForslag(S, p, { iAar: IAAR });
+    const valgt = id === 'anbefalte' ? f.kandidater.filter((k) => k.anbefalt) : f.kandidater.filter((k) => k.id === id);
+    let n = 0;
+    for (const k of valgt) { const o = bvoObjektFra(S, k, { id: nyId('po') }); if (o) { p.objekter.push(o); n++; } }
+    if (!n) return;
+    lagre(true);
+    melding(`${n} ${n === 1 ? 'område' : 'områder'} satt av som BVO. Vurder dem i felt, og skriv merknad i miljøobjektet.`);
   }
   function tegnLandskapsplan() {
     const d = $('#pefcLandskapsplan'); if (!d) return;
@@ -337,6 +359,7 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
     if (h === 'vurdert') { p.kravstatus[id] = { status: 'ok', dato: new Date().toISOString().slice(0, 10) }; lagre(); melding('Merket som vurdert.'); }
     if (h === 'lp-vis') visRapport(id);
     if (h === 'lp-pdf') visRapport(id, { skrivUt: true });
+    if (h === 'lp-bvo') settAvBvo(id);
     if (h === 'lp-revidert') { p.eiendom.landskapsplanAar = IAAR; lagre(); melding(`Landskapsplanen er merket som revidert ${IAAR}.`); }
     if (h === 'lp-utkast') { const S = hentPlan(); const { utkast } = landskapsplanData(S, { iAar: IAAR, pefc: { P: p } }); lpObj().tekster[id] = utkast[id] || ''; lagre(); panel.querySelector(`[data-lp="${id}"]`)?.focus(); }
     if (h === 'klarering') { aapenKlarering = aapenKlarering === id ? null : id; tegn(); document.querySelector(`.klarering[data-tiltak="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }

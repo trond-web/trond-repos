@@ -2288,3 +2288,7 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 .lpk-rad.valgt { outline: 2px solid #ffd400; }
 .lpk-rad .hint, .lpk-rad .knapperad { grid-column: 1 / -1; margin: 0; }
 .lpk-tall { font-weight: 700; white-space: nowrap; }
+.lp-bvo td { vertical-align: top; font-size: .85rem; white-space: normal; }
+.lp-bvo td .knapp { margin-top: 4px; }
+.lp-bvo tr.lp-anbefalt td { background: color-mix(in srgb, var(--good) 10%, transparent); }
+.lp-lenke { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }

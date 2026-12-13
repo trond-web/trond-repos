@@ -2,7 +2,7 @@
 // Samler det SkogIQ vet om eiendommen i temaene standarden krever, beregner hogstkvantum og BVO-andel, og lager
 // forslag til strategier som skogeier redigerer. Ren beregning – ingen DOM. Rapporten (PDF) lages i rapporter.js.
 import { geoTilUtm, utmTilGeo, punktIGeometri, bbox } from './proj.js';
-import { arealDaa } from './pefc.js';
+import { arealDaa, pefcAlder } from './pefc.js';
 import { finnTeiger } from './teiger.js';
 import { profil } from './artsfilter.js';
 import { lengdeM, VEIKLASSER } from './veier.js';
@@ -18,6 +18,16 @@ export const KILDE = 'Norsk PEFC Skogstandard (PEFC N 02:2022), kravpunkt 4 Land
 
 // Typer miljøobjekter som kan regnes som BVO etter krav 23.
 export const BVO_TYPER = ['bvo', 'noekkelbiotop', 'vern', 'naturtype', 'artsomrade', 'tiurleik', 'myr', 'brann'];
+// Krav 23 regner bare skog vernet som naturreservat, landskapsvernområde eller nasjonalpark med uten videre.
+// Andre verneformer (f.eks. biotopvern, plante- eller dyrelivsfredning) og vanlige artsområder blir forslag i stedet.
+export const VERN_BVO = /naturreservat|landskapsvern|nasjonalpark/i;
+const RL_TRUET = /\((CR|EN|VU)\)/;
+export function tellerSomBvo(o) {
+  if (!o || !BVO_TYPER.includes(o.type)) return false;
+  if (o.type === 'vern') return VERN_BVO.test(o.navn || '');
+  if (o.type === 'artsomrade') return /prioritert art/i.test(o.navn || '') || RL_TRUET.test(o.navn || '');
+  return true;
+}
 
 // Tekstfelt skogeier fyller ut. offentlig = tas med i det offentlige sammendraget.
 export const TEKSTER = [
@@ -146,10 +156,13 @@ export function grunnlag(S, P, { iAar = new Date().getFullYear(), h = null } = {
   const truete = af.filter((f) => ['CR', 'EN', 'VU'].includes(f.status));
   const nt = ntKonsentrasjoner(S.artsfunn);
   const brattDaa = sum(bestand.filter((b) => b.bratthet), (b) => (b.areal || 0) * (b.bratthet.andel?.svart + b.bratthet.andel?.vinsj + b.bratthet.andel?.taubane || 0));
-  const bvoFlater = [...obj.filter((o) => BVO_TYPER.includes(o.type)).map((o) => o.geometri), ...bestand.filter((b) => b.miljo).map((b) => b.geometri)];
+  const bvoFlater = [...obj.filter(tellerSomBvo).map((o) => o.geometri), ...bestand.filter((b) => b.miljo).map((b) => b.geometri)];
+  const ikkeTalt = obj.filter((o) => BVO_TYPER.includes(o.type) && flate(o.geometri) && !tellerSomBvo(o));
   const bvoDaa = dekningDaa(bestand, bvoFlater);
   const bvo = { daa: bvoDaa, andel: produktivDaa ? bvoDaa / produktivDaa : 0, maal: produktivDaa * BVO_ANDEL, kartfest: produktivDaa > BVO_KARTFEST_DAA };
   bvo.ok = bvo.andel >= BVO_ANDEL;
+  bvo.mangler = Math.max(0, bvo.maal - bvo.daa);
+  bvo.ikkeTalt = { vern: ikkeTalt.filter((o) => o.type === 'vern').length, artsomrade: ikkeTalt.filter((o) => o.type === 'artsomrade').length };
   const hentet = !!P?.hentet;
   const m = lp.manuelt;
   const har = (id) => !!String(m[id] || '').trim();
@@ -179,7 +192,7 @@ export function grunnlag(S, P, { iAar = new Date().getFullYear(), h = null } = {
     t('vann', 'Områder viktige for vannressurser', har('vann') ? 'manuell' : hensynDaa([110, 120]) ? 'delvis' : 'mangler', `${hensynDaa([110, 120]) ? `${rund(hensynDaa([110, 120]))} daa hensynssone drikkevann/grunnvann i arealplan. ` : ''}${av('vann').length} bekker/vann registrert.`, { manuell: 'vann' }),
     t('anadrom', 'Gytebekker for anadrom laksefisk og vassdrag med elvemusling', har('anadrom') ? 'manuell' : 'mangler', 'Ingen åpen kilde i SkogIQ – beskriv manuelt.', { manuell: 'anadrom' }),
     t('reindrift', 'Reindriftsarealer', har('reindrift') ? 'manuell' : hensynDaa([520]) ? 'delvis' : 'mangler', hensynDaa([520]) ? `${rund(hensynDaa([520]))} daa hensynssone reindrift i arealplan.` : 'Ingen hensynssone reindrift i arealplanen – beskriv manuelt om eiendommen ligger i reinbeiteområde.', { manuell: 'reindrift' }),
-    t('bvo', 'Biologisk viktige områder (minst 5 %)', bvo.ok ? 'auto' : 'delvis', `${rund(bvo.daa)} daa = ${rund(bvo.andel * 100, 1)} % av produktiv skog (mål: ${rund(bvo.maal)} daa).${bvo.kartfest ? '' : ' Under 1500 daa: kan dokumenteres med Landsskogtakseringens statistikk.'}`),
+    t('bvo', 'Biologisk viktige områder (minst 5 %)', bvo.ok ? 'auto' : 'delvis', `${rund(bvo.daa)} daa = ${rund(bvo.andel * 100, 1)} % av produktiv skog (mål: ${rund(bvo.maal)} daa${bvo.ok ? '' : `, mangler ${rund(bvo.mangler)} daa`}).${bvo.ikkeTalt.vern || bvo.ikkeTalt.artsomrade ? ` Ikke medregnet: ${[bvo.ikkeTalt.vern ? `${bvo.ikkeTalt.vern} verneområder som ikke er naturreservat, landskapsvernområde eller nasjonalpark` : '', bvo.ikkeTalt.artsomrade ? `${bvo.ikkeTalt.artsomrade} artsområder uten truet eller prioritert art` : ''].filter(Boolean).join(' og ')}.` : ''}${bvo.kartfest ? '' : ' Under 1500 daa: kan dokumenteres med Landsskogtakseringens statistikk.'}`),
   ];
   const av2 = h ? avvirkning(h) : null;
   return {
@@ -189,6 +202,77 @@ export function grunnlag(S, P, { iAar = new Date().getFullYear(), h = null } = {
     mangler: tema.filter((x) => x.status === 'mangler'),
     tellere: Object.fromEntries(['auto', 'delvis', 'manuell', 'mangler'].map((s) => [s, tema.filter((x) => x.status === s).length])),
   };
+}
+
+// Forslag til nye BVO når andelen er under 5 %. Rangerer bestand ut fra kategoriene i krav 23, med tillegg for
+// bestand som grenser til eksisterende BVO og som har lav tømmerverdi. Indikativt – må vurderes i felt.
+export const REIR_AVSTAND_M = 200;
+export function bvoForslag(S, P, { mangler = null, iAar = new Date().getFullYear() } = {}) {
+  const obj = P?.objekter || [];
+  const bestand = (S.bestand || []).filter((b) => flate(b.geometri) && b.areal > 0);
+  const bvoFlater = [...obj.filter((o) => tellerSomBvo(o) && flate(o.geometri)).map((o) => o.geometri), ...bestand.filter((b) => b.miljo).map((b) => b.geometri)];
+  const harBvo = dekningDaa(bestand, bvoFlater);
+  const maal = sum(bestand, (b) => b.areal) * BVO_ANDEL;
+  const mangel = mangler ?? Math.max(0, maal - harBvo);
+  const medBoks = (l) => l.map((g) => ({ g, b: bbox([g.geometri ?? g]) }));
+  const overlapper = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+  const bvoB = bvoFlater.map((g) => ({ g, b: bbox([g]) }));
+  const andreVern = medBoks(obj.filter((o) => o.type === 'vern' && flate(o.geometri) && !tellerSomBvo(o)));
+  const andreArt = medBoks(obj.filter((o) => o.type === 'artsomrade' && flate(o.geometri) && !tellerSomBvo(o)));
+  const reir = obj.filter((o) => o.type === 'rovfuglreir' && o.geometri?.type === 'Point').map((o) => geoTilUtm(o.geometri.coordinates[0], o.geometri.coordinates[1], 33));
+  const truete = (S.artsfunn?.funn || []).filter((f) => ['CR', 'EN', 'VU'].includes(f.status) && Number.isFinite(f.lon) && Number.isFinite(f.lat) && (f.presisjon == null || f.presisjon <= 100));
+  const nt = ntKonsentrasjoner(S.artsfunn);
+  const hjorner = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).flatMap((p) => p[0]);
+  const treffer = (b, l) => { const bb = bbox([b.geometri]); return l.filter(({ g, b: ob }) => overlapper(bb, ob) && dekningDaa([b], [g.geometri], { maksPunkter: 300 }) > 0); };
+  const kandidater = [];
+  for (const b of bestand) {
+    if (b.miljo) continue;
+    const dekket = dekningDaa([b], bvoFlater, { maksPunkter: 300 });
+    const ledig = b.areal - dekket;
+    if (ledig < b.areal * 0.5) continue;
+    const grunner = []; let poeng = 0;
+    const gi = (tekst, p) => { grunner.push(tekst); poeng += p; };
+    const veg = b.vegetasjon?.kode;
+    if (veg === '5a' || veg === '5b') gi('Edellauvskog', 4);
+    if (veg === '8c' || veg === '8d') gi('Sumpskog', 4);
+    const pa = pefcAlder(b.bonitet);
+    const alder = b.alder != null && S.eiendom?.takstAar ? b.alder + Math.max(0, iAar - S.eiendom.takstAar) : b.alder;
+    if (pa && alder >= pa.omlop) gi(`Gammel skog (${alder} år, omløpsalder ${pa.omlop})`, alder >= pa.omlop + 30 ? 5 : 3);
+    else if (b.treslag === 'L' && alder >= (pa?.nedre ?? 40) && !(veg === '5a' || veg === '5b')) gi(`Eldre lauvskog (${alder} år)`, 2);
+    for (const { g } of treffer(b, andreVern).slice(0, 1)) gi(`Ligger i ${g.navn || 'verneområde'}`, 3);
+    for (const { g } of treffer(b, andreArt).slice(0, 2)) gi(`Funksjonsområde: ${g.navn || 'art'}`, 2);
+    const tf = truete.filter((f) => punktIGeometri([f.lon, f.lat], b.geometri));
+    if (tf.length) gi(`${tf.length} funn av truede arter (${[...new Set(tf.map((f) => f.navn))].slice(0, 3).join(', ')})`, 4);
+    if (nt.some((k) => punktIGeometri([k.lon, k.lat], b.geometri))) gi('Konsentrasjon av nær truede skogarter (≥4 NT innen 10 daa)', 4);
+    if (reir.length) {
+      const pts = hjorner(b.geometri).map(([x, y]) => geoTilUtm(x, y, 33));
+      if (reir.some((r) => pts.some((p) => Math.hypot(p[0] - r[0], p[1] - r[1]) <= REIR_AVSTAND_M))) gi('Nær hekkelokalitet for rovfugl eller ugle', 3);
+    }
+    if (!poeng) continue; // bare bestand med minst én økologisk grunn
+    const bb = bbox([b.geometri]); const marg = 0.0005;
+    const nabo = bvoB.some(({ g, b: ob }) => overlapper([bb[0] - marg, bb[1] - marg, bb[2] + marg, bb[3] + marg], ob) && hjorner(b.geometri).some((p) => punktIGeometri(p, g) || hjorner(g).some((q) => Math.abs(p[0] - q[0]) < 0.0003 && Math.abs(p[1] - q[1]) < 0.00015)));
+    if (nabo) gi('Grenser til eksisterende BVO', 2);
+    if (b.bonitet && b.bonitet <= 8) gi(`Lav bonitet (H40 ${b.bonitet}) – lite tømmertap`, 1);
+    const bratt = b.bratthet?.andel ? (b.bratthet.andel.svart || 0) + (b.bratthet.andel.vinsj || 0) + (b.bratthet.andel.taubane || 0) : 0;
+    if (bratt >= 0.5) gi('Bratt terreng – kostbar drift', 1);
+    kandidater.push({ id: b.id, nr: b.nr, daa: rund(ledig, 1), poeng, grunner, alder, treslag: b.treslag, bonitet: b.bonitet });
+  }
+  // Kantsoner mot vann skal uansett være normalt urørte (krav 27), og kan kartfestes som BVO.
+  if (flate(S.kantsone?.geometri)) {
+    const ny = dekningDaa(bestand, [...bvoFlater, S.kantsone.geometri]) - harBvo;
+    if (ny >= 0.5) kandidater.push({ id: 'kantsone', nr: 'Kantsoner', daa: rund(ny, 1), poeng: 4, grunner: ['Kantsone mot vann – skal uansett være normalt urørt (krav 27)'] });
+  }
+  kandidater.sort((a, b) => b.poeng - a.poeng || (b.alder || 0) - (a.alder || 0) || b.daa - a.daa);
+  let sumDaa = 0;
+  for (const k of kandidater) { k.anbefalt = sumDaa < mangel; if (k.anbefalt) sumDaa += k.daa; }
+  return { mangler: rund(mangel, 1), maal: rund(maal, 1), harBvo: rund(harBvo, 1), kandidater, anbefaltDaa: rund(sumDaa, 1), nok: sumDaa >= mangel };
+}
+
+// Lager et BVO-objekt fra et forslag. Skogeier vurderer det i felt før det godkjennes.
+export function bvoObjektFra(S, k, { id, iDag = new Date().toISOString().slice(0, 10) }) {
+  const geometri = k.id === 'kantsone' ? S.kantsone?.geometri : (S.bestand || []).find((b) => b.id === k.id)?.geometri;
+  if (!geometri) return null;
+  return { id, type: 'bvo', navn: k.id === 'kantsone' ? 'BVO – kantsoner mot vann' : `BVO – bestand ${k.nr}`, geometri, kilde: 'egen', registrert: iDag, bestandId: k.id === 'kantsone' ? null : k.id, merknad: `Valgt fra SkogIQs BVO-forslag: ${k.grunner.join('; ')}.` };
 }
 
 const tall = (v, d = 0) => Number(v || 0).toLocaleString('nb-NO', { maximumFractionDigits: d, minimumFractionDigits: d });
