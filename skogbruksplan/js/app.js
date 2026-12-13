@@ -2,6 +2,7 @@ import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from 
 import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import { karbonKortHtml, aapneKarbonBestand } from './karbon-bestand-ui.js';
 import * as TH from './trehoyde.js';
+import * as DV from './dodved.js';
 import * as SA from './satellitt-avvik.js';
 import { tommerraadKortHtml, aapneTommerraad, lastFelles as lastTommerpriser } from './tommerraad-ui.js';
 import * as RK from './relaskop.js';
@@ -187,7 +188,7 @@ function filnavn(ending) {
 
 // ---------------------------------------------------------------- kart
 let kartKlikk = null; // overstyrer kartklikk mens en annen modul tegner (f.eks. veier)
-let kart; let bestandLag; let bratthetLag = null; let fuktLag = null; let trehoydeLag = null; let satAvvikLag = null; let s2Lag = null; let kpLag = null; let rpLag = null; let markaLag = null; let eiendomGrenseLag = null; let naboLag = null; let ninLag = null; let artLag = null; let artsfunnLag = null; let kulturLag = null; let misLag; let misMerker = null; let markslagLag; let regLag; let gpsMarkor; let gpsSirkel; let valgtPunkt;
+let kart; let bestandLag; let bratthetLag = null; let fuktLag = null; let trehoydeLag = null; let dodvedLag = null; let dodvedFlekkLag = null; let satAvvikLag = null; let s2Lag = null; let kpLag = null; let rpLag = null; let markaLag = null; let eiendomGrenseLag = null; let naboLag = null; let ninLag = null; let artLag = null; let artsfunnLag = null; let kulturLag = null; let misLag; let misMerker = null; let markslagLag; let regLag; let gpsMarkor; let gpsSirkel; let valgtPunkt;
 const lagPerBestand = new Map();
 const etikettPerBestand = new Map();
 let kantsoneLag = null; let kantsoneHenter = false; const kantsoneFeilet = new Set(); // planer der hentingen feilet (prøves ikke igjen før «Oppdater kantsoner»)
@@ -244,6 +245,9 @@ function initKart() {
   // Nyeste satellittbilder (Sentinel-2, sommeren i år eller i fjor) som fargebilde fra SkogIQ-serveren (sentinel2.js).
   s2Lag = L.tileLayer(`${SYNK_API}/api/sentinel2/bilde/${S2AAR}/{z}/{x}/{y}.png`, { minZoom: 13, maxNativeZoom: 16, maxZoom: 22, attribution: `Inneholder modifiserte Copernicus Sentinel-data ${S2AAR} (AWS Open Data)` });
   trehoydeLag = L.tileLayer(TH.flisUrl(SYNK_API), { minZoom: 11, maxNativeZoom: 17, maxZoom: 22, opacity: 0.8, pane: 'analysePane', attribution: TH.ATTRIBUSJON });
+  // Død ved fra PathFinder (dodved.js på serveren) som kartfliser, og de dødvedrike flekkene på eiendommen (js/dodved.js).
+  dodvedFlekkLag = L.featureGroup();
+  dodvedLag = L.layerGroup([L.tileLayer(DV.flisUrl(SYNK_API), { minZoom: 12, maxNativeZoom: 16, maxZoom: 22, opacity: 0.75, pane: 'analysePane', attribution: DV.ATTRIBUSJON }), dodvedFlekkLag]);
   fuktLag = L.tileLayer.wms(FUKT_WMS, { layers: FUKT_LAG, format: 'image/png', transparent: true, opacity: 0.75, pane: 'analysePane', attribution: 'Markfuktighet © NIBIO' });
   graa.addTo(kart);
   kantsoneLag.addTo(kart);
@@ -261,7 +265,7 @@ function initKart() {
   kart.createPane('egneLagPane'); kart.getPane('egneLagPane').style.zIndex = 460;
   etikettLag = L.layerGroup();
   regLag = L.featureGroup().addTo(kart);
-  lagKontroll = L.control.layers({ 'Topografisk (gråtone)': graa, 'Topografisk': topo, 'ØK-kart med høydekurver (N5)': ok, 'ØK førsteutgave (historisk)': okForste, 'Flyfoto': flyfoto, 'Satellitt (Sentinel-2, 2018–2025)': satellitt.lag }, { ...overlays, '💧 Kantsone 15 m mot bekker, elver og vann': kantsoneLag, '⛰ Bratthet – drivbarhet (Kartverket)': bratthetLag, '💧 Markfuktighet – våt mark (NIBIO)': fuktLag, '🛰 Trehøyde fra satellitt (Meta/WRI)': trehoydeLag, '🛰 Avvik fra satellitt – gå gjennom': satAvvikLag, [`🛰 Satellittbilde sommeren ${S2AAR} (Sentinel-2, nyeste)`]: s2Lag, '🏘 Kommuneplan – arealformål og hensynssoner': kpLag, '📐 Reguleringsplaner': rpLag, '🌲 Markagrensa (Oslomarka)': markaLag, '🏠 Eiendomsgrenser og gnr/bnr (Kartverket)': eiendomGrenseLag, '🏡 Naboeiendommer – har eller mangler skogbruksplan': naboLag, '🌿 Naturtyper (NiN, Miljødirektoratet)': ninLag, '🦉 Arter av nasjonal forvaltningsinteresse': artLag, '🦋 Rødlistede artsfunn (Artskart)': artsfunnLag, '🏛 Kulturminner (Riksantikvaren)': kulturLag, 'Tiltaksflater (sporlogg/tegnet)': tiltaksflateLag, 'Nøkkelbiotoper (MiS)': misLag, 'Markslag – uproduktiv mark (AR5)': markslagLag, 'Bestand': bestandLag, 'Registreringer': regLag }, { position: 'topleft' }).addTo(kart);
+  lagKontroll = L.control.layers({ 'Topografisk (gråtone)': graa, 'Topografisk': topo, 'ØK-kart med høydekurver (N5)': ok, 'ØK førsteutgave (historisk)': okForste, 'Flyfoto': flyfoto, 'Satellitt (Sentinel-2, 2018–2025)': satellitt.lag }, { ...overlays, '💧 Kantsone 15 m mot bekker, elver og vann': kantsoneLag, '⛰ Bratthet – drivbarhet (Kartverket)': bratthetLag, '💧 Markfuktighet – våt mark (NIBIO)': fuktLag, '🛰 Trehøyde fra satellitt (Meta/WRI)': trehoydeLag, '🪵 Død ved (PathFinder, estimat)': dodvedLag, '🛰 Avvik fra satellitt – gå gjennom': satAvvikLag, [`🛰 Satellittbilde sommeren ${S2AAR} (Sentinel-2, nyeste)`]: s2Lag, '🏘 Kommuneplan – arealformål og hensynssoner': kpLag, '📐 Reguleringsplaner': rpLag, '🌲 Markagrensa (Oslomarka)': markaLag, '🏠 Eiendomsgrenser og gnr/bnr (Kartverket)': eiendomGrenseLag, '🏡 Naboeiendommer – har eller mangler skogbruksplan': naboLag, '🌿 Naturtyper (NiN, Miljødirektoratet)': ninLag, '🦉 Arter av nasjonal forvaltningsinteresse': artLag, '🦋 Rødlistede artsfunn (Artskart)': artsfunnLag, '🏛 Kulturminner (Riksantikvaren)': kulturLag, 'Tiltaksflater (sporlogg/tegnet)': tiltaksflateLag, 'Nøkkelbiotoper (MiS)': misLag, 'Markslag – uproduktiv mark (AR5)': markslagLag, 'Bestand': bestandLag, 'Registreringer': regLag }, { position: 'topleft' }).addTo(kart);
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(kart);
   // NiN-naturtyper og arter vises som standard i kartet i alle faner (som nøkkelbiotopene). Valget huskes.
   const NATUR_LS = 'skogiq-natur-lag';
@@ -311,7 +315,7 @@ function initKart() {
   kart.on('overlayadd overlayremove', () => { oppdaterEtiketter(); visMisMerker(); tegnLegend(); });
   kart.on('overlayadd overlayremove', (e) => { if (e.layer === artsfunnLag) kart.attributionControl[e.type === 'overlayadd' ? 'addAttribution' : 'removeAttribution']('Artsfunn © Artsdatabanken (CC BY 4.0)'); });
   kart.on('overlayadd', (e) => { if (e.layer === markaLag) tegnMarkaLag(); });
-  kart.on('overlayadd', (e) => { if (e.layer === artsfunnLag) { if (S.artsfunn) tegnArtsfunn(); else hentArtsfunnForPlan(); } if (e.layer === bratthetLag) visBratthet(); if (e.layer === fuktLag) beregnFukt(); if (e.layer === satAvvikLag) { if (!S.satAvvik) kjorAvvik(); tegnSatAvvik(); } if (e.layer === s2Lag && kart.getZoom() < 13) melding('Zoom inn for å se satellittbildet.', 4000); if (e.layer === trehoydeLag) { beregnTrehoyde(); if (kart.getZoom() < 11) melding('Zoom inn for å se trehøyden i kartet.', 4000); } if ((e.layer === kpLag || e.layer === rpLag) && !S.arealplan) hentPlaner({ stille: true }); if (e.layer === naboLag) visNaboer(); });
+  kart.on('overlayadd', (e) => { if (e.layer === artsfunnLag) { if (S.artsfunn) tegnArtsfunn(); else hentArtsfunnForPlan(); } if (e.layer === bratthetLag) visBratthet(); if (e.layer === fuktLag) beregnFukt(); if (e.layer === satAvvikLag) { if (!S.satAvvik) kjorAvvik(); tegnSatAvvik(); } if (e.layer === s2Lag && kart.getZoom() < 13) melding('Zoom inn for å se satellittbildet.', 4000); if (e.layer === dodvedLag) { if (S.dodved) tegnDodvedFlekker(); else beregnDodved(); if (kart.getZoom() < 12) melding('Zoom inn for å se død ved i kartet.', 4000); } if (e.layer === trehoydeLag) { beregnTrehoyde(); if (kart.getZoom() < 11) melding('Zoom inn for å se trehøyden i kartet.', 4000); } if ((e.layer === kpLag || e.layer === rpLag) && !S.arealplan) hentPlaner({ stille: true }); if (e.layer === naboLag) visNaboer(); });
   // På flyfoto tegnes bestandene som i skogbruksplankart: gule grenser og hvit tekst.
   kart.on('baselayerchange', (e) => {
     flyfotoAktiv = e.layer === flyfoto || e.layer === satellitt.lag; okAktiv = e.layer === ok || e.layer === okForste;
@@ -434,6 +438,7 @@ function kartlagLegende(navn) {
   const mis = misFigurer(S);
   leg(misLag, 'Miljø', [...(mis.some((f) => f.type === 'mis') ? [p('#c2187a', 'Nøkkelbiotop (MiS)', { alfa: 0.5 })] : []), ...(mis.some((f) => f.type === 'miljofigur') ? [p('#c2187a', 'Miljøfigur (bestand)', { type: 'stiplet' })] : [])]);
   leg(trehoydeLag, 'Trehøyde fra satellitt', TH.SKALA.map((k) => p(k.farge, k.leg, { alfa: 0.8 })));
+  leg(dodvedLag, 'Død ved (estimat)', [...DV.KLASSER.map((k) => p(k.farge, k.leg, { alfa: 0.75 })), ...(S.dodved?.flekker?.length ? [p('#7a3e00', `Mye død ved (over ${String(S.dodved.terskel).replace('.', ',')} t/ha)`, { type: 'stiplet' })] : [])]);
   leg(fuktLag, 'Markfuktighet', FUKT_KLASSER.map((k) => p(k.farge, k.leg, { alfa: 0.75 })));
   if (S.artsfunn) leg(artsfunnLag, 'Rødlistede artsfunn', Object.entries(AF.KATEGORI).map(([k, v]) => p(v.farge, `${k} – ${v.navn}`)));
   if (S.kantsone?.geometri) leg(kantsoneLag, 'Vann', [p('#3b8fe8', `Kantsone mot bekk, elv og vann – ${S.kantsone.bredde || 15} m`, { alfa: 0.45 })]);
@@ -471,6 +476,7 @@ function tegnLegend() {
   }
   const vr = S.veier || {};
   if (trehoydeLag && kart.hasLayer(trehoydeLag)) html += `<b class="leg-tittel">🛰 Trehøyde fra satellitt</b>${TH.SKALA.map((k) => rad(k.farge, k.leg)).join('')}<div class="hint" style="font-size:11px">Meta/WRI, beregnet med KI fra satellittbilder (ofte 2018–2020). Under 2 m er ikke farget.</div>`;
+  if (dodvedLag && kart.hasLayer(dodvedLag)) html += `<b class="leg-tittel">🪵 Død ved (tonn per hektar)</b>${DV.KLASSER.map((k) => rad(k.farge, k.leg)).join('')}${S.dodved?.flekker?.length ? rad('#7a3e00', `Mye død ved (over ${String(S.dodved.terskel).replace('.', ',')} t/ha)`) : ''}<div class="hint" style="font-size:11px">PathFinder (Moreno-Fernández mfl.), modellert fra landsskogtakseringene i 11 land. Estimat med 10 m oppløsning – usikkert for enkeltruter.</div>`;
   if (fuktLag && kart.hasLayer(fuktLag)) html += `<b class="leg-tittel">💧 Markfuktighet (dybde til grunnvann)</b>${FUKT_KLASSER.map((k) => rad(k.farge, k.leg)).join('')}<div class="hint" style="font-size:11px">Over 1 m: tørt (ikke farget). Våt mark gir sporskader.</div>`;
   if (artsfunnLag && kart.hasLayer(artsfunnLag) && S.artsfunn) html += `<b class="leg-tittel">Rødlistede artsfunn</b>${Object.entries(AF.KATEGORI).map(([k, v]) => rad(v.farge, `${k} – ${v.navn}`)).join('')}<div class="hint" style="font-size:11px">Artskart, Artsdatabanken. Ingen funn ≠ ingen arter.</div>`;
   if (kantsoneLag && kart.hasLayer(kantsoneLag) && S.kantsone?.geometri) html += `<b class="leg-tittel">Vann</b>${rad('rgba(59,143,232,.45)', `Kantsone mot bekk, elv og vann – ${S.kantsone.bredde || 15} m${S.kantsone.bred ? `, ${S.kantsone.bred} m i edellauv-, høgstaude-, storbregne- og sumpskog` : ''}`)}`;
@@ -664,7 +670,7 @@ function tegnMarkslag() {
 }
 
 function tegnBestandKart(zoom = false) {
-  tegnMarkslag(); tegnArtsfunn();
+  tegnMarkslag(); tegnArtsfunn(); tegnDodvedFlekker();
   bestandLag.clearLayers(); lagPerBestand.clear(); etikettLag.clearLayers(); etikettPerBestand.clear();
   if (bratthetLag && kart.hasLayer(bratthetLag) && bratthetFor !== S) visBratthet(); // annen plan lastet: tegn bratthet på nytt
   terrengCache = $('#fargeEtter').value === 'terreng' && veiVisning ? veiVisning.terrengtransport() : null; skjotselCache = null;
@@ -1517,6 +1523,7 @@ function visDetalj() {
     ${antMiljo ? '' : '<p class="hint">Ingen kjente hensyn for bestandet. Kantsone, bratthet, markfuktighet, naturtyper, Marka og planer vises her når de er hentet.</p>'}
     ${miljo.kantsone}${miljo.bratt}${miljo.fukt}${miljo.natur}${miljo.marka}${miljo.plan}
     ${artsSeksjonHtml(b)}
+    ${dodvedHtml(b)}
     </div>
     <div class="bd-panel" data-bd-panel="satellitt" ${fane === 'satellitt' ? '' : 'hidden'}>
     ${trehoydeHtml(b)}
@@ -1568,6 +1575,7 @@ function visDetalj() {
   boks.querySelector('[data-rk-bestand]')?.addEventListener('click', (e) => { const h = e.target.closest('[data-rk]')?.dataset.rk; if (h === 'vis-forslag') aapneRelaskopForslag(b); if (h === 'angre' && confirm('Angre oppdateringen fra relaskopmålingene?')) { RK.angre(b); endret({ kart: true }); visDetalj(); melding('Oppdateringen er angret.'); } });
   const hfKnapp = boks.querySelector('[data-handling="hogstform"]'); if (hfKnapp) hfKnapp.onclick = () => aapneHogstform({ S, b, inn: inn(), endret, nyId, melding, visDetalj });
   const kbKnapp = boks.querySelector('[data-handling="karbon-bestand"]'); if (kbKnapp) kbKnapp.onclick = () => aapneKarbonBestand({ S, b, iAar: IAAR });
+  const dvHent = boks.querySelector('[data-handling="dodved-hent"]'); if (dvHent) dvHent.onclick = () => beregnDodved({ tving: true });
   const thHent = boks.querySelector('[data-handling="trehoyde-hent"]'); if (thHent) thHent.onclick = () => beregnTrehoyde({ tving: true });
   const saVis = boks.querySelector('[data-handling="satavvik-vis"]'); if (saVis) saVis.onclick = () => { if (erMobil()) settArk('lav'); visSatAvvik(saVis.dataset.id); };
   const trKnapp = boks.querySelector('[data-handling="tommerraad"]'); if (trKnapp) trKnapp.onclick = () => aapneTommerraad({ S, b, inn: inn(), iAar: IAAR, melding, endret: () => { lagreSnart(); visDetalj(); } });
@@ -2364,6 +2372,27 @@ async function beregnTrehoyde({ tving = false } = {}) {
   trehoydeHenter = false;
   // Trehøyden er bare opplysning – den endrer ikke planen og gir ingen avvik (se satellitt-avvik.js).
 }
+// Død ved fra PathFinder per bestand og for eiendommen (js/dodved.js) – regnes når kartlaget slås på eller på knappen.
+let dodvedHenter = false;
+async function beregnDodved({ tving = false } = {}) {
+  if (dodvedHenter || (S.dodved && !tving) || !S.bestand.some((b) => b.geometri)) return;
+  dodvedHenter = true;
+  try {
+    const { perBestand, sammendrag } = await DV.beregn(S, { hentRa: dvRa, framdrift: (t) => melding(t) });
+    for (const b of S.bestand) { const x = perBestand.get(b.id); if (x) b.dodved = x; else delete b.dodved; }
+    S.dodved = sammendrag;
+    endret({ kart: false }); if (valgtId) visDetalj(); tegnDodvedFlekker();
+    melding(sammendrag.tom ? 'Dødvedkartet har ingen data for eiendommen.' : `Død ved: ${String(sammendrag.snitt).replace('.', ',')} tonn/ha i snitt, ${sammendrag.flekker.length} områder med mye død ved.`, 6000);
+  } catch (e) { melding(e.message || 'Klarte ikke å hente dødvedkartet.'); }
+  dodvedHenter = false;
+}
+function tegnDodvedFlekker() {
+  if (!dodvedFlekkLag) return; dodvedFlekkLag.clearLayers();
+  for (const f of S.dodved?.flekker || []) {
+    L.circle([f.lat, f.lon], { radius: Math.max(15, Math.sqrt((f.daa * 1000) / Math.PI)), color: '#7a3e00', weight: 2, dashArray: '4 3', fillOpacity: 0.05, pane: 'analysePane' })
+      .bindTooltip(`🪵 Mye død ved: ca. ${String(f.daa).replace('.', ',')} daa, ${String(f.snitt).replace('.', ',')} tonn/ha i snitt (estimat)`).addTo(dodvedFlekkLag);
+  }
+}
 // Avvikssøket bruker bare Sentinel-2 (siste sommer): hogst etter bestandets grunnlagsår (SR16, takst) kan ajourføres.
 let saHenter = false;
 async function kjorAvvik({ auto = false } = {}) {
@@ -2513,6 +2542,17 @@ function thRa(z, x, y) {
   }
   return thFliser.get(k);
 }
+// Rådata for død ved (zoom 14) med hurtigbuffer.
+const dvFliser = new Map();
+function dvRa(z, x, y) {
+  const k = `${z}/${x}/${y}`;
+  if (!dvFliser.has(k)) {
+    dvFliser.set(k, fetch(DV.raUrl(SYNK_API, z, x, y)).then(async (r) => { if (r.status === 204) return null; if (!r.ok) throw new Error(r.status === 429 ? 'For mange forespørsler. Prøv igjen om litt.' : 'Fikk ikke hentet dødvedkartet.'); return DV.tolkRa(await r.arrayBuffer()); }));
+    dvFliser.get(k).catch(() => dvFliser.delete(k));
+    if (dvFliser.size > 1000) dvFliser.delete(dvFliser.keys().next().value);
+  }
+  return dvFliser.get(k);
+}
 const thDato = async (z, x, y) => { const r = await fetch(TH.datoUrl(SYNK_API, z, x, y)); return r.ok ? (await r.json()).dato || null : null; };
 
 // ---- Avvik fra satellitt: markert i kartet og gjennomgang ett og ett (js/satellitt-avvik.js) ----
@@ -2623,6 +2663,12 @@ async function saKlikk(e) {
   }
 }
 // Linje i bestandspanelet: satellitthøyden mot planen – bare opplysning, endrer ikke planen.
+function dodvedHtml(b) {
+  if (!b.geometri) return '';
+  if (!b.dodved) return S.dodved ? '' : `<button type="button" class="lenkeknapp" data-handling="dodved-hent">🪵 Hent død ved fra PathFinder-kartet (estimat)</button>`;
+  return `<div class="bratt-linje"><span>🪵 <b>Død ved</b><br>${esc(DV.bestandTekst(b, S))}</span>
+    <small>Modellert fra landsskogtakseringene i 11 land (PathFinder, 10 m). Usikkert for små flater – sjekk i felt. <a href="${DV.KILDER.artikkel.url}" target="_blank" rel="noopener">Om kartet</a></small></div>`;
+}
 function trehoydeHtml(b) {
   if (!b.geometri) return '';
   if (!b.trehoyde) return `<button type="button" class="lenkeknapp th-hent" data-handling="trehoyde-hent">🛰 Sammenlign høyden med satellitt (Meta/WRI)</button>`;
@@ -3781,6 +3827,7 @@ function kobleHendelser() {
     visBestand: (id) => { velgBestand(id); visFane('bestand'); },
     hentData: hentDataForAktivPlan,
     visRapport: (type, o) => visRapport(type, o),
+    hentDodved: () => beregnDodved({ tving: true }),
   });
   skogbrandVisning = initSkogbrand({
     kart, hentPlan: () => S, endret, melding, nyId, iAar: IAAR, lastKlipping, skalerBilde,
