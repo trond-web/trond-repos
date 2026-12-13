@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.88.0 – 📄 Rapport over eiendommer som må ha landskapsplan (2026-12-13)
+
+*Forbedret.* Lista over eiendommer som må ha landskapsplan i kommuneanalysen kan nå vises som rapport og skrives ut som PDF. Rapporten har nøkkeltall, kart over kommunen med eiendommene nummerert, tabell med gårds- og bruksnummer, status, skogareal og teiger, og en beskrivelse av metoden og forbeholdene. CSV kan lastes ned fra samme visning. Rapporten inneholder bare matrikkelnummer – ingen eiere.
+
 ## 2.87.0 – ⛰ Finn eiendommer som må ha landskapsplan (2026-12-13)
 
 *Nytt.* Nytt kort i kommuneanalysen: «Eiendommer som må ha landskapsplan». SkogIQ legger et rutenett av punkter i skogen fra SR16, slår opp gårds- og bruksnummer hos Kartverket og anslår skogarealet per eiendom. Eiendommer over ca. 6 000 daa sjekkes nøyaktig med teiggrensene, og teiger av samme eiendom som er delt av vei eller bekk, regnes som sammenhengende. Lista viser eiendommene med påkrevd landskapsplan (over 10 000 daa sammenhengende produktiv skog) og dem som er nær grensen (8 000–10 000 daa), med kart, «Lag skogbruksplan» og CSV. Bare matrikkelnummer hentes – ingen eiere.

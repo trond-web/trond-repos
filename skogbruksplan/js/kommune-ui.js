@@ -52,7 +52,7 @@ async function dekodPng(url) {
   return { w: bmp.width, h: bmp.height, data: x.getImageData(0, 0, bmp.width, bmp.height).data };
 }
 
-export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKommune, lagPlanFor }) {
+export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKommune, lagPlanFor, visRapportHtml = () => {} }) {
   let data = null; let resultat = null; let kategori = 'hogst';
   let sorterDrift = true; let valgtDag = idagIso(); let driftArbeider = ''; let antallDrift = 150; let visDtw = false; let dtwLag = null; let bareDrivbar = false;
   let kriterier = { ...STANDARD_KRITERIER };
@@ -78,7 +78,7 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
   hogst = lagHogstflaterUi({ kart, melding, eiendomIPunkt, el: $('#komHogst'), visVanlig: (paa) => { if (paa && aktiv && !sim.aapen()) { lag.addTo(kart); vernLag.addTo(kart); tegnLegend(); } else if (!paa) { lag.remove(); vernLag.remove(); } } });
 
   // ⛰ Eiendommer som må ha landskapsplan (PEFC krav 4), fra skogflatene i analysen.
-  const lpk = lagLandskapsplanKommuneUi({ kart, melding, el: $('#komLp'), lagPlanFor });
+  const lpk = lagLandskapsplanKommuneUi({ kart, melding, el: $('#komLp'), lagPlanFor, visRapportHtml });
   const panel = $('#fane-kommune');
   $('#komKriterier').innerHTML = KRITERIE_FELT.map(([k, navn, steg]) => `<label>${navn}<input type="number" step="${steg}" data-k="${k}" id="krit-${k}" value="${kriterier[k]}"></label>`).join('');
 

@@ -7159,3 +7159,19 @@ test('Landskapsplan i kommunen: finner eiendom med sammenhengende teig over 10 0
   assert.equal(K.status(9000), 'naer'); assert.equal(K.status(5000), 'under');
   const idx = (await import('node:fs')).readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.match(idx, /id="komLp"/);
 });
+
+test('Landskapsplan i kommunen: lista eksporteres som rapport (kart, tabell, metode) uten eiere', async () => {
+  const { lagLandskapsplanKommuneRapport } = await import('../js/rapporter.js');
+  const sq = (x, y, d) => ({ type: 'Polygon', coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]] });
+  const res = { hentet: '2026-12-13T10:00:00Z', d: 500, punkter: 880, kandidater: 3, feil: 0, eiendommer: [
+    { tekst: '115/2', kommunenr: '3447', status: 'pliktig', storsteDaa: 44241, skogDaa: 44499, antallTeiger: 14, teigerIGruppe: 3, sameie: true, geometri: sq(10.5, 60.3, 0.1) },
+    { tekst: '116/4', kommunenr: '3447', status: 'naer', storsteDaa: 9100, skogDaa: 9100, antallTeiger: 2, teigerIGruppe: 1, geometri: sq(10.65, 60.35, 0.05) }] };
+  const html = lagLandskapsplanKommuneRapport(res, { navn: 'Lunner', nr: '3447', geometri: sq(10.4, 60.2, 0.4) });
+  assert.ok(html.startsWith('<!doctype html>') && !/NaN|undefined/.test(html));
+  assert.match(html, /Eiendommer som må ha landskapsplan/); assert.match(html, /Lunner kommune/); assert.match(html, /<svg class="r-kart"/);
+  assert.match(html, /115\/2/); assert.match(html, /44[\s ]241/); assert.match(html, /Nær grensen/); assert.match(html, /Sameie/);
+  assert.match(html, /880 punkter/); assert.match(html, /ingen opplysninger om eiere/);
+  assert.ok(!/eier:/i.test(html));
+  const tom = lagLandskapsplanKommuneRapport({ eiendommer: [] }, { navn: 'Tom' });
+  assert.match(tom, /Ingen eiendommer i kommunen/); assert.ok(!/NaN|undefined/.test(tom));
+});
