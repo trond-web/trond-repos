@@ -7215,3 +7215,26 @@ test('BVO etter krav 23: bare naturreservat/landskapsvern/nasjonalpark og truede
   const f2 = LP.bvoForslag(S, pf, { iAar: 2026 });
   for (const k of f.kandidater.filter((x) => x.anbefalt)) assert.ok(!f2.kandidater.some((x) => x.id === k.id));
 });
+
+test('Landskapsplan-rapporten tar med BVO-forslag (kart, tabell og CSV), men bare omfanget i det offentlige sammendraget', async () => {
+  const d = lagDemo(2026); const S = { ...d, innstillinger: STANDARD_INNSTILLINGER, registreringer: [] };
+  for (const b of S.bestand) b.miljo = false;
+  const pf = tomPefc(); pf.hentet = '2026-12-13';
+  const med = S.bestand.filter((b) => b.geometri);
+  med[1].alder = 200;
+  pf.objekter.push({ id: 'r1', type: 'rovfuglreir', navn: 'Reir', art: 'honsehauk', geometri: { type: 'Point', coordinates: med[1].geometri.coordinates[0][0] }, kilde: 'egen' });
+  S.pefc = pf;
+  const o = { iAar: 2026, pefc: { P: pf } };
+  const full = lagRapport('landskapsplan', S, o);
+  const off = lagRapport('landskapsplanOffentlig', S, o);
+  assert.match(full, /Forslag til nye biologisk viktige områder/); assert.match(full, /Foreslått BVO/);
+  assert.match(full, new RegExp(`<td>${med[1].nr}</td>`)); assert.match(full, /Gammel skog/); assert.match(full, /rovfugl eller ugle/);
+  assert.match(off, /Forslag til nye biologisk viktige områder/);
+  assert.doesNotMatch(off, /rovfugl eller ugle|Foreslått BVO|Gammel skog \(/);
+  for (const h of [full, off]) assert.ok(!/NaN|undefined/.test(h));
+  const csv = lagRapportCsv('landskapsplan', S, o); const csvOff = lagRapportCsv('landskapsplanOffentlig', S, o);
+  assert.match(csv, /Forslag til nye BVO/); assert.doesNotMatch(csvOff, /Forslag til nye BVO/);
+  // Når kravet er oppfylt, er det ingen forslag.
+  for (const b of med) pf.objekter.push({ id: `b${b.id}`, type: 'bvo', navn: 'BVO', geometri: b.geometri, kilde: 'egen' });
+  assert.doesNotMatch(lagRapport('landskapsplan', S, o), /Forslag til nye biologisk viktige områder/);
+});

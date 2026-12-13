@@ -399,10 +399,11 @@ export function landskapsplanData(S, { iAar, pefc }) {
   const fra = lp.periodeFra || iAar;
   const h = hogstprognose(S, { iAar: fra, aar });
   const g = LP.grunnlag(S, P, { iAar, h });
-  return { P, lp, g, h, fra, aar, utkast: LP.utkast(g, S) };
+  const forslag = g.bvo.ok ? null : LP.bvoForslag(S, P, { mangler: g.bvo.mangler, iAar });
+  return { P, lp, g, h, fra, aar, utkast: LP.utkast(g, S), forslag };
 }
 function landskapsplanHtml(S, { iAar, pefc, offentlig = false }) {
-  const { P, lp, g, fra, aar, utkast } = landskapsplanData(S, { iAar, pefc });
+  const { P, lp, g, fra, aar, utkast, forslag } = landskapsplanData(S, { iAar, pefc });
   const a = g.avvirkning; const inn = S.innstillinger;
   const tekst = (id) => String(lp.tekster[id] || '').trim() || String(utkast[id] || '').trim();
   const avsnitt = (t) => (t ? t.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('') : '<p class="r-liten"><i>Ikke utfylt.</i></p>');
@@ -436,7 +437,8 @@ function landskapsplanHtml(S, { iAar, pefc, offentlig = false }) {
     </tbody><tfoot><tr><td>Sum</td><td class="t">${tall(s.areal)}</td><td class="t">100 %</td></tr></tfoot></table>
     <p>Stående volum ${tall(s.volum)} m³ (gran ${tall(s.perTreslag.G)}, furu ${tall(s.perTreslag.F)}, lauv ${tall(s.perTreslag.L)} m³). Årlig tilvekst ca. ${tall(s.tilvekst)} m³, som binder ca. ${tall(s.co2)} tonn CO₂ per år.</p>
     <h2>5. Biologisk viktige områder (krav 23)</h2>
-    <p>${tall(g.bvo.daa)} daa er registrert som biologisk viktige områder (nøkkelbiotoper, miljøfigurer, verneområder, viktige naturtyper, artsområder, tiurleiker, myr/sumpskog, brannflater og egne BVO), som er ${tall(g.bvo.andel * 100, 1)} % av den produktive skogen. Kravet er minst 5 % (${tall(g.bvo.maal)} daa).${g.bvo.ok ? ' Kravet er oppfylt.' : ` Det mangler ca. ${tall(g.bvo.maal - g.bvo.daa)} daa – registrer flere BVO i PEFC-fanen.`}${g.bvo.kartfest ? ' Områdene skal være kartfestet, og skjøtsel skal godkjennes av skogbiologisk kompetanse.' : ' Eiendommen er under 1500 daa, og andelen kan dokumenteres med Landsskogtakseringens statistikk.'} Overlappende flater er bare telt én gang.</p>
+    <p>${tall(g.bvo.daa)} daa er registrert som biologisk viktige områder (nøkkelbiotoper, miljøfigurer, naturreservater, landskapsvernområder og nasjonalparker, viktige naturtyper, artsområder for truede og prioriterte arter, tiurleiker, myr/sumpskog, brannflater og egne BVO), som er ${tall(g.bvo.andel * 100, 1)} % av den produktive skogen. Kravet er minst 5 % (${tall(g.bvo.maal)} daa).${g.bvo.ok ? ' Kravet er oppfylt.' : ` Det mangler ca. ${tall(g.bvo.mangler)} daa.`}${g.bvo.kartfest ? ' Områdene skal være kartfestet, og skjøtsel skal godkjennes av skogbiologisk kompetanse.' : ' Eiendommen er under 1500 daa, og andelen kan dokumenteres med Landsskogtakseringens statistikk.'} Overlappende flater er bare telt én gang.</p>
+    ${forslag ? bvoForslagSeksjon(S, forslag, { offentlig, inn }) : ''}
     <h2>6. Avvirkningsstrategi</h2>
     ${a ? `<table><tbody>
       <tr><td>Beregnet mulig gjennomsnittlig hogstkvantum</td><td class="t"><b>${tall(a.mulig)} m³/år</b></td></tr>
@@ -457,12 +459,30 @@ function landskapsplanHtml(S, { iAar, pefc, offentlig = false }) {
     ${offentlig ? '' : '<div class="r-signatur"><div>Sted og dato</div><div>Skogeier</div></div>'}
     ${fot(offentlig ? 'Offentlig sammendrag av landskapsplanen. Fortrolige opplysninger er utelatt.' : 'Fortrolig plan – inneholder lokaliteter for sensitive arter. Del det offentlige sammendraget i stedet.')}`;
 }
-function landskapsplanCsv(S, { iAar, pefc }) {
-  const { g } = landskapsplanData(S, { iAar, pefc });
+// Forslag til nye BVO (krav 23) i landskapsplanen. Det offentlige sammendraget viser bare omfanget, siden
+// begrunnelsene kan avsløre sensitive arter og reir.
+const BVO_FORSLAG_FARGE = '#c0392b'; const BVO_KANDIDAT_FARGE = '#f5b7b1';
+function bvoForslagSeksjon(S, f, { offentlig, inn }) {
+  const anb = f.kandidater.filter((k) => k.anbefalt);
+  const intro = `<h3>Forslag til nye biologisk viktige områder</h3>
+    <p>${f.kandidater.length ? `SkogIQ har funnet ${f.kandidater.length} mulige arealer etter kategoriene i krav 23. ${anb.length} av dem (${tall(f.anbefaltDaa)} daa) ${f.nok ? 'dekker mangelen' : 'dekker ikke hele mangelen'} og foreslås kartfestet som BVO.` : 'SkogIQ fant ingen bestand som peker seg ut i dataene. Arealene må finnes ved befaring.'} Forslagene er indikative og må vurderes i felt. Skjøtsel av BVO skal godkjennes av en person med skogbiologisk kompetanse.</p>`;
+  if (offentlig || !f.kandidater.length) return intro;
+  const ids = new Set(f.kandidater.filter((k) => k.id !== 'kantsone').map((k) => k.id));
+  const anbIds = new Set(anb.map((k) => k.id));
+  const kant = f.kandidater.find((k) => k.id === 'kantsone');
+  const kart = svgKart(S, (b) => (anbIds.has(b.id) ? BVO_FORSLAG_FARGE : ids.has(b.id) ? BVO_KANDIDAT_FARGE : b.miljo ? '#b9d7a8' : '#eeeeee'), { hoyde: 380, etiketter: false, natur: false, ekstra: kant && S.kantsone?.geometri ? [{ geometri: S.kantsone.geometri, farge: kant.anbefalt ? BVO_FORSLAG_FARGE : BVO_KANDIDAT_FARGE }] : [] });
+  return `${intro}${kart}${tegnforklaring([[BVO_FORSLAG_FARGE, 'Foreslått BVO'], [BVO_KANDIDAT_FARGE, 'Mulig BVO'], ['#b9d7a8', 'Miljøfigur']])}
+    <table><thead><tr><th>Bestand</th><th class="t">Daa</th><th>Begrunnelse</th><th style="width:90px">Forslag</th></tr></thead><tbody>
+      ${f.kandidater.slice(0, 40).map((k) => `<tr><td>${esc(k.nr)}</td><td class="t">${tall(k.daa, 1)}</td><td class="r-merk">${k.grunner.map(esc).join('<br>')}</td><td>${k.anbefalt ? '<b>Foreslått</b>' : 'Mulig'}</td></tr>`).join('')}
+    </tbody></table>${f.kandidater.length > 40 ? `<p class="r-liten">Viser de 40 høyest rangerte av ${f.kandidater.length}.</p>` : ''}`;
+}
+function landskapsplanCsv(S, { iAar, pefc, offentlig = false }) {
+  const { g, forslag } = landskapsplanData(S, { iAar, pefc });
   const a = g.avvirkning;
   return [['Tema', 'Status', 'Innhold'], ...g.tema.map((t) => [t.navn, LP_STATUS[t.status][0], t.tekst]), [],
     ['Produktiv skog daa', g.produktivDaa], ['BVO daa', g.bvo.daa], ['BVO andel %', g.bvo.andel * 100],
-    ...(a ? [['Mulig hogstkvantum m3/år', a.mulig], ['Tilvekst m3/år', a.tilvekst], ['Planlagt hogst m3/år', a.planlagt], ['Andel lukket hogst %', a.lukketAndel * 100]] : [])];
+    ...(a ? [['Mulig hogstkvantum m3/år', a.mulig], ['Tilvekst m3/år', a.tilvekst], ['Planlagt hogst m3/år', a.planlagt], ['Andel lukket hogst %', a.lukketAndel * 100]] : []),
+    ...(forslag && !offentlig && forslag.kandidater.length ? [[], ['Forslag til nye BVO', 'Daa', 'Begrunnelse', 'Foreslått'], ...forslag.kandidater.map((k) => [k.nr, k.daa, k.grunner.join('; '), k.anbefalt ? 'ja' : 'nei'])] : [])];
 }
 
 // ---------- felles ----------
@@ -508,7 +528,7 @@ export function lagRapport(type, S, { iAar = new Date().getFullYear(), pefc = nu
 }
 export function lagRapportCsv(type, S, opts = {}) {
   const o = { iAar: new Date().getFullYear(), ...opts };
-  const rader = type === 'landskapsplan' || type === 'landskapsplanOffentlig' ? landskapsplanCsv(S, o) : type === 'hovedtall' ? hovedtallCsv(S, o) : type === 'bestandsliste' ? bestandslisteCsv(S, o) : type === 'hogstprognose' ? hogstprognoseCsv(S, o) : pefcCsv(S, o);
+  const rader = type === 'landskapsplan' || type === 'landskapsplanOffentlig' ? landskapsplanCsv(S, { ...o, offentlig: type === 'landskapsplanOffentlig' }) : type === 'hovedtall' ? hovedtallCsv(S, o) : type === 'bestandsliste' ? bestandslisteCsv(S, o) : type === 'hogstprognose' ? hogstprognoseCsv(S, o) : pefcCsv(S, o);
   return csv(rader);
 }
 
