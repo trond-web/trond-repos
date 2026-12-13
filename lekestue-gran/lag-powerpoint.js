@@ -40,6 +40,10 @@ async function ikonSirkel(slide, navn, x, y, d, fyll, ikonFarge, id) {
   const p = d * 0.25;
   slide.addImage({ data: await ikon(navn, ikonFarge), x: x + p, y: y + p, w: d - 2 * p, h: d - 2 * p, altText: id, objectName: id + "-ikon" });
 }
+async function sno(slide, punkter) {
+  const bilde = await ikon("FaSnowflake", "7FB4C9");
+  punkter.forEach(([x, y, d], i) => slide.addImage({ data: bilde, x, y, w: d, h: d, transparency: 40, altText: "snøfnugg", objectName: `sno-${i + 1}` }));
+}
 const skygge = () => ({ type: "outer", blur: 8, offset: 2, angle: 90, color: "1F2A37", opacity: 0.12 });
 
 /* ---------- Layouter ---------- */
@@ -102,6 +106,8 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   s.addText("Lekestue Gran kommune", { placeholder: "title" });
   s.addText("Tilgangsstyring for systemansvarlige – på 20 minutter", { placeholder: "body" });
   await ikonSirkel(s, "FaKey", 10.15, 2.35, 2.5, HEX.accent3, HEX.accent1, "nokkel");
+  s.addText("JULEUTGAVE", { shape: pres.shapes.ROUNDED_RECTANGLE, x: M, y: 1.55, w: 2.2, h: 0.45, rectRadius: 0.1, fill: { color: "D62828" }, line: { type: "none" }, color: "FFFFFF", fontSize: 14, bold: true, charSpacing: 2, align: "center", valign: "middle", margin: 0, objectName: "juleutgave" });
+  await sno(s, [[9.3, 0.5, 0.45], [11.9, 0.9, 0.6], [12.4, 5.3, 0.4], [9.7, 5.6, 0.55], [7.6, 0.7, 0.35], [11.2, 6.4, 0.3], [5.9, 6.0, 0.3]]);
   tekst(s, "Målet: at du går herfra og lager en rutine for tilgangsstyring for systemet ditt", { x: M, y: 6.35, w: 11, h: 0.4, fontSize: 16, italic: true, color: C.background1 });
   s.addNotes("1 min. Ønsk velkommen. «Tjue minutter, fem rom, null kjedelig. Målet er at alle går herfra og lager en rutine for tilgangsstyring for systemet sitt – trygge og med stort giv.» Si at alle spørsmål kommer med håndsopprekning, så alle er med.");
 
@@ -169,14 +175,14 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   tekst(s, "ROM 1 · DITT OPPDRAG", { x: M, y: 0.5, w: 9, h: 0.35, fontSize: 13, bold: true, color: C.accent3, charSpacing: 1 });
   tekst(s, "Alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system – lagt i kvalitetssystemet", { x: M, y: 0.95, w: W - 2 * M, h: 1.9, fontSize: 34, bold: true, color: C.background1, fontFace: THEME.headFontFace, valign: "middle" });
   tekst(s, "Rutinen beskriver:", { x: M, y: 3.05, w: 6, h: 0.4, fontSize: 18, bold: true, color: C.accent3 });
-  const fem = ["Hvilke roller som finnes i systemet", "Hvilke brukere som har tilgang til hva", "Hvordan tilganger gis, endres og fjernes", "Hvordan uautorisert innsyn hindres", "Hvem som har ansvaret"];
+  const fem = ["Hvilke roller som finnes i systemet", "Hvilke brukere som har tilgang til hva", "Hvordan tilganger gis, endres og fjernes", "Hvem som har ansvaret"];
   fem.forEach((t, i) => {
-    const x = M + (i < 3 ? 0 : 6.2), y = 3.6 + (i % 3) * 0.75;
+    const x = M + (i < 2 ? 0 : 6.2), y = 3.7 + (i % 2) * 0.9;
     s.addText(String(i + 1), { shape: pres.shapes.OVAL, x, y, w: 0.55, h: 0.55, fill: { color: C.accent3 }, line: { type: "none" }, color: C.accent1, fontSize: 18, bold: true, align: "center", valign: "middle", margin: 0, objectName: `punkt-${i + 1}` });
     tekst(s, t, { x: x + 0.75, y, w: 5.2, h: 0.55, fontSize: 19, color: C.background1, valign: "middle" });
   });
   tekst(s, [{ text: "Hvorfor? ", options: { bold: true, color: C.accent3 } }, { text: "Arkivforskrifta § 5 b krever at systemer med arkivverdig dokumentasjon er beskyttet mot uautorisert tilgang – og at det kan dokumenteres. I Gran gjør vi det for alle systemer." }], { x: M, y: 6.05, w: W - 2 * M, h: 0.8, fontSize: 15, color: C.accent4 });
-  s.addNotes("DAGENS VIKTIGSTE BUDSKAP – stopp her og ta tid. «Alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet.» Les de fem punktene høyt. «I verkstedet om litt ser dere hvordan en slik rutine ser ut.» Spør: «Hvem har en slik rutine i dag?»");
+  s.addNotes("DAGENS VIKTIGSTE BUDSKAP – stopp her og ta tid. «Alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet.» Les de fire punktene høyt. «I verkstedet om litt ser dere hvordan en slik rutine ser ut.» Spør: «Hvem har en slik rutine i dag?»");
 
   s = innhold("1 Garderoben", "Rom 1 · Garderoben", "Hvem gjør hva?");
   const roller = [
@@ -357,14 +363,13 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     tekst(s, b, { x: x + 0.3, y: 4.15, w: sw - 0.6, h: 1.9, fontSize: 15 });
   }
   tekst(s, [{ text: "Live-demo i øvingssystemet Nøkkelhuset: ", options: { bold: true } }, { text: URL + "/#/verkstedet" }], { x: M, y: 6.4, w: 11, h: 0.4, fontSize: 14, color: C.accent5 });
-  s.addNotes("4 min. Nøkkelhuset er et oppdiktet øvingssystem; stegene er de samme som i de ekte systemene. Bytt gjerne til nettversjonen (" + URL + "/#/verkstedet) og gjør bestillingene live:\n• 48213 Siri (1,5 min): «Opprett bruker fra bestillingen» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. «Nå gir jeg lederen svar om hva jeg gjorde.»\n• 48240 Anne (1 min): prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».\n• 48236 Lars (30 sek): «Deaktiver». Pek på meldingen: Skolesekken har egne brukere.\n• Rutinen (1 min): fanen «Rutine» viser de fem punktene, laget automatisk.");
+  s.addNotes("4 min. Nøkkelhuset er et oppdiktet øvingssystem; stegene er de samme som i de ekte systemene. Bytt gjerne til nettversjonen (" + URL + "/#/verkstedet) og gjør bestillingene live:\n• 48213 Siri (1,5 min): «Opprett bruker fra bestillingen» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. «Nå gir jeg lederen svar om hva jeg gjorde.»\n• 48240 Anne (1 min): prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».\n• 48236 Lars (30 sek): «Deaktiver». Pek på meldingen: Skolesekken har egne brukere.\n• Rutinen (1 min): fanen «Rutine» viser de fire punktene, laget automatisk.");
 
   s = innhold("4 Tilgangsverkstedet", "Rom 4 · Tilgangsverkstedet", "Slik kan rutinen din se ut");
   const dok = [
     ["Roller", "Rollene i systemet – med hva hver rolle gir tilgang til."],
     ["Hvem har tilgang", "Hver aktiv bruker med rollene sine og saksnummeret fra bestillingen."],
     ["Gis, endres, fjernes", "Skriftlig bestilling · kontroll · tofaktor · sluttdato · stenges senest siste arbeidsdag · svar til bestiller."],
-    ["Uautorisert innsyn", "Minste privilegium, tofaktor, arbeidsdeling, egen admin-konto, logg der systemet har det, og årlig gjennomgang."],
     ["Ansvar", "Systemeier, systemansvarlig, nærmeste leder og arkiv/dokumentforvaltning."],
   ];
   dok.forEach(([t, b], i) => {
@@ -384,7 +389,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     ["Lars slutter fredag. Hva er din jobb som systemansvarlig?", ["Ingenting – IT tar det", "Stenge kontoen og fjerne rollene i systemet ditt – og dokumentere det", "Vente til noen klager", "Bytte passordet hans til «Ha det bra»"], 1],
     ["Hva skal alle systemansvarlige ha for systemet sitt?", ["En gul lapp med passordene", "En skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet", "En kopi av Gunnars tilganger", "Ingenting – det står jo i systemet"], 1],
     ["Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", ["I innboksen til systemansvarlig", "I bestillingen (saksnummeret) – og i systemets logg der den finnes", "I hukommelsen til Gunnar", "På en gul lapp"], 1],
-    ["Hva skal rutinen beskrive?", ["Bare hvem som har admin", "Roller, hvem som har tilgang til hva, hvordan tilganger gis og fjernes, hvordan innsyn hindres, og hvem som har ansvaret", "Passordene til alle brukerne", "Lunsjmenyen"], 1],
+    ["Hva skal rutinen beskrive?", ["Bare hvem som har admin", "Roller, hvem som har tilgang til hva, hvordan tilganger gis, endres og fjernes, og hvem som har ansvaret", "Passordene til alle brukerne", "Lunsjmenyen"], 1],
     ["Hva er den beste måten å behandle en som melder sin egen tabbe på?", ["Kjeft", "Ignorer det", "Takk dem – og kanskje kake", "Legg tabben ut på intranettet"], 2],
   ];
   const BOKST = ["A", "B", "C", "D"];
@@ -418,6 +423,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   pres.addSection({ title: "Jukselappen" });
   s = pres.addSlide({ masterName: "Tittel mørk", sectionTitle: "Jukselappen" });
   tekst(s, "JUKSELAPPEN", { x: M, y: 0.5, w: 9, h: 0.35, fontSize: 13, bold: true, color: C.accent3, charSpacing: 1 });
+  await sno(s, [[11.4, 0.45, 0.55], [12.3, 1.3, 0.4], [10.5, 1.2, 0.3], [12.5, 4.6, 0.35]]);
   tekst(s, "Tre ting å ta med hjem", { x: M, y: 0.95, w: W - 2 * M, h: 0.9, fontSize: 40, bold: true, color: C.background1, fontFace: THEME.headFontFace });
   const hjem = [
     ["FaClipboardList", "Lag rutinen – og kjenn systemet ditt", "Skriftlig rutine for tilgangsstyring i kvalitetssystemet. Beskriv innlogging og tilgangsstyring i systemoversikten i Samsvar."],
@@ -430,7 +436,7 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     tekst(s, hjem[i][1], { x: M + 1.25, y: y - 0.02, w: 10.8, h: 0.5, fontSize: 24, bold: true, color: C.background1 });
     tekst(s, hjem[i][2], { x: M + 1.25, y: y + 0.48, w: 10.8, h: 0.6, fontSize: 16, color: C.accent4 });
   }
-  tekst(s, [{ text: "Riktig person · riktig tilgang · riktig tid – og spor av alt.", options: { bold: true, breakLine: true } }, { text: "Interaktiv versjon og jukselapp til utskrift: " + URL, options: { fontSize: 14, color: C.accent4 } }], { x: M, y: 6.1, w: W - 2 * M, h: 0.9, fontSize: 18, color: C.background1 });
+  tekst(s, [{ text: "God jul! Riktig person · riktig tilgang · riktig tid – og spor av alt.", options: { bold: true, breakLine: true } }, { text: "Interaktiv versjon og jukselapp til utskrift: " + URL, options: { fontSize: 14, color: C.accent4 } }], { x: M, y: 6.1, w: W - 2 * M, h: 0.9, fontSize: 18, color: C.background1 });
   s.addNotes("1 min. Takk for innsatsen. «Gå tilbake til jobben med stort giv – og start på rutinen for systemet ditt denne måneden.» Avtal gjerne en frist. Jukselappen kan skrives ut fra nettversjonen.");
 
   await pres.writeFile({ fileName: OUT });

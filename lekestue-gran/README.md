@@ -26,7 +26,8 @@ Manuset lages fra notatene i `index.html` med skriptet `lag-manus.js`, slik at n
 | 1–5 | Rom 1–5 i hovedløpet |
 | H / J | Forsiden / jukselappen |
 | F | Fullskjerm |
-| M | Lyd av/på (🔊 øverst). Lydene lages i nettleseren: et skikkelig smell med risting og konfetti når dere går inn i Garderoben første gang, pling ved riktig svar, «bwomp» ved feil, fanfare når et rom er ferdig og ved diplom, dørsmell i Lars-demoen og tastatur i Samsvar-eksemplet |
+| X | Julestemning av/på (🎄 øverst): snø, julelys, nisseluer på Ulla og bamsen, juleutgave-merke, julekonfetti og bjeller. Smellet avsluttes da med bjeller og «Jingle Bells» (folkemelodi fra 1857) |
+| M | Lyd av/på (🔊 øverst). Lydene lages i nettleseren: et skikkelig smell med risting og konfetti når dere går inn i Garderoben første gang, pling ved riktig svar, «bwomp» ved feil, fanfare når et rom er ferdig og ved diplom, dørsmell i Lars-demoen, tastatur i Samsvar-eksemplet, sveip ved sidebytte, bjeller ved romskifte, pop når nøklene snus, ding-dong ved pause og «Jingle Bells» på jukselappen |
 | + / − | Tekststørrelse: A, A+ (storskjerm) og A++ (stor sal) |
 | P | Kaffepause med nedtelling (↑/↓ endrer minutter) |
 | B | Svart skjerm |
@@ -69,10 +70,9 @@ i kvalitetssystemet:
 1. hvilke roller som finnes i systemet
 2. hvilke brukere som har tilgang til hvilke opplysninger
 3. hvordan tilganger tildeles, endres og fjernes
-4. hvordan uautorisert innsyn forhindres
-5. hvem som har ansvaret for tilgangsforvaltningen
+4. hvem som har ansvaret for tilgangsforvaltningen
 
-I Tilgangsverkstedet lager fanen *Dokumentasjon* disse fem punktene automatisk fra øvingssystemet, viser avvik som må
+I Tilgangsverkstedet lager fanen *Dokumentasjon* disse fire punktene automatisk fra øvingssystemet, viser avvik som må
 ryddes (roller uten saksnummer, brudd på arbeidsdeling), og kan kopieres som tekst.
 
 ## Publisert i claude.ai

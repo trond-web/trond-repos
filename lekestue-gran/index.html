@@ -43,6 +43,25 @@ header.top .wrap{display:flex;align-items:center;gap:14px;padding:10px 20px;flex
 /* Generelt */
 main{padding:28px 0 80px}
 #app:focus{outline:none}
+/* ---------- Julemodus ---------- */
+#sno{position:fixed;inset:0;pointer-events:none;z-index:0;display:none}
+html.jul #sno{display:block}
+main#app{position:relative;z-index:1}
+.julelys{display:none;position:absolute;left:0;right:0;bottom:-11px;height:20px;pointer-events:none;overflow:hidden}
+html.jul .julelys{display:flex;justify-content:space-around}
+.julelys::before{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:#2d5a3a;border-radius:2px}
+.julelys i{position:relative;top:4px;width:9px;height:13px;border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:blink 1.6s infinite alternate;animation-delay:var(--d)}
+.julelys i::before{content:"";position:absolute;top:-3px;left:2px;width:5px;height:4px;background:#556;border-radius:1px}
+@keyframes blink{0%,45%{opacity:1}55%,100%{opacity:.25;box-shadow:none}}
+html.jul .ulla .fjes,html.jul .logo .blokk{position:relative}
+html.jul .ulla .fjes::before,html.jul .logo .blokk::before{content:"";position:absolute;top:-17px;left:18px;width:34px;height:27px;background:linear-gradient(to top,#fff 0 24%,#d62828 24%);clip-path:polygon(0 100%,100% 100%,72% 0);transform:rotate(-14deg);filter:drop-shadow(1px 1px 0 var(--ink));z-index:2}
+html.jul .ulla .fjes::after,html.jul .logo .blokk::after{content:"";position:absolute;top:-19px;left:36px;width:10px;height:10px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);z-index:3}
+html.jul .logo .blokk::before{top:-14px;left:8px;width:26px;height:21px}
+html.jul .logo .blokk::after{top:-16px;left:22px;width:8px;height:8px}
+.julehilsen{display:none}
+html.jul .julehilsen{display:block}
+html.jul span.julehilsen{display:inline-block}
+@media (prefers-reduced-motion: reduce){.julelys i{animation:none}}
 .oppdrag{background:#fff4cf;border:3px solid var(--ink);border-radius:var(--radius);box-shadow:5px 5px 0 var(--coral);padding:18px 22px}
 .oppdrag-tittel{font-size:1.5rem;font-weight:900;margin:0;line-height:1.35}
 .samsvar{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
@@ -316,6 +335,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{
+  #sno,.julelys{display:none!important}
   header.top,.rom-foot,.ikke-print,.ulla{display:none!important}
   body{background:#fff}
   body::before{display:none}
@@ -332,6 +352,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
 </head>
 <body>
 <header class="top">
+  <div class="julelys" aria-hidden="true"></div>
   <div class="wrap">
     <a class="logo" href="#/">
       <span class="blokk" aria-hidden="true">🧸</span>
@@ -346,6 +367,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <a class="chip" href="#/jukselapp">📋 Jukselapp</a>
       <button class="chip" id="storTekst" title="Større tekst for storskjerm" aria-pressed="true">A+</button>
       <button class="chip" id="fullskjermKnapp" title="Fullskjerm (F)">⛶</button>
+      <button class="chip" id="julKnapp" title="Julestemning av/på (X)" aria-pressed="true">🎄</button>
       <button class="chip" id="lydKnapp" title="Lyd av/på (M)" aria-pressed="true">🔊</button>
       <button class="chip" data-nyokt data-tekst="🔄" id="nyOktTopp" title="Start Lekestua på nytt (nullstiller framdrift og klokke)" aria-label="Start Lekestua på nytt">🔄</button>
       <button class="chip" id="hjelpKnapp" title="Hurtigtaster (?)">?</button>
@@ -354,6 +376,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
 </header>
 
 <main class="wrap" id="app" tabindex="-1"></main>
+<canvas id="sno" aria-hidden="true"></canvas>
 <canvas id="konfetti" aria-hidden="true"></canvas>
 <div id="blits" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -374,6 +397,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>Shift</kbd>+<kbd>→</kbd> / <kbd>←</kbd></td><td>Hopp rett til neste/forrige rom</td></tr>
       <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Gå til rom 1–5 (ekstrarommene åpnes fra forsiden)</td></tr>
       <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Forsiden / jukselappen</td></tr>
+      <tr><td><kbd>X</kbd></td><td>Julestemning av/på (🎄 øverst): snø, julelys, nisseluer og bjeller</td></tr>
       <tr><td><kbd>M</kbd></td><td>Lyd av/på (🔊 øverst). Smellet kommer når dere går inn i Garderoben første gang.</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fullskjerm av/på</td></tr>
       <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Større / mindre tekst (A, A+, A++ for stor sal)</td></tr>
@@ -497,9 +521,11 @@ function visForside(){
   <section class="hero">
     <div>
       <span class="tag">For systemansvarlige i Gran kommune</span>
+      <span class="tag julehilsen" style="background:#d62828;color:#fff;margin-left:6px">🎄 Juleutgave</span>
       <h1>Velkommen til Lekestua! 🧸</h1>
       <p style="font-size:1.1rem">I dag skal vi lære alt om å <b>administrere tilganger</b> – hvem som skal få komme inn hvor, når de skal ut igjen, og hva vi gjør når noen har rotet seg inn på feil rom.</p>
       <p style="font-weight:800">🎯 Målet: at du går herfra og lager en <u>rutine for tilgangsstyring</u> for systemet ditt.</p>
+      <p class="julehilsen" style="background:#fff;border:2px dashed #d62828;border-radius:12px;padding:8px 12px">🎅 <b>Visste du?</b> Nissen er verdens mest erfarne systemansvarlige. Han fører liste over hvem som skal ha hva – og sjekker den to ganger. Det skal dere også.</p>
       <p class="muted">Fem rom, tjue minutter, null kjedelige PowerPoint-ark. Dere svarer, jeg klikker – og Ugla Ulla holder styr på poengene.</p>
       <div class="rad" style="margin-top:16px">
         <a class="btn korall" href="#/${forste ? forste.id : "eksamen"}">${n === 0 ? "Start leken →" : forste ? "Fortsett der vi slapp →" : "Se diplomet 🎓"}</a>
@@ -569,7 +595,6 @@ function romGarderoben(rom){
           <li>Hvilke <b>roller</b> som finnes i systemet</li>
           <li>Hvilke <b>brukere</b> som har tilgang til hva</li>
           <li>Hvordan tilganger <b>gis, endres og fjernes</b></li>
-          <li>Hvordan <b>uautorisert innsyn</b> hindres</li>
           <li>Hvem som har <b>ansvaret</b></li>
         </ol></div>
       <div><b>Hvorfor?</b>
@@ -622,7 +647,7 @@ function romNokkel(rom){
 function initNokkel(rom){
   const snudd = new Set();
   $$("#regler .flip").forEach(k => k.addEventListener("click", () => {
-    k.classList.toggle("snudd"); snudd.add(k.dataset.i);
+    k.classList.toggle("snudd"); snudd.add(k.dataset.i); lyd("pop");
     $("#snuTeller").textContent = `${snudd.size} av 6 nøkler snudd${snudd.size === 6 ? " – du er nøkkelbærer! 🗝️" : ""}`;
     if (snudd.size === 6) fullfor(rom.id, "Alle seks nøkler på knippet! 🗝️");
   }));
@@ -1188,7 +1213,7 @@ const QUIZ = [
   { q:"Lars slutter fredag. Hva er din jobb som systemansvarlig?", a:["Ingenting – IT tar det","Stenge kontoen og fjerne rollene i systemet ditt – og dokumentere det","Vente til noen klager","Bytte passordet hans til «Ha det bra»"], r:1 },
   { q:"Hva skal alle systemansvarlige ha for systemet sitt?", a:["En gul lapp med passordene","En skriftlig rutine for tilgangsstyring, lagt i kvalitetssystemet","En kopi av Gunnars tilganger","Ingenting – det står jo i systemet"], r:1 },
   { q:"Hvor finner vi dokumentasjonen på hvem som ba om en tilgang, og hva som ble gjort?", a:["I innboksen til systemansvarlig","I bestillingen (saksnummeret) – og i systemets logg der den finnes","I hukommelsen til Gunnar","På en gul lapp"], r:1 },
-  { q:"Hva skal en systemansvarlig kunne dokumentere i kvalitetssystemet?", a:["Bare hvem som har admin","Roller, hvem som har tilgang til hva, rutinene, hvordan uautorisert innsyn hindres, og hvem som har ansvaret","Passordene til alle brukerne","Ingenting – det står jo i systemet"], r:1 },
+  { q:"Hva skal en systemansvarlig kunne dokumentere i kvalitetssystemet?", a:["Bare hvem som har admin","Roller, hvem som har tilgang til hva, hvordan tilganger gis, endres og fjernes, og hvem som har ansvaret","Passordene til alle brukerne","Ingenting – det står jo i systemet"], r:1 },
   { q:"Hva er den beste måten å behandle en som melder sin egen tabbe på?", a:["Kjeft","Ignorer det","Takk dem – og kanskje kake","Legg tabben ut på intranettet"], r:2 },
 ];
 function romEksamen(rom){
@@ -1478,17 +1503,7 @@ function vDokumentasjon(){
     <table><tr><th>Bruker</th><th>Enhet</th><th>Roller (sak)</th></tr>${aktive.map(u => `<tr><td><b>${esc(u.navn)}</b></td><td>${esc(u.enhet)}</td><td>${u.roller.length ? u.roller.map(r => `${esc(r.navn)} <span class="liten">(${r.sak ? esc(r.sak) : "⚠ mangler sak"}${r.til ? ", til " + datoNo(r.til) : ""})</span>`).join("<br>") : `<span class="liten">Ingen roller</span>`}</td></tr>`).join("")}</table>
     <h4 style="margin:1em 0 .3em">3. Hvordan tilganger tildeles, endres og fjernes</h4>
     <ol style="margin:.2em 0;padding-left:1.3em">${DOK_RUTINE.map(x => `<li>${x}</li>`).join("")}</ol>
-    <h4 style="margin:1em 0 .3em">4. Hvordan uautorisert innsyn forhindres</h4>
-    <ul class="sjekk">
-      <li>Rollebasert tilgang med minste privilegium – roller gis bare fra katalogen.</li>
-      <li>Tofaktor på ${aktive.filter(u => u.mfa).length} av ${aktive.length} aktive brukere.</li>
-      <li>Arbeidsdeling: ${KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(" og ")} kan ikke kombineres – systemet stopper det.</li>
-      <li>Egen admin-konto for administratorroller. Ingen felleskontoer.</li>
-      <li>Kontoer stenges og roller fjernes senest siste arbeidsdag etter sluttmelding fra leder.</li>
-      <li>Revisjonslogg på alle endringer (${verk.logg.length} hendelser), stikkprøver i oppslagslogg, og årlig gjennomgang.</li>
-    </ul>
-    <p class="liten">Merknad: loggen viser to eldre endringer fra 2019 og 2022 gjort med felleskontoen it-admin uten saksnummer. Historikk kan ikke rettes i ettertid, men felleskontoen er avviklet.</p>
-    <h4 style="margin:1em 0 .3em">5. Hvem har ansvaret</h4>
+    <h4 style="margin:1em 0 .3em">4. Hvem har ansvaret</h4>
     <table><tr><th>Rolle</th><th>Ansvar</th></tr>
       <tr><td>Systemeier</td><td>Eier systemet og risikoen, godkjenner rollekatalogen og dokumentasjonen</td></tr>
       <tr><td>Systemansvarlig</td><td>Tildeler, endrer og fjerner tilganger, holder dokumentasjonen oppdatert, leder gjennomgangen</td></tr>
@@ -1504,8 +1519,7 @@ function dokTekst(){
     "\n1. ROLLER\n" + Object.entries(SYSTEMER).map(([s, d]) => `- ${s} (innlogging: ${d.innlogging}): ${Object.keys(d.roller).join(", ")}`).join("\n"),
     "\n2. HVEM HAR TILGANG TIL HVA\n" + aktive.map(u => `- ${u.navn} (${u.enhet}): ${u.roller.map(r => `${r.navn} [${r.sak || "mangler sak"}]`).join(", ") || "ingen roller"}`).join("\n"),
     "\n3. TILDELING, ENDRING OG FJERNING\n" + DOK_RUTINE.map((x, i) => `${i + 1}. ${x}`).join("\n"),
-    "\n4. HVORDAN UAUTORISERT INNSYN FORHINDRES\n- Rollebasert tilgang med minste privilegium\n- Tofaktor for alle brukere\n- Kontoer stenges og roller fjernes senest siste arbeidsdag\n- Arbeidsdeling: " + KONFLIKTER.map(([a, b]) => `${a} + ${b}`).join(", ") + "\n- Egen admin-konto, ingen felleskontoer\n- Revisjonslogg, stikkprøver og årlig gjennomgang",
-    "\n5. ANSVAR\n- Systemeier: eier systemet og risikoen, godkjenner\n- Systemansvarlig: forvalter tilgangene og dokumentasjonen\n- Nærmeste leder: bestiller skriftlig, sier fra ved bytte og slutt\n- Arkiv/dokumentforvaltning: råd om arkivkrav",
+    "\n4. ANSVAR\n- Systemeier: eier systemet og risikoen, godkjenner\n- Systemansvarlig: forvalter tilgangene og dokumentasjonen\n- Nærmeste leder: bestiller skriftlig, sier fra ved bytte og slutt\n- Arkiv/dokumentforvaltning: råd om arkivkrav",
   ].join("\n");
 }
 
@@ -1663,6 +1677,7 @@ function visJukselapp(){
     <div class="stort-ikon" style="background:var(--sun)" aria-hidden="true">📋</div>
     <div><span class="tag">Heng den ved skjermen</span><h1>Jukselappen</h1><div class="muted" style="font-weight:700">Alt det viktigste på én side</div></div>
   </div>
+  <div class="julehilsen ikke-print" style="background:#d62828;color:#fff;border-radius:var(--radius);padding:12px 18px;margin-top:12px;font-weight:800;font-size:1.15rem">🎄 God jul fra Lekestua! Årets beste julegave til systemet ditt: en rutine for tilgangsstyring. 🎁</div>
   <div class="rad ikke-print" style="margin:16px 0"><button class="btn sol" id="skrivUtJuks">🖨️ Skriv ut</button><a class="btn lys" href="#/">← Tilbake til Lekestua</a></div>
 
   <div class="oppdrag"><p class="oppdrag-tittel">📋 Ditt oppdrag: lag en skriftlig rutine for tilgangsstyring for systemet ditt, og legg den i kvalitetssystemet.</p><p style="margin:.4em 0 0">Riktig person · riktig tilgang · riktig tid · spor av alt.</p></div>
@@ -1710,7 +1725,7 @@ function visJukselapp(){
       <li>Kommunekonto-innlogging? Rollene må fortsatt fjernes</li>
       <li>Kjenn bakdørene: felles-, test-, admin- og leverandørkontoer</li></ul></div>
     <div class="card" style="background:#fff4cf"><h3>📋 Rutinen din beskriver</h3><p style="margin:0 0 .3em;font-size:.9rem">Arkivforskrifta § 5 b – i Gran for <b>alle</b> systemer:</p><ol style="padding-left:1.2em;margin:.3em 0">
-      <li>Hvilke roller som finnes</li><li>Hvem som har tilgang til hva</li><li>Hvordan tilganger gis, endres og fjernes</li><li>Hvordan uautorisert innsyn hindres</li><li>Hvem som har ansvaret</li></ol></div>
+      <li>Hvilke roller som finnes</li><li>Hvem som har tilgang til hva</li><li>Hvordan tilganger gis, endres og fjernes</li><li>Hvem som har ansvaret</li></ol></div>
     <div class="card" style="background:#fdece7"><h3>🚒 Når noe går galt</h3><ol style="padding-left:1.2em;margin:.3em 0">
       <li>Steng tilgangen</li><li>Si fra og meld avvik</li><li>Sikre loggen</li><li>Vurder melding til Datatilsynet (72 t)</li><li>Vurder å varsle de berørte</li><li>Fiks årsaken – lær, ikke straff</li></ol></div>
   </div>
@@ -1750,14 +1765,15 @@ const NOTATER = {
     mal:"Sett stemningen på ett minutt: trygt, nyttig og litt morsomt.",
     si:["Hvorfor vi er her: tilganger er nøklene til innbyggernes mest private opplysninger.",
         "Opplegget: fem rom på tjue minutter. Dere svarer med håndsopprekning (A, B, C …), jeg klikker.",
-        "Alle får jukselappen til slutt – ingen trenger å notere."],
+        "Alle får jukselappen til slutt – ingen trenger å notere.",
+        "Juleutgave: snø, julelys og bjeller (X eller 🎄 slår det av). Pek på nisse-boksen: «Nissen fører liste over hvem som skal ha hva – og sjekker den to ganger. Det skal dere også.»"],
     sporr:"«Rekk opp hånda: hvem har fått en tilgangsbestilling muntlig – på Teams eller i kantina?» (Rekk opp din egen hånd først.)",
     humor:"«Det finnes ingen fasit-politi her. Bortsett fra Ulla. Hun er ugle. Hun ser alt.»",
     videre:"«Vi starter i garderoben – hold dere fast.» Trykk → (det smeller! 💥)." },
   garderoben: { tittel:"Garderoben", min:4,
     mal:"Hvorfor – og at ALLE systemansvarlige skal lage en rutine for tilgangsstyring.",
     si:["Nøkkelbildet og de tre tabbene: for mye (Gunnar), for lenge (spøkelseskontoer), feil person (gule lapper). Bare pek – ikke les.",
-        "<b>Dagens viktigste budskap – stopp her:</b> Alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet. Les de fem punktene høyt.",
+        "<b>Dagens viktigste budskap – stopp her:</b> Alle systemansvarlige skal ha en skriftlig rutine for tilgangsstyring for sitt system, lagt i kvalitetssystemet. Les de fire punktene høyt.",
         "Hvem gjør hva: <b>dere</b> lager rutinen og gjør jobben, systemeier godkjenner, leder bestiller skriftlig og sier fra.",
         "Logg: si noe generelt. Noen systemer logger tilgangsendringer selv, men det varierer og står ikke i noen rutine i dag. Ideelt sett bør alle ha en måte å dokumentere når tilganger gis, endres og tas bort. <b>Oppfordre alle til å undersøke om systemet deres har slik logging.</b>"],
     sporr:"«Hvem her kjenner en Gunnar?» (Alle gjør det. Ikke be om navn.)",
@@ -1817,9 +1833,9 @@ const NOTATER = {
         "<b>Sak 48213 Siri (1,5 min):</b> «Opprett bruker fra saken» → vis at tofaktor er påkrevd → gi Sykepleier i Omsorgsjournalen. Si: «Nå gir jeg lederen svar om hva jeg gjorde.»",
         "<b>Sak 48240 Anne (1 min):</b> prøv å gi Leverandørregister – arbeidsdelingen stopper deg. Trykk «Send tilbake».",
         "<b>Sak 48236 Lars (30 sek):</b> åpne ham og trykk «Deaktiver». Pek på meldingen: Skolesekken har egne brukere – kobling til forrige rom.",
-        "<b>Rutine og dokumentasjon (1 min):</b> de fem punktene, laget automatisk. «Slik ser rutinen dere skal lage, ut. Den legges i kvalitetssystemet.»",
+        "<b>Rutine og dokumentasjon (1 min):</b> de fire punktene, laget automatisk. «Slik ser rutinen dere skal lage, ut. Den legges i kvalitetssystemet.»",
         "Ola, Gunnar og revisjonsloggen er ekstra – hopp over dem i 20-minuttersløpet."],
-    sporr:"«Har dere de fem punktene liggende i kvalitetssystemet for systemet deres i dag?»",
+    sporr:"«Har dere de fire punktene liggende i kvalitetssystemet for systemet deres i dag?»",
     humor:"«Nøkkelhuset er det strengeste systemet i kommunen. Det har aldri gitt noen admin på Teams.»",
     videre:"«Da er dere klare for eksamen. Sju spørsmål – flertallet bestemmer.»" },
   superhelt: { tittel:"7. Superhelt-hjørnet", min:6,
@@ -1871,7 +1887,7 @@ const NOTATER = {
   jukselapp: { tittel:"Jukselappen og avslutning", min:1,
     mal:"Alt oppsummert på én side – og salen går ut med stort giv.",
     si:["Pek på den øverste linja: riktig person, riktig tilgang, riktig tid – og spor av alt.",
-        "Pek på den gule boksen: de fem punktene skal ligge i kvalitetssystemet for <b>hvert</b> system. Avtal gjerne en frist.",
+        "Pek på den gule boksen: de fire punktene skal ligge i kvalitetssystemet for <b>hvert</b> system. Avtal gjerne en frist.",
         "Del ut jukselappen, og takk for i dag."],
     sporr:"«Hvem har allerede en rutine for tilgangsstyring for systemet sitt? Og hvem lager den denne måneden?»",
     humor:"«Heng jukselappen ved skjermen. Ingen vil le. Kanskje litt. Mest av misunnelse.»",
@@ -2197,6 +2213,7 @@ function egenSide(el){
 function visSide(n, forste){
   if (!sider.length) return;
   sideNr = Math.max(0, Math.min(sider.length - 1, n));
+  if (!forste) lyd("swish");
   sider.forEach((sd, i) => { sd.hidden = i !== sideNr; sd.classList.toggle("ny", i === sideNr && !forste); });
   $$(".side-nav .prikk").forEach((b, i) => b.setAttribute("aria-current", i === sideNr));
   const t = $(".side-nav .sidetall"); if (t) t.textContent = `${sideNr + 1} / ${sider.length}`;
@@ -2232,7 +2249,7 @@ function visPause(min = 10){
   pauseSlutt = Date.now() + min * 60000;
   $("#pauseTittel").textContent = "Kaffepause!";
   $("#pauseTekst").textContent = PAUSETEKSTER[Math.floor(Math.random() * PAUSETEKSTER.length)];
-  $("#pause").classList.add("vis"); oppdaterKlokke();
+  $("#pause").classList.add("vis"); oppdaterKlokke(); lyd("dingdong");
 }
 function justerPause(d){ pauseSlutt = Math.max(Date.now(), pauseSlutt + d * 60000); $("#pauseTittel").textContent = "Kaffepause!"; oppdaterKlokke(); }
 function lukkOverlays(){ pauseSlutt = 0; ["#pause", "#svart", "#hjelp", "#tkInfo"].forEach(s => $(s).classList.remove("vis")); }
@@ -2271,6 +2288,7 @@ function tastatur(e){
     case "j": location.hash = "#/jukselapp"; break;
     case "f": fullskjerm(); break;
     case "m": settLyd(!lydPaa()); break;
+    case "x": settJul(!julPaa()); break;
     case "p": $("#pause").classList.contains("vis") ? lukkOverlays() : visPause(); break;
     case "b": case ".": $("#svart").classList.toggle("vis"); break;
     case "s": tilstand.rull = !tilstand.rull; lagre(); ruter(); toast(tilstand.rull ? "Vanlig rulling" : "Sidevisning – ingen rulling"); break;
@@ -2295,6 +2313,7 @@ const RENDER = {
   livetsgang:[romLivet, initLivet], entra:[romEntra, initEntra], bestillingsluka:[romBestilling, initBestilling], verkstedet:[romVerksted, initVerksted], superhelt:[romSuper, initSuper],
   varrengjoring:[romVar, initVar], loggboka:[romLogg, initLogg], brannovelse:[romBrann, initBrann], eksamen:[romEksamen, initEksamen],
 };
+let forrigeRute = null;
 function ruter(){
   const id = location.hash.replace(/^#\/?/, "");
   const app = $("#app");
@@ -2318,6 +2337,8 @@ function ruter(){
     document.title = "Lekestue Gran kommune – tilgangsstyring for systemansvarlige";
   }
   if (rom && rom.id === "garderoben" && !tilstand.klokkeStart){ tilstand.klokkeStart = Date.now(); lagre(); oppstartSmell(); }
+  else if (forrigeRute !== null && forrigeRute !== id){ if (id === "jukselapp" && julPaa()){ lyd("jingle"); setTimeout(() => konfetti(160), 200); } else lyd(julPaa() ? "bjeller" : "swish", 5); }
+  forrigeRute = id;
   window.scrollTo(0, 0);
   lagSider();
   oppdaterNotater();
@@ -2370,14 +2391,15 @@ const LYD = {
     // basstrøkk i magen
     tone(140, t, 1.1, { vol: .75, til: 32 });
     tone(70, t, 1.6, { vol: .55, til: 25, type:"triangle" });
-    // og så: fanfare!
-    fanfare(t + .9, [392, 523.25, 659.25, 783.99, 1046.5], .11, .35, .2);
+    // og så: fanfare – eller bjeller og «Jingle Bells» i julemodus
+    if (julPaa()){ setTimeout(() => lyd("bjeller", 14), 700); LYD.jingle(1.55); }
+    else fanfare(t + .9, [392, 523.25, 659.25, 783.99, 1046.5], .11, .35, .2);
   },
   riktig(){ const k = lydStart(); if (!k) return; const t = k.currentTime; tone(880, t, .18, { vol:.4 }); tone(1318.5, t + .1, .35, { vol:.4 }); },
   feil(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
     const f = k.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900; f.connect(lydUt);
     tone(311, t, .3, { type:"sawtooth", vol:.3, til:294, ut:f }); tone(277, t + .3, .55, { type:"sawtooth", vol:.3, til:220, ut:f }); },
-  fullfort(){ const k = lydStart(); if (!k) return; fanfare(k.currentTime, [523.25, 659.25, 783.99, 1046.5], .09, .25, .3); },
+  fullfort(){ const k = lydStart(); if (!k) return; if (julPaa()) LYD.bjeller(6); fanfare(k.currentTime, [523.25, 659.25, 783.99, 1046.5], .09, .25, .3); },
   diplom(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
     fanfare(t, [392, 392, 392, 523.25], .16, .2, .3); fanfare(t + .7, [523.25, 659.25, 783.99, 1046.5, 1318.5], .1, .4, .3); },
   dor(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
@@ -2389,7 +2411,59 @@ const LYD = {
       hp.type = "bandpass"; hp.frequency.value = 2500 + Math.random() * 1500; g.gain.setValueAtTime(.5, s0); g.gain.exponentialRampToValueAtTime(.001, s0 + .03);
       n.connect(hp); hp.connect(g); g.connect(lydUt); n.start(s0); }
     tone(2093, t + antall * .055 + .05, .5, { vol:.15 }); },
+  bjeller(antall = 10){ const k = lydStart(); if (!k) return; const t = k.currentTime;
+    for (let i = 0; i < antall; i++){ const s0 = t + i * .085 + (i % 2) * .02;
+      [2637, 3520, 4186, 5274].forEach((f, j) => tone(f * (1 + (Math.random() - .5) * .02), s0 + j * .004, .25 + Math.random() * .2, { vol: .05 + (j === 0 ? .04 : 0) }));
+      const n = stoy(.05), hp = k.createBiquadFilter(), g = k.createGain(); hp.type = "highpass"; hp.frequency.value = 6000;
+      g.gain.setValueAtTime(.25, s0); g.gain.exponentialRampToValueAtTime(.001, s0 + .05); n.connect(hp); hp.connect(g); g.connect(lydUt); n.start(s0); } },
+  jingle(start = 0){ const k = lydStart(); if (!k) return; const t = k.currentTime + start, q = .2;
+    // «Jingle Bells» (folkemelodi fra 1857, fri til bruk)
+    const mel = [[659.25,1],[659.25,1],[659.25,2],[659.25,1],[659.25,1],[659.25,2],[659.25,1],[783.99,1],[523.25,1.5],[587.33,.5],[659.25,4]];
+    let x = t; mel.forEach(([f, l]) => { tone(f, x, l * q * .95 + .1, { type:"triangle", vol:.28 }); tone(f / 2, x, l * q * .9, { type:"sine", vol:.12 }); x += l * q; });
+    for (let y = t; y < x; y += q * 2){ [2637, 3951].forEach(f => tone(f, y, .18, { vol:.04 })); } },
+  swish(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
+    const n = stoy(.3), bp = k.createBiquadFilter(), g = k.createGain(); bp.type = "bandpass"; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(600, t); bp.frequency.exponentialRampToValueAtTime(3500, t + .25);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .28);
+    n.connect(bp); bp.connect(g); g.connect(lydUt); n.start(t); },
+  pop(){ const k = lydStart(); if (!k) return; const t = k.currentTime; tone(520, t, .12, { vol:.7, til:1100 }); tone(1600, t + .02, .05, { type:"square", vol:.08 }); },
+  dingdong(){ const k = lydStart(); if (!k) return; const t = k.currentTime;
+    [[659.25, 0], [523.25, .45]].forEach(([f, d]) => { tone(f, t + d, 1.6, { vol:.3 }); tone(f * 2.76, t + d, .6, { vol:.05 }); tone(f * 5.4, t + d, .3, { vol:.02 }); }); },
 };
+
+/* ---------- Julemodus: snø, julelys og julelyder ---------- */
+const julPaa = () => tilstand.jul !== false;
+let snoFlak = [], snoKjorer = false;
+function startSno(){
+  if (snoKjorer || !julPaa() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("#sno"), ctx = c.getContext("2d");
+  const nytt = (topp) => ({ x: Math.random() * innerWidth, y: topp ? -10 : Math.random() * innerHeight, r: 1.5 + Math.random() * 3.5, vy: .4 + Math.random() * 1.1, vx: (Math.random() - .5) * .4, f: Math.random() * 6.28, stjerne: Math.random() < .12 });
+  const tilpassSno = () => { c.width = innerWidth; c.height = innerHeight; snoFlak = Array.from({ length: Math.round(innerWidth / 14) }, () => nytt(false)); };
+  tilpassSno(); addEventListener("resize", tilpassSno);
+  snoKjorer = true;
+  (function tegn(){
+    if (!julPaa()){ ctx.clearRect(0, 0, c.width, c.height); snoKjorer = false; return; }
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const f of snoFlak){
+      f.f += .02; f.y += f.vy; f.x += f.vx + Math.sin(f.f) * .35;
+      if (f.y > c.height + 10){ Object.assign(f, nytt(true)); }
+      if (f.stjerne){ ctx.font = `${f.r * 5}px serif`; ctx.fillStyle = "rgba(120,165,205,.55)"; ctx.fillText("❄", f.x, f.y); }
+      else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fillStyle = "rgba(140,180,215,.5)"; ctx.fill(); }
+    }
+    requestAnimationFrame(tegn);
+  })();
+}
+function lagJulelys(){
+  const farger = ["#e63946", "#ffc93c", "#2a9d8f", "#4cc9f0", "#f4a261"];
+  $(".julelys").innerHTML = Array.from({ length: 34 }, (_, i) => `<i style="--c:${farger[i % farger.length]};--d:${(i % 4) * .4}s"></i>`).join("");
+}
+function settJul(paa, stille){
+  tilstand.jul = paa; lagre();
+  document.documentElement.classList.toggle("jul", paa);
+  const k = $("#julKnapp"); if (k){ k.textContent = paa ? "🎄" : "🌲"; k.setAttribute("aria-pressed", paa ? "true" : "false"); }
+  if (paa) startSno();
+  if (!stille){ toast(paa ? "God jul! 🎄 Snø og julelyder på" : "Julen er pakket bort 📦"); if (paa) lyd("bjeller"); }
+}
 function lyd(navn, ...a){ try { if (lydPaa() && LYD[navn]) LYD[navn](...a); } catch {} }
 function oppstartSmell(){
   lyd("smell");
@@ -2413,7 +2487,7 @@ function konfetti(antall){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const c = $("#konfetti"), ctx = c.getContext("2d");
   c.width = innerWidth; c.height = innerHeight;
-  const farger = ["#ef5b3c","#ffc93c","#8fd6bf","#11585b","#d9cdf5","#bfe3f5"];
+  const farger = julPaa() ? ["#d62828","#2a9d8f","#ffc93c","#ffffff","#1b5e3a","#e63946"] : ["#ef5b3c","#ffc93c","#8fd6bf","#11585b","#d9cdf5","#bfe3f5"];
   const biter = Array.from({ length: antall }, () => ({
     x: Math.random() * c.width, y: -20 - Math.random() * c.height * .4, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4,
     s: 6 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .3, f: farger[Math.floor(Math.random() * farger.length)],
@@ -2444,6 +2518,8 @@ $("#hjelpKnapp").addEventListener("click", () => $("#hjelp").classList.add("vis"
 $("#lukkHjelp").addEventListener("click", lukkOverlays);
 document.addEventListener("click", e => { const kn = e.target.closest("[data-nyokt]"); if (kn) nyOkt(kn); });
 $("#lydKnapp").addEventListener("click", () => settLyd(!lydPaa()));
+$("#julKnapp").addEventListener("click", () => settJul(!julPaa()));
+lagJulelys(); settJul(julPaa(), true);
 if (!lydPaa()){ $("#lydKnapp").textContent = "🔇"; $("#lydKnapp").setAttribute("aria-pressed", "false"); }
 $("#tkHer").addEventListener("click", () => { lukkOverlays(); location.hash = "#talerkort"; });
 $("#tkNotater").addEventListener("click", () => { lukkOverlays(); $("#notatPanel").classList.add("vis"); });
