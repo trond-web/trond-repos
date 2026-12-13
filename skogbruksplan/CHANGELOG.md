@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.86.0 – 🥾 Merkede turruter fra Turrutebasen (2026-12-13)
+
+*Forbedret.* «Hent miljødata» i PEFC-fanen henter nå også merkede fotruter, skiløyper, sykkelruter og andre friluftsruter fra Kartverkets Turrutebasen. Rutene som går gjennom eiendommen, blir sti-objekter i PEFC: de gir varsel ved hogst i bestand de går gjennom, kommer med i klareringen før hogst, og telles under «Mye brukte stier» i landskapsplanen med kilometer per rutetype. Retningslinjene i landskapsplanen nevner rutene når eiendommen har dem.
+
 ## 2.85.0 – ⛰ Landskapsplan etter PEFC krav 4 (2026-12-13)
 
 *Nytt.* Nytt kort «Landskapsplan» i PEFC-fanen og to nye rapporter: en full landskapsplan og et offentlig sammendrag. Planen samler de 20 temaene standarden krever (teig, skogressurser, veier, stier, friluftsliv, restriksjoner, nøkkelbiotoper, arter, naturtyper, kulturminner, skred, vann, anadrom fisk, reindrift) og viser hva som kommer fra data, hva som er delvis og hva som mangler. Den beregner mulig gjennomsnittlig hogstkvantum for planperioden, andelen lukket hogst og andelen biologisk viktige områder (krav 23, minst 5 %), og finner mulige konsentrasjoner av nær truede skogarter i Artskart. Forslag til avvirknings-, investerings- og oppfølgingsstrategi og retningslinjer for hogstform lages automatisk og kan redigeres. Tema uten åpne data (anadrom fisk og elvemusling, vannressurser, viltbiotoper, reindrift og sensitive arter) beskrives av skogeier. Det offentlige sammendraget utelater rovfuglreir, tiurleiker, sensitive arter og økonomi. Påkrevd for sammenhengende teiger over 10 000 daa, frivillig ellers.

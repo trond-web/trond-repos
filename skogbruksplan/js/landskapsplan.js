@@ -6,6 +6,7 @@ import { arealDaa } from './pefc.js';
 import { finnTeiger } from './teiger.js';
 import { profil } from './artsfilter.js';
 import { lengdeM, VEIKLASSER } from './veier.js';
+import { TYPER as RUTETYPER } from './turruter.js';
 import { hogstklasseFor } from './model.js';
 
 export const PLIKT_DAA = 10000; // sammenhengende teig med mer enn 10 000 daa produktiv skog
@@ -131,7 +132,10 @@ export function grunnlag(S, P, { iAar = new Date().getFullYear(), h = null } = {
   const bilveiM = sum(veier.filter((v) => (VEIKLASSER[v.klasse] || VEIKLASSER[0]).bilvei), (v) => lengdeM(v.geometri));
   const traktorM = sum(veier.filter((v) => !(VEIKLASSER[v.klasse] || VEIKLASSER[0]).bilvei), (v) => lengdeM(v.geometri));
   const planlagteVeier = (vr.veier || []).filter((v) => v.status === 'planlagt');
-  const stierM = sum((vr.stier || []).filter((s) => s.geometri), (s) => lengdeM(s.geometri)) + sum(av('sti').filter((o) => o.geometri), (o) => lengdeM(o.geometri));
+  const turruter = av('sti').filter((o) => o.kildeNokkel === 'turrute' && o.geometri);
+  const ruteKm = {}; for (const o of turruter) ruteKm[o.rutetype] = (ruteKm[o.rutetype] || 0) + lengdeM(o.geometri) / 1000;
+  const turruterM = sum(turruter, (o) => lengdeM(o.geometri));
+  const stierM = sum((vr.stier || []).filter((s) => s.geometri), (s) => lengdeM(s.geometri)) + sum(av('sti').filter((o) => o.geometri && o.kildeNokkel !== 'turrute'), (o) => lengdeM(o.geometri));
   const naturtyper = av('naturtype');
   const hb13 = naturtyper.filter((o) => o.kildeNokkel === 'hb13' || o.verdi);
   const nin = naturtyper.filter((o) => o.kildeNokkel === 'nin');
@@ -156,7 +160,10 @@ export function grunnlag(S, P, { iAar = new Date().getFullYear(), h = null } = {
     t('avgrensning', 'Avgrensning av teigen', S.eiendom?.grense ? 'auto' : 'mangler', S.eiendom?.grense ? `${teiger.length || 1} ${teiger.length === 1 ? 'teig' : 'teiger'}, ${rund(produktivDaa)} daa produktiv skog (største teig ${rund(storsteTeig)} daa).` : 'Eiendomsgrensen mangler.'),
     t('skogressurser', 'Skogressursene', bestand.length ? 'auto' : 'mangler', bestand.length ? `${bestand.length} bestand fra skogbruksplanen${S.eiendom?.takstAar ? ` (takst ${S.eiendom.takstAar})` : ''}.` : 'Ingen bestand.'),
     t('veier', 'Skogsveier', veier.length ? 'auto' : 'mangler', veier.length ? `${rund(bilveiM / 1000, 1)} km bilvei og ${rund(traktorM / 1000, 1)} km traktorvei${planlagteVeier.length ? `, ${planlagteVeier.length} planlagte` : ''}.` : 'Ingen veier registrert. Hent fra NVDB i Veier-fanen.'),
-    t('stier', 'Mye brukte stier', stierM ? 'auto' : 'mangler', stierM ? `${rund(stierM / 1000, 1)} km stier og løyper registrert.` : 'Ingen stier registrert. Hent fra FKB eller tegn inn de mest brukte.'),
+    t('stier', 'Mye brukte stier', stierM || turruterM ? 'auto' : 'mangler', [
+      turruterM ? `${rund(turruterM / 1000, 1)} km merkede turruter i Turrutebasen (${Object.keys(RUTETYPER).filter((k) => ruteKm[k]).map((k) => `${RUTETYPER[k].kort} ${rund(ruteKm[k], 1)} km`).join(', ')}).` : hentet ? 'Ingen merkede turruter i Turrutebasen.' : '',
+      stierM ? `${rund(stierM / 1000, 1)} km andre stier og løyper (FKB og egne).` : 'Ingen andre stier registrert – hent fra FKB eller tegn inn de mest brukte.',
+    ].filter(Boolean).join(' ')),
     t('friluft', 'Spesielt viktige friluftsområder', av('friluftsomrade').length ? 'auto' : hentet ? 'auto' : 'mangler', av('friluftsomrade').length ? `${av('friluftsomrade').length} områder (${rund(daaAv(av('friluftsomrade')))} daa)${hensynDaa([530]) ? `, hensynssone friluftsliv ${rund(hensynDaa([530]))} daa` : ''}.` : hentet ? 'Ingen kartlagte viktige friluftslivsområder.' : 'Hent offentlige miljødata.'),
     t('restriksjoner', 'Områder med spesielle restriksjoner', hentet ? 'auto' : 'mangler', hentet ? `${av('vern').length} verneområder (${rund(daaAv(av('vern')))} daa)${hensynDaa([560, 720]) ? `, ${rund(hensynDaa([560, 720]))} daa bevaring naturmiljø i arealplan` : ''}.` : 'Hent offentlige miljødata.'),
     t('mis', 'Nøkkelbiotoper', av('noekkelbiotop').length || bestand.some((b) => b.miljo) ? 'auto' : hentet ? 'auto' : 'mangler', `${av('noekkelbiotop').length} nøkkelbiotoper (${rund(daaAv(av('noekkelbiotop')))} daa) og ${bestand.filter((b) => b.miljo).length} miljøfigurer i bestandene.`),
@@ -177,7 +184,7 @@ export function grunnlag(S, P, { iAar = new Date().getFullYear(), h = null } = {
   const av2 = h ? avvirkning(h) : null;
   return {
     lp, produktivDaa, teiger, storsteTeig, pliktig, tema, bvo, avvirkning: av2, nt,
-    veier: { bilveiM, traktorM, planlagte: planlagteVeier.length, stierM },
+    veier: { bilveiM, traktorM, planlagte: planlagteVeier.length, stierM, turruterM },
     revisjon: P?.eiendom?.landskapsplanAar ? { aar: P.eiendom.landskapsplanAar, forfaller: P.eiendom.landskapsplanAar + REVISJON_AAR, utlopt: iAar - P.eiendom.landskapsplanAar > REVISJON_AAR } : null,
     mangler: tema.filter((x) => x.status === 'mangler'),
     tellere: Object.fromEntries(['auto', 'delvis', 'manuell', 'mangler'].map((s) => [s, tema.filter((x) => x.status === s).length])),
@@ -195,7 +202,7 @@ export function utkast(g, S) {
       ? `Beregnet mulig gjennomsnittlig hogstkvantum i planperioden er ca. ${tall(a.mulig)} m³ per år. Tilveksten er i snitt ${tall(a.tilvekst)} m³ per år, og planlagt hogst utgjør ${tall(a.planlagt)} m³ per år. Avvirkningen skal over tid ikke overstige tilveksten, slik at stående volum opprettholdes (${tall(a.staaendeStart)} m³ ved start, ${tall(a.staaendeSlutt)} m³ ved slutten av perioden med dagens plan). Hogsten prioriteres i hogstmodne bestand${andelHk5 ? ` (hogstklasse V utgjør ${tall(andelHk5 * 100)} % av arealet)` : ''}, og fordeles slik at det ikke oppstår store sammenhengende hogstflater.`
       : '',
     investering: `Skogsveinettet består i dag av ${tall(g.veier.bilveiM / 1000, 1)} km bilvei og ${tall(g.veier.traktorM / 1000, 1)} km traktorvei${g.veier.planlagte ? `, og ${g.veier.planlagte} nye veier er planlagt` : ''}. Investeringer i vei vurderes mot hensyn til friluftsliv, kulturminner, naturmangfold og fare for flom og skred (krav 5), og bygges ikke i nøkkelbiotoper eller BVO. Foryngelse, ungskogpleie og tynning prioriteres for å sikre god tilvekst og et positivt klimabidrag. Skogfond brukes til skogkultur og vei.`,
-    retningslinjer: `Hogstform velges ut fra bestandets tilstand, terreng, vindfasthet og miljøverdier. ${a && a.lukketAndel ? `I planperioden er ${tall(a.lukketAndel * 100)} % av foryngelseshogsten planlagt som lukket hogst. ` : ''}Lukket hogst (skjerm-, gruppe- og bledningshogst) vurderes særlig i friluftsområder, nær stier og bebyggelse, i bratt terreng, i kantsoner og der det finnes kjente miljøverdier. Hogstflater tilpasses landskapet, livsløpstrær settes igjen, og kantsoner mot bekker, vann og myr bevares.`,
+    retningslinjer: `Hogstform velges ut fra bestandets tilstand, terreng, vindfasthet og miljøverdier. ${a && a.lukketAndel ? `I planperioden er ${tall(a.lukketAndel * 100)} % av foryngelseshogsten planlagt som lukket hogst. ` : ''}Lukket hogst (skjerm-, gruppe- og bledningshogst) vurderes særlig i friluftsområder, nær stier og bebyggelse, i bratt terreng, i kantsoner og der det finnes kjente miljøverdier. ${g.veier.turruterM ? `Langs de ${tall(g.veier.turruterM / 1000, 1)} km merkede turrutene og skiløypene ryddes hogstavfall straks, ruta brukes ikke som kjørevei, og hogst varsles med skilt. ` : ''}Hogstflater tilpasses landskapet, livsløpstrær settes igjen, og kantsoner mot bekker, vann og myr bevares.`,
     oppfolging: `Planen følges opp årlig i SkogIQ ved ajourføring av hogst og tiltak, og revideres senest etter ${REVISJON_AAR} år. Nye miljødata hentes før hver hogst (klarering etter krav 3), og BVO-andelen kontrolleres når planen revideres.`,
   };
 }

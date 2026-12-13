@@ -9,10 +9,11 @@ import { parseKml } from './kommuneanalyse.js';
 import { overlapper, OBJEKTTYPER } from './pefc.js';
 import { pefcObjekt } from './miljo-eksterne.js';
 import * as MF from './miljofilter.js';
+import { hentTurruter } from './turruter.js';
 
 const MD = 'https://kart.miljodirektoratet.no/arcgis/rest/services';
 // Hvilke PEFC-kravpunkter hver kilde brukes til.
-export const KILDE_KRAV = { mis: [22], vern: [3, 11], hb13: [3, 22], nin: [3, 22, 28], utvalgte: [3, 22], art: [3, 22, 24], friluft: [3, 6], kultur: [3, 30] };
+export const KILDE_KRAV = { mis: [22], vern: [3, 11], hb13: [3, 22], nin: [3, 22, 28], utvalgte: [3, 22], art: [3, 22, 24], friluft: [3, 6], turrute: [3, 6, 11], kultur: [3, 30] };
 const HB13_NAVN = { A: 'svært viktig (A)', B: 'viktig (B)', C: 'lokalt viktig (C)' };
 const NIN_KVALITET = { 1: 'svært høy kvalitet', 2: 'høy kvalitet', 3: 'moderat kvalitet', 4: 'lav kvalitet', 5: 'svært lav kvalitet' };
 const ARTSFUNKSJON = { 1: 'beiteområde', 2: 'trekkvei', 3: 'hiområde', 4: 'myteområde', 5: 'overnattingsområde', 6: 'rasteområde', 7: 'spill-/parringsområde', 8: 'yngleområde', 9: 'leveområde' };
@@ -139,6 +140,9 @@ export async function hentMiljodata(grense, { hent = fetch, logg = () => {} } = 
       const p = f.properties;
       legg('friluftsomrade', `${p.omraadenavn || 'Friluftslivsområde'} – ${p.omraadeverdi === 'sværtViktigFriluftslivsområde' ? 'svært viktig' : 'viktig'}`, f.geometry, { kildeId: `fri-${p.id || p.omraadenavn}`, lenke: p.faktaark }, p.datafangst_dato);
     }
+  });
+  steg('turrute', 'Tur- og friluftsruter (Turrutebasen)', 'Kartverket', async (legg) => {
+    (await hentTurruter(bb, { hent })).forEach((t, i) => legg('sti', `${t.navn} (Turrutebasen)`, t.geometri, { kildeId: `tur-${t.lag}-${i}`, rutetype: t.lag }));
   });
   steg('kultur', 'Kulturminner (sikringssoner)', 'Riksantikvaren', async (legg) => {
     for (const k of await hentKulturminner(bb, { hent })) legg('kulturminne', k.navn, k.geometri, { kildeId: k.kildeId, beskrivelse: k.beskrivelse, lenke: k.lenke }, k.dato);

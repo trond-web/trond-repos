@@ -7107,3 +7107,26 @@ test('Landskapsplan (PEFC krav 4): tema, BVO-andel, hogstkvantum, utkast og offe
   assert.equal(LP.ntKonsentrasjoner({ funn, arter }).length, 1);
   assert.equal(LP.ntKonsentrasjoner({ funn: funn.slice(0, 3), arter }).length, 0);
 });
+
+test('Turrutebasen: GML tolkes, ruter slås sammen per type og teller med i landskapsplanen', async () => {
+  const T = await import('../js/turruter.js');
+  const gml = (lag, linjer) => `<wfs:FeatureCollection>${linjer.map((l) => `<wfs:member><ms:${lag}><ms:msGeometry><gml:LineString srsName="urn:ogc:def:crs:EPSG::25833"><gml:posList srsDimension="2">${l.flat().join(' ')} </gml:posList></gml:LineString></ms:msGeometry></ms:${lag}></wfs:member>`).join('')}</wfs:FeatureCollection>`;
+  const l1 = [[250000, 6700000], [250500, 6700000]]; const l2 = [[250500, 6700000], [251000, 6700000]]; const l3 = [[260000, 6710000], [260000, 6710300]];
+  assert.equal(T.tolkGml(gml('Fotrute', [l1])).length, 1);
+  assert.ok(Math.abs(T.tolkGml(gml('Fotrute', [l1]))[0][0][1] - 60.3) < 0.2);
+  const url = T.turruteUrl('Skiloype', [10.1, 60.2, 10.3, 60.4]);
+  assert.match(url, /typeNames=ms:Skiloype/); assert.match(url, /bbox=60\.200000,10\.100000,60\.400000,10\.300000,urn:ogc:def:crs:EPSG::4326/);
+  const hent = async (u) => ({ ok: true, text: async () => (/Fotrute/.test(u) ? gml('Fotrute', [l1, l2]) : /Skiloype/.test(u) ? gml('Skiloype', [l3]) : gml('X', [])) });
+  const r = await T.hentTurruter([10, 60, 11, 61], { hent });
+  assert.equal(r.length, 2, 'to fotrute-biter som henger sammen blir én rute');
+  assert.equal(r[0].lag, 'Fotrute'); assert.ok(Math.abs(r[0].lengde - 1000) < 15, String(r[0].lengde));
+  const { KILDE_KRAV } = await import('../js/pefc-data.js'); assert.deepEqual(KILDE_KRAV.turrute, [3, 6, 11]);
+  const { KILDEREKKEFOLGE } = await import('../js/datagrunnlag.js'); assert.ok(KILDEREKKEFOLGE.includes('turrute'));
+  const LP = await import('../js/landskapsplan.js');
+  const d = lagDemo(2026); const S = { ...d, innstillinger: STANDARD_INNSTILLINGER, registreringer: [] };
+  const pf = tomPefc(); pf.hentet = '2026-12-13'; pf.objekter.push({ id: 't1', type: 'sti', navn: 'Merket fotrute (Turrutebasen)', geometri: r[0].geometri, kilde: 'offentlig', kildeNokkel: 'turrute', rutetype: 'Fotrute' });
+  const g = LP.grunnlag(S, pf, { iAar: 2026 });
+  const sti = g.tema.find((x) => x.id === 'stier');
+  assert.equal(sti.status, 'auto'); assert.match(sti.tekst, /1 km merkede turruter i Turrutebasen \(fotrute 1 km\)/);
+  assert.match(LP.utkast(g, S).retningslinjer, /merkede turrutene/);
+});
