@@ -2282,3 +2282,9 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 .lp-felt { display: grid; gap: 4px; margin-bottom: 10px; }
 .lp-felt textarea { width: 100%; resize: vertical; }
 .lp-utkast { display: block; white-space: pre-wrap; font-size: 13px; color: var(--muted); background: var(--surface-2, var(--surface)); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; }
+.lpk-topp { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 6px; }
+.lpk-liste { display: grid; gap: 6px; margin: 8px 0; }
+.lpk-rad { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.lpk-rad.valgt { outline: 2px solid #ffd400; }
+.lpk-rad .hint, .lpk-rad .knapperad { grid-column: 1 / -1; margin: 0; }
+.lpk-tall { font-weight: 700; white-space: nowrap; }
