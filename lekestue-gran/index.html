@@ -398,7 +398,7 @@ body.skjul-peker, body.skjul-peker *{cursor:none!important}
       <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Gå til rom 1–5 (ekstrarommene åpnes fra forsiden)</td></tr>
       <tr><td><kbd>H</kbd> / <kbd>J</kbd></td><td>Forsiden / jukselappen</td></tr>
       <tr><td><kbd>X</kbd></td><td>Julestemning av/på (🎄 øverst): snø, julelys, nisseluer og bjeller</td></tr>
-      <tr><td><kbd>M</kbd></td><td>Lyd av/på (🔊 øverst). Smellet kommer når dere går inn i Garderoben første gang.</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Lyd av/på (🔊 øverst). Smellet kommer hver gang du går fra forsiden inn i Garderoben. På iPhone/iPad: klikk én gang på siden først.</td></tr>
       <tr><td><kbd>F</kbd></td><td>Fullskjerm av/på</td></tr>
       <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Større / mindre tekst (A, A+, A++ for stor sal)</td></tr>
       <tr><td><kbd>P</kbd></td><td>Kaffepause med nedtelling (<kbd>↑</kbd>/<kbd>↓</kbd> endrer minutter)</td></tr>
@@ -2322,9 +2322,10 @@ function ruter(){
     app.innerHTML = visForside();
     document.title = "Lekestue Gran kommune – tilgangsstyring for systemansvarlige";
   }
-  if (rom && rom.id === "garderoben" && !tilstand.klokkeStart){ tilstand.klokkeStart = Date.now(); lagre(); oppstartSmell(); }
+  if (rom && rom.id === "garderoben" && !tilstand.klokkeStart){ tilstand.klokkeStart = Date.now(); lagre(); }
+  if (rom && rom.id === "garderoben" && (forrigeRute === "" || forrigeRute === "forside" || forrigeRute === null)) oppstartSmell();
   else if (forrigeRute !== null && forrigeRute !== id){ if (id === "jukselapp" && julPaa()){ lyd("jingle"); setTimeout(() => konfetti(160), 200); } else lyd(julPaa() ? "bjeller" : "swish", 5); }
-  forrigeRute = id;
+  forrigeRute = id || "forside";
   window.scrollTo(0, 0);
   lagSider();
   oppdaterNotater();
@@ -2450,7 +2451,20 @@ function settJul(paa, stille){
   if (paa) startSno();
   if (!stille){ toast(paa ? "God jul! 🎄 Snø og julelyder på" : "Julen er pakket bort 📦"); if (paa) lyd("bjeller"); }
 }
-function lyd(navn, ...a){ try { if (lydPaa() && LYD[navn]) LYD[navn](...a); } catch {} }
+/* Lås opp lyden ved første trykk/klikk/tast – nødvendig i Safari, iPhone og iPad */
+function lasOppLyd(){
+  if (!lydPaa()) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback"; // spill selv om iPhone står på lydløs
+    const k = lydStart(); if (!k) return;
+    const b = k.createBuffer(1, 1, 22050), src = k.createBufferSource(); src.buffer = b; src.connect(k.destination); src.start(0);
+    if (k.state === "running") ["pointerdown", "keydown", "touchend"].forEach(e => removeEventListener(e, lasOppLyd, true));
+  } catch {}
+}
+["pointerdown", "keydown", "touchend"].forEach(e => addEventListener(e, lasOppLyd, true));
+let lydVarslet = false;
+function lyd(navn, ...a){
+  if (lydPaa() && lydKtx && lydKtx.state !== "running" && !lydVarslet){ lydVarslet = true; toast("Klikk eller trykk en tast for å slå på lyden 🔊"); } try { if (lydPaa() && LYD[navn]) LYD[navn](...a); } catch {} }
 function oppstartSmell(){
   lyd("smell");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

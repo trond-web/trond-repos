@@ -27,7 +27,7 @@ Manuset lages fra notatene i `index.html` med skriptet `lag-manus.js`, slik at n
 | H / J | Forsiden / jukselappen |
 | F | Fullskjerm |
 | X | Julestemning av/på (🎄 øverst): snø, julelys, nisseluer på Ulla og bamsen, juleutgave-merke, julekonfetti og bjeller. Smellet avsluttes da med bjeller og «Jingle Bells» (folkemelodi fra 1857) |
-| M | Lyd av/på (🔊 øverst). Lydene lages i nettleseren: et skikkelig smell med risting og konfetti når dere går inn i Garderoben første gang, pling ved riktig svar, «bwomp» ved feil, fanfare når et rom er ferdig og ved diplom, dørsmell i Lars-demoen, tastatur i Samsvar-eksemplet, sveip ved sidebytte, bjeller ved romskifte, pop når nøklene snus, ding-dong ved pause og «Jingle Bells» på jukselappen |
+| M | Lyd av/på (🔊 øverst). Lydene lages i nettleseren: et skikkelig smell med risting og konfetti hver gang dere går fra forsiden inn i Garderoben, pling ved riktig svar, «bwomp» ved feil, fanfare når et rom er ferdig og ved diplom, dørsmell i Lars-demoen, tastatur i Samsvar-eksemplet, sveip ved sidebytte, bjeller ved romskifte, pop når nøklene snus, ding-dong ved pause og «Jingle Bells» på jukselappen |
 | + / − | Tekststørrelse: A, A+ (storskjerm) og A++ (stor sal) |
 | P | Kaffepause med nedtelling (↑/↓ endrer minutter) |
 | B | Svart skjerm |
