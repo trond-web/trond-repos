@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.95.0 – 👥 Brukere per måned (2026-12-14)
+
+*Forbedret.* Skogen-merket nederst i menyen viser nå også hvor mange som har brukt SkogIQ denne måneden (👥 42/mnd). Trykk på merket, så ser du et søylediagram over aktive brukere per måned det siste året, endringen fra forrige måned og hvor mange som er registrert. Bare antall vises, aldri navn, og brukere som har slått av bruksstatistikken, telles ikke som aktive. Personvernerklæringen (versjon 1.37) er oppdatert.
+
 ## 2.94.2 – 🔥 Skogbrand for rådgivere (2026-12-14)
 
 *Forbedret.* Rådgivere og regnskapsførere har nå Skogbrand fast i menyen, i alle områdene (Skog, Jord, Husdyr og Gården), og som snarvei på startsiden. Der finner de risiko, forebygging, forsikring og skaderegistrering for skogeierne de hjelper.
