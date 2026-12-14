@@ -36,6 +36,19 @@ button svg, .bunn svg { width: 22px; height: 22px; fill: none; stroke: currentCo
 .gpsstripe { position: fixed; left: 10px; right: 70px; top: calc(74px + var(--topp)); z-index: 999; background: var(--surface); border-radius: 14px; padding: 9px 12px; box-shadow: var(--skygge); font-size: 13.5px; }
 .gpsstripe b { font-weight: 700; }
 .gpsstripe .hint { color: var(--muted); font-size: 12px; }
+.gpsstripe .vei-avstand { margin: 6px -4px -3px; padding: 6px 8px; border-radius: 10px; font-size: 14.5px; cursor: pointer; }
+.gpsstripe .vei-avstand b { font-size: 16px; }
+.gpsstripe .vei-vis { float: right; font-size: 12px; font-weight: 600; text-decoration: underline; opacity: .8; }
+.vei-naer { background: #e3f4e6; color: #17512a; }
+.vei-middels { background: #fdf1d6; color: #6b4a06; }
+.vei-lang { background: #fbe0dc; color: #7c1d12; }
+.vei-ukjent { background: var(--surface-2, #eef0ee); }
+.vei-bestand { margin: 10px 0; padding: 10px 12px; border-radius: 12px; display: grid; gap: 6px; font-size: 14px; }
+.vei-bestand b { font-size: 15.5px; }
+.vei-bestand .hint { display: block; font-size: 12px; opacity: .85; }
+.vei-bestand .knapp { justify-self: start; }
+.vei-etikett { font-weight: 700; font-size: 12.5px; }
+@media (prefers-color-scheme: dark) { .vei-naer { background: #173d22; color: #c7f0d2; } .vei-middels { background: #43330d; color: #f8e2a8; } .vei-lang { background: #4a1a14; color: #ffd0c8; } }
 
 /* Registrer-knapp */
 .fab { position: fixed; right: 14px; bottom: calc(var(--bunnhoyde) + 16px); z-index: 1000; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; padding: 14px 18px 14px 14px; background: var(--accent); color: #fff; font-weight: 700; box-shadow: 0 6px 20px rgba(31, 107, 74, .45); }

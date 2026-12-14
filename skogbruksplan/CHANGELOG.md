@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.92.0 – 🚗 Avstand til bilvei i SkogIQ Felt (2026-12-14)
+
+*Nytt.* SkogIQ Felt viser nå hvor langt det er til nærmeste bilvei. Når GPS-en er på, viser stripa øverst «🚗 220 m til bilvei mot sør», farget grønt under 150 m, gult opp til 500 m og rødt over det. Trykk på linja for å tegne veien dit i kartet. Hvert bestand viser også avstanden fra midten av bestandet, med varsel om lang terrengtransport over 500 m og knappen «Vis veien i kartet». Avstanden er i luftlinje til bilveiene i planen og veinettet fra NVDB (Statens vegvesen) rundt eiendommen. Veinettet lagres på enheten, så avstanden virker også uten dekning. Traktorveier og planlagte veier regnes ikke med.
+
 ## 2.91.0 – 🪵 Dødvedkart fra PathFinder (2026-12-13)
 
 *Nytt.* Nytt kartlag «Død ved (PathFinder, estimat)» viser død ved i tonn per hektar med 10 m oppløsning, fra det europeiske dødvedkartet til Moreno-Fernández mfl. Kartet er modellert fra prøveflatene i landsskogtakseringene i 11 land, også Norge. Når laget slås på, beregner SkogIQ død ved per bestand, med snitt, høyeste verdi og standardfeil, og markerer områder på eiendommen med mye død ved. Bestand med mye død ved får dette som begrunnelse i forslagene til nye biologisk viktige områder (BVO), og landskapsplanen viser snittet og områdene. Verdiene er estimater: gode til å peke ut hvor det kan være mye død ved, men usikre for små flater, så sjekk i felt. SkogIQ-serveren henter kartet fra Zenodo (CERN) uten opplysninger om deg eller eiendommen. Personvernerklæringen er oppdatert til versjon 1.35, og du blir bedt om å godta den ved neste innlogging.

@@ -2,7 +2,8 @@
 // felt og offline-kart. Bruker de samme planene (IndexedDB) som fullversjonen, og varsler den om endringer.
 import { innloggetBruker, gyldigToken } from './innlogging.js'; // først: økten følger med alle kall til serveren
 import { lagKartlag as egetKartlag } from './egne-lag.js';
-import { hent, lagre, listPlaner, hentPlan, lagrePlan, slettPlan } from './store.js';
+import { hent, lagre, listPlaner, hentPlan, lagrePlan, slettPlan, hentVerdi, lagreVerdi } from './store.js';
+import * as VA from './vei-avstand.js';
 import { TRESLAG, HK_ROMERTALL, HK_NAVN, TILTAKSTYPER, STANDARD_INNSTILLINGER, startTilstand, nyId, rettFeilHogd } from './model.js';
 import { punktIGeometri, etikettPunkt, bbox } from './proj.js';
 import { hkFor } from './flere-eiendommer.js';
@@ -69,6 +70,7 @@ let installHendelse = null; let spor = null; let flate = null;
 let uthevSok = new Set(); let aktivtSok = null; // 🔎 lagret egenskapssøk som er åpent (js/sok.js)
 let drone = null; let oppdrag = null; let uthevOppdrag = new Set(); let kandidatOppdrag = new Set(); // bestand i oppdraget som er åpent, og bestand som kan velges
 let ungskogRed = null; // bestand der ungskogfeltene er åpne for registrering
+let veiLinjer = []; let veiNettTid = null; let veiVisLag = null; let veiVisFra = null; // 🚗 avstand til bilvei (js/vei-avstand.js); veiVisFra: 'gps' | bestand-id
 let tsRed = null; // bestand der treslagsfordelingen endres
 let tiltaksflateLag = null; let valgtTiltak = null; let treffMarkor = null; // tiltak som er valgt i kartet, og markør for trykkpunktet
 
@@ -106,7 +108,7 @@ async function brukSky(snap, endret0, r) {
   if (r.status === 'sendt') { P.eier = r.plan.eier || P.eier; P.sky = r.plan.sky; await lagrePlan(P); return; }
   P = { ...r.plan, synk: P.synk }; P.registreringer = P.registreringer || []; await lagrePlan(P);
   const h = await hent(); if (h?.planId === P.planId) await lagre(P);
-  $('#planNavn').textContent = P.eiendom?.navn || 'Plan'; valgtId = null; tegnPlan(false); gpsStripe(); spor?.tegnUtfort();
+  $('#planNavn').textContent = P.eiendom?.navn || 'Plan'; valgtId = null; tegnPlan(false); gpsStripe(); spor?.tegnUtfort(); oppdaterVeinett();
   melding(r.status === 'hentet' ? '☁ Planen er oppdatert fra en annen enhet.' : '☁ Endringer fra en annen enhet er slått sammen med dine.', 4500);
 }
 async function skyNaa() {
@@ -150,7 +152,7 @@ async function synkNaa({ stille = true } = {}) {
     if (r.status === 'hentet' || r.status === 'flettet') {
       P = r.plan; P.registreringer = P.registreringer || []; await lagrePlan(P);
       const h = await hent(); if (h?.planId === P.planId) await lagre(P);
-      $('#planNavn').textContent = P.eiendom?.navn || 'Plan'; valgtId = null; tegnPlan(false); gpsStripe(); spor?.tegnUtfort();
+      $('#planNavn').textContent = P.eiendom?.navn || 'Plan'; valgtId = null; tegnPlan(false); gpsStripe(); spor?.tegnUtfort(); oppdaterVeinett();
       melding(r.status === 'hentet' ? 'Planen er oppdatert med endringer fra PC-en.' : 'Endringer fra PC-en og mobilen er slått sammen.', 4500);
     } else { P.synk = r.plan.synk; await lagrePlan(P); }
     synkInfo = { tid: new Date().toISOString(), tekst: { lik: 'Lik på PC og mobil', sendt: 'Endringene er sendt til PC-en', hentet: 'Oppdatert fra PC-en', flettet: 'Endringer slått sammen' }[r.status], feil: false };
@@ -429,6 +431,7 @@ function visBestand(id, { zoom = false } = {}) {
       ${(() => { if (!erUngskog(b, inn()) || (!fraSr16(b) && b.ungskog?.treantallFor == null)) return `<div class="tall"><b>${fmt(b.treantall)}</b><span>trær/daa</span></div>`; const t = ungskogData(b, { inn: inn() }).treantallFor; return `<div class="tall"><b>${fmt(t.verdi)}</b><span>trær/daa${t.kilde === 'registrert' ? ' (målt)' : t.kilde === 'beregnet' ? ' (modell)' : ''}</span></div>`; })()}
       ${(() => { const mh = middelhoyde(b, { inn: inn() }); return `<div class="tall"><b>${fmt(mh.verdi, 1)}</b><span>m høyde${mh.kilde === 'registrert' ? ' (snitt bar/lauv)' : ''}</span></div>`; })()}
     </div>
+    ${veiBestandHtml(b)}
     <div class="rk-bestandstart"><button type="button" class="knapp primar" data-h="maal-her">📷 Mål grunnflate og høyde</button><span class="hint">Relaskop og høydemåler med kameraet – volumet regnes ut for bestandet</span></div>
     ${RKUI.hurtigHtml(b, { tittel: '✏️ Skriv inn grunnflate og høyde' })}
     ${treslagFelt(b)}
@@ -788,9 +791,12 @@ function gpsStripe() {
   if (gps.watch === null || !gps.pos) { el.hidden = gps.watch === null; if (!el.hidden) el.innerHTML = '<span class="hint">Venter på GPS …</span>'; return; }
   const b = bestandVed(gps.pos.lat, gps.pos.lon);
   el.hidden = false;
-  el.innerHTML = b ? `Du står i <b>bestand ${esc(b.nr)}</b> · ${esc(b.treslag || '')}${esc(b.bonitet || '')} · HK ${hkTekst(b, { inn: inn(), hk: hk(b) }) || '?'} · ${fmt(startTilstand(b).alder)} år <span class="hint">±${Math.round(gps.pos.noyaktighet)} m</span>`
-    : `<span class="hint">Utenfor bestandene · ±${Math.round(gps.pos.noyaktighet)} m</span>`;
-  el.onclick = b ? () => visBestand(b.id) : null;
+  const v = VA.naermesteBilvei([gps.pos.lon, gps.pos.lat], veiLinjer);
+  el.innerHTML = `<div data-gps="bestand">${b ? `Du står i <b>bestand ${esc(b.nr)}</b> · ${esc(b.treslag || '')}${esc(b.bonitet || '')} · HK ${hkTekst(b, { inn: inn(), hk: hk(b) }) || '?'} · ${fmt(startTilstand(b).alder)} år <span class="hint">±${Math.round(gps.pos.noyaktighet)} m</span>`
+    : `<span class="hint">Utenfor bestandene · ±${Math.round(gps.pos.noyaktighet)} m</span>`}</div>
+    ${v ? `<div class="vei-avstand vei-${VA.niva(v.meter)}" data-gps="vei">🚗 <b>${VA.avstandTekst(v.meter)}</b> til bilvei${v.meter >= 15 ? ` mot ${v.retning.tekst}` : ''}${v.navn ? ` <span class="hint">(${esc(v.navn)})</span>` : ''} <span class="vei-vis">${veiVisFra === 'gps' ? 'Skjul' : 'Vis'}</span></div>` : P ? '<div class="vei-avstand vei-ukjent hint" data-gps="vei">🚗 Ingen bilveier kjent i nærheten</div>' : ''}`;
+  el.onclick = (e) => { if (e.target.closest('[data-gps="vei"]')) { veksleVeiVisning('gps'); return; } if (b) visBestand(b.id); };
+  if (veiVisFra === 'gps') tegnVeiVisning();
 }
 function veksleGps() {
   if (!navigator.geolocation) { melding('Enheten støtter ikke GPS i nettleseren.'); return; }
@@ -820,6 +826,43 @@ function tegnRegSkjemaPos() {
   el.innerHTML = `${pos.kilde === 'gps' ? `📍 GPS-posisjon (±${Math.round(pos.noyaktighet)} m)` : '✛ Flytt kartet slik at korset står på stedet'}${b ? ` · bestand <b>${esc(b.nr)}</b>` : ''}`;
 }
 
+// ---------- 🚗 avstand til bilvei ----------
+// Bilveiene i planen med en gang, og veinettet fra NVDB rundt eiendommen når det er hentet (eller lagret på enheten).
+async function oppdaterVeinett() {
+  const p = P; veiLinjer = VA.bilveiLinjer(p); veiNettTid = null; gpsStripe();
+  const n = await VA.veinettFor(p, { les: hentVerdi, skriv: lagreVerdi, paaNett: navigator.onLine !== false });
+  if (P !== p) return;
+  veiLinjer = VA.bilveiLinjer(p, n?.veier); veiNettTid = n?.tid || null; gpsStripe();
+  if (valgtId && $('#ark [data-vei-bestand]')) visBestand(valgtId);
+}
+function veiBestandHtml(b) {
+  const v = VA.bestandAvstand(b, veiLinjer);
+  if (!v) return `<div class="vei-bestand vei-ukjent">🚗 <b>Avstand til bilvei ukjent</b><span class="hint">${navigator.onLine === false ? 'Ingen bilveier i planen, og appen er uten nett.' : 'Fant ingen bilveier i planen eller i NVDB i nærheten.'}</span></div>`;
+  const nv = VA.niva(v.meter);
+  return `<div class="vei-bestand vei-${nv}" data-vei-bestand="${esc(b.id)}">
+    <div>🚗 <b>${VA.avstandTekst(v.meter)} til bilvei</b>${v.meter >= 15 ? ` mot ${v.retning.tekst}` : ''} <span class="hint">fra midten av bestandet, i luftlinje${v.navn ? ` · ${esc(v.navn)}` : ''}</span></div>
+    ${nv === 'lang' ? `<div class="hint">Lang terrengtransport (over ${VA.LANG_M} m). Vurder vintervei, traktorvei eller annen utkjøring.</div>` : ''}
+    <button type="button" class="knapp" data-h="vei-vis">${veiVisFra === b.id ? 'Skjul i kartet' : '🗺 Vis veien i kartet'}</button></div>`;
+}
+function veksleVeiVisning(fra) {
+  veiVisFra = veiVisFra === fra ? null : fra; tegnVeiVisning();
+  gpsStripe(); if (fra !== 'gps' && valgtId === fra) visBestand(fra);
+  if (veiVisFra && veiVisLag) { const g = veiVisLag.getBounds?.(); if (g?.isValid()) kart.fitBounds(g, { maxZoom: 17, padding: [60, 60], paddingBottomRight: [60, window.innerHeight * 0.45] }); }
+}
+function tegnVeiVisning() {
+  veiVisLag?.remove(); veiVisLag = null; if (!veiVisFra || !kart) return;
+  let fra = null;
+  if (veiVisFra === 'gps') { if (gps.pos) fra = [gps.pos.lon, gps.pos.lat]; } else { const b = finn(veiVisFra); if (b?.geometri) fra = VA.bestandSenterFor(b); }
+  const v = fra && VA.naermesteBilvei(fra, veiLinjer); if (!v) return;
+  const a = [fra[1], fra[0]]; const m = [v.punkt[1], v.punkt[0]];
+  veiVisLag = L.featureGroup([
+    L.polyline([a, m], { color: '#111', weight: 6, opacity: 0.35, interactive: false }),
+    L.polyline([a, m], { color: '#ffb000', weight: 3.5, dashArray: '8 7', interactive: false }),
+    L.circleMarker(m, { radius: 7, color: '#111', weight: 2, fillColor: '#ffb000', fillOpacity: 1, interactive: false }),
+  ]).addTo(kart);
+  veiVisLag.getLayers()[2].bindTooltip(`🚗 ${VA.avstandTekst(v.meter)}${v.navn ? ` · ${v.navn}` : ''}`, { permanent: true, direction: 'top', offset: [0, -8], className: 'vei-etikett' });
+}
+
 // ---------- planer ----------
 async function velgPlan(id, { zoom = true } = {}) {
   const plan = await hentPlan(id);
@@ -829,7 +872,7 @@ async function velgPlan(id, { zoom = true } = {}) {
   if (rettFeilHogd(P.bestand)) await lagrePlanen(); // glissen skog som var satt som hogd (se model.js)
   $('#planNavn').textContent = P.eiendom?.navn || 'Plan';
   document.title = `${P.eiendom?.navn || 'Plan'} · SkogIQ Felt`;
-  valgtId = null; tegnPlan(zoom); gpsStripe(); spor?.tegnUtfort(); sikreKantsone();
+  valgtId = null; veiVisFra = null; tegnVeiVisning(); tegnPlan(zoom); gpsStripe(); spor?.tegnUtfort(); sikreKantsone(); oppdaterVeinett();
   synkInfo = null; synkNaa(); // hent endringer fra PC-en
 }
 async function visPlaner() {
@@ -988,6 +1031,7 @@ function kobleHendelser() {
     if (h === 'sky') { await skyAlle({ stille: false }); if (!$('#ark').hidden) visPlaner(); return; }
     if (h === 'reg-her') startReg(valgtId);
     if (h === 'maal-her') { startMaaling(valgtId); return; }
+    if (h === 'vei-vis') { veksleVeiVisning(valgtId); return; }
     if (h === 'ny-reg') startReg();
     if (h === 'avbryt-reg') { avbrytReg(); visRegListe(); }
     if (h === 'lagre-reg') lagreReg();
