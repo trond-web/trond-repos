@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.94.2 – 🔥 Skogbrand for rådgivere (2026-12-14)
+
+*Forbedret.* Rådgivere og regnskapsførere har nå Skogbrand fast i menyen, i alle områdene (Skog, Jord, Husdyr og Gården), og som snarvei på startsiden. Der finner de risiko, forebygging, forsikring og skaderegistrering for skogeierne de hjelper.
+
 ## 2.94.1 – 🗺️ Kommuneanalysen alltid tilgjengelig for innkjøpere (2026-12-14)
 
 *Forbedret.* Innkjøpere og offentlige brukere har nå Kommune fast i menyen, i alle områdene (Skog, Jord, Husdyr og Gården) og også når skog er slått av som driftsområde i planen som er åpen. Kommuneanalysen åpnes uten at området i menyen byttes.

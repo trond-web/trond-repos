@@ -7451,6 +7451,7 @@ test('Startside per rolle: «Hva bør jeg gjøre i år?», snarveier per rolle, 
   assert.ok(ST.kjerneFaner(['entreprenor']).has('veier') && !ST.kjerneFaner(['entreprenor']).has('karbon'));
   // Kommuneanalysen er alltid i menyen for innkjøpere og offentlige brukere (alle områder, uavhengig av driftsområdene)
   assert.ok(ST.alltidFaner(['innkjoper']).has('kommune') && ST.alltidFaner(['offentlig']).has('kommune') && !ST.alltidFaner(['skogeier']).size);
+  assert.ok(ST.alltidFaner(['radgiver']).has('skogbrand') && ST.ROLLER.radgiver.snarveier.some(([f]) => f === 'skogbrand') && ST.ROLLER.radgiver.faner.includes('skogbrand'));
   assert.ok(ST.ROLLER.innkjoper.snarveier.some(([f]) => f === 'kommune') && ST.ROLLER.innkjoper.faner.includes('kommune'));
   // «Hva bør jeg gjøre i år?»
   assert.equal(ST.aarsliste({ bestand: [] })[0].gaa, 'planer');
