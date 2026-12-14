@@ -7432,3 +7432,47 @@ test('Invitasjon: administrator inviterer med brukernavn og midlertidig passord,
   assert.match(readFileSync(new URL('../js/admin.js', import.meta.url), 'utf8'), /handling: 'inviter'/);
   assert.match(readFileSync(new URL('../logginn.html', import.meta.url), 'utf8'), /maaBytte/);
 });
+
+test('Startside per rolle: «Hva bør jeg gjøre i år?», snarveier per rolle, kompakt meny og koblingen i appen', async () => {
+  const ST = await import('../js/startside.js');
+  const D = await import('../js/driftsomrader.js');
+  const { readFileSync } = await import('node:fs');
+  // Roller: fra kontoen, i fast rekkefølge; uten rolle vises skogeier med beskjed om å velge
+  assert.deepEqual(ST.rollerFor({ roller: ['offentlig', 'skogeier', 'tull'] }), { roller: ['skogeier', 'offentlig'], valgt: true });
+  assert.deepEqual(ST.rollerFor({ profil: { roller: ['entreprenor'] } }).roller, ['entreprenor']);
+  assert.deepEqual(ST.rollerFor({}), { roller: ['skogeier'], valgt: false });
+  // Hver rolle har snarveier og faner som finnes i menyen
+  const kjente = new Set([...D.FELLES_FANER, ...Object.values(D.MENY).flatMap((m) => m.faner)]);
+  for (const [r, R] of Object.entries(ST.ROLLER)) {
+    assert.ok(R.snarveier.length >= 4, r);
+    for (const [f] of R.snarveier) assert.ok(f.startsWith('side:') || kjente.has(f), `${r}: ukjent fane ${f}`);
+    for (const f of R.faner) assert.ok(kjente.has(f), `${r}: ukjent fane ${f}`);
+  }
+  assert.ok(ST.kjerneFaner(['entreprenor']).has('veier') && !ST.kjerneFaner(['entreprenor']).has('karbon'));
+  // «Hva bør jeg gjøre i år?»
+  assert.equal(ST.aarsliste({ bestand: [] })[0].gaa, 'planer');
+  const b = (nr, areal, tiltak) => ({ id: nr, nr, areal, treslag: 'gran', bonitet: 14, alder: 60, tiltak });
+  const { STANDARD_INNSTILLINGER: SI } = await import('../js/model.js');
+  const S = { eiendom: { navn: 'Test' }, innstillinger: structuredClone(SI), bestand: [
+    b('1', 20, [{ type: 'tynning', aar: 2024, status: 'planlagt' }]),
+    b('2', 30, [{ type: 'sluttavvirkning', aar: 2026, status: 'planlagt' }, { type: 'planting', aar: 2027, status: 'planlagt' }]),
+    b('3', 10, [{ type: 'sluttavvirkning', aar: 2026, status: 'planlagt' }, { type: 'ungskogpleie', aar: 2026, status: 'utfort' }]),
+    b('<x>', 5, [])] };
+  const l = ST.aarsliste(S, { iAar: 2026, idag: new Date(2026, 11, 14), medVerdi: false });
+  assert.equal(l[0].niva, 'varsel'); assert.match(l[0].tittel, /1 tiltak er forsinket/); assert.match(l[0].tekst, /Tynning: 1 bestand, 20 daa/);
+  const hogst = l.find((x) => /Sluttavvirkning i 2026/.test(x.tittel)); assert.ok(hogst); assert.match(hogst.tekst, /2 bestand, 40 daa \(2, 3\)/);
+  assert.ok(!l.some((x) => /Ungskogpleie/.test(x.tittel)), 'utførte tiltak er ikke med');
+  assert.ok(l.some((x) => /1 tiltak neste år \(2027\)/.test(x.tittel)));
+  assert.ok(l.every((x) => x.gaa));
+  const tom = ST.aarsliste({ ...S, bestand: [b('9', 5, [])] }, { iAar: 2026, medVerdi: false }); assert.ok(tom.some((x) => /Ingen tiltak planlagt i 2026 eller 2027/.test(x.tittel)));
+  // HTML: skogeier får årslista, aktører får sine verktøy og nettverkslinje; navn escapes
+  const h1 = ST.startsideHtml({ meg: { navn: '<b>Kari</b> Skog', roller: ['skogeier'] }, S, iAar: 2026, alleFaner: [['verdi', 'Verdi']] });
+  assert.match(h1, /Hva bør jeg gjøre i år\?/); assert.match(h1, /Hei, &lt;b&gt;Kari&lt;\/b&gt;!/); assert.match(h1, /Alle verktøy \(1\)/); assert.match(h1, /data-gaa="tiltak"/);
+  const h2 = ST.startsideHtml({ meg: { roller: ['entreprenor', 'innkjoper'] }, S, iAar: 2026 });
+  assert.ok(!/Hva bør jeg gjøre i år/.test(h2)); assert.match(h2, /🚜 Entreprenør/); assert.match(h2, /🪵 Innkjøper/); assert.match(h2, /href="produksjon\.html"/); assert.match(h2, /data-hjem-nett="entreprenor"/);
+  assert.match(ST.startsideHtml({ meg: {}, S }), /Velg rollen din/);
+  // Koblingen i appen
+  assert.ok(D.FELLES_FANER.includes('hjem')); assert.equal(D.omradeFor('hjem'), null);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.match(html, /data-fane="hjem"/); assert.match(html, /id="fane-hjem"/);
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'); assert.match(app, /if \(navn === 'hjem'\) tegnHjem\(\)/); assert.match(app, /kompaktSkjuler\(f\)/);
+});

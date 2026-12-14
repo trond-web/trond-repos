@@ -17,7 +17,7 @@ export const MENY = {
   husdyr: { navn: 'Husdyr', ikon: '🐄', start: 'husdyroversikt', faner: ['husdyroversikt', 'skifteplan:husdyr', 'skifteplan:husdyr-gjodsel', 'skifteplan:husdyr-for', 'skifteplan:husdyr-mattilsynet', 'skifteplan:husdyr-tilskudd'] },
   gard: { navn: 'Gården', ikon: '🏡', start: 'gardsoversikt', faner: ['gardsoversikt', 'verdi', 'klima', 'tilskudd', 'ksl', 'rapporter'] },
 };
-export const FELLES_FANER = ['planer', 'nettverk', 'ai', 'data'];
+export const FELLES_FANER = ['planer', 'hjem', 'nettverk', 'ai', 'data'];
 export const faneNokkel = (fane, under) => (under ? `${fane}:${under}` : fane);
 // Området en fane hører til (null for fellesfanene). Skifteplan uten underfane regnes som Jord.
 export function omradeFor(fane, under = null) {

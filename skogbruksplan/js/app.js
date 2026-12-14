@@ -45,6 +45,7 @@ import { initSok } from './sok-ui.js';
 import { initKommando } from './kommando.js';
 import { skjulte as driftSkjulte, velgDriftsomrader, settDrift, harValgt as driftValgt, kortTekst as driftTekst, MENY, FELLES_FANER, omradeFor, synligeOmrader, faneNokkel } from './driftsomrader.js';
 import { jordHtml, husdyrHtml, gardHtml } from './omrader-ui.js';
+import * as START from './startside.js';
 import { finnTeiger } from './teiger.js';
 import { initPefc } from './pefc-ui.js';
 import { delFlate, nyttNr } from './del.js';
@@ -929,11 +930,11 @@ let verdiVisning = null; let takstVisning = null; let skogkarakter = null; let t
 let aiVisning = null;
 let skogbrandVisning = null;
 let skifteplanVisning = null;
-const FANE_TITLER = { planer: 'Planer', nettverk: 'Nettverk', kommune: 'Kommuneanalyse', oversikt: 'Skogoversikt', jordoversikt: 'Jordoversikt', husdyroversikt: 'Husdyroversikt', gardsoversikt: 'Gårdsoversikt', bestand: 'Bestand', tiltak: 'Tiltak', framskriving: 'Framskriving', veier: 'Veier', verdi: 'Verdiberegning', rapporter: 'Rapporter', skogbrand: 'Skogbrand', skifteplan: 'Skifteplan', ksl: 'KSL', karbon: 'Karbon', klima: 'Klimabalanse', tilskudd: 'Tilskudd', eudr: 'EUDR', pefc: 'PEFC skogstandard', ai: 'Spør AI', felt: 'Felt', data: 'Data og oppsett' };
+const FANE_TITLER = { planer: 'Planer', hjem: 'Start', nettverk: 'Nettverk', kommune: 'Kommuneanalyse', oversikt: 'Skogoversikt', jordoversikt: 'Jordoversikt', husdyroversikt: 'Husdyroversikt', gardsoversikt: 'Gårdsoversikt', bestand: 'Bestand', tiltak: 'Tiltak', framskriving: 'Framskriving', veier: 'Veier', verdi: 'Verdiberegning', rapporter: 'Rapporter', skogbrand: 'Skogbrand', skifteplan: 'Skifteplan', ksl: 'KSL', karbon: 'Karbon', klima: 'Klimabalanse', tilskudd: 'Tilskudd', eudr: 'EUDR', pefc: 'PEFC skogstandard', ai: 'Spør AI', felt: 'Felt', data: 'Data og oppsett' };
 const erMobil = () => window.matchMedia('(max-width: 860px)').matches;
 function settArk(tilstand) { $('#panel').dataset.ark = tilstand; }
 // Kapittel i brukerveiledningen for hver fane («?» i panelets overskrift).
-const HJELP_FOR_FANE = { planer: 'kom-i-gang', nettverk: 'nettverk', oversikt: 'kom-i-gang', jordoversikt: 'miljo', husdyroversikt: 'miljo', gardsoversikt: 'kom-i-gang', kommune: 'kommune', bestand: 'bestand', tiltak: 'tiltak', framskriving: 'verdi', veier: 'veier', verdi: 'verdi', rapporter: 'rapporter', skogbrand: 'miljo', skifteplan: 'miljo', ksl: 'miljo', karbon: 'miljo', klima: 'karbon', tilskudd: 'kom-i-gang', eudr: 'pefc', pefc: 'miljo', ai: 'data', felt: 'felt', data: 'data' };
+const HJELP_FOR_FANE = { planer: 'kom-i-gang', hjem: 'kom-i-gang', nettverk: 'nettverk', oversikt: 'kom-i-gang', jordoversikt: 'miljo', husdyroversikt: 'miljo', gardsoversikt: 'kom-i-gang', kommune: 'kommune', bestand: 'bestand', tiltak: 'tiltak', framskriving: 'verdi', veier: 'veier', verdi: 'verdi', rapporter: 'rapporter', skogbrand: 'miljo', skifteplan: 'miljo', ksl: 'miljo', karbon: 'miljo', klima: 'karbon', tilskudd: 'kom-i-gang', eudr: 'pefc', pefc: 'miljo', ai: 'data', felt: 'felt', data: 'data' };
 // 🧭 Område i menylinja (js/driftsomrader.js MENY): Skog, Jord, Husdyr eller Gården. Hvert område viser bare sine
 // egne faner pluss fellesfanene, og starter på sitt eget dashboard. Valget huskes i nettleseren.
 const OMRADE_LS = 'skogiq-omrade';
@@ -954,13 +955,45 @@ function brukMeny() {
   $$('.faner button[data-fane]').forEach((b) => {
     const f = b.dataset.fane; const n = faneNokkel(f, b.dataset.under); const felles = FELLES_FANER.indexOf(f);
     const i = liste.indexOf(n);
-    b.hidden = sk.faner.has(f) || sk.underfaner.has(b.dataset.under) || (felles < 0 && i < 0);
-    b.style.order = felles === 0 ? -10 : felles > 0 ? 100 + felles : i;
+    b.hidden = sk.faner.has(f) || sk.underfaner.has(b.dataset.under) || (felles < 0 && i < 0) || (felles < 0 && kompaktSkjuler(f));
+    b.style.order = felles === 0 ? -10 : felles === 1 ? -9 : felles > 0 ? 100 + felles : i;
   });
   const topp = $('.faner [data-skille="topp"]'); if (topp) topp.style.order = -5;
   const bunn = $('.faner [data-skille="bunn"]'); if (bunn) bunn.style.order = 99;
   $('.rail').dataset.aktivtOmrade = omrade;
 }
+// 🏠 Startside per rolle (js/startside.js). «Kompakt meny»: menylinja viser bare fanene for rollene til brukeren
+// (fellesfanene alltid). «Åpne på startsiden»: appen starter her i stedet for på skogoversikten. Begge huskes i nettleseren.
+const KOMPAKT_LS = 'skogiq-kompakt-meny'; const START_LS = 'skogiq-start';
+const lesLs = (k, std) => { try { return localStorage.getItem(k) ?? std; } catch { return std; } };
+const skrivLs = (k, v) => { try { localStorage.setItem(k, v); } catch { /* privat modus */ } };
+function kompaktSkjuler(fane) {
+  if (lesLs(KOMPAKT_LS, '0') !== '1') return false;
+  const { roller, valgt } = START.rollerFor(innloggetBruker()); if (!valgt) return false;
+  return !START.kjerneFaner(roller).has(fane);
+}
+function tegnHjem() {
+  const el = $('#hjemInnhold'); if (!el || $('#fane-hjem').hidden) return;
+  const meg = innloggetBruker() || {};
+  const sk = driftSkjulte(S);
+  const alleFaner = [...new Map($$('.faner button[data-fane]').filter((b) => !['planer', 'hjem'].includes(b.dataset.fane) && !sk.faner.has(b.dataset.fane) && !sk.underfaner.has(b.dataset.under)).map((b) => { const n = faneNokkel(b.dataset.fane, b.dataset.under); return [n, [n, b.querySelector('span')?.textContent || b.title]]; })).values()];
+  el.innerHTML = START.startsideHtml({ meg, S, iAar: IAAR, alleFaner, kompakt: lesLs(KOMPAKT_LS, '0') === '1', startHer: lesLs(START_LS, 'hjem') === 'hjem' });
+  // Nettverket for aktørene og rådgiverne: antall skogeiere, signaler og uleste meldinger.
+  const nett = $$('[data-hjem-nett]', el); if (!nett.length || !meg.registrering) return;
+  fetch(`${SYNK_API}/api/nettverk`, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return; const aktive = (d.koblinger || []).filter((k) => k.status === 'aktiv' && k.jegEr === 'aktor').length; const sig = (d.signaler || []).filter((x) => !x.interessert).length;
+    const t = [`🤝 <b>${aktive} skogeier${aktive === 1 ? '' : 'e'}</b> i nettverket ditt.`, sig ? `${sig} skogeier${sig === 1 ? '' : 'e'} i fylket mangler innkjøper eller entreprenør.` : '', d.ulest ? `<b>${d.ulest} ulest${d.ulest === 1 ? '' : 'e'} melding${d.ulest === 1 ? '' : 'er'}.</b>` : '', d.forespørsler ? `<b>${d.forespørsler} ny${d.forespørsler === 1 ? '' : 'e'} forespørsel${d.forespørsler === 1 ? '' : 'er'}.</b>` : ''].filter(Boolean).join(' ');
+    for (const p of nett) { p.innerHTML = `${t} <a href="#" data-gaa="nettverk">Åpne nettverket ›</a>`; p.hidden = false; }
+  }).catch(() => {});
+}
+document.addEventListener('change', (e) => {
+  const k = e.target.closest('[data-hjem]'); if (!k) return;
+  if (k.dataset.hjem === 'kompakt') { skrivLs(KOMPAKT_LS, k.checked ? '1' : '0'); brukMeny(); melding(k.checked ? 'Menyen viser nå bare verktøyene for rollen din. Resten finner du under «Alle verktøy» på startsiden.' : 'Menyen viser alle verktøyene igjen.'); }
+  if (k.dataset.hjem === 'start') skrivLs(START_LS, k.checked ? 'hjem' : 'kart');
+});
+document.addEventListener('click', (e) => { if (e.target.closest('[data-hjem="profil"]')) { e.preventDefault(); $('[data-profil-knapp]')?.click(); } });
+for (const h of ['skogiq-innlogget', 'skogiq-profil']) window.addEventListener(h, () => { brukMeny(); tegnHjem(); });
+
 // Marker aktiv knapp i menylinja (fane, eller fane:underfane for Skifteplan).
 function merkAktiv(navn, under = null) {
   $$('.faner button[data-fane]').forEach((b) => b.classList.toggle('aktiv', b.dataset.fane === navn && (!b.dataset.under || b.dataset.under === under)));
@@ -1028,6 +1061,7 @@ function visFane(navn, { under = null } = {}) {
   if (navn === 'planer') { tegnPlanListe(); lastKommuner(); }
   merkAktiv(navn, navn === 'skifteplan' ? (under || skifteplanVisning?.aktivUnderfane?.()) : null);
   if (/oversikt$/.test(navn)) tegnOmrader();
+  if (navn === 'hjem') tegnHjem();
   $('.panel-innhold').scrollTop = 0;
   if (erMobil() && $('#panel').dataset.ark === 'lav') settArk('halv');
   if (!erMobil() && document.body.classList.contains('panel-skjult')) $('#panelLukk').click();
@@ -4194,6 +4228,7 @@ async function start() {
   if (!lagret) lagreSnart();
   tegnPlanListe();
   if (!S.bestand.length) visFane('planer');
+  else if (lesLs(START_LS, 'hjem') === 'hjem' && !location.hash) visFane('hjem'); // 🏠 startsiden per rolle
   sikreKantsone(); // 💧 kantsone mot vann for planer som mangler den
   setTimeout(() => sporDriftOmNodvendig(), 4000);
   setTimeout(() => (S.satAvvikVenter ? sjekkNyPlan() : sjekkNyeBilder()), 5000); // 🛰 nyere satellittbilder enn sist?

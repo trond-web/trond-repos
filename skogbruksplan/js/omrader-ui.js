@@ -13,13 +13,13 @@ import { fmt } from './charts.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n0 = (x) => fmt(Math.round(x || 0), 0);
 const n1 = (x) => fmt(x || 0, 1);
-const kpi = (verdi, etikett, under = '', lenke = '') => `<div class="kpi${lenke ? ' kpi-lenke' : ''}"${lenke ? ` data-gaa="${esc(lenke)}" role="link" tabindex="0"` : ''}><div class="verdi">${verdi}</div><div class="etikett">${etikett}</div>${under ? `<div class="under">${under}</div>` : ''}</div>`;
+export const kpi = (verdi, etikett, under = '', lenke = '') => `<div class="kpi${lenke ? ' kpi-lenke' : ''}"${lenke ? ` data-gaa="${esc(lenke)}" role="link" tabindex="0"` : ''}><div class="verdi">${verdi}</div><div class="etikett">${etikett}</div>${under ? `<div class="under">${under}</div>` : ''}</div>`;
 const NIV = { avvik: '✕', varsel: '!', info: 'i' };
 const FARGE = { avvik: 'var(--critical)', varsel: '#c77800', info: 'var(--accent)' };
 const funnListe = (funn, maks = 5) => funn.slice(0, maks).map((x) => `<div class="sp-funn" style="--farge:${FARGE[x.nivaa] || FARGE.info}"><i>${NIV[x.nivaa] || 'i'}</i><div><b>${esc(x.tittel)}</b>${x.tekst ? `<div class="hint">${esc(x.tekst)}</div>` : ''}</div></div>`).join('');
 const sorterFunn = (f) => f.filter((x) => x.nivaa !== 'ok').sort((a, b) => ['avvik', 'varsel', 'info'].indexOf(a.nivaa) - ['avvik', 'varsel', 'info'].indexOf(b.nivaa));
 // Snarveier: rutenett med knapper til fanene i området.
-const snarveier = (liste) => `<div class="omr-snarveier">${liste.map(([gaa, ikon, navn, tekst]) => `<button type="button" class="omr-snarvei" data-gaa="${esc(gaa)}"><span class="omr-ikon" aria-hidden="true">${ikon}</span><span><b>${esc(navn)}</b><span class="hint">${esc(tekst)}</span></span></button>`).join('')}</div>`;
+export const snarveier = (liste) => `<div class="omr-snarveier">${liste.map(([gaa, ikon, navn, tekst]) => `<button type="button" class="omr-snarvei" data-gaa="${esc(gaa)}"><span class="omr-ikon" aria-hidden="true">${ikon}</span><span><b>${esc(navn)}</b><span class="hint">${esc(tekst)}</span></span></button>`).join('')}</div>`;
 const trygt = (f, reserve = null) => { try { return f(); } catch (e) { console.warn(e); return reserve; } };
 const planAar = (S, iAar) => Number(S?.skifteplan?.aar) || iAar;
 
