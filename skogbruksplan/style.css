@@ -2292,3 +2292,27 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 .lp-bvo td .knapp { margin-top: 4px; }
 .lp-bvo tr.lp-anbefalt td { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .lp-lenke { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* 🏠 Startside per rolle (js/startside.js) */
+.hjem { display: grid; gap: 16px; }
+.hjem-topp h2 { margin: 0 0 4px; font-size: 22px; }
+.hjem-topp p { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hjem-pille { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--text); font-weight: 600; }
+.hjem-aar, .hjem-rolle { display: grid; gap: 8px; }
+.hjem-aar h3, .hjem-rolle h3 { margin: 0; font-size: 16px; }
+.hjem-rolle > p.hint { margin: -4px 0 2px; }
+.hjem-aar .kpi-rad { margin-bottom: 4px; }
+.hjem-liste { display: grid; gap: 6px; }
+.hjem-rad { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-left: 4px solid var(--farge, var(--accent)); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.hjem-rad:hover { background: var(--surface-2); }
+.hjem-rad > i { font-style: normal; font-size: 20px; flex: none; }
+.hjem-rad > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.hjem-rad .hint { font-size: 12.5px; }
+.hjem-pil { color: var(--text-2); font-size: 20px; }
+.hjem-nett { margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-2); }
+.hjem-rolle .omr-snarveier { margin-bottom: 0; }
+a.omr-snarvei { text-decoration: none; }
+.hjem-alle summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.hjem-alle-liste { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
+.hjem-valg { display: grid; gap: 6px; font-size: 13px; color: var(--text-2); border-top: 1px solid var(--border); padding-top: 10px; }
+.hjem-valg label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
