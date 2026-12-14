@@ -951,10 +951,11 @@ const visStart = () => visFane(MENY[omrade]?.start || 'oversikt');
 function brukMeny() {
   const synlige = synligeOmrader(S); if (!synlige.includes(omrade)) omrade = synlige[0];
   $$('.omrader [data-omrade]').forEach((b) => { b.hidden = !synlige.includes(b.dataset.omrade); const er = b.dataset.omrade === omrade; b.classList.toggle('aktiv', er); b.setAttribute('aria-selected', String(er)); });
-  const sk = driftSkjulte(S); const liste = MENY[omrade].faner;
+  const sk = driftSkjulte(S); const liste = MENY[omrade].faner; const rolleAlltid = alltidForRolle();
   $$('.faner button[data-fane]').forEach((b) => {
     const f = b.dataset.fane; const n = faneNokkel(f, b.dataset.under); const felles = FELLES_FANER.indexOf(f);
     const i = liste.indexOf(n);
+    if (rolleAlltid.has(f)) { b.hidden = false; b.style.order = 100; return; } // 🏠 rollens faste faner (startside.js ALLTID)
     b.hidden = sk.faner.has(f) || sk.underfaner.has(b.dataset.under) || (felles < 0 && i < 0) || (felles < 0 && kompaktSkjuler(f));
     b.style.order = felles === 0 ? -10 : felles === 1 ? -9 : felles > 0 ? 100 + felles : i;
   });
@@ -967,6 +968,7 @@ function brukMeny() {
 const KOMPAKT_LS = 'skogiq-kompakt-meny'; const START_LS = 'skogiq-start';
 const lesLs = (k, std) => { try { return localStorage.getItem(k) ?? std; } catch { return std; } };
 const skrivLs = (k, v) => { try { localStorage.setItem(k, v); } catch { /* privat modus */ } };
+function alltidForRolle() { const { roller, valgt } = START.rollerFor(innloggetBruker()); return valgt ? START.alltidFaner(roller) : new Set(); }
 function kompaktSkjuler(fane) {
   if (lesLs(KOMPAKT_LS, '0') !== '1') return false;
   const { roller, valgt } = START.rollerFor(innloggetBruker()); if (!valgt) return false;
@@ -976,7 +978,7 @@ function tegnHjem() {
   const el = $('#hjemInnhold'); if (!el || $('#fane-hjem').hidden) return;
   const meg = innloggetBruker() || {};
   const sk = driftSkjulte(S);
-  const alleFaner = [...new Map($$('.faner button[data-fane]').filter((b) => !['planer', 'hjem'].includes(b.dataset.fane) && !sk.faner.has(b.dataset.fane) && !sk.underfaner.has(b.dataset.under)).map((b) => { const n = faneNokkel(b.dataset.fane, b.dataset.under); return [n, [n, b.querySelector('span')?.textContent || b.title]]; })).values()];
+  const alleFaner = [...new Map($$('.faner button[data-fane]').filter((b) => !['planer', 'hjem'].includes(b.dataset.fane) && (alltidForRolle().has(b.dataset.fane) || !sk.faner.has(b.dataset.fane)) && !sk.underfaner.has(b.dataset.under)).map((b) => { const n = faneNokkel(b.dataset.fane, b.dataset.under); return [n, [n, b.querySelector('span')?.textContent || b.title]]; })).values()];
   el.innerHTML = START.startsideHtml({ meg, S, iAar: IAAR, alleFaner, kompakt: lesLs(KOMPAKT_LS, '0') === '1', startHer: lesLs(START_LS, 'hjem') === 'hjem' });
   // Nettverket for aktørene og rådgiverne: antall skogeiere, signaler og uleste meldinger.
   const nett = $$('[data-hjem-nett]', el); if (!nett.length || !meg.registrering) return;
@@ -1030,9 +1032,10 @@ function visFane(navn, { under = null } = {}) {
     if (!under) under = omrade === 'husdyr' ? (naa.startsWith('husdyr') ? naa : 'husdyr') : (naa.startsWith('husdyr') ? 'skifter' : naa);
     if (driftSkjulte(S).underfaner.has(under)) under = null;
   }
-  if (driftSkjulte(S).faner.has(navn)) navn = MENY[omrade]?.start || 'oversikt'; // 🧭 fanen hører til et driftsområde som er slått av
-  if (driftSkjulte(S).faner.has(navn)) navn = 'gardsoversikt';
-  const o = omradeFor(navn, under); if (o && o !== omrade) settOmrade(o);
+  const rolleFane = alltidForRolle().has(navn); // 🏠 rollens faste faner gjelder i alle områdene
+  if (!rolleFane && driftSkjulte(S).faner.has(navn)) navn = MENY[omrade]?.start || 'oversikt'; // 🧭 fanen hører til et driftsområde som er slått av
+  if (!rolleFane && driftSkjulte(S).faner.has(navn)) navn = 'gardsoversikt';
+  const o = rolleFane ? null : omradeFor(navn, under); if (o && o !== omrade) settOmrade(o);
   const hk = $('#panelHjelp'); if (hk) hk.dataset.hjelp = HJELP_FOR_FANE[navn] || 'kom-i-gang';
   registrerBruk('fane', navn); // bruksstatistikk for administrator (innlogging.js)
   if (deling && navn !== 'bestand') stoppDeling();

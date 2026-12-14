@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.94.1 – 🗺️ Kommuneanalysen alltid tilgjengelig for innkjøpere (2026-12-14)
+
+*Forbedret.* Innkjøpere og offentlige brukere har nå Kommune fast i menyen, i alle områdene (Skog, Jord, Husdyr og Gården) og også når skog er slått av som driftsområde i planen som er åpen. Kommuneanalysen åpnes uten at området i menyen byttes.
+
 ## 2.94.0 – 🏠 Ny startside tilpasset rollen din (2026-12-14)
 
 *Nytt.* SkogIQ åpner nå på en startside som passer rollen din. Skogeiere får «Hva bør jeg gjøre i år?», med forsinkede tiltak, tiltakene i år og neste år, søknadsfrister for tilskudd og verdien av hogstmoden skog, og trykk på en linje for å gå rett til fanen. Entreprenører, innkjøpere, rådgivere og offentlige brukere får sine viktigste verktøy først, og aktørene ser skogeierne og meldingene i nettverket. Har du flere roller, vises alle. Alle verktøyene ligger under «Alle verktøy». Du kan velge at menyen bare viser verktøyene for rollen din, og om SkogIQ skal åpne på startsiden eller kartet. Rollene endrer du i Min profil.

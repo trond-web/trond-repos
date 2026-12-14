@@ -37,6 +37,10 @@ export function rollerFor(meg) {
   const r = (meg?.roller?.length ? meg.roller : meg?.profil?.roller || []).filter((x) => ROLLER[x]);
   return { roller: r.length ? REKKEFOLGE.filter((x) => r.includes(x)) : ['skogeier'], valgt: r.length > 0 };
 }
+// Faner som alltid er i menyen for rollen, i alle områdene og uavhengig av driftsområdene i den åpne planen.
+// Kommuneanalysen er hovedverktøyet for innkjøpere og offentlige brukere, og er ikke knyttet til egen eiendom.
+export const ALLTID = { innkjoper: ['kommune'], offentlig: ['kommune'] };
+export const alltidFaner = (roller) => new Set(roller.flatMap((r) => ALLTID[r] || []));
 // Fanene som hører til rollene (kompakt meny). Fellesfanene (planer, hjem, nettverk, ai, data) vises alltid.
 export const kjerneFaner = (roller) => new Set(roller.flatMap((r) => ROLLER[r]?.faner || []));
 
