@@ -28,7 +28,7 @@ export const INTERNE = [
   ['GET/POST', '/api/kontroller …', 'Felt', 'Droneoppdrag og kontroll (kode)', 'kode'], ['POST', '/api/kobling', 'Felt', 'Koble kontroller med kode', 'kode'],
   ['GET/POST', '/api/jd/…', 'John Deere', 'Operations Center: innlogging, organisasjoner, skifter, operasjoner, filer', 'økt'],
   ['GET', '/api/nve/…', 'Fagdata', 'Vær- og flomdata fra NVE (mellomledd)', 'åpen'],
-  ['GET', '/api/admin/oversikt', 'Admin', 'Brukere og bruksstatistikk', 'admin'], ['POST', '/api/admin/bruker', 'Admin', 'Endre bruker (roller, sperring, lenke)', 'admin'],
+  ['GET', '/api/admin/oversikt', 'Admin', 'Brukere og bruksstatistikk', 'admin'], ['POST', '/api/admin/bruker', 'Admin', 'Endre eller invitere bruker (roller, sperring, lenke, midlertidig passord)', 'admin'],
   ['GET/PUT', '/api/admin/tilbakemelding …', 'Admin', 'Tilbakemeldinger og svar', 'admin'], ['GET/POST', '/api/admin/backup …', 'Admin', 'Sikkerhetskopier', 'admin'],
   ['GET/POST/DELETE', '/api/admin/apinokler …', 'Admin', 'API-nøkler og logg over API-kall', 'admin'],
 ];

@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.93.0 – ✉ Inviter brukere med midlertidig passord (2026-12-14)
+
+*Nytt.* Administratorer kan nå invitere brukere fra adminsiden med «➕ Inviter bruker». Du velger brukernavn (e-postadresse eller et kort brukernavn), navn og roller, og SkogIQ lager et tilfeldig midlertidig passord, eller du skriver et selv. Passordet vises bare én gang og kan kopieres som en ferdig melding eller sendes på e-post. Første gang brukeren logger inn, må hen velge sitt eget passord og godta vilkårene. Det midlertidige passordet gjelder i 7 dager og gir ingen tilgang før det er byttet. Brukerlista viser hvem som er invitert og venter, og «Nytt midlertidig passord» lager et nytt for en bruker som har glemt passordet eller ikke rakk å logge inn. Personvernerklæringen (versjon 1.36) beskriver invitasjonen.
+
 ## 2.92.0 – 🚗 Avstand til bilvei i SkogIQ Felt (2026-12-14)
 
 *Nytt.* SkogIQ Felt viser nå hvor langt det er til nærmeste bilvei. Når GPS-en er på, viser stripa øverst «🚗 220 m til bilvei mot sør», farget grønt under 150 m, gult opp til 500 m og rødt over det. Trykk på linja for å tegne veien dit i kartet. Hvert bestand viser også avstanden fra midten av bestandet, med varsel om lang terrengtransport over 500 m og knappen «Vis veien i kartet». Avstanden er i luftlinje til bilveiene i planen og veinettet fra NVDB (Statens vegvesen) rundt eiendommen. Veinettet lagres på enheten, så avstanden virker også uten dekning. Traktorveier og planlagte veier regnes ikke med.

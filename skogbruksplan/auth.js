@@ -25,6 +25,9 @@ const lik = (a, b) => timingSafeEqual(createHash('sha256').update(String(a)).dig
 export const GYLDIG_BRUKERNAVN = /^[a-z0-9][a-z0-9._-]{2,31}$/; // eldre brukernavn (f.eks. administratoren fra APP_BRUKER)
 export const GYLDIG_EPOST = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const RESET_MS = 60 * 60 * 1000; const RESET_ADMIN_MS = 24 * 3600 * 1000;
+export const INVITASJON_DAGER = 7; // så lenge et midlertidig passord fra administrator gjelder
+// Midlertidig passord: 12 tegn uten tegn som er lette å forveksle (0/O, 1/l/I), i grupper på fire.
+export function lagMidlertidigPassord() { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; const r = randomBytes(12); return [0, 4, 8].map((i) => [...r.subarray(i, i + 4)].map((x) => a[x % a.length]).join('')).join('-'); }
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 export const MIN_PASSORD = 8;
 // Profilfelt og maks lengde. Rollen brukes til å tilpasse løsningen (skogeier, bonde, rådgiver, entreprenør).
@@ -127,7 +130,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       let o; try { o = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')); } catch { return null; }
       if (!(o.exp > naa())) return null;
       if (!store) return o.u === bruker ? o : null;
-      const b = store.hent(o.u); return b && !b.sperret && (b.pv || 0) === (o.pv || 0) ? o : null;
+      const b = store.hent(o.u); return b && !b.sperret && !b.midlertidig && (b.pv || 0) === (o.pv || 0) ? o : null;
     },
     // Høyst 10 feil passord per IP-adresse på 15 minutter.
     sperret(ip) { const t = naa(); const l = (feil.get(ip) || []).filter((x) => t - x < 15 * 60000); feil.set(ip, l); return l.length >= 10; },
@@ -136,7 +139,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       const navn = String(b || '').trim().toLowerCase();
       let ok = false; let blokkert = false;
       let funnet = null;
-      if (store) { const x = finn(navn); ok = !!x && riktigPassord(String(p || ''), x); if (ok && x.sperret) { ok = false; blokkert = true; } if (ok) { funnet = x.navn; store.lagre({ ...x, sistInnlogget: naa(), innlogginger: (x.innlogginger || 0) + 1 }); } }
+      if (store) { const x = finn(navn); ok = !!x && riktigPassord(String(p || ''), x); if (ok && x.sperret) { ok = false; blokkert = true; } if (ok && x.midlertidig) return { ok: true, maaBytte: true, utlopt: !(x.midlertidig.exp > naa()), bruker: x.navn, navn: x.visning || x.navn }; if (ok) { funnet = x.navn; store.lagre({ ...x, sistInnlogget: naa(), innlogginger: (x.innlogginger || 0) + 1 }); } }
       else ok = aktiv && lik(navn, bruker.toLowerCase()) && lik(String(p || ''), passord);
       if (!ok && !blokkert) { feil.get(ip).push(naa()); if (feil.size > 10000) feil.delete(feil.keys().next().value); }
       return { ok, blokkert, bruker: ok ? (store ? funnet : bruker) : null };
@@ -195,8 +198,48 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       const b = token ? store.finnReset(sha(token)) : null;
       if (!b || !(b.reset.exp > naa())) return { feil: 'Lenken er ugyldig eller utløpt – be om en ny', status: 400 };
       if (String(nytt || '').length < MIN_PASSORD) return { feil: `Passordet må ha minst ${MIN_PASSORD} tegn`, status: 400 };
-      const { reset, glemt, ...rest } = b; if (b.sperret) return { feil: 'Brukeren er sperret. Kontakt administrator.', status: 403 };
+      const { reset, glemt, midlertidig, ...rest } = b; if (b.sperret) return { feil: 'Brukeren er sperret. Kontakt administrator.', status: 403 };
       store.lagre({ ...rest, ...hashPassord(nytt), pv: (b.pv || 0) + 1 });
+      return { ok: true, bruker: b.navn };
+    },
+    // Administrator inviterer en bruker med brukernavn (e-post eller kort brukernavn) og et midlertidig passord. Brukeren
+    // må velge sitt eget passord ved første innlogging, og godta vilkårene. Det midlertidige passordet gjelder i
+    // INVITASJON_DAGER dager og gir ingen økt før det er byttet.
+    inviter(adminU, { bruker: b, navn, roller, passord: p } = {}) {
+      if (!store) return { feil: 'Invitasjon krever at registrering er slått på (APP_REGISTRERING)', status: 400 };
+      if (!erAdmin(adminU)) return { feil: 'Bare for administrator', status: 403 };
+      const u = String(b || '').trim().toLowerCase();
+      const epost = GYLDIG_EPOST.test(u);
+      if (u.length > 120 || !(epost || GYLDIG_BRUKERNAVN.test(u))) return { feil: 'Skriv en e-postadresse, eller et brukernavn på 3–32 tegn (a–z, 0–9, punktum, bindestrek, understrek)', status: 400 };
+      if (admins.has(u)) return { feil: 'Brukernavnet er reservert', status: 403 };
+      if (finn(u)) return { feil: 'Brukeren finnes allerede. Velg «Nytt midlertidig passord» i brukerlista.', status: 409 };
+      const rr = rensRoller(roller); if (!rr.length) return { feil: 'Velg minst én rolle', status: 400 };
+      const pw = p ? String(p) : lagMidlertidigPassord(); if (pw.length < MIN_PASSORD) return { feil: `Passordet må ha minst ${MIN_PASSORD} tegn`, status: 400 };
+      const t = naa(); const exp = t + INVITASJON_DAGER * DAG;
+      store.lagre({ navn: u, visning: tekst(navn, 80) || u.split('@')[0], epost: epost ? u : '', ...hashPassord(pw), pv: 0, rolle: 'bruker', sperret: false, opprettet: t, innlogginger: 0, profil: { roller: rr }, midlertidig: { exp, av: String(adminU).toLowerCase(), tid: t }, invitertAv: String(adminU).toLowerCase() });
+      return { ok: true, bruker: u, passord: pw, utloper: exp };
+    },
+    // Nytt midlertidig passord for en bruker som finnes (glemt passord uten e-post, eller utløpt invitasjon).
+    nyttMidlertidig(adminU, u, p) {
+      const b = store?.hent(u); if (!b) return { feil: 'Finner ikke brukeren', status: 404 };
+      if (b.navn === String(adminU).toLowerCase()) return { feil: 'Bytt ditt eget passord i Min profil', status: 400 };
+      const tilgang = this.kanEndre(adminU, b.navn, 'lenke'); if (tilgang.feil) return tilgang;
+      const pw = p ? String(p) : lagMidlertidigPassord(); if (pw.length < MIN_PASSORD) return { feil: `Passordet må ha minst ${MIN_PASSORD} tegn`, status: 400 };
+      const t = naa(); const exp = t + INVITASJON_DAGER * DAG; const { reset, glemt, ...rest } = b;
+      store.lagre({ ...rest, ...hashPassord(pw), pv: (b.pv || 0) + 1, midlertidig: { exp, av: String(adminU).toLowerCase(), tid: t } });
+      return { ok: true, bruker: b.navn, passord: pw, utloper: exp };
+    },
+    // Første innlogging med midlertidig passord: brukeren velger sitt eget (kontrolleres mot det midlertidige først).
+    byttMidlertidig(u, gammelt, nytt) {
+      const b = store?.hent(u); if (!b?.midlertidig) return { feil: 'Ingen midlertidig passord å bytte', status: 400 };
+      if (!riktigPassord(String(gammelt || ''), b)) return { feil: 'Feil brukernavn eller passord', status: 401 };
+      if (!(b.midlertidig.exp > naa())) return { feil: 'Det midlertidige passordet er utløpt. Be administrator om et nytt.', status: 403 };
+      const n = String(nytt || '');
+      if (n.length < MIN_PASSORD) return { feil: `Passordet må ha minst ${MIN_PASSORD} tegn`, status: 400 };
+      if (riktigPassord(n, b)) return { feil: 'Velg et annet passord enn det midlertidige', status: 400 };
+      if (n.toLowerCase().includes(b.navn.split('@')[0])) return { feil: 'Passordet kan ikke inneholde brukernavnet ditt', status: 400 };
+      const { midlertidig, ...rest } = b; const t = naa();
+      store.lagre({ ...rest, ...hashPassord(n), pv: (b.pv || 0) + 1, sistInnlogget: t, innlogginger: (b.innlogginger || 0) + 1 });
       return { ok: true, bruker: b.navn };
     },
     // Administrator lager lenke for nytt passord (gyldig 24 timer) når e-post ikke er satt opp.
@@ -283,7 +326,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       return {
         permanent: store.permanent, totalt: store.alle().length, aktiveIdag: (store.data.bruk[iDag] && Object.keys(store.data.bruk[iDag]).length) || 0, aktive7: aktiveSiden(7), aktive30: aktiveSiden(30),
         dager: dagRader, faner,
-        brukere: store.alle().map((b) => ({ ...offentlig(b), ...(ekstraBruker ? ekstraBruker(b.navn) : {}), profil: b.profil || null, rolle: b.rolle, sperret: !!b.sperret, glemt: b.glemt || null, opprettet: b.opprettet, sistInnlogget: b.sistInnlogget || null, sistAktiv: b.sistAktiv || null, innlogginger: b.innlogginger || 0, ...(perBruker[b.navn] ? { aktiveDager: perBruker[b.navn].dager, sider: perBruker[b.navn].s, kall: perBruker[b.navn].k, minutter: perBruker[b.navn].m, faner: perBruker[b.navn].f } : { aktiveDager: 0, sider: 0, kall: 0, minutter: 0, faner: {} }) })).sort((a, b) => (b.sistAktiv || 0) - (a.sistAktiv || 0)),
+        brukere: store.alle().map((b) => ({ ...offentlig(b), ...(ekstraBruker ? ekstraBruker(b.navn) : {}), profil: b.profil || null, rolle: b.rolle, sperret: !!b.sperret, glemt: b.glemt || null, invitert: b.midlertidig ? { utloper: b.midlertidig.exp, utlopt: !(b.midlertidig.exp > naa()) } : null, opprettet: b.opprettet, sistInnlogget: b.sistInnlogget || null, sistAktiv: b.sistAktiv || null, innlogginger: b.innlogginger || 0, ...(perBruker[b.navn] ? { aktiveDager: perBruker[b.navn].dager, sider: perBruker[b.navn].s, kall: perBruker[b.navn].k, minutter: perBruker[b.navn].m, faner: perBruker[b.navn].f } : { aktiveDager: 0, sider: 0, kall: 0, minutter: 0, faner: {} }) })).sort((a, b) => (b.sistAktiv || 0) - (a.sistAktiv || 0)),
       };
     },
     // Hvem kan gjøre hva med hvem (adminsiden). Gjelder også «lenke» (passordlenke), som ellers kunne gitt tilgang til
@@ -357,6 +400,11 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
       if (r.sperret) return json(429, { feil: 'For mange forsøk – vent 15 minutter' });
       if (r.blokkert) return json(403, { feil: 'Brukeren er sperret. Kontakt administrator.' });
       if (!r.ok) return json(401, { feil: 'Feil brukernavn eller passord' });
+      if (r.maaBytte) {
+        if (r.utlopt) return json(403, { feil: 'Det midlertidige passordet er utløpt. Be administrator om et nytt.' });
+        if (!b.nytt) return json(200, { maaBytte: true, bruker: r.bruker, navn: r.navn, token: null });
+        const x = inn.byttMidlertidig(r.bruker, b.passord, b.nytt); if (x.feil) return json(x.status || 400, { feil: x.feil, maaBytte: true });
+      }
       inn.bruk(r.bruker, 'side'); return loggInn(r.bruker);
     }
     if (sti === '/api/registrer') { const r = inn.registrer(ip(req), b); if (r.feil) return json(r.status || 400, { feil: r.feil }); return loggInn(r.bruker, 201); }
@@ -371,6 +419,8 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
     if (sti === '/api/bruk') { if (['aktiv', 'fane'].includes(b.type)) inn.bruk(okt.u, b.type, b.detalj); return json(200, { ok: true }); }
     if (sti === '/api/admin/bruker') {
       if (!inn.erAdmin(okt.u)) return json(403, { feil: 'Bare for administrator' });
+      if (b.handling === 'inviter') { const r = inn.inviter(okt.u, b); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(201, r); }
+      if (b.handling === 'midlertidig') { const r = inn.nyttMidlertidig(okt.u, b.bruker, b.passord); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
       if (b.handling === 'lenke') { const t = inn.lager?.hent(b.bruker) ? inn.kanEndre(okt.u, inn.lager.hent(b.bruker).navn, 'lenke') : { ok: true }; if (t.feil) return json(t.status || 403, { feil: t.feil }); const r = inn.adminLenke(b.bruker); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, { ok: true, lenke: resetLenke(req, r.token), epost: r.epost, navn: r.navn }); }
       const r = inn.endreBruker(okt.u, b.bruker, b.handling); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, { ok: true });
     }

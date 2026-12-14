@@ -62,12 +62,12 @@ function vis(d) {
     <div class="kort"><h2>Bruk per dag</h2>${graf(d.dager)}</div>
     <div class="kort"><h2>Mest brukte moduler</h2>${faner.length ? `<div class="moduler">${faner.slice(0, 16).map(([f, n]) => `<div><span>${esc(FANER[f] || f)}</span><i style="width:${Math.max(2, (n / fMaks) * 100)}%"></i><span class="hint">${tall(n)}</span></div>`).join('')}</div>` : '<p class="hint">Ingen modulbruk registrert i perioden.</p>'}</div>
     <div class="kort"><h2>Roller</h2><div class="roller-oversikt">${Object.entries(ROLLENAVN).map(([k, n]) => `<div><b>${tall(d.brukere.filter((b) => (b.roller || b.profil?.roller || []).includes(k)).length)}</b><span>${esc(n)}</span></div>`).join('')}<div><b>${tall(d.brukere.filter((b) => !(b.roller || b.profil?.roller || []).length).length)}</b><span>uten rolle</span></div></div><p class="hint">En bruker kan ha flere roller. Brukere uten rolle blir bedt om å velge ved neste innlogging.</p></div>
-    <div class="kort"><h2>Brukere (${d.brukere.length})</h2><div class="tabell"><table>
+    <div class="kort"><h2 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Brukere (${d.brukere.length}) <button type="button" data-inviter>➕ Inviter bruker</button></h2><div class="tabell"><table>
       <thead><tr><th>Bruker</th><th>Registrert</th><th>Sist aktiv</th><th class="t">Innlogginger</th><th class="t">Aktive dager</th><th class="t">Aktiv tid</th><th class="t">Sider</th><th class="t">Planer i skyen</th><th>Mest brukt</th><th></th></tr></thead>
       <tbody>${d.brukere.map((b) => { const mest = Object.entries(b.faner || {}).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([f]) => FANER[f] || f).join(', '); return `<tr>
-        <td class="navn"><b>${esc(b.navn)}</b> ${b.hovedadmin ? '<span class="pille admin" title="Satt på serveren (APP_BRUKER/APP_ADMIN). Kan gi og fjerne administratorrettigheter.">hovedadmin</span>' : b.admin ? '<span class="pille admin" title="Utnevnt av en hovedadministrator">admin</span>' : ''}${(b.roller || b.profil?.roller || []).map((r) => ` <span class="pille rolle">${esc(ROLLENAVN[r] || r)}</span>`).join('')}${(b.roller || b.profil?.roller || []).length ? '' : ' <span class="pille ingen-rolle" title="Blir bedt om å velge rolle ved neste innlogging">uten rolle</span>'}${b.sperret ? ' <span class="pille sperret">sperret</span>' : ''}${b.glemt ? ` <span class="pille glemt" title="Ba om nytt passord ${dato(b.glemt)}">🔑 ber om nytt passord</span>` : ''}<br><span class="hint">${esc(b.bruker)}${b.epost && b.epost !== b.bruker ? ` · <a href="mailto:${esc(b.epost)}">${esc(b.epost)}</a>` : ''}</span>${b.profil ? `<br><span class="hint">${[b.profil.rolle && ROLLE[b.profil.rolle], b.profil.foretak, b.profil.kommune, b.profil.telefon && `<a href="tel:${esc(b.profil.telefon.replace(/\s/g, ''))}">${esc(b.profil.telefon)}</a>`].filter(Boolean).map((x) => (x.startsWith('<a') ? x : esc(x))).join(' · ')}</span>` : ''}</td>
+        <td class="navn"><b>${esc(b.navn)}</b> ${b.hovedadmin ? '<span class="pille admin" title="Satt på serveren (APP_BRUKER/APP_ADMIN). Kan gi og fjerne administratorrettigheter.">hovedadmin</span>' : b.admin ? '<span class="pille admin" title="Utnevnt av en hovedadministrator">admin</span>' : ''}${(b.roller || b.profil?.roller || []).map((r) => ` <span class="pille rolle">${esc(ROLLENAVN[r] || r)}</span>`).join('')}${(b.roller || b.profil?.roller || []).length ? '' : ' <span class="pille ingen-rolle" title="Blir bedt om å velge rolle ved neste innlogging">uten rolle</span>'}${b.sperret ? ' <span class="pille sperret">sperret</span>' : ''}${b.invitert ? (b.invitert.utlopt ? ` <span class="pille sperret" title="Lag et nytt midlertidig passord">✉ invitasjonen er utløpt</span>` : ` <span class="pille glemt" title="Har ikke logget inn ennå. Det midlertidige passordet gjelder til ${dato(b.invitert.utloper)}">✉ invitert – venter på første innlogging</span>`) : ''}${b.glemt ? ` <span class="pille glemt" title="Ba om nytt passord ${dato(b.glemt)}">🔑 ber om nytt passord</span>` : ''}<br><span class="hint">${esc(b.bruker)}${b.epost && b.epost !== b.bruker ? ` · <a href="mailto:${esc(b.epost)}">${esc(b.epost)}</a>` : ''}</span>${b.profil ? `<br><span class="hint">${[b.profil.rolle && ROLLE[b.profil.rolle], b.profil.foretak, b.profil.kommune, b.profil.telefon && `<a href="tel:${esc(b.profil.telefon.replace(/\s/g, ''))}">${esc(b.profil.telefon)}</a>`].filter(Boolean).map((x) => (x.startsWith('<a') ? x : esc(x))).join(' · ')}</span>` : ''}</td>
         <td>${dato(b.opprettet)}</td><td>${tid(b.sistAktiv)}</td><td class="t">${tall(b.innlogginger)}</td><td class="t">${tall(b.aktiveDager)}</td><td class="t">${timer(b.minutter)}</td><td class="t">${tall(b.sider)}</td><td class="t">${b.sky ? `${tall(b.sky.antall)}<br><span class="hint">${mb(b.sky.bytes)}</span>` : '–'}</td><td class="hint">${esc(mest) || '–'}</td>
-        <td>${(() => { const deg = d.deg || {}; const selv = b.bruker === deg.bruker; const beskyttet = !selv && (b.hovedadmin || (b.admin && !deg.hovedadmin)); if (beskyttet) return `<span class="hint" title="${b.hovedadmin ? 'Hovedadministratorer styres fra serveren' : 'Bare hovedadministrator kan endre andre administratorer'}">🔒</span>`; return `<select data-bruker="${esc(b.bruker)}" aria-label="Handling for ${esc(b.bruker)}"><option value="">Handling …</option><option value="lenke">${b.glemt ? '🔑 ' : ''}Lag lenke for nytt passord</option>${selv ? '' : b.sperret ? '<option value="aapne">Åpne</option>' : '<option value="sperr">Sperr</option>'}${deg.hovedadmin && !selv ? (b.admin ? '<option value="fjern-admin">Fjern admin</option>' : '<option value="admin">Gjør til admin</option>') : ''}${selv ? '' : '<option value="slett">Slett bruker</option>'}</select>`; })()}</td></tr>`; }).join('')}</tbody></table></div>
+        <td>${(() => { const deg = d.deg || {}; const selv = b.bruker === deg.bruker; const beskyttet = !selv && (b.hovedadmin || (b.admin && !deg.hovedadmin)); if (beskyttet) return `<span class="hint" title="${b.hovedadmin ? 'Hovedadministratorer styres fra serveren' : 'Bare hovedadministrator kan endre andre administratorer'}">🔒</span>`; return `<select data-bruker="${esc(b.bruker)}" aria-label="Handling for ${esc(b.bruker)}"><option value="">Handling …</option><option value="lenke">${b.glemt ? '🔑 ' : ''}Lag lenke for nytt passord</option>${selv ? '' : `<option value="midlertidig">${b.invitert ? '✉ ' : ''}Nytt midlertidig passord</option>`}${selv ? '' : b.sperret ? '<option value="aapne">Åpne</option>' : '<option value="sperr">Sperr</option>'}${deg.hovedadmin && !selv ? (b.admin ? '<option value="fjern-admin">Fjern admin</option>' : '<option value="admin">Gjør til admin</option>') : ''}${selv ? '' : '<option value="slett">Slett bruker</option>'}</select>`; })()}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="hint">Bruken telles per bruker og dag: sidevisninger, aktiv tid (minutter med klikk eller tastetrykk) og hvilke moduler som åpnes. Planene til brukerne lagres i skyen per bruker (antall og plass vises over), men innholdet vises ikke her. Sletter du en bruker, slettes også planene i skyen.</p></div>`;
 }
 
@@ -180,12 +180,63 @@ $('#dager').addEventListener('change', last);
 document.addEventListener('change', async (e) => {
   const s = e.target.closest('[data-bruker]'); if (!s || !s.value) return;
   if (s.value === 'lenke') { s.value = ''; return lagLenke(s.dataset.bruker); }
+  if (s.value === 'midlertidig') {
+    s.value = ''; if (!confirm(`Lage et nytt midlertidig passord for ${s.dataset.bruker}? Det gamle passordet slutter å virke, brukeren logges ut og må velge nytt passord ved neste innlogging.`)) return;
+    const r = await fetch(`${API}/api/admin/bruker`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hode() }, credentials: 'same-origin', body: JSON.stringify({ bruker: s.dataset.bruker, handling: 'midlertidig' }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) { alert(j.feil || 'Klarte ikke å lage passord'); return; }
+    return visInvitasjon(j, { ny: false });
+  }
   const tekst = { sperr: 'Sperre', aapne: 'Åpne', admin: 'Gjøre til administrator (kan ikke gi admin videre)', 'fjern-admin': 'Fjerne admin for', slett: 'Slette' }[s.value];
   if (!confirm(`${tekst} ${s.dataset.bruker}?${s.value === 'slett' ? ' Brukeren og bruksstatistikken slettes.' : ''}`)) { s.value = ''; return; }
   const r = await fetch(`${API}/api/admin/bruker`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hode() }, credentials: 'same-origin', body: JSON.stringify({ bruker: s.dataset.bruker, handling: s.value }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) alert(j.feil || 'Klarte ikke å endre brukeren');
   last();
 });
+// Inviter en bruker: brukernavn (e-post eller kort navn) og et midlertidig passord som brukeren bytter ved første
+// innlogging. Passordet lages på serveren hvis feltet er tomt, og vises bare én gang her.
+const ROLLEVALG = Object.entries(ROLLENAVN);
+function inviterDialog() {
+  const d = document.createElement('dialog'); d.className = 'lenkedialog';
+  d.innerHTML = `<form method="dialog" class="inviter" style="display:grid;gap:10px">
+    <b>Inviter bruker</b>
+    <p class="hint" style="margin:0">Brukeren logger inn med brukernavnet og det midlertidige passordet, og må velge sitt eget passord og godta vilkårene ved første innlogging. Det midlertidige passordet gjelder i 7 dager.</p>
+    <label style="display:grid;gap:3px">Brukernavn <span class="hint">e-postadresse (anbefalt, gir «glemt passord») eller kort brukernavn</span><input name="bruker" required maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label style="display:grid;gap:3px">Navn <span class="hint">valgfritt</span><input name="navn" maxlength="80" autocomplete="off"></label>
+    <fieldset style="border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 12px"><legend style="font-size:13px;margin-bottom:4px">Roller</legend>${ROLLEVALG.map(([k, n]) => `<label style="font-size:13px"><input type="checkbox" name="roller" value="${k}" ${k === 'skogeier' ? 'checked' : ''} style="width:auto"> ${esc(n)}</label>`).join('')}</fieldset>
+    <label style="display:grid;gap:3px">Midlertidig passord <span class="hint">la stå tomt for å lage et tilfeldig passord (anbefalt)</span><input name="passord" minlength="8" autocomplete="new-password"></label>
+    <div class="feil" role="alert" style="color:var(--danger);font-size:13px"></div>
+    <div class="knapper"><button type="submit" class="knapp">Inviter</button><button type="button" data-lukk>Avbryt</button></div></form>`;
+  document.body.appendChild(d); d.showModal();
+  const f = d.querySelector('form');
+  d.addEventListener('click', (e) => { if (e.target.closest('[data-lukk]')) { d.close(); d.remove(); } });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); const feil = f.querySelector('.feil'); feil.textContent = '';
+    const roller = [...f.querySelectorAll('[name=roller]:checked')].map((x) => x.value); if (!roller.length) { feil.textContent = 'Velg minst én rolle.'; return; }
+    const knapp = f.querySelector('[type=submit]'); knapp.disabled = true;
+    try {
+      const r = await fetch(`${API}/api/admin/bruker`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hode() }, credentials: 'same-origin', body: JSON.stringify({ handling: 'inviter', bruker: f.bruker.value.trim().toLowerCase(), navn: f.navn.value.trim(), roller, passord: f.passord.value || undefined }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) { feil.textContent = j.feil || `Serveren svarte ${r.status}`; return; }
+      d.close(); d.remove(); visInvitasjon({ ...j, navn: f.navn.value.trim() }, { ny: true }); last();
+    } catch { feil.textContent = 'Ingen kontakt med serveren'; } finally { knapp.disabled = false; }
+  });
+}
+function visInvitasjon(j, { ny }) {
+  const adr = new URL('logginn.html', location.href).href; const utl = dato(j.utloper);
+  const tekst = `Hei${j.navn ? ` ${j.navn}` : ''}!\n\n${ny ? 'Du er invitert til SkogIQ.ai.' : 'Her er et nytt midlertidig passord til SkogIQ.ai.'} Logg inn her:\n${adr}\n\nBrukernavn: ${j.bruker}\nMidlertidig passord: ${j.passord}\n\nDu velger ditt eget passord første gang du logger inn. Det midlertidige passordet gjelder til ${utl}.\n\nHilsen`;
+  const d = document.createElement('dialog'); d.className = 'lenkedialog';
+  d.innerHTML = `<b>${ny ? '✉ Bruker invitert' : '🔑 Nytt midlertidig passord'}</b>
+    <p class="hint">Gi brukernavnet og passordet til brukeren. Passordet vises bare nå og gjelder til ${esc(utl)}. Send det gjerne på en annen kanal enn brukernavnet (f.eks. SMS).</p>
+    <label style="display:grid;gap:3px">Brukernavn<input readonly value="${esc(j.bruker)}"></label>
+    <label style="display:grid;gap:3px">Midlertidig passord<input readonly value="${esc(j.passord)}" data-pw></label>
+    <div class="knapper"><button type="button" data-kopier>Kopier melding</button>${/@/.test(j.bruker) ? `<a class="knapp" href="mailto:${encodeURIComponent(j.bruker)}?subject=${encodeURIComponent('Invitasjon til SkogIQ.ai')}&body=${encodeURIComponent(tekst)}">Send e-post</a>` : ''}<button type="button" data-lukk>Lukk</button></div>`;
+  document.body.appendChild(d); d.showModal(); d.querySelector('[data-pw]').select();
+  d.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-kopier]')) { try { await navigator.clipboard.writeText(tekst); e.target.textContent = 'Kopiert ✓'; } catch { e.target.textContent = 'Kunne ikke kopiere'; } }
+    if (e.target.closest('[data-lukk]')) { d.close(); d.remove(); last(); }
+  });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-inviter]')) inviterDialog(); });
+
 // Lenke for nytt passord (gyldig 24 timer): kopier eller send på e-post til brukeren.
 async function lagLenke(bruker) {
   const r = await fetch(`${API}/api/admin/bruker`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hode() }, credentials: 'same-origin', body: JSON.stringify({ bruker, handling: 'lenke' }) });
