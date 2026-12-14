@@ -1680,80 +1680,66 @@ function visJukselapp(){
   <div class="julehilsen ikke-print" style="background:#d62828;color:#fff;border-radius:var(--radius);padding:12px 18px;margin-top:12px;font-weight:800;font-size:1.15rem">🎄 God jul fra Lekestua! Årets beste julegave til systemet ditt: en rutine for tilgangsstyring. 🎁</div>
   <div class="rad ikke-print" style="margin:16px 0"><button class="btn sol" id="skrivUtJuks">🖨️ Skriv ut</button><a class="btn lys" href="#/">← Tilbake til Lekestua</a></div>
 
-  <div class="oppdrag"><p class="oppdrag-tittel">📋 Ditt oppdrag: lag en skriftlig rutine for tilgangsstyring for systemet ditt, og legg den i kvalitetssystemet.</p><p style="margin:.4em 0 0">Riktig person · riktig tilgang · riktig tid · spor av alt.</p></div>
+  <div class="oppdrag"><p class="oppdrag-tittel">🎒 Tre hjemmelekser</p>
+    <ol style="margin:.5em 0 0;padding-left:1.3em;font-size:1.1rem">
+      <li><b>Lag en skriftlig rutine for tilgangsstyring</b> for systemet ditt, og legg den i kvalitetssystemet. Rutinen beskriver:
+        <span style="display:block;font-weight:700">① hvilke roller som finnes · ② hvem som har tilgang til hva · ③ hvordan tilganger gis, endres og fjernes · ④ hvem som har ansvaret</span></li>
+      <li><b>Beskriv systemet i Samsvar</b> – og fyll ut feltet «Har systemet egen brukeradministrasjon? …» med innlogging, tofaktor og hvem som gir tilgang.</li>
+      <li><b>Sjekk om systemet logger</b> når tilganger gis, endres og tas bort.</li>
+    </ol>
+    <p style="margin:.6em 0 0;font-weight:800">Riktig person · riktig tilgang · riktig tid · spor av alt.</p></div>
 
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>✅ Før du gir en tilgang</h3><ul class="sjekk">
       <li>Skriftlig bestilt av nærmeste leder</li>
-      <li>Tjenstlig behov er beskrevet</li>
-      <li>Standardrolle – minst mulig</li>
+      <li>Tjenstlig behov – standardrolle, minst mulig</li>
       <li>Arbeidsdeling er ivaretatt</li>
       <li>Sluttdato for vikarer, prosjekter og eksterne</li>
-      <li>Tofaktor (MFA) er på</li>
+      <li>Tofaktor der systemet støtter det</li>
       <li>Saksnummer på rollen – og svar til bestiller</li></ul></div>
-    <div class="card"><h3>🚪 Livets gang</h3><ul class="sjekk">
-      <li><b>Starter:</b> skriftlig bestilling før dag 1, standardrolle, sluttdato ved midlertidig</li>
-      <li><b>Bytter:</b> gamle tilganger ut, nye inn</li>
-      <li><b>Slutter:</b> du stenger kontoen og fjerner rollene senest siste dag</li>
-      <li><b>Permisjon:</b> følg rutinen for deaktivering</li></ul></div>
-    <div class="card"><h3>🦸 Spesialkontoer</h3><ul class="sjekk">
-      <li>Egen admin-konto, alltid MFA</li>
-      <li>Servicekontoer har eier og formål</li>
-      <li>Leverandører: åpne ved behov, steng etterpå</li>
-      <li>Felleskontoer: nei takk</li>
-      <li>Nødtilgang kontrolleres alltid</li></ul></div>
-    <div class="card"><h3>🧹 Gjennomgang</h3><ul class="sjekk">
-      <li>Minst årlig – halvårlig for sensitive systemer og admin</li>
-      <li>Sammenlign med ansattlista</li>
-      <li>Ledere bekrefter sine ansatte</li>
-      <li>Ikke bekreftet = fjernes</li>
-      <li>Rapport til systemeier</li></ul></div>
-    <div class="card"><h3>🔍 Logg</h3><ul class="sjekk">
-      <li><b>Hjemmelekse:</b> undersøk om systemet ditt logger når tilganger gis, endres og fjernes</li>
-      <li>Ideelt: oppslag, endringer, rolleendringer og admin logges</li>
-      <li>Faste stikkprøver</li>
-      <li>Se etter: seg selv, familie, naboer, kjendiser, natt og masseoppslag</li></ul></div>
-    <div class="card" style="background:#eaf5f4"><h3>🔐 Kjenn systemet ditt</h3><ul class="sjekk">
-      <li>Autentisering = hvem er du · tilgangsstyring = hva får du gjøre</li>
-      <li>Vet hvordan brukerne logger inn: Entra, Authenticator, ID-porten eller egen pålogging</li>
-      <li>Beskriv systemet i <b>Samsvar</b> – og fyll ut feltet om brukeradministrasjon og tilgangsstyring</li>
-      <li>Ingen automatikk? Opprett, hold oversikt, endre, slett, kontroller – likt hver gang</li></ul></div>
+    <div class="card" style="background:#eaf5f4"><h3>🔐 Hoveddøra: innlogging</h3><ul class="sjekk">
+      <li><b>Autentisering</b> = hvem er du · <b>tilgangsstyring</b> = hva får du gjøre</li>
+      <li>Kjenn innloggingen i systemet ditt: Entra (kommunekontoen), Microsoft Authenticator, ID-porten eller egen pålogging</li>
+      <li>Det skal stå i Samsvar</li></ul></div>
+    <div class="card"><h3>📒 Ingen tilgangsløsning? Jobb systematisk</h3><ul class="sjekk">
+      <li><b>Opprett</b> bare etter skriftlig bestilling</li>
+      <li><b>Hold oversikt:</b> hvem, rolle, saksnummer, fra–til</li>
+      <li><b>Endre</b> ved jobbytte: gamle roller ut, nye inn</li>
+      <li><b>Slett</b> senest siste arbeidsdag</li>
+      <li><b>Kontroller</b> brukerlista mot ansattlista minst årlig</li></ul></div>
     <div class="card" style="background:#eaf5f4"><h3>🚪 Når noen slutter</h3><ul class="sjekk">
       <li>De fleste systemer har egne brukere: <b>du</b> stenger</li>
       <li>Avtal med lederne hvordan du får beskjed</li>
       <li>Steng senest siste arbeidsdag – ved konflikt straks</li>
       <li>Kommunekonto-innlogging? Rollene må fortsatt fjernes</li>
       <li>Kjenn bakdørene: felles-, test-, admin- og leverandørkontoer</li></ul></div>
-    <div class="card" style="background:#fff4cf"><h3>📋 Rutinen din beskriver</h3><p style="margin:0 0 .3em;font-size:.9rem">Arkivforskrifta § 5 b – i Gran for <b>alle</b> systemer:</p><ol style="padding-left:1.2em;margin:.3em 0">
-      <li>Hvilke roller som finnes</li><li>Hvem som har tilgang til hva</li><li>Hvordan tilganger gis, endres og fjernes</li><li>Hvem som har ansvaret</li></ol></div>
+    <div class="card"><h3>🔍 Logg – neste steg</h3><ul class="sjekk">
+      <li>Noen systemer logger tilgangsendringer selv – det varierer</li>
+      <li>Ideelt: en måte å dokumentere når tilganger gis, endres og tas bort</li>
+      <li>Bestillingen og saksnummeret er sporet ditt uansett</li></ul></div>
     <div class="card" style="background:#fdece7"><h3>🚒 Når noe går galt</h3><ol style="padding-left:1.2em;margin:.3em 0">
       <li>Steng tilgangen</li><li>Si fra og meld avvik</li><li>Sikre loggen</li><li>Vurder melding til Datatilsynet (72 t)</li><li>Vurder å varsle de berørte</li><li>Fiks årsaken – lær, ikke straff</li></ol></div>
   </div>
 
   <h2>Ordliste for travle folk 📖</h2>
   <dl class="ordliste card">
-    <dt>Tilgangsstyring (IAM)</dt><dd>Å sørge for at riktige personer har riktige tilganger til riktig tid. Altså nøkkelforvaltning med strøm.</dd>
-    <dt>Autentisering</dt><dd>Å bevise <i>hvem</i> du er (passord, tofaktor, BankID).</dd>
-    <dt>Autorisasjon</dt><dd>Hva du får <i>lov</i> til når du først er inne (rollene dine).</dd>
-    <dt>MFA / tofaktor</dt><dd>Noe du vet (passord) + noe du har (telefon, kodebrikke). Som en dør med to låser.</dd>
-    <dt>Rollebasert tilgang (RBAC)</dt><dd>Tilganger samles i roller som følger stillingen, ikke personen.</dd>
-    <dt>Joiner – mover – leaver</dt><dd>Starter, bytter jobb, slutter. De tre øyeblikkene der tilganger oftest går galt.</dd>
-    <dt>Systemeier</dt><dd>Leder som eier systemet og risikoen, og bestemmer reglene.</dd>
-    <dt>Systemansvarlig</dt><dd>Deg! Den som forvalter tilgangene i praksis.</dd>
-    <dt>Databehandleravtale</dt><dd>Avtale med en leverandør som behandler personopplysninger på kommunens vegne.</dd>
-    <dt>Nødtilgang («knus glasset»)</dt><dd>Utvidet tilgang i akutte situasjoner, som alltid begrunnes og kontrolleres etterpå.</dd>
-    <dt>Spøkelseskonto</dt><dd>Konto som lever videre etter at eieren har gått. Skremmende, men lett å fjerne.</dd>
-        <dt>Microsoft Entra ID</dt><dd>Kommunens brukerkatalog i skyen (het tidligere Azure AD). Her bor kommunekontoen din. Noen få fagsystemer bruker den til innlogging.</dd>
-    <dt>Autentisering</dt><dd>Å bevise hvem du er når du logger inn. Vekteren i døra.</dd>
+    <dt>Tilgangsstyring</dt><dd>Å sørge for at riktige personer har riktige tilganger til riktig tid. Nøkkelforvaltning med strøm.</dd>
+    <dt>Autentisering</dt><dd>Å bevise <i>hvem</i> du er når du logger inn. Vekteren i døra.</dd>
+    <dt>Autorisasjon</dt><dd>Hva du får <i>lov</i> til når du først er inne – rollene dine.</dd>
+    <dt>Tofaktor (MFA)</dt><dd>Noe du vet (passord) + noe du har (telefon). En dør med to låser.</dd>
+    <dt>Microsoft Entra ID</dt><dd>Kommunens brukerkatalog – her bor kommunekontoen. Noen få fagsystemer bruker den til innlogging.</dd>
+    <dt>SSO – enkel pålogging</dt><dd>Du logger inn i fagsystemet med kommunekontoen. Ett adgangskort til mange dører.</dd>
     <dt>Microsoft Authenticator</dt><dd>App på mobilen som gir tofaktor til kommunekontoen.</dd>
     <dt>ID-porten</dt><dd>Nasjonal innlogging med BankID, MinID o.l.</dd>
-    <dt>Samsvar</dt><dd>Der systemoversikten ligger. Her beskriver du hvordan systemet ditt håndterer innlogging og tilganger.</dd>
-    <dt>SSO – enkel pålogging</dt><dd>Du logger inn i fagsystemet med kommunekontoen fra Entra. Ett adgangskort til mange dører.</dd>
-    <dt>Entra-gruppe</dt><dd>En gruppe brukere som kan gi tilgang til et system eller en rolle. Den som styrer gruppa, styrer tilgangen.</dd>
-    <dt>Gjestekonto</dt><dd>En ekstern person (f.eks. leverandør) som får tilgang med sin egen konto. Skal ha eier og sluttdato.</dd>
+    <dt>Samsvar</dt><dd>Der systemoversikten ligger. Her beskriver du systemet ditt – også innlogging og tilgangsstyring.</dd>
+    <dt>Kvalitetssystemet</dt><dd>Der rutinen for tilgangsstyring skal ligge.</dd>
+    <dt>Rollebasert tilgang</dt><dd>Tilganger samles i roller som følger stillingen, ikke personen.</dd>
+    <dt>Systemeier</dt><dd>Leder som eier systemet og risikoen, og godkjenner rollene og rutinen.</dd>
+    <dt>Systemansvarlig</dt><dd>Deg! Den som forvalter tilgangene i praksis.</dd>
+    <dt>Spøkelseskonto</dt><dd>Konto som lever videre etter at eieren har gått. Skremmende, men lett å fjerne.</dd>
     <dt>Gunnar-syndromet</dt><dd>Når noen samler tilganger fra alle stillingene de har hatt. Ikke Gunnars feil – men vår jobb å rydde.</dd>
   </dl>
-  <div class="rad" style="justify-content:center;margin-top:22px"><button class="btn korall" data-nyokt data-tekst="🔄 Start Lekestua på nytt">🔄 Start Lekestua på nytt</button></div>
+  <div class="rad ikke-print" style="justify-content:center;margin-top:22px"><button class="btn korall" data-nyokt data-tekst="🔄 Start Lekestua på nytt">🔄 Start Lekestua på nytt</button></div>
   <p class="muted" style="font-size:.85rem;margin-top:16px">Lekestue Gran kommune · Opplæringsmateriell. Kommunens egne rutiner og internkontroll gjelder alltid.</p>`;
 }
 
@@ -1886,8 +1872,8 @@ const NOTATER = {
     videre:"«Til slutt: jukselappen.» Trykk →." },
   jukselapp: { tittel:"Jukselappen og avslutning", min:1,
     mal:"Alt oppsummert på én side – og salen går ut med stort giv.",
-    si:["Pek på den øverste linja: riktig person, riktig tilgang, riktig tid – og spor av alt.",
-        "Pek på den gule boksen: de fire punktene skal ligge i kvalitetssystemet for <b>hvert</b> system. Avtal gjerne en frist.",
+    si:["Pek på den gule boksen øverst: tre hjemmelekser – og riktig person, riktig tilgang, riktig tid, spor av alt.",
+        "Pek på de tre hjemmeleksene: rutinen med de fire punktene i kvalitetssystemet, Samsvar-feltet om brukeradministrasjon, og sjekk av logging. Avtal gjerne en frist.",
         "Del ut jukselappen, og takk for i dag."],
     sporr:"«Hvem har allerede en rutine for tilgangsstyring for systemet sitt? Og hvem lager den denne måneden?»",
     humor:"«Heng jukselappen ved skjermen. Ingen vil le. Kanskje litt. Mest av misunnelse.»",

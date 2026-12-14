@@ -424,11 +424,11 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
   s = pres.addSlide({ masterName: "Tittel mørk", sectionTitle: "Jukselappen" });
   tekst(s, "JUKSELAPPEN", { x: M, y: 0.5, w: 9, h: 0.35, fontSize: 13, bold: true, color: C.accent3, charSpacing: 1 });
   await sno(s, [[11.4, 0.45, 0.55], [12.3, 1.3, 0.4], [10.5, 1.2, 0.3], [12.5, 4.6, 0.35]]);
-  tekst(s, "Tre ting å ta med hjem", { x: M, y: 0.95, w: W - 2 * M, h: 0.9, fontSize: 40, bold: true, color: C.background1, fontFace: THEME.headFontFace });
+  tekst(s, "Tre hjemmelekser", { x: M, y: 0.95, w: W - 2 * M, h: 0.9, fontSize: 40, bold: true, color: C.background1, fontFace: THEME.headFontFace });
   const hjem = [
-    ["FaClipboardList", "Lag rutinen – og kjenn systemet ditt", "Skriftlig rutine for tilgangsstyring i kvalitetssystemet. Beskriv innlogging og tilgangsstyring i systemoversikten i Samsvar."],
-    ["FaFeatherAlt", "Skriftlig bestilling – og saksnummer på alt", "Ingen bestilling, ingen tilgang. Gi bestilleren svar. Og undersøk om systemet ditt logger når tilganger gis, endres og fjernes."],
-    ["FaKey", "Når noen slutter, er det du som stenger", "Avtal med lederne hvordan du får beskjed. Steng senest siste arbeidsdag."],
+    ["FaClipboardList", "1. Lag rutinen for systemet ditt", "Skriftlig, i kvalitetssystemet. Fire punkter: roller · hvem har tilgang til hva · gis, endres og fjernes · ansvar."],
+    ["FaFolderOpen", "2. Beskriv systemet i Samsvar", "Fyll ut feltet om brukeradministrasjon: innlogging, tofaktor og hvem som gir tilgang."],
+    ["FaSearch", "3. Sjekk om systemet logger", "Logges det når tilganger gis, endres og tas bort? Finn det ut."],
   ];
   for (let i = 0; i < 3; i++) {
     const y = 2.15 + i * 1.3;
@@ -436,8 +436,8 @@ function flyt(s, steg, x, y, w, h, fyll, farge, id, fs = 15) {
     tekst(s, hjem[i][1], { x: M + 1.25, y: y - 0.02, w: 10.8, h: 0.5, fontSize: 24, bold: true, color: C.background1 });
     tekst(s, hjem[i][2], { x: M + 1.25, y: y + 0.48, w: 10.8, h: 0.6, fontSize: 16, color: C.accent4 });
   }
-  tekst(s, [{ text: "God jul! Riktig person · riktig tilgang · riktig tid – og spor av alt.", options: { bold: true, breakLine: true } }, { text: "Interaktiv versjon og jukselapp til utskrift: " + URL, options: { fontSize: 14, color: C.accent4 } }], { x: M, y: 6.1, w: W - 2 * M, h: 0.9, fontSize: 18, color: C.background1 });
-  s.addNotes("1 min. Takk for innsatsen. «Gå tilbake til jobben med stort giv – og start på rutinen for systemet ditt denne måneden.» Avtal gjerne en frist. Jukselappen kan skrives ut fra nettversjonen.");
+  tekst(s, [{ text: "God jul! Skriftlig bestilling på alt – og når noen slutter, er det du som stenger.", options: { bold: true, breakLine: true } }, { text: "Interaktiv versjon og jukselapp til utskrift: " + URL, options: { fontSize: 14, color: C.accent4 } }], { x: M, y: 6.1, w: W - 2 * M, h: 0.9, fontSize: 18, color: C.background1 });
+  s.addNotes("1 min. Gå gjennom de tre hjemmeleksene: rutinen med fire punkter, Samsvar-feltet og sjekk av logging. Takk for innsatsen. «Gå tilbake til jobben med stort giv – og start på rutinen for systemet ditt denne måneden.» Avtal gjerne en frist. Jukselappen kan skrives ut fra nettversjonen.");
 
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);
