@@ -4380,6 +4380,16 @@ test('Skogen siste døgn for alle: /api/skogen gir bare antall (ingen navn), kre
   assert.equal((await svar('/api/skogen')).st, 401);
   const token = inn.lagToken ? inn.lagToken('anne@x.no') : null;
   if (token) { const r = await svar('/api/skogen', `skogiq_okt=${token}`); if (r.st === 200) assert.equal(r.d.siste24, 3); }
+  // Brukere per måned: 12 kalendermåneder, aktive fra bruksstatistikken og registrerte ved utgangen av måneden – bare antall
+  assert.equal(s.maaneder.length, 12); assert.equal(s.maaneder.at(-1).mnd, '2026-11'); assert.equal(s.maaneder[0].mnd, '2025-12');
+  assert.equal(s.maaneder.at(-1).aktive, 4); assert.equal(s.maaneder.at(-1).registrerte, 5); assert.equal(s.registrerte, 5); assert.equal(s.maaneder.at(-2).registrerte, 0);
+  inn.lager.data.bruk['2026-10-03'] = { 'anne@x.no': { s: 1, k: 0, m: 0, f: {} }, 'eldre@x.no': { s: 1, k: 0, m: 0, f: {} } };
+  assert.equal(inn.skogen().maaneder.at(-2).aktive, 0, 'bufret i 10 minutter');
+  tid += 11 * 60000; const s2 = inn.skogen(); assert.equal(s2.maaneder.at(-2).aktive, 2); tid = Date.UTC(2026, 10, 20, 12);
+  const SU = await import('../js/skogen-ui.js');
+  const kort = SU.maanedKort(s2); assert.match(kort, /Brukere per måned/); assert.match(kort, /aktive i november \(hittil\)/); assert.match(kort, /\(\+100 %\)/); assert.equal((kort.match(/<rect/g) || []).length, 12);
+  assert.match(SU.merkeHtml(s2), /👥 4\/mnd/); assert.match(SU.merkeTittel(s2), /4 brukere i november hittil, 5 registrerte/);
+  assert.ok(!JSON.stringify(s2).includes('@'), 'ingen e-post eller navn');
   const S = await import('../js/admin-skog.js'); const naa = Date.UTC(2026, 10, 20, 12);
   const anon = S.anonymeBrukere(s, naa); assert.equal(anon.length, 3); assert.equal(S.iSkogen(anon, naa).filter((x) => x.naa).length, 1);
   const h = S.skogKort(anon, { naa, timeNaa: 12, anonym: true }); assert.match(h, /aria-label="3 brukere siste døgn, 1 pålogget nå"/); assert.match(h, /En skogbruker – i skogen nå/); assert.match(h, /En skogbruker – for 2–3 timer siden/);
@@ -4478,6 +4488,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7', '1.32': 'cbc5bb275403e28b', '1.33': '4ffe44444d48261c', '1.34': 'e63dc2c558517a62',
   '1.35': '344d4282d51e6bfc', // dødvedkartet fra PathFinder via Zenodo (CERN)
   '1.36': '8274eebf1d20a927', // administrator kan invitere brukere med midlertidig passord
+  '1.37': 'e44986772a0b8dbb', // antall aktive og registrerte brukere per måned for innloggede
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {

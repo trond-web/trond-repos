@@ -119,6 +119,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
   // Godkjenning av vilkår og personvernerklæring: siste godkjenning, og en logg over alle (dokumentasjon).
   const godkjenning = (b, versjon, kilde) => { const v = { versjon, tid: naa(), kilde }; return { vilkar: v, vilkarLogg: [...(b.vilkarLogg || []), v].slice(-20) }; };
   const finn = (u) => store?.finn(u) || null;
+  let mndBuffer = null; // brukere per måned (maaneder())
   return {
     aktiv, registrering: !!store, permanent: store ? store.permanent : true, kodeKreves: !!(store && kode), epostAktiv: !!sendEpost, dager, lager: store,
     erAdmin, erHovedadmin,
@@ -311,7 +312,21 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
     skogen() {
       const t = naa(); const timer = Array(24).fill(0); let siste24 = 0; let naaAntall = 0;
       for (const b of store ? store.alle() : []) { const d = t - (b.sistAktiv || 0); if (!b.sistAktiv || d > DAG || d < -60000) continue; siste24++; if (d <= 5 * 60000) naaAntall++; timer[Math.min(23, Math.max(0, Math.floor(d / 3600000)))]++; }
-      return { siste24, naa: naaAntall, timer };
+      return { siste24, naa: naaAntall, timer, ...this.maaneder() };
+    },
+    // Brukere per måned (siste 12 kalendermåneder, eldste først): aktive = ulike brukere med bruk i måneden (fra
+    // bruksstatistikken – brukere som har slått den av, telles ikke), registrerte = kontoer ved utgangen av måneden.
+    // Bare antall. Bufres i 10 minutter.
+    maaneder() {
+      if (!store) return { maaneder: [], registrerte: 0 };
+      const t = naa(); if (mndBuffer && t - mndBuffer.tid < 10 * 60000) return mndBuffer.svar;
+      const d = new Date(t); const liste = [];
+      for (let i = 11; i >= 0; i--) { const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); liste.push({ mnd: m.toISOString().slice(0, 7), slutt: Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1), sett: new Set() }); }
+      const per = new Map(liste.map((x) => [x.mnd, x]));
+      for (const [dag, x] of Object.entries(store.data.bruk)) { const m = per.get(dag.slice(0, 7)); if (m) for (const u of Object.keys(x)) m.sett.add(u); }
+      const alle = store.alle();
+      const svar = { maaneder: liste.map((x) => ({ mnd: x.mnd, aktive: x.sett.size, registrerte: alle.filter((b) => (b.opprettet || 0) < x.slutt).length })), registrerte: alle.length };
+      mndBuffer = { tid: t, svar }; return svar;
     },
     oversikt({ antallDager = 30 } = {}) {
       if (!store) return { brukere: [], dager: [], faner: {}, permanent: true };
