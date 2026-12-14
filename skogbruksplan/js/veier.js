@@ -220,6 +220,20 @@ function naerEiendom(geom, grense, maksM) {
   return pts.some((p, i) => i % 3 === 0 && avstandTilLinje(p, kant) <= maksM);
 }
 
+// Alle bilveier (offentlige, private og skogsbilveier) i en UTM33-boks [x0, y0, x1, y1] – til avstand til bilvei i
+// SkogIQ Felt (vei-avstand.js). Gang- og sykkelveier, fortau og trapper tas ikke med. Gir [{ navn, geometri (lon/lat) }].
+export async function hentBilveinett(bb, { hent = fetch } = {}) {
+  const ks = bb.map((v) => Math.round(v)).join(',');
+  const segmenter = await hentAlle(hent, `${NVDB}/vegnett/api/v4/veglenkesekvenser/segmentert?kartutsnitt=${ks}&srid=5973&antall=1000`);
+  const ut = [];
+  for (const s of segmenter) {
+    if (s.type === 'KONNEKTERING' || (s.typeVeg && /gang|sykkel|fortau|trapp|bilferje|passasjerferje/i.test(s.typeVeg))) continue;
+    const geo = s.geometri?.wkt && wktTilGeo(s.geometri.wkt); if (!geo || !/Line/.test(geo.type)) continue;
+    ut.push({ navn: (s.vegsystemreferanse?.kortform || '').split(' ')[0] || '', geometri: geo });
+  }
+  return ut;
+}
+
 // Offentlige veger (europa-, riks-, fylkes- og kommunale veger) med fartsgrenser i en UTM33-boks [x0, y0, x1, y1] –
 // til skiltplanen (skiltplan.js). Gir [{ kategori, ref, geometri (lon/lat), fartDeler: [{ geometri, fart }] }].
 export async function hentOffentligeVeier(bb, { hent = fetch, logg = () => {} } = {}) {

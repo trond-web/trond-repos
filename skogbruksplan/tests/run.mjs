@@ -7339,3 +7339,36 @@ test('Død ved: API-et svarer med kartflis og rådata, begrenser per IP, og serv
   const kv2 = DVS.lagKvote({ perMinutt: 1, naa: () => 0, maksVent: 1000 }); await kv2(); await assert.rejects(kv2(), /kvoten/);
   const { readFileSync } = await import('node:fs'); assert.match(readFileSync(new URL('../server.js', import.meta.url), 'utf8'), /\|dodved\\\.js\|/);
 });
+
+test('Avstand til bilvei i Felt: nærmeste bilvei fra GPS og bestand, retning, bare bilveier, og veinettet huskes uten nett', async () => {
+  const VA = await import('../js/vei-avstand.js');
+  const { utmTilGeo, geoTilUtm } = await import('../js/proj.js');
+  const g = (x, y) => utmTilGeo(x, y, 33);
+  const vei = (x0, y0, x1, y1, ekstra = {}) => ({ geometri: { type: 'LineString', coordinates: [g(x0, y0), g(x1, y1)] }, ...ekstra });
+  const P = { planId: 'va1', eiendom: { grense: { type: 'Polygon', coordinates: [[g(600000, 6700000), g(601000, 6700000), g(601000, 6701000), g(600000, 6701000), g(600000, 6700000)]] } },
+    bestand: [{ id: 'b1', geometri: { type: 'Polygon', coordinates: [[g(600400, 6700400), g(600600, 6700400), g(600600, 6700600), g(600400, 6700600), g(600400, 6700400)]] } }],
+    veier: { veier: [vei(600000, 6700000, 601000, 6700000, { klasse: 3, navn: 'Skogsbilvei' }), vei(600000, 6700800, 601000, 6700800, { klasse: 7, navn: 'Traktorvei' }), vei(600000, 6700700, 601000, 6700700, { klasse: 3, status: 'planlagt' })] } };
+  const L = VA.bilveiLinjer(P); assert.equal(L.length, 1); assert.equal(L[0].navn, 'Skogsbilvei');
+  const fraGps = VA.naermesteBilvei(g(600500, 6700340), L);
+  assert.ok(Math.abs(fraGps.meter - 340) <= 2, fraGps.meter); assert.equal(fraGps.retning.tekst, 'sør'); assert.equal(VA.niva(fraGps.meter), 'middels');
+  const b = VA.bestandAvstand(P.bestand[0], L); assert.ok(Math.abs(b.meter - 500) <= 3, b.meter);
+  assert.equal(VA.avstandTekst(8), 'ved veien'); assert.equal(VA.avstandTekst(343), '340 m'); assert.equal(VA.avstandTekst(1260), '1,3 km');
+  assert.equal(VA.niva(100), 'naer'); assert.equal(VA.niva(800), 'lang'); assert.equal(VA.naermesteBilvei(g(600500, 6700500), []), null);
+  assert.equal(VA.retning([0, 0], [10, 10]).tekst, 'nordøst');
+  // NVDB-veinettet: hentes på nett, lagres, brukes uten nett, og gang-/sykkelveier og konnekteringer tas ikke med.
+  const lager = new Map(); const les = async (k) => lager.get(k); const skriv = async (k, v) => { lager.set(k, v); };
+  let kall = 0; const hent = async (url) => { kall++; assert.match(String(url), /veglenkesekvenser\/segmentert\?kartutsnitt=\d+,\d+,\d+,\d+&srid=5973/);
+    return { ok: true, json: async () => ({ objekter: [
+      { typeVeg: 'Enkel bilveg', vegsystemreferanse: { kortform: 'FV245 S1D1' }, geometri: { wkt: 'LINESTRING Z (600900 6700500 100, 600900 6700600 100)' } },
+      { typeVeg: 'Gang- og sykkelveg', geometri: { wkt: 'LINESTRING (600700 6700500, 600700 6700600)' } },
+      { type: 'KONNEKTERING', typeVeg: 'Enkel bilveg', geometri: { wkt: 'LINESTRING (600650 6700500, 600650 6700600)' } }], metadata: { returnert: 3 } }) }; };
+  const n = await VA.veinettFor(P, { les, skriv, hent, naa: 1000 });
+  assert.equal(kall, 1); assert.equal(n.veier.length, 1); assert.equal(n.veier[0].navn, 'FV245'); assert.ok(lager.has('veinett:va1'));
+  const L2 = VA.bilveiLinjer(P, n.veier); const v2 = VA.bestandAvstand(P.bestand[0], L2);
+  assert.equal(v2.navn, 'FV245'); assert.ok(Math.abs(v2.meter - 400) <= 3, v2.meter); assert.equal(v2.retning.tekst, 'øst');
+  const uten = await VA.veinettFor(P, { les, skriv, hent: async () => { throw new Error('uten nett'); }, naa: 2000, paaNett: false }); assert.equal(uten.veier.length, 1);
+  await VA.veinettFor(P, { les, skriv, hent, naa: 5000 }); assert.equal(kall, 1, 'fersk kopi brukes');
+  const feil = await VA.veinettFor(P, { les, skriv, hent: async () => { throw new Error('nede'); }, naa: 1000 + 91 * 86400000 }); assert.equal(feil.veier.length, 1, 'faller tilbake til lagret kopi');
+  const { readFileSync } = await import('node:fs'); const felt = readFileSync(new URL('../js/felt-app.js', import.meta.url), 'utf8');
+  assert.match(felt, /til bilvei/); assert.match(felt, /data-h="vei-vis"/);
+});
