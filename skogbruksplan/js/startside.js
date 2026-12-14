@@ -24,8 +24,8 @@ export const ROLLER = {
     snarveier: [['nettverk', '🤝', 'Nettverk', 'Skogeierne dine og skogeiere som mangler innkjøper'], ['kommune', '🗺️', 'Kommuneanalyse', 'Hogstmoden skog og eiendommer i kommunen'], ['verdi', '¤', 'Tømmer og verdi', 'Volum, sortiment og tømmerpriser'], ['eudr', '📑', 'EUDR', 'Avskogingsfritt og lovlig tømmer'], ['side:produksjon.html', '📊', 'SkogIQ Produksjon', 'Produksjonsplan for tømmer']],
     faner: ['oversikt', 'bestand', 'tiltak', 'verdi', 'kommune', 'eudr', 'pefc'] },
   radgiver: { navn: 'Rådgiver / regnskapsfører', ikon: '📊', ingress: 'Verdi, økonomi og dokumentasjon for skogeierne du hjelper.',
-    snarveier: [['verdi', '¤', 'Verdi', 'Skogverdi, landbrukstakst og følsomhet'], ['framskriving', '📈', 'Prognose', 'Hogst, inntekter og kostnader framover'], ['tilskudd', '💰', 'Tilskudd', 'Ordninger, beløp og frister'], ['rapporter', '📄', 'Rapporter', 'Skogbruksplan og rapporter som PDF'], ['karbon', '🌱', 'Karbon', 'Binding og karbonkreditter'], ['nettverk', '🤝', 'Nettverk', 'Skogeierne du er koblet til']],
-    faner: ['oversikt', 'bestand', 'tiltak', 'framskriving', 'verdi', 'tilskudd', 'karbon', 'klima', 'pefc', 'rapporter'] },
+    snarveier: [['verdi', '¤', 'Verdi', 'Skogverdi, landbrukstakst og følsomhet'], ['framskriving', '📈', 'Prognose', 'Hogst, inntekter og kostnader framover'], ['tilskudd', '💰', 'Tilskudd', 'Ordninger, beløp og frister'], ['rapporter', '📄', 'Rapporter', 'Skogbruksplan og rapporter som PDF'], ['karbon', '🌱', 'Karbon', 'Binding og karbonkreditter'], ['skogbrand', '🔥', 'Skogbrand', 'Skadeforebygging, skaderegistrering og forsikring'], ['nettverk', '🤝', 'Nettverk', 'Skogeierne du er koblet til']],
+    faner: ['oversikt', 'bestand', 'tiltak', 'framskriving', 'verdi', 'tilskudd', 'karbon', 'klima', 'pefc', 'skogbrand', 'rapporter'] },
   offentlig: { navn: 'Offentlig', ikon: '🏛', ingress: 'Kommunen, miljø og beredskap.',
     snarveier: [['kommune', '🗺️', 'Kommuneanalyse', 'Skogressurser, hogst, landskapsplaner og veier'], ['pefc', '🛡️', 'PEFC og miljø', 'Landskapsplan, BVO og miljøhensyn'], ['skogbrand', '🔥', 'Skogbrand', 'Skadeforebygging og skaderegistrering'], ['tilskudd', '💰', 'Tilskudd', 'Ordningene og fristene i kommunen'], ['rapporter', '📄', 'Rapporter', 'Rapporter og kart som PDF']],
     faner: ['kommune', 'oversikt', 'bestand', 'pefc', 'skogbrand', 'tilskudd', 'rapporter'] },
@@ -39,7 +39,8 @@ export function rollerFor(meg) {
 }
 // Faner som alltid er i menyen for rollen, i alle områdene og uavhengig av driftsområdene i den åpne planen.
 // Kommuneanalysen er hovedverktøyet for innkjøpere og offentlige brukere, og er ikke knyttet til egen eiendom.
-export const ALLTID = { innkjoper: ['kommune'], offentlig: ['kommune'] };
+// Skogbrand (skadeforebygging og skaderegistrering) er fast for rådgivere, som ofte jobber under Gården.
+export const ALLTID = { innkjoper: ['kommune'], offentlig: ['kommune'], radgiver: ['skogbrand'] };
 export const alltidFaner = (roller) => new Set(roller.flatMap((r) => ALLTID[r] || []));
 // Fanene som hører til rollene (kompakt meny). Fellesfanene (planer, hjem, nettverk, ai, data) vises alltid.
 export const kjerneFaner = (roller) => new Set(roller.flatMap((r) => ROLLER[r]?.faner || []));
