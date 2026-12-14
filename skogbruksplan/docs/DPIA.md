@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.35 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.36 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -52,7 +52,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 
 | Behandling (id) | Opplysninger | Grunnlag | Lagring |
 |---|---|---|---|
-| Konto og innlogging (`konto`) | E-post, navn, passord-hash, roller, godkjenninger | Avtale | Til kontoen slettes |
+| Konto og innlogging (`konto`) | E-post eller brukernavn, navn, passord-hash, roller, godkjenninger. Administrator kan invitere brukere med midlertidig passord (versjon 1.36) | Avtale | Til kontoen slettes. Midlertidig passord gjelder i 7 dager |
 | Profil (`profil`) | Kontakt, foretak, adresse, kommune, fritekst, valgfritt profilbilde (vises i Nettverk, bare for innloggede). Rådgivere: rådgivertype, beskrivelse og valg om synlighet i katalogen | Avtale | Til endret eller slettet |
 | Bruksstatistikk (`bruk`) | Sidevisninger, kall, aktive minutter og faner per dag | Berettiget interesse (kan slås av) | 400 dager |
 | Tilbakemeldinger og forslag (`tilbakemelding`) | Stjerner, type, fritekst, fane, versjon, navn og e-post; status og svar fra administrator | Brukerens initiativ | Til kontoen slettes, eller administrator sletter |
@@ -113,7 +113,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 
 | # | Risiko (behandling) | Eksisterende tiltak | S | K | Restrisiko |
 |---|---|---|---|---|---|
-| R1 | Uautorisert tilgang til konto ved gjetting eller lekket passord (`konto`) | scrypt-hash med eget salt; minst 8 tegn og ikke e-postnavnet; høyst 10 feil per IP per 15 min; signerte økter; passordbytte og sperring gjør gamle økter ugyldige; HttpOnly og Secure på informasjonskapselen | L | M | **Lav**. Mangler tofaktor for administrator (T1). |
+| R1 | Uautorisert tilgang til konto ved gjetting eller lekket passord (`konto`) | scrypt-hash med eget salt; minst 8 tegn og ikke e-postnavnet; høyst 10 feil per IP per 15 min; signerte økter; passordbytte og sperring gjør gamle økter ugyldige; HttpOnly og Secure på informasjonskapselen. Midlertidige passord fra administrator (versjon 1.36) er tilfeldige (12 tegn), lagres bare som hash, gjelder i 7 dager, gir ingen økt før brukeren har valgt sitt eget passord, og vilkårene må godtas ved første innlogging; en administrator kan ikke lage midlertidig passord for en annen administrator uten å være hovedadministrator | L | M | **Lav**. Mangler tofaktor for administrator (T1). |
 | R2 | Administrator ser mer enn nødvendig (`bruk`, `profil`) | Bare administratorrollen har brukeroversikten; statistikken kan slås av av brukeren; 400 dagers lagring | L | L | **Lav**. Ingen logg over admininnsyn (T6). |
 | R3 | Lekkasje av skogdata via delingslenker (`tilbud`, `tommer`) | Lange tilfeldige koder; hver mottaker ser bare sitt; sluttdato; sletting etter 180 dager uten bruk; delingen skjer bare på brukerens initiativ | L | M | **Lav**. Lenker kan videresendes. Forespørsler er ikke knyttet til kontoen og slettes ikke ved kontosletting (T4). |
 | R4 | Kartlegging av skogeiere, for eksempel innkjøpere som finner hvem som har hogstmoden skog (`nettverk`, `tommer`) | Skogeiere vises ikke i katalogen; aktører når bare skogeiere som har bedt om kobling eller som de kjenner e-posten til; skogeieren styrer all deling. Varsling (versjon 1.28) er frivillig og av som standard: aktører i samme fylke ser bare kommunenavnet og hvilken rolle som mangler, aldri navn, eiendom eller skogdata; signal-id-en er tilfeldig og byttes ved ny påmelding; aktøren får vite hvem skogeieren er først når skogeieren ber om kobling | L | M | **Lav**. Se trigger 8.2. Varsling med navn, eiendom, skogdata eller hogstmodenhet, eller uten skogeierens valg, krever ny vurdering |

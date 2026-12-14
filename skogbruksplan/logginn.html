@@ -59,7 +59,7 @@
   <!-- Innlogging: autocomplete gjør at nettleseren kan huske brukernavn og passord -->
   <form id="inn" autocomplete="on">
     <p id="innTekst">Logg inn for å bruke skogbruksplanen.</p>
-    <label>E-post <input name="bruker" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>E-post eller brukernavn <input name="bruker" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label>Passord <input name="passord" type="password" autocomplete="current-password" required></label>
     <button type="submit">Logg inn</button>
     <div class="feil" role="alert"></div>
@@ -76,7 +76,7 @@
   </form>
   <!-- Nytt passord fra lenken -->
   <form id="ny" hidden>
-    <p>Velg et nytt passord. Nettleseren kan huske det for deg.</p>
+    <p id="nyTekst">Velg et nytt passord. Nettleseren kan huske det for deg.</p>
     <input type="text" name="u" autocomplete="username" hidden>
     <label>Nytt passord <small>minst 8 tegn</small><input name="passord" type="password" autocomplete="new-password" minlength="8" required></label>
     <label>Gjenta passordet <input name="passord2" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -121,6 +121,7 @@
   const inn = document.getElementById('inn'); const reg = document.getElementById('reg'); const faner = document.getElementById('faner'); const glemt = document.getElementById('glemt'); const ny = document.getElementById('ny');
   let registrering = false;
   const visFane = (f) => { inn.hidden = f !== 'inn'; reg.hidden = f !== 'reg'; glemt.hidden = f !== 'glemt'; ny.hidden = f !== 'ny'; faner.hidden = !registrering || f === 'glemt' || f === 'ny'; for (const b of faner.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.fane === f)); ({ inn: inn.bruker, reg: reg.navn, glemt: glemt.epost, ny: ny.passord })[f]?.focus(); };
+  let forste = null; // { bruker, passord } når det midlertidige passordet skal byttes
   let resetToken = (location.hash.match(/tilbakestill=([\w-]+)/) || [])[1] || null;
   // Lenken kan åpnes i en fane som allerede viser innloggingen (bare #-delen endres)
   window.addEventListener('hashchange', () => { const t = (location.hash.match(/tilbakestill=([\w-]+)/) || [])[1]; if (t) { resetToken = t; visFane('ny'); } });
@@ -139,9 +140,11 @@
       const r = await fetch(`${API}${sti}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kropp) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { feil.textContent = d.feil || `Serveren svarte ${r.status}`; return; }
+      // Første innlogging med midlertidig passord fra administrator: velg eget passord før økten startes.
+      if (d.maaBytte && !d.token) { forste = { bruker: d.bruker || kropp.bruker, passord: kropp.passord }; ny.u.value = forste.bruker; document.getElementById('nyTekst').innerHTML = `<b>Velkommen${d.navn ? `, ${d.navn.replace(/[&<>"']/g, '')}` : ''}!</b> Du har logget inn med et midlertidig passord fra administrator. Velg ditt eget passord for å fortsette. Nettleseren kan huske det for deg.`; ny.querySelector('button[type=submit]').textContent = 'Lagre passord og logg inn'; visFane('ny'); return; }
       try { if (d.token) localStorage.setItem(LS_OKT, d.token); localStorage.setItem('skogiq-innlogget-for', '1'); if (sti === '/api/registrer' && (kropp.roller || []).includes('skogeier')) localStorage.setItem('skogiq-ny-skogeier', d.bruker || kropp.bruker); /* «Kom i gang» med nettverket i appen */ } catch { /* privat modus */ }
       // Be nettleseren huske brukernavn og passord (der det støttes)
-      try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: d.bruker || kropp.bruker, password: kropp.passord, name: d.navn || kropp.navn || kropp.bruker })); } catch { /* ikke støttet */ }
+      try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: d.bruker || kropp.bruker, password: kropp.nytt || kropp.passord, name: d.navn || kropp.navn || kropp.bruker })); } catch { /* ikke støttet */ }
       location.replace(neste || './');
     } catch { feil.textContent = 'Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'; } finally { knapp.disabled = false; }
   }
@@ -169,6 +172,7 @@
   ny.addEventListener('submit', (e) => {
     e.preventDefault();
     if (ny.passord.value !== ny.passord2.value) { ny.querySelector('.feil').textContent = 'Passordene er ikke like'; return; }
+    if (forste) { send(ny, '/api/logginn', { bruker: forste.bruker, passord: forste.passord, nytt: ny.passord.value }); return; }
     history.replaceState(null, '', location.pathname + location.search);
     send(ny, '/api/tilbakestill', { token: resetToken, passord: ny.passord.value });
   });

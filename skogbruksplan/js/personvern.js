@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.35', dato: '2026-12-13', kreverGodkjenning: '1.35' };
+export const VILKAR = { versjon: '1.36', dato: '2026-12-14', kreverGodkjenning: '1.35' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -25,9 +25,9 @@ export const GRUNNLAG = {
 
 // Hva SkogIQ.ai behandler, hvorfor, hvor lenge og hvem som får det. api = /api-stiene som hører til (se testene).
 export const BEHANDLINGER = [
-  { id: 'konto', navn: 'Konto og innlogging', formaal: 'Gi deg en egen konto, holde deg innlogget og la deg bytte passord.',
+  { id: 'konto', navn: 'Konto og innlogging', formaal: 'Gi deg en egen konto, holde deg innlogget og la deg bytte passord. En administrator kan også invitere deg: da oppretter administratoren kontoen med brukernavnet ditt (e-post eller kort brukernavn), navn og roller, og gir deg et midlertidig passord som du bytter til ditt eget første gang du logger inn.',
     opplysninger: 'E-postadresse (brukernavn), navn, passord (bare som scrypt-hash med eget salt), roller, når du registrerte deg og sist logget inn, og hvilken versjon av vilkårene du har godtatt og når.',
-    grunnlag: 'avtale', lagring: 'Til kontoen slettes. Lenker for nytt passord gjelder i 1 time (24 timer når administrator lager dem).',
+    grunnlag: 'avtale', lagring: 'Til kontoen slettes. Lenker for nytt passord gjelder i 1 time (24 timer når administrator lager dem). Et midlertidig passord fra administrator gjelder i 7 dager og lagres bare som hash; administrator ser det bare idet det lages.',
     mottakere: 'Ingen. Driftsleverandøren lagrer dataene (se Tredjeparter). E-post for glemt passord sendes via Resend når e-post er slått på.',
     api: ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/samtykke', '/api/konto'] },
   { id: 'profil', navn: 'Profil', formaal: 'Tilpasse løsningen til rollen din, fylle ut skjemaer og rapporter, og gi «Spør AI» bakgrunn.',

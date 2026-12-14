@@ -4477,6 +4477,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.8': '1b41be6f78760f90',
   '1.9': '95e150ddf143b146', '1.10': 'bcad0c3ed7405b42', '1.11': '4fdc156246a1088c', '1.12': '8fb7a699dc9d1298', '1.13': '38aa9b4b7a6eb258', '1.14': '2d39e8a002e753b1', '1.15': '183fc125b92c6976', '1.16': 'a85bfccb66c6fc14', '1.17': 'db0ca4fb428144e9', '1.18': '118453b512546180', '1.19': '6e094b29259ad9e0', '1.20': 'abd683fefb036c95', '1.21': '1e267a87d7044ef0', '1.22': 'f0f5d5f8e8c291f4', '1.23': 'f6e396e57f926f32', '1.24': '276acc7cb66e3648', '1.25': '501293a5dbcdb48e', '1.26': 'e53cc01102c4a693', '1.27': '312e12c05b5c808b', '1.28': '94344bd39b1741b0', '1.29': '8c5bea14dfc242d7', '1.30': 'a74f91393ee53578', '1.31': 'd148f7d93d0f40d7', '1.32': 'cbc5bb275403e28b', '1.33': '4ffe44444d48261c', '1.34': 'e63dc2c558517a62',
   '1.35': '344d4282d51e6bfc', // dødvedkartet fra PathFinder via Zenodo (CERN)
+  '1.36': '8274eebf1d20a927', // administrator kan invitere brukere med midlertidig passord
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -7371,4 +7372,63 @@ test('Avstand til bilvei i Felt: nærmeste bilvei fra GPS og bestand, retning, b
   const feil = await VA.veinettFor(P, { les, skriv, hent: async () => { throw new Error('nede'); }, naa: 1000 + 91 * 86400000 }); assert.equal(feil.veier.length, 1, 'faller tilbake til lagret kopi');
   const { readFileSync } = await import('node:fs'); const felt = readFileSync(new URL('../js/felt-app.js', import.meta.url), 'utf8');
   assert.match(felt, /til bilvei/); assert.match(felt, /data-h="vei-vis"/);
+});
+
+test('Invitasjon: administrator inviterer med brukernavn og midlertidig passord, som byttes ved første innlogging', async () => {
+  const { lagInnlogging, innloggingApi, lagMidlertidigPassord, INVITASJON_DAGER } = await import('../auth.js');
+  let tid = Date.UTC(2026, 11, 14, 10);
+  const inn = lagInnlogging({ registrering: true, admin: 'sjef@example.no', bruker: 'sjef@example.no', passord: 'hoved-passord-1', naa: () => tid });
+  const res = () => { const r = { status: 0, hoder: {}, kropp: '', writeHead(s, h = {}) { r.status = s; r.hoder = h; }, end(b = '') { r.kropp = String(b); r.d = JSON.parse(r.kropp || '{}'); r.ferdig?.(); } }; return r; };
+  const req = (url, kropp, token) => { const h = {}; return { method: 'POST', url, headers: { host: 'skogiq.test', ...(token ? { authorization: `Bearer ${token}` } : {}) }, socket: { remoteAddress: '7.7.7.7' }, on: (e, f) => { h[e] = f; if (e === 'end') setTimeout(() => { h.data?.(Buffer.from(JSON.stringify(kropp))); f(); }, 0); }, destroy() {} }; };
+  const api = (url, kropp, token) => new Promise((ok) => { const r = res(); r.ferdig = () => ok(r); assert.ok(innloggingApi(inn, req(url, kropp, token), r, url)); });
+  const pw = lagMidlertidigPassord(); assert.match(pw, /^[a-km-z2-9]{4}-[a-km-z2-9]{4}-[a-km-z2-9]{4}$/); assert.notEqual(pw, lagMidlertidigPassord());
+  const sjef = inn.lagToken('sjef@example.no');
+  assert.ok(inn.registrer('1', { bruker: 'kari@example.no', passord: 'skogen-2026', vilkar: PV_VILKAR.versjon, roller: ['skogeier'] }).ok);
+  const kari = inn.lagToken('kari@example.no');
+  // Bare administrator kan invitere
+  assert.equal((await api('/api/admin/bruker', { handling: 'inviter', bruker: 'ola@example.no', roller: ['skogeier'] }, kari)).status, 403);
+  assert.equal((await api('/api/admin/bruker', { handling: 'inviter', bruker: 'ola@example.no', roller: ['skogeier'] })).status, 401);
+  // Valideringer
+  assert.equal(inn.inviter('sjef@example.no', { bruker: 'x', roller: ['skogeier'] }).status, 400, 'for kort brukernavn');
+  assert.equal(inn.inviter('sjef@example.no', { bruker: 'kari@example.no', roller: ['skogeier'] }).status, 409, 'finnes');
+  assert.equal(inn.inviter('sjef@example.no', { bruker: 'ny@example.no', roller: [] }).status, 400, 'rolle');
+  assert.equal(inn.inviter('sjef@example.no', { bruker: 'ny@example.no', roller: ['skogeier'], passord: 'kort' }).status, 400);
+  // Invitasjon med e-post: passordet lages på serveren, vises én gang og lagres bare som hash
+  const r = await api('/api/admin/bruker', { handling: 'inviter', bruker: 'Ola@Example.no', navn: 'Ola Skog', roller: ['skogeier', 'entreprenor'] }, sjef);
+  assert.equal(r.status, 201); assert.equal(r.d.bruker, 'ola@example.no'); assert.ok(r.d.passord.length >= 12); assert.equal(r.d.utloper, tid + INVITASJON_DAGER * 86400000);
+  const ola = inn.lager.hent('ola@example.no'); assert.equal(ola.visning, 'Ola Skog'); assert.equal(ola.epost, 'ola@example.no'); assert.deepEqual(ola.profil.roller, ['skogeier', 'entreprenor']); assert.ok(!JSON.stringify(ola).includes(r.d.passord)); assert.ok(ola.midlertidig);
+  assert.ok(inn.meg('ola@example.no').vilkar.kreves, 'må godta vilkårene ved første innlogging');
+  assert.ok(inn.oversikt().brukere.find((b) => b.bruker === 'ola@example.no').invitert);
+  // Første innlogging: riktig midlertidig passord gir ingen økt, bare beskjed om å velge eget passord
+  const f1 = await api('/api/logginn', { bruker: 'ola@example.no', passord: r.d.passord });
+  assert.equal(f1.status, 200); assert.equal(f1.d.maaBytte, true); assert.equal(f1.d.token, null); assert.ok(!f1.hoder['Set-Cookie'] || !/skogiq_okt=[^;]/.test(f1.hoder['Set-Cookie']));
+  assert.equal((await api('/api/logginn', { bruker: 'ola@example.no', passord: 'feil-passord' })).status, 401);
+  assert.equal((await api('/api/logginn', { bruker: 'ola@example.no', passord: r.d.passord, nytt: 'kort' })).status, 400);
+  assert.equal((await api('/api/logginn', { bruker: 'ola@example.no', passord: r.d.passord, nytt: r.d.passord })).status, 400, 'samme som det midlertidige');
+  assert.equal((await api('/api/logginn', { bruker: 'ola@example.no', passord: r.d.passord, nytt: 'ola-sitt-pw1' })).status, 400, 'inneholder brukernavnet');
+  const f2 = await api('/api/logginn', { bruker: 'ola@example.no', passord: r.d.passord, nytt: 'granskogen-77' });
+  assert.equal(f2.status, 200); assert.ok(inn.lesToken(f2.d.token)); assert.ok(!inn.lager.hent('ola@example.no').midlertidig); assert.equal(inn.lager.hent('ola@example.no').innlogginger, 1);
+  assert.equal((await api('/api/logginn', { bruker: 'ola@example.no', passord: r.d.passord })).status, 401, 'det midlertidige virker ikke lenger');
+  assert.equal((await api('/api/logginn', { bruker: 'ola@example.no', passord: 'granskogen-77' })).d.maaBytte, undefined);
+  // Kort brukernavn uten e-post, valgt passord, og utløp etter 7 dager
+  const k = inn.inviter('sjef@example.no', { bruker: 'per.hansen', roller: ['radgiver'], passord: 'velkommen-123' }); assert.ok(k.ok); assert.equal(inn.lager.hent('per.hansen').epost, '');
+  tid += (INVITASJON_DAGER + 1) * 86400000;
+  const u = await api('/api/logginn', { bruker: 'per.hansen', passord: 'velkommen-123' }); assert.equal(u.status, 403); assert.match(u.d.feil, /utløpt/);
+  assert.ok(inn.oversikt().brukere.find((b) => b.bruker === 'per.hansen').invitert.utlopt);
+  // Nytt midlertidig passord: gamle økter slutter å virke, og en vanlig administrator kan ikke gjøre det for en annen administrator
+  const olaTok = inn.lagToken('ola@example.no'); assert.ok(inn.lesToken(olaTok));
+  const m = await api('/api/admin/bruker', { handling: 'midlertidig', bruker: 'ola@example.no' }, sjef); assert.equal(m.status, 200); assert.ok(m.d.passord);
+  assert.equal(inn.lesToken(olaTok), null, 'gammel økt er ugyldig');
+  assert.equal((await api('/api/logginn', { bruker: 'ola@example.no', passord: m.d.passord })).d.maaBytte, true);
+  assert.ok(inn.nyttMidlertidig('sjef@example.no', 'per.hansen').ok); assert.ok(!inn.oversikt().brukere.find((b) => b.bruker === 'per.hansen').invitert.utlopt);
+  inn.endreBruker('sjef@example.no', 'kari@example.no', 'admin');
+  assert.ok(inn.registrer('2', { bruker: 'lise@example.no', passord: 'granskog-99x', vilkar: PV_VILKAR.versjon, roller: ['skogeier'] }).ok); inn.endreBruker('sjef@example.no', 'lise@example.no', 'admin');
+  assert.equal(inn.nyttMidlertidig('kari@example.no', 'lise@example.no').status, 403, 'admin mot admin');
+  assert.equal(inn.nyttMidlertidig('kari@example.no', 'sjef@example.no').status, 403, 'hovedadmin');
+  assert.equal(inn.nyttMidlertidig('sjef@example.no', 'sjef@example.no').status, 400, 'seg selv');
+  // Lenke for nytt passord fjerner også det midlertidige
+  const lenke = inn.adminLenke('per.hansen'); assert.ok(inn.tilbakestill(lenke.token, 'mitt-eget-pw').ok); assert.ok(!inn.lager.hent('per.hansen').midlertidig);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../js/admin.js', import.meta.url), 'utf8'), /handling: 'inviter'/);
+  assert.match(readFileSync(new URL('../logginn.html', import.meta.url), 'utf8'), /maaBytte/);
 });
