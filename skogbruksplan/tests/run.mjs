@@ -7449,6 +7449,9 @@ test('Startside per rolle: «Hva bør jeg gjøre i år?», snarveier per rolle, 
     for (const f of R.faner) assert.ok(kjente.has(f), `${r}: ukjent fane ${f}`);
   }
   assert.ok(ST.kjerneFaner(['entreprenor']).has('veier') && !ST.kjerneFaner(['entreprenor']).has('karbon'));
+  // Kommuneanalysen er alltid i menyen for innkjøpere og offentlige brukere (alle områder, uavhengig av driftsområdene)
+  assert.ok(ST.alltidFaner(['innkjoper']).has('kommune') && ST.alltidFaner(['offentlig']).has('kommune') && !ST.alltidFaner(['skogeier']).size);
+  assert.ok(ST.ROLLER.innkjoper.snarveier.some(([f]) => f === 'kommune') && ST.ROLLER.innkjoper.faner.includes('kommune'));
   // «Hva bør jeg gjøre i år?»
   assert.equal(ST.aarsliste({ bestand: [] })[0].gaa, 'planer');
   const b = (nr, areal, tiltak) => ({ id: nr, nr, areal, treslag: 'gran', bonitet: 14, alder: 60, tiltak });
@@ -7474,5 +7477,5 @@ test('Startside per rolle: «Hva bør jeg gjøre i år?», snarveier per rolle, 
   // Koblingen i appen
   assert.ok(D.FELLES_FANER.includes('hjem')); assert.equal(D.omradeFor('hjem'), null);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.match(html, /data-fane="hjem"/); assert.match(html, /id="fane-hjem"/);
-  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'); assert.match(app, /if \(navn === 'hjem'\) tegnHjem\(\)/); assert.match(app, /kompaktSkjuler\(f\)/);
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'); assert.match(app, /if \(navn === 'hjem'\) tegnHjem\(\)/); assert.match(app, /kompaktSkjuler\(f\)/); assert.match(app, /if \(rolleAlltid\.has\(f\)\)/); assert.match(app, /rolleFane \? null : omradeFor/);
 });
