@@ -4489,6 +4489,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.35': '344d4282d51e6bfc', // dødvedkartet fra PathFinder via Zenodo (CERN)
   '1.36': '8274eebf1d20a927', // administrator kan invitere brukere med midlertidig passord
   '1.37': 'e44986772a0b8dbb', // antall aktive og registrerte brukere per måned for innloggede
+  '1.38': '28664a003987624d', // dødvedkartet fra PathFinder og Zenodo er fjernet
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -7250,106 +7251,6 @@ test('Landskapsplan-rapporten tar med BVO-forslag (kart, tabell og CSV), men bar
   // Når kravet er oppfylt, er det ingen forslag.
   for (const b of med) pf.objekter.push({ id: `b${b.id}`, type: 'bvo', navn: 'BVO', geometri: b.geometri, kilde: 'egen' });
   assert.doesNotMatch(lagRapport('landskapsplan', S, o), /Forslag til nye biologisk viktige områder/);
-});
-
-// Lager en liten BigTIFF (ZSTD, 256 × 256-fliser) i ETRS89-LAEA som dødvedfilene på Zenodo. verdi(x, y) gir Mg/ha × 100.
-async function lagDodvedTiff({ x0, y0, b = 512, h = 512, px = 10, verdi }) {
-  const { zstdCompressSync } = await import('node:zlib');
-  const tw = 256; const per = Math.ceil(b / tw); const nt = per * Math.ceil(h / tw); const deler = []; let pos = 16; const off = []; const len = [];
-  for (let t = 0; t < nt; t++) {
-    const r0 = Math.floor(t / per) * tw; const c0 = (t % per) * tw; const raw = Buffer.alloc(tw * tw * 2);
-    for (let r = 0; r < tw; r++) for (let c = 0; c < tw; c++) raw.writeUInt16LE(r0 + r < h && c0 + c < b ? verdi(x0 + (c0 + c + 0.5) * px, y0 - (r0 + r + 0.5) * px) : 65535, (r * tw + c) * 2);
-    const z = zstdCompressSync(raw); deler.push(z); off.push(pos); len.push(z.length); pos += z.length;
-  }
-  const arr = (vals, f) => { const x = Buffer.alloc(vals.length * 8); vals.forEach((v, i) => f(x, v, i * 8)); return x; };
-  const offB = arr(off, (x, v, i) => x.writeBigUInt64LE(BigInt(v), i)); const lenB = arr(len, (x, v, i) => x.writeBigUInt64LE(BigInt(v), i));
-  const scB = arr([px, px, 0], (x, v, i) => x.writeDoubleLE(v, i)); const tpB = arr([0, 0, 0, x0, y0, 0], (x, v, i) => x.writeDoubleLE(v, i));
-  const pOff = pos; const pLen = pOff + offB.length; const pSc = pLen + lenB.length; const pTp = pSc + scB.length; const pIfd = pTp + tpB.length;
-  const tagger = [[256, 3, 1, b], [257, 3, 1, h], [258, 3, 1, 16], [259, 3, 1, 50000], [322, 3, 1, tw], [323, 3, 1, tw], [324, 16, nt, pOff], [325, 16, nt, pLen], [33550, 12, 3, pSc], [33922, 12, 6, pTp]];
-  const ifd = Buffer.alloc(8 + tagger.length * 20 + 8); ifd.writeBigUInt64LE(BigInt(tagger.length), 0);
-  tagger.forEach(([tag, type, n, v], i) => { const o = 8 + i * 20; ifd.writeUInt16LE(tag, o); ifd.writeUInt16LE(type, o + 2); ifd.writeBigUInt64LE(BigInt(n), o + 4); if (type === 3 && n === 1) ifd.writeUInt16LE(v, o + 12); else ifd.writeBigUInt64LE(BigInt(v), o + 12); });
-  const hode = Buffer.alloc(16); hode.write('II', 0); hode.writeUInt16LE(43, 2); hode.writeUInt16LE(8, 4); hode.writeBigUInt64LE(BigInt(pIfd), 8);
-  return Buffer.concat([hode, ...deler, offB, lenB, scB, tpB, ifd]);
-}
-function falskZenodo(filer) {
-  const kall = [];
-  const hent = async (u, o = {}) => {
-    kall.push({ u, range: o.headers?.Range, ua: o.headers?.['User-Agent'] });
-    if (u.endsWith('/records/24282699')) return { ok: true, status: 200, json: async () => ({ files: Object.keys(filer).map((k) => ({ key: k, links: { self: `https://zenodo.test/${k}` } })) }) };
-    const navn = u.split('/').at(-1); const f = filer[navn]; if (!f) return { ok: false, status: 404 };
-    const [, a, b] = o.headers.Range.match(/bytes=(\d+)-(\d+)/); const del = f.subarray(Number(a), Number(b) + 1);
-    return { ok: true, status: 206, arrayBuffer: async () => del.buffer.slice(del.byteOffset, del.byteOffset + del.byteLength) };
-  };
-  return { hent, kall };
-}
-
-test('Død ved (PathFinder): BigTIFF med ZSTD leses bit for bit fra Zenodo, projiseres til kartfliser og gir død ved per bestand og dødvedrike flekker', async () => {
-  const DVS = await import('../dodved.js'); const DV = await import('../js/dodved.js'); const LP = await import('../js/landskapsplan.js');
-  const [lx, ly] = DVS.tilLaea(10, 52); assert.ok(Math.abs(lx - 4321000) < 0.01 && Math.abs(ly - 3210000) < 0.01);
-  const g = DVS.tilLaea(10.62, 60.39); assert.equal(DVS.filnavn(...g), 'dw_E39_N39.tif'); assert.equal(DVS.filnavn(...g, true), 'dw_se_E39_N39.tif');
-  assert.equal(DVS.klasseFor(65535), 0); assert.equal(DVS.klasseFor(150), 1); assert.equal(DVS.klasseFor(800), 3); assert.equal(DVS.klasseFor(5000), 5);
-  // Eiendom 600 × 600 m med to bestand; det vestlige har mye død ved (8 t/ha), resten 1,5 t/ha.
-  const lon0 = 10.6, lat0 = 60.39, dlon = 0.011, dlat = 0.0054;
-  const rekt = (a, b, c, d) => ({ type: 'Polygon', coordinates: [[[a, b], [c, b], [c, d], [a, d], [a, b]]] });
-  const vest = rekt(lon0, lat0, lon0 + dlon / 2, lat0 + dlat); const ost = rekt(lon0 + dlon / 2, lat0, lon0 + dlon, lat0 + dlat);
-  const vb = [DVS.tilLaea(lon0, lat0), DVS.tilLaea(lon0 + dlon / 2, lat0 + dlat), DVS.tilLaea(lon0, lat0 + dlat), DVS.tilLaea(lon0 + dlon / 2, lat0)];
-  const vx0 = Math.min(...vb.map((p) => p[0])) + 30, vx1 = Math.max(...vb.map((p) => p[0])) - 30, vy0 = Math.min(...vb.map((p) => p[1])) + 30, vy1 = Math.max(...vb.map((p) => p[1])) - 30;
-  const x0 = Math.floor(g[0] / 10) * 10 - 2560, y0 = Math.floor(g[1] / 10) * 10 + 2560;
-  const filer = {
-    'dw_E39_N39.tif': await lagDodvedTiff({ x0, y0, verdi: (x, y) => (x > vx0 && x < vx1 && y > vy0 && y < vy1 ? 800 : 150) }),
-    'dw_se_E39_N39.tif': await lagDodvedTiff({ x0, y0, verdi: () => 60 }),
-  };
-  const { hent, kall } = falskZenodo(filer);
-  const dv = DVS.lagDodved({ post: 'https://zenodo.test/api/records/24282699', hent, kvote: async () => {} });
-  const h = await DVS.lesHode(async (a, b) => filer['dw_E39_N39.tif'].subarray(a, b));
-  assert.equal(h.bredde, 512); assert.equal(h.flisB, 256); assert.equal(h.komp, 50000); assert.equal(h.x0, x0); assert.equal(h.y0, y0); assert.equal(h.px, 10);
-  // Kartflis og rådata
-  const [px, py] = DV.tilPiksel([lon0 + dlon / 4, lat0 + dlat / 2]); const fx = Math.floor(px / 256), fy = Math.floor(py / 256);
-  const png = await dv.png(DV.ZOOM, fx, fy); assert.equal(png.subarray(1, 4).toString(), 'PNG');
-  const ra = await dv.ra(DV.ZOOM, fx, fy); assert.equal(ra.length, 256 * 256 * 4);
-  const t = DV.tolkRa(ra.buffer.slice(ra.byteOffset, ra.byteOffset + ra.byteLength));
-  const i = (Math.floor(py) - fy * 256) * 256 + (Math.floor(px) - fx * 256); assert.equal(t.dw[i], 800); assert.equal(t.se[i], 60);
-  assert.ok(kall.every((k) => k.ua === DVS.KLIENT), 'Zenodo krever klientnavn');
-  const n = kall.length; await dv.ra(DV.ZOOM, fx, fy); assert.equal(kall.length, n, 'hurtigbuffer');
-  assert.equal(await dv.vindu(DV.ZOOM, 0, 0), null, 'utenfor Norge');
-  // Hele planen
-  const S = { eiendom: { grense: rekt(lon0, lat0, lon0 + dlon, lat0 + dlat) }, bestand: [{ id: 'v', nr: '1', areal: 150, geometri: vest }, { id: 'o', nr: '2', areal: 150, geometri: ost }], innstillinger: STANDARD_INNSTILLINGER };
-  const hentRa = async (z, x, y) => { const b = await dv.ra(z, x, y); return b ? DV.tolkRa(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) : null; };
-  const { perBestand, sammendrag } = await DV.beregn(S, { hentRa, idag: '2026-12-13' });
-  const v = perBestand.get('v'); const o = perBestand.get('o');
-  assert.ok(v.snitt > 6 && v.snitt <= 8, JSON.stringify(v)); assert.equal(o.snitt, 1.5); assert.equal(v.se, 0.6); assert.equal(o.maks, 1.5);
-  assert.ok(sammendrag.terskel >= DV.RIK_MIN && sammendrag.terskel <= DV.RIK_MAKS);
-  assert.equal(sammendrag.flekker.length, 1); assert.ok(sammendrag.flekker[0].daa > 100 && sammendrag.flekker[0].daa < 170, String(sammendrag.flekker[0].daa)); assert.equal(sammendrag.flekker[0].snitt, 8);
-  assert.ok(Math.abs(sammendrag.daa - 363) < 15, String(sammendrag.daa)); assert.ok(Math.abs(sammendrag.fordeling.reduce((a, b) => a + b, 0) - 1) < 0.01);
-  for (const b of S.bestand) b.dodved = perBestand.get(b.id); S.dodved = sammendrag;
-  assert.match(DV.bestandTekst(S.bestand[0], S), /Død ved \(estimat\): [67],\d tonn\/ha i snitt \(± 0,6\)/); assert.ok(DV.rikt(S.bestand[0], S)); assert.ok(!DV.rikt(S.bestand[1], S));
-  // BVO-forslag og landskapsplan
-  const f = LP.bvoForslag(S, { objekter: [] }, { iAar: 2026 });
-  assert.match(f.kandidater.find((k) => k.id === 'v').grunner.join(), /Mye død ved/); assert.ok(!f.kandidater.some((k) => k.id === 'o'));
-  assert.match(LP.grunnlag(S, { objekter: [], hentet: '2026-12-13' }, { iAar: 2026 }).tema.find((x) => x.id === 'bvo').tekst, /Død ved \(PathFinder-estimat\): .* 1 områder med mye død ved/);
-  // Feil hos Zenodo gir feilmelding, ikke «ingen data»
-  await assert.rejects(DV.beregn(S, { hentRa: async () => { throw new Error('Zenodo nede'); } }), /Zenodo nede/);
-});
-
-test('Død ved: API-et svarer med kartflis og rådata, begrenser per IP, og serverfilen er skjult', async () => {
-  const DVS = await import('../dodved.js');
-  const svar = () => { const r = { hoder: null, status: 0, body: null }; return Object.assign(r, { headersSent: false, writeHead(s, h) { r.status = s; r.hoder = h; r.headersSent = true; }, end(b) { r.body = b; r.ferdig?.(); } }); };
-  const kjor = (dv, sti, begrens = null) => new Promise((ok) => { const r = svar(); r.ferdig = () => ok(r); assert.ok(DVS.dodvedApi(dv, { method: 'GET', headers: {}, socket: {} }, r, sti, {}, () => ({}), begrens)); });
-  assert.equal(DVS.dodvedApi(null, { method: 'GET', headers: {} }, svar(), '/api/annet'), false);
-  assert.equal((await kjor(null, '/api/dodved/flis/14/1/1.png')).status, 503);
-  const falsk = { png: async () => Buffer.from('png'), ra: async () => null, tomPng: Buffer.from('tom') };
-  assert.equal((await kjor(falsk, '/api/dodved/feil/1/2/3')).status, 404);
-  const p = await kjor(falsk, '/api/dodved/flis/14/8675/4722.png'); assert.equal(p.status, 200); assert.equal(p.hoder['Content-Type'], 'image/png'); assert.equal(String(p.body), 'png');
-  assert.equal(String((await kjor(falsk, '/api/dodved/flis/14/0/0.png')).body), 'tom', 'utenfor Norge');
-  assert.equal((await kjor(falsk, '/api/dodved/ra/14/8675/4722')).status, 204);
-  assert.equal((await kjor(falsk, '/api/dodved/flis/14/8675/4722.png', () => false)).status, 429);
-  const feiler = { png: async () => { throw new Error('x'); }, tomPng: Buffer.from('') };
-  assert.equal((await kjor(feiler, '/api/dodved/flis/14/8675/4722.png')).status, 502);
-  // Kvoten venter når grensen er nådd, og gir opp når ventetiden blir for lang.
-  let t = 0; const ventet = []; const kv = DVS.lagKvote({ perMinutt: 2, maksVent: 120000, naa: () => t, vent: async (ms) => { ventet.push(ms); t += ms; } });
-  await kv(); await kv(); await kv(); assert.equal(ventet.length, 1); assert.ok(ventet[0] > 59000);
-  const kv2 = DVS.lagKvote({ perMinutt: 1, naa: () => 0, maksVent: 1000 }); await kv2(); await assert.rejects(kv2(), /kvoten/);
-  const { readFileSync } = await import('node:fs'); assert.match(readFileSync(new URL('../server.js', import.meta.url), 'utf8'), /\|dodved\\\.js\|/);
 });
 
 test('Avstand til bilvei i Felt: nærmeste bilvei fra GPS og bestand, retning, bare bilveier, og veinettet huskes uten nett', async () => {

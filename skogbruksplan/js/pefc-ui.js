@@ -30,7 +30,7 @@ export function kildeStatus(k, naa = Date.now()) {
 }
 const NIVA = { fersk: { navn: 'Oppdatert', farge: 'var(--good)' }, bor: { navn: 'Bør oppdateres', farge: 'var(--warning)' }, gammel: { navn: 'Utdatert', farge: 'var(--critical)' }, mangler: { navn: 'Mangler', farge: 'var(--critical)' }, feil: { navn: 'Feil', farge: 'var(--critical)' }, manuell: { navn: 'Manuell', farge: 'var(--accent)' } };
 
-export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand, hentData, visRapport = () => {}, hentDodved = null }) {
+export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk, visBestand, hentData, visRapport = () => {} }) {
   const lag = L.layerGroup();
   let funn = []; let status = {};
   let valgtObjekt = null; let aapenKlarering = null; let tegner = null; let synlig = false;
@@ -273,7 +273,6 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
     return `<h4 class="pefc-tema">Forslag til nye BVO</h4>
       <p class="hint">Det mangler ${fmt(f.mangler)} daa for å nå 5 %. ${f.kandidater.length ? `SkogIQ fant ${f.kandidater.length} mulige arealer etter kategoriene i krav 23. De øverste (uthevet, ${fmt(f.anbefaltDaa)} daa) ${f.nok ? 'dekker mangelen' : 'dekker ikke hele mangelen'}.` : 'SkogIQ fant ingen bestand som peker seg ut i dataene.'}
       Forslagene er indikative og må vurderes i felt. Skjøtsel av BVO skal godkjennes av en person med skogbiologisk kompetanse. Tresatt impediment inntil BVO kan også tas med (inntil 25 % av arealet).</p>
-      ${!S.dodved && hentDodved ? '<div class="knapperad"><button type="button" class="knapp liten" data-pefc="lp-dodved">🪵 Ta med død ved fra PathFinder-kartet</button></div>' : ''}
       ${f.kandidater.length ? `<div class="tabell-wrap"><table class="tabell lp-bvo"><thead><tr><th>Bestand</th><th class="tall">Daa</th><th>Hvorfor</th></tr></thead>
       <tbody>${f.kandidater.slice(0, 25).map(rad).join('')}</tbody></table></div>
       ${f.kandidater.some((k) => k.anbefalt) ? '<div class="knapperad"><button type="button" class="knapp" data-pefc="lp-bvo" data-id="anbefalte">Sett av alle uthevede som BVO</button></div>' : ''}` : ''}`;
@@ -360,7 +359,6 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
     if (h === 'lp-vis') visRapport(id);
     if (h === 'lp-pdf') visRapport(id, { skrivUt: true });
     if (h === 'lp-bvo') settAvBvo(id);
-    if (h === 'lp-dodved' && hentDodved) { knapp.disabled = true; Promise.resolve(hentDodved()).finally(() => tegnLandskapsplan()); }
     if (h === 'lp-revidert') { p.eiendom.landskapsplanAar = IAAR; lagre(); melding(`Landskapsplanen er merket som revidert ${IAAR}.`); }
     if (h === 'lp-utkast') { const S = hentPlan(); const { utkast } = landskapsplanData(S, { iAar: IAAR, pefc: { P: p } }); lpObj().tekster[id] = utkast[id] || ''; lagre(); panel.querySelector(`[data-lp="${id}"]`)?.focus(); }
     if (h === 'klarering') { aapenKlarering = aapenKlarering === id ? null : id; tegn(); document.querySelector(`.klarering[data-tiltak="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }

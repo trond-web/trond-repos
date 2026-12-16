@@ -139,13 +139,6 @@ export async function sjekkAjourData(ut = {}, { naa = new Date() } = {}) {
   let efda = []; try { efda = r.ok ? JSON.parse(r.body).hits.hits.map((h) => ({ versjon: String(h.metadata.version || '').replace(/\.$/, ''), id: h.id, dato: h.metadata.publication_date })) : []; } catch { efda = []; }
   const sisteEfda = efda.slice().sort((a, b) => (b.dato || '').localeCompare(a.dato || ''))[0] || null;
   ut['data:efda'] = { id: 'data:efda', gruppe: AJOUR, navn: 'European Forest Disturbance Atlas (skogskader: vind/barkbiller, brann)', url: 'https://doi.org/10.5281/zenodo.8389085', ok: !!sisteEfda, status: r.status, siste: sisteEfda, iKoden: EFDA.versjon, fingeravtrykk: sha(efda.map((x) => x.versjon).join(',')) };
-  // Dødvedkartet fra PathFinder (Zenodo): ny versjon av posten? Serveren (dodved.js) leser posten den peker på.
-  const { POST: DV_POST } = await import(path.join(ROT, 'dodved.js'));
-  const dvId = DV_POST.split('/').at(-1);
-  r = await hent(`https://zenodo.org/api/records/${dvId}/versions?size=5&sort=version`);
-  let dvv = []; try { dvv = r.ok ? JSON.parse(r.body).hits.hits.map((h) => ({ id: String(h.id), versjon: String(h.metadata.version || h.id), dato: h.metadata.publication_date })) : []; } catch { dvv = []; }
-  const sisteDv = dvv.slice().sort((a, b) => (b.dato || '').localeCompare(a.dato || '') || Number(b.id) - Number(a.id))[0] || null;
-  ut['data:dodved'] = { id: 'data:dodved', gruppe: AJOUR, navn: 'Dødvedkartet fra PathFinder (Moreno-Fernández mfl.)', url: `https://zenodo.org/records/${dvId}`, ok: !!sisteDv, status: r.status, siste: sisteDv, iKoden: dvId, fingeravtrykk: sha(dvv.map((x) => x.id).join(',')) };
   return ut;
 }
 
@@ -159,7 +152,6 @@ export function vurderAjourData(k, f, legg) {
     const nye = [...k.versjoner, ...k.modeller].filter((x) => !kjente.has(x) && !(f ? false : /forests\/v[12]\//.test(x)));
     if (nye.length) legg('viktig', k, `Nytt i trehøydekartet: ${nye.join(', ')} (appen bruker ${k.iKoden}).`, 'Les om den nye versjonen (oppløsning, bildedatoer, lisens). Er den bedre, bytt KILDE i trehoyde.js og test avvikene på nytt.');
   }
-  if (k.id === 'data:dodved' && k.siste && k.siste.id !== k.iKoden) legg('viktig', k, `Ny versjon av dødvedkartet fra PathFinder: ${k.siste.versjon} (${k.siste.dato}). Appen bruker post ${k.iKoden}.`, 'Les om endringene (modell, filer, lisens). Er filene på samme form, bytt POST i dodved.js og kjør testene.');
   if (k.id === 'data:efda' && k.siste && k.siste.versjon !== k.iKoden) legg('viktig', k, `Ny versjon av skogskadeatlaset EFDA: ${k.siste.versjon} (${k.siste.dato}). Appen har ${k.iKoden}.`, 'Bygg data/efda på nytt etter verktoy/efda.md, og oppdater EFDA.versjon i js/skogskade.js.');
   if (k.id === 'data:sr16' && f?.fingeravtrykk && f.fingeravtrykk !== k.fingeravtrykk) { const nye = k.lag.filter((x) => !(f.lag || []).includes(x)); const borte = (f.lag || []).filter((x) => !k.lag.includes(x)); legg('viktig', k, `Lagene i SR16 er endret.${nye.length ? ` Nye: ${nye.join(', ')}.` : ''}${borte.length ? ` Borte: ${borte.join(', ')}.` : ''}`, 'Sjekk hos NIBIO om det er en ny versjon av SR16, og om lagnavnene i appen (js/nibio-vektor.js, js/skade.js m.fl.) må endres.'); }
 }
