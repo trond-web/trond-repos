@@ -147,7 +147,7 @@ export function ryddRester(S, post, PC, { nyId = lagId, o = REST, T = null } = {
       husk(c); c.geometri = geo(rest[0].mp); c.areal = Math.round(rest[0].daa * 100) / 100;
       for (const bit of rest.slice(1)) {
         const nb = { ...kopi(c), id: nyId('b'), nr: nyttNr(c.nr, S.bestand.map((x) => x.nr)), geometri: geo(bit.mp), areal: Math.round(bit.daa * 100) / 100, tiltak: (c.tiltak || []).map((t) => ({ ...kopi(t), id: nyId('t') })) };
-        delete nb.oppdragId; delete nb.trehoyde;
+        delete nb.oppdragId; delete nb.trehoyde; delete nb.laserhoyde;
         S.bestand.push(nb); post.nye.push(nb.id);
         post.logg.push(`Del av bestand ${c.nr} som ligger for seg selv (${komma(bit.daa)} daa), er nytt bestand ${nb.nr}.`);
       }

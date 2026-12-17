@@ -430,7 +430,7 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
     const orig = kopi(b); maalListe = [];
     for (const d of f.deler?.length ? f.deler : [{ geo: f.geo, areal: f.areal }]) {
       const nb = { ...kopi(orig), id: nyId('b'), nr: nyttNr(b.nr, alleNr()), geometri: d.geo, areal: d.areal, tiltak: [], hogsthistorikk: [] };
-      delete nb.oppdragId; delete nb.trehoyde;
+      delete nb.oppdragId; delete nb.trehoyde; delete nb.laserhoyde;
       S.bestand.push(nb); nye.push(nb.id); maalListe.push(nb);
     }
     const restNr = []; const restIds = [b.id];
@@ -439,7 +439,7 @@ export function anvend(S, f, { valg = f.valg, nyId = lagId, idag = new Date().to
     if (samleRester) b.geometri = { type: 'MultiPolygon', coordinates: [f.rest, ...f.restDeler.map((d) => d.geo)].flatMap((g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)) };
     for (const d of samleRester ? [] : f.restDeler || []) {
       const nb = { ...kopi(orig), id: nyId('b'), nr: nyttNr(b.nr, alleNr()), geometri: d.geo, areal: d.areal, tiltak: (orig.tiltak || []).map((t) => ({ ...t, id: nyId('t') })) };
-      delete nb.oppdragId; delete nb.trehoyde;
+      delete nb.oppdragId; delete nb.trehoyde; delete nb.laserhoyde;
       nb.merknad = [nb.merknad, `Skilt ut fra bestand ${b.nr} – delen ligger for seg selv etter hogsten`].filter(Boolean).join(' · ');
       S.bestand.push(nb); nye.push(nb.id); restNr.push(nb.nr); restIds.push(nb.id);
     }

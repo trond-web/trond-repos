@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.96.0 – 📡 Trehøyde fra laser og flybilder (2026-12-17)
+
+*Nytt.* Nytt kartlag «📡 Trehøyde fra laser (Kartverket)» viser høyden på skogen med ca. 1 m oppløsning fra Kartverkets nyeste laserskanning eller flybilder, med årstall. For hvert bestand regnes overhøyde og middelhøyde ut og skrives fram til i år. Avviker høyden med minst 2 m fra planen, og dataene er minst like nye som grunnlaget for bestandet, kan du ajourføre høyden for ett bestand eller alle med ett trykk. Bestandspanelet viser også om overhøyden og alderen tilsier en annen bonitet. Ajourføringen kan angres. Metoden er kalibrert mot laser og SR16 på 187 bestand.
+
 ## 2.95.1 – 🪵 Dødvedkartet er fjernet (2026-12-16)
 
 *Rettet.* Kartlaget «Død ved (PathFinder, estimat)» fra versjon 2.91.0 er tatt bort fordi det ga feil bilde av død ved i norsk skog. Dødvedtallene er fjernet fra planene, bestandspanelet, BVO-vurderingen og landskapsplanrapporten, og SkogIQ henter ikke lenger data fra Zenodo for dette.

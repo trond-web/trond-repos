@@ -4490,6 +4490,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.36': '8274eebf1d20a927', // administrator kan invitere brukere med midlertidig passord
   '1.37': 'e44986772a0b8dbb', // antall aktive og registrerte brukere per måned for innloggede
   '1.38': '28664a003987624d', // dødvedkartet fra PathFinder og Zenodo er fjernet
+  '1.39': '1f5d79fd0a6d669a', // trehøyde fra laser og flybilder hentes direkte fra Kartverket
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -7391,4 +7392,77 @@ test('Startside per rolle: «Hva bør jeg gjøre i år?», snarveier per rolle, 
   assert.ok(D.FELLES_FANER.includes('hjem')); assert.equal(D.omradeFor('hjem'), null);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.match(html, /data-fane="hjem"/); assert.match(html, /id="fane-hjem"/);
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'); assert.match(app, /if \(navn === 'hjem'\) tegnHjem\(\)/); assert.match(app, /kompaktSkjuler\(f\)/); assert.match(app, /if \(rolleAlltid\.has\(f\)\)/); assert.match(app, /rolleFane \? null : omradeFor/);
+});
+
+test('Trehøyde fra laser og flybilder (Kartverket): TIFF leses, nyeste prosjekt fyller blokken, overhøyde per bestand, forslag bare når dataene er nye nok, og ajourføringen kan angres', async () => {
+  const LH = await import('../js/laserhoyde.js'); const AJ = await import('../js/ajourforing.js');
+  // Liten TIFF-skriver: 32-bit flyttall, ukomprimert, fliser på 128 × 128 (som hoydedata.no) eller én stripe.
+  const lagTiff = (w, h, verdi, { fliser = true } = {}) => {
+    const T = 128; const tx = fliser ? Math.ceil(w / T) : 1; const ty = fliser ? Math.ceil(h / T) : 1; const n = tx * ty;
+    const bw = fliser ? T : w; const bh = fliser ? T : h; const blokk = bw * bh * 4;
+    const tags = [[256, 3, 1, w], [257, 3, 1, h], [258, 3, 1, 32], [259, 3, 1, 1], [262, 3, 1, 1], [277, 3, 1, 1],
+      ...(fliser ? [[322, 3, 1, T], [323, 3, 1, T], [324, 4, n, null], [325, 4, n, blokk]] : [[273, 4, 1, null], [278, 3, 1, h], [279, 4, 1, blokk]]), [339, 3, 1, 3]];
+    const ifdLen = 2 + tags.length * 12 + 4; const offArr = 8 + ifdLen; const data0 = offArr + n * 4;
+    const buf = new ArrayBuffer(data0 + n * blokk); const dv = new DataView(buf);
+    dv.setUint16(0, 0x4949); dv.setUint16(2, 42, true); dv.setUint32(4, 8, true); dv.setUint16(8, tags.length, true);
+    tags.forEach(([t, ty2, c, v], i) => {
+      const o = 10 + i * 12; dv.setUint16(o, t, true); dv.setUint16(o + 2, ty2, true); dv.setUint32(o + 4, c, true);
+      if (t === 324 || t === 273) { if (c === 1) dv.setUint32(o + 8, data0, true); else { dv.setUint32(o + 8, offArr, true); for (let k = 0; k < n; k++) dv.setUint32(offArr + k * 4, data0 + k * blokk, true); } } else if (t === 325 && c > 1) { dv.setUint32(o + 8, offArr, true); } else if (ty2 === 3) dv.setUint16(o + 8, v, true); else dv.setUint32(o + 8, v, true);
+    });
+    for (let k = 0; k < n; k++) for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const X = (fliser ? (k % tx) * T : 0) + x; const Y = (fliser ? Math.floor(k / tx) * T : 0) + y; dv.setFloat32(data0 + k * blokk + (y * bw + x) * 4, X < w && Y < h ? verdi(X, Y) : -9999, true); }
+    return buf;
+  };
+  const t1 = LH.lesTiff(lagTiff(300, 200, (x, y) => x + y / 1000)); assert.equal(t1.w, 300); assert.equal(t1.h, 200); assert.ok(Math.abs(t1.data[150 * 300 + 299] - 299.15) < 1e-3);
+  const t2 = LH.lesTiff(lagTiff(40, 30, (x) => x, { fliser: false })); assert.equal(t2.data[29 * 40 + 39], 39);
+  // Prosjektene: nyeste først, laser foran bilde ved likt år.
+  assert.deepEqual(LH.sorterProsjekter([{ attributes: { OBJECTID: 1, AARSTALL: 2015, TYPE: '1' } }, { attributes: { OBJECTID: 2, AARSTALL: 2025, TYPE: '2' } }, { attributes: { OBJECTID: 3, AARSTALL: 2025, TYPE: '1' } }]).map((x) => x.id), [3, 2, 1]);
+  assert.match(decodeURIComponent(LH.eksportUrl(LH.DOM, [0, 0, 1, 1], 7)), /lockRasterIds":\[7\]/);
+  assert.match(decodeURIComponent(LH.prosjektUrl([0, 0, 1, 1])), /AARSTALL>=2010/);
+  // Blokk: bilde 2025 dekker venstre halvdel (20 m skog), laser 2015 hele (15 m). Terreng 100 m.
+  const B = LH.BLOKK; const kall = [];
+  const hentJson = async () => ({ features: [{ attributes: { OBJECTID: 1, AARSTALL: 2015, TYPE: '1', LAS_PROJECT_NAME: 'Laser 2015', PUNKTTETTHET: 5 } }, { attributes: { OBJECTID: 2, AARSTALL: 2025, TYPE: '2', LAS_PROJECT_NAME: 'Bilde 2025', PUNKTTETTHET: 25 } }] });
+  const hentBin = async (u) => {
+    kall.push(u); const d = decodeURIComponent(u);
+    if (d.includes('NHM_DTM')) return lagTiff(B, B, () => 100);
+    if (d.includes('[2]')) return lagTiff(B, B, (x, y) => (x < B / 2 ? (x % 8 === 0 && y % 8 === 0 ? 121 : 116) : -9999));
+    return lagTiff(B, B, (x) => (x < 20 && x > 10 ? 160 : 115)); // 60 m i en stripe: ikke trær
+  };
+  const bx = 34800; const by = 18500;
+  const bl = await LH.hentBlokk(bx, by, { hentJson, hentBin });
+  assert.deepEqual(bl.prosjekter.map((p) => p.aar), [2025, 2015]);
+  assert.equal(bl.kilde[10 * B + 5], 1); assert.equal(bl.kilde[10 * B + B - 5], 2);
+  assert.ok(Number.isNaN(bl.h[10 * B + 15]) === false && bl.h[10 * B + 15] >= 16 - 1e-6, 'venstre halvdel fra bildet');
+  assert.ok(Number.isNaN(bl.h[10 * B + 15 + B / 2]) || bl.h[10 * B + B / 2 + 15] <= 15.01);
+  // Bestand inne i venstre halvdel.
+  const [[sor, vest], [nord, ost]] = LH.blokkGrenser(bx, by);
+  const lon = (f) => vest + (ost - vest) * f; const lat = (f) => nord - (nord - sor) * f;
+  const geo = { type: 'Polygon', coordinates: [[[lon(0.1), lat(0.2)], [lon(0.4), lat(0.2)], [lon(0.4), lat(0.8)], [lon(0.1), lat(0.8)], [lon(0.1), lat(0.2)]]] };
+  const st = await LH.statistikk(geo, async () => bl);
+  assert.equal(st.aar, 2025); assert.equal(st.type, 'bilde'); assert.equal(st.dekning, 1);
+  assert.ok(st.overhoyde >= 19 && st.overhoyde <= 21, `overhøyde ${st.overhoyde}`); assert.ok(st.n > 10000);
+  // Vurdering mot planen.
+  const iAar = 2026; const l = { ...st, n: st.n };
+  const b = { id: 'b1', nr: '1', treslag: 'G', bonitet: 14, alder: 60, takstAar: 2026, hoyde: 12, ekstra: { DATAAAR: 2015 }, laserhoyde: l };
+  const v = LH.vurdering(b, l, { iAar });
+  assert.equal(v.niva, 'avvik'); assert.ok(v.forslag.hoyde > 17 && v.forslag.hoyde < 19.5, `forslag ${v.forslag.hoyde}`); assert.match(v.tekst, /Flybildene \(2025\)/);
+  assert.ok(LH.framskrivOverhoyde(20, b, 2015, iAar) > 20, 'høyden vokser fram til i år');
+  assert.equal(LH.framskrivOverhoyde(20, { ...b, alder: null }, 2015, iAar), 20, 'uten alder skrives den ikke fram');
+  assert.equal(LH.vurdering({ ...b, hoyde: 18 }, l, { iAar }).niva, 'ok');
+  const nyere = LH.vurdering({ ...b, ekstra: { DATAAAR: 2026 } }, l, { iAar }); assert.equal(nyere.niva, 'eldre'); assert.equal(nyere.forslag, null);
+  const hogd = LH.vurdering({ ...b, hoyde: 18 }, { ...l, dekning: 0.05 }, { iAar }); assert.equal(hogd.niva, 'hogd'); assert.equal(hogd.forslag, null);
+  assert.equal(LH.vurdering(b, { ...l, n: 50 }, { iAar }).niva, 'usikker');
+  // Ajourføring og angre.
+  const S = { bestand: [b, { id: 'b2', nr: '2', hoyde: 5 }], ajourforinger: [] };
+  assert.equal(LH.forslagListe(S, { iAar }).length, 1);
+  const post = LH.anvend(S, ['b1', 'b2'], { iAar, idag: '2026-12-17' });
+  assert.equal(post.for.length, 1); assert.equal(S.bestand[0].hoyde, v.forslag.hoyde); assert.match(S.bestand[0].merknad, /Ajourført fra flybilder 2025 \(Kartverket\)/);
+  assert.ok(AJ.angre(S, post.id)); assert.equal(S.bestand.find((x) => x.id === 'b1').hoyde, 12); assert.equal(S.ajourforinger.length, 0);
+  // Kartlaget: under 2 m er gjennomsiktig.
+  const px = LH.rgba(bl); assert.equal(px[3], 210); assert.equal(LH.fargeFor(1), null);
+  // Appen: kartlag, bestandslinje, knapper, og modulen i appskallet.
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  for (const s of ["'📡 Trehøyde fra laser (Kartverket)': laserLag", 'function laserHtml(b)', 'data-handling="laser-bruk"', 'LH.anvend(S, ider']) assert.ok(app.includes(s), s);
+  assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /'js\/laserhoyde\.js'/);
+  assert.match(readFileSync(new URL('../js/personvern.js', import.meta.url), 'utf8'), /Trehøyde fra laser og flybilder hentes av nettleseren din direkte fra Kartverkets høydedata/);
 });
