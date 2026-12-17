@@ -106,7 +106,7 @@ export function lagAjourforingUi({ hentPlan, endret, melding, visKart, lastPC, l
     const plan = S(); const liste = plan.ajourforinger || []; const hd = plan.hogstdata || [];
     if (!liste.length && !hd.length) return '';
     return `<h5>Tidligere ajourføringer</h5>
-      ${liste.slice().reverse().map((p, i) => `<details class="aj-hist"><summary>${esc(p.dato)} · ${esc(p.kilde)} · ${tall(p.m3)} m³ · ${p.logg.length} endringer${i === 0 ? ' <button type="button" class="knapp liten" data-aj-angre="' + esc(p.id) + '">↶ Angre</button>' : ''}</summary><ul class="hint">${p.logg.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
+      ${liste.slice().reverse().map((p, i) => `<details class="aj-hist"><summary>${esc(p.dato)} · ${esc(p.kilde)} · ${p.m3 != null ? `${tall(p.m3)} m³ · ` : ''}${p.logg.length} endringer${i === 0 ? ' <button type="button" class="knapp liten" data-aj-angre="' + esc(p.id) + '">↶ Angre</button>' : ''}</summary><ul class="hint">${p.logg.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
       ${hd.length ? `<div class="knapperad"><button type="button" class="knapp liten" data-aj-kart>🗺 Vis hogstmaskindata i kartet (${hd.length})</button><button type="button" class="knapp liten" data-aj-skjul>Skjul</button></div>` : ''}`;
   }
   function angre(id) {
