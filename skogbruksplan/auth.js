@@ -52,6 +52,15 @@ export const rensRoller = (r) => [...new Set((Array.isArray(r) ? r : r == null ?
 export const sammenlignVersjon = (a, b) => { const x = String(a || '0').split('.').map(Number); const y = String(b || '0').split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return Math.sign(d); } return 0; };
 // En godkjent versjon er gyldig fra og med kreverGodkjenning til og med gjeldende versjon (små endringer krever ikke ny
 // godkjenning, og en nettleser med eldre side kan fortsatt registrere seg).
+// Node.js 26 før 26.15.1 har en kritisk feil i JSON.parse (CVE-2026-143945: minnekorrupsjon og kodekjøring fra
+// uinnlogget JSON). Railway bygger med versjonen i package.json (engines.node). 22 og 24 er ikke berørt.
+export const NODE_MIN = '26.15.1';
+export function nodeSikker(v = process.versions.node) {
+  const s = String(v || '').replace(/^v/, ''); const [major] = s.split('.');
+  if (major === '26') return sammenlignVersjon(s, NODE_MIN) >= 0;
+  if (major === '27') return !/-alpha\.0\.[0-3]\./.test(s);
+  return true;
+}
 export const gyldigVilkarVersjon = (v) => typeof v === 'string' && sammenlignVersjon(v, VILKAR.kreverGodkjenning) >= 0 && sammenlignVersjon(v, VILKAR.versjon) <= 0;
 export const maaGodta = (b) => !!b && (!b.vilkar?.versjon || sammenlignVersjon(b.vilkar.versjon, VILKAR.kreverGodkjenning) < 0);
 const dagNokkel = (t) => new Date(t).toISOString().slice(0, 10);
@@ -395,7 +404,7 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
   if (sti === '/api/admin/oversikt') {
     if (!okt || !inn.erAdmin(okt.u)) return json(okt ? 403 : 401, { feil: 'Bare for administrator', innlogging: !okt }), true;
     const n = Math.min(400, Math.max(7, Number(new URL(req.url, 'http://x').searchParams.get('dager')) || 30));
-    return json(200, { ...inn.oversikt({ antallDager: n }), deg: { bruker: okt.u, hovedadmin: inn.erHovedadmin(okt.u) } }), true;
+    return json(200, { ...inn.oversikt({ antallDager: n }), deg: { bruker: okt.u, hovedadmin: inn.erHovedadmin(okt.u) }, server: { node: process.versions.node, sikker: nodeSikker() } }), true;
   }
   if (sti === '/api/konto/eksport') {
     if (!okt) return json(401, { feil: 'Logg inn i SkogIQ.ai', innlogging: true }), true;

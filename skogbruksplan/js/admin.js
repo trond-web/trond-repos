@@ -49,6 +49,7 @@ function vis(d) {
   const sum = (f) => d.dager.reduce((s, x) => s + x[f], 0);
   const faner = Object.entries(d.faner).sort((a, b) => b[1] - a[1]); const fMaks = Math.max(1, ...faner.map((f) => f[1]));
   $('#innhold').innerHTML = `
+    ${d.server && !d.server.sikker ? `<div class="varsel">⚠ Serveren kjører Node.js ${esc(d.server.node)}, som har en kritisk sårbarhet i JSON.parse (CVE-2026-143945). Bygg og rull ut på nytt med Node.js 26.15.1 eller nyere.</div>` : ''}
     ${d.permanent ? '' : '<div class="varsel">⚠ Brukerne lagres ikke permanent på serveren (BRUKER_FIL er ikke satt). Registreringer og statistikk forsvinner ved neste utrulling. Koble et Railway-volum til /data og sett BRUKER_FIL=/data/brukere.json.</div>'}
     <div class="kort" id="skogKort">${skogKort(d.brukere)}</div>
     <div class="kort"><div class="tall">
