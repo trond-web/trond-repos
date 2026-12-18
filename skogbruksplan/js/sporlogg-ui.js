@@ -3,6 +3,7 @@
 // annen app eller klokke kan leses inn og behandles likt.
 import { SPOR_TILTAK, rensSpor, sporLengde, dekningUtm, dekningFlate, flateArealM2, fordelPaaBestand, foreslaa, bruk, tilGpx, lesGpx, tilGeometri } from './sporlogg.js';
 import { TILTAKSTYPER } from './model.js';
+import { cdnSkript } from './cdn.js';
 import { hentVerdi, lagreVerdi } from './store.js';
 
 const NOKKEL = 'sporlogg-aktiv';
@@ -22,7 +23,7 @@ let pcLaster = null;
 export function lastPC() {
   if (window.polygonClipping) return Promise.resolve(window.polygonClipping);
   if (!pcLaster) {
-    pcLaster = new Promise((res, rej) => { const s = document.createElement('script'); s.src = PC_URL; s.onload = () => res(window.polygonClipping); s.onerror = () => { pcLaster = null; rej(new Error('Geometribiblioteket mangler. Åpne appen én gang på nett først.')); }; document.head.appendChild(s); });
+    pcLaster = new Promise((res, rej) => { const s = cdnSkript(PC_URL); s.onload = () => res(window.polygonClipping); s.onerror = () => { pcLaster = null; rej(new Error('Geometribiblioteket mangler. Åpne appen én gang på nett først.')); }; document.head.appendChild(s); });
   }
   return pcLaster;
 }

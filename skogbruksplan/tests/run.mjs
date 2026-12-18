@@ -6957,7 +6957,8 @@ test('Eksterne miljødatatjenester: admin legger til WMS/ArcGIS/OGC API, alt gå
     MF.settEksterne(apen.json.eksterne, 'https://server.test'); MF.settMiljofilter({ mis: { vis: false }, vern: { vis: false }, hb13: { vis: false }, nin: { vis: false }, utvalgte: { vis: false }, art: { vis: false }, friluft: { vis: false }, kultur: { vis: false } });
     const grense = { type: 'Polygon', coordinates: [[[10, 60], [10.01, 60], [10.01, 60.01], [10, 60.01], [10, 60]]] };
     const pk = []; const d = await P.hentMiljodata(grense, { hent: async (u) => { pk.push(u); return { ok: true, json: async () => ({ type: 'FeatureCollection', features: [{ type: 'Feature', id: 7, geometry: grense, properties: { Navn: 'Hiområde' } }] }) }; } });
-    assert.match(pk[0], /^https:\/\/server\.test\/api\/miljodata\/ekstern\/viltomrader\/objekter\?bbox=/);
+    // Turrutene (2.86.0) hentes også; se etter kallet til den eksterne tjenesten
+    assert.ok(pk.some((u) => /^https:\/\/server\.test\/api\/miljodata\/ekstern\/viltomrader\/objekter\?bbox=/.test(u)), pk.join(' | '));
     assert.equal(d.objekter.length, 1); assert.equal(d.objekter[0].type, 'artsomrade'); assert.equal(d.objekter[0].navn, 'Hiområde (Viltområder)'); assert.deepEqual(d.kilder['ekst-viltomrader'].krav, [3, 22]);
     assert.equal((await kjor('DELETE', '/api/admin/miljo/ekstern?id=viltomrader')).json.eksterne.length, 0);
   } finally { MF.settEksterne([], ''); MF.settMiljofilter(null); }
@@ -7477,4 +7478,40 @@ test('Node.js-versjon: Railway bygger med 26.15.1 eller nyere (CVE-2026-143945 i
   for (const v of ['26.15.1', '26.16.0', '24.11.0', '22.23.5', '27.0.0-alpha.0.4.0']) assert.equal(A.nodeSikker(v), true, v);
   const srv = readFileSync(new URL('../server.js', import.meta.url), 'utf8'); assert.match(srv, /if \(!nodeSikker\(\)\) console\.error/);
   assert.match(readFileSync(new URL('../js/admin.js', import.meta.url), 'utf8'), /CVE-2026-143945/);
+});
+
+test('Sikkerhet 2.96.2: IP fra Railways proxy (siste X-Forwarded-For), HSTS, SRI på CDN-skript, låst DNS i mellomleddet og likt svar ved glemt passord', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const les = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const { klientIp } = await import('../klient-ip.js');
+  // Den siste adressen er den Railway la til. Det klienten skriver foran, teller ikke.
+  assert.equal(klientIp({ headers: { 'x-forwarded-for': '1.1.1.1, 9.9.9.9' } }), '9.9.9.9');
+  assert.equal(klientIp({ headers: { 'x-forwarded-for': `${Math.random()}, 9.9.9.9` } }), '9.9.9.9', 'falsk første verdi gir samme nøkkel');
+  assert.equal(klientIp({ headers: { 'x-forwarded-for': ' 9.9.9.9 ' } }), '9.9.9.9');
+  assert.equal(klientIp({ headers: {}, socket: { remoteAddress: '127.0.0.1' } }), '127.0.0.1');
+  assert.equal(klientIp({ headers: {} }), '?');
+  for (const f of readdirSync(new URL('..', import.meta.url)).filter((x) => x.endsWith('.js') && x !== 'klient-ip.js')) assert.doesNotMatch(les(f), /x-forwarded-for/i, `${f} skal bruke klientIp`);
+  // Grensen for innlogging virker selv om angriperen bytter falsk adresse foran
+  const { lagInnlogging, innloggingApi } = await import('../auth.js');
+  const inn = lagInnlogging({ bruker: 'test', passord: 'hemmelig1' });
+  const kall = (xff) => new Promise((ok) => { const body = JSON.stringify({ bruker: 'test', passord: 'feil-feil' }); const q = { method: 'POST', url: '/api/logginn', headers: { 'x-forwarded-for': xff, 'content-type': 'application/json' }, socket: {}, on(ev, fn) { if (ev === 'data') setImmediate(() => fn(Buffer.from(body))); if (ev === 'end') setImmediate(() => setImmediate(fn)); return q; } }; const r = { status: 0, setHeader() {}, writeHead(s) { r.status = s; return r; }, end() { ok(r.status); } }; innloggingApi(inn, q, r, '/api/logginn'); });
+  const st = []; for (let i = 0; i < 12; i++) st.push(await kall(`10.0.0.${i}, 5.5.5.5`));
+  assert.equal(st.at(-1), 429, `bytte av falsk adresse skal ikke omgå grensen: ${st}`);
+  // HSTS og skjulte servermoduler
+  const srv = les('server.js'); assert.match(srv, /'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'/);
+  for (const m of ['kulturminne-proxy', 'klient-ip', 'miljo-ekstern-proxy']) assert.ok(srv.includes(`|${m}\\.js|`), m);
+  // Alle klassiske CDN-skript lastes med integritetssjekk
+  const { SRI } = await import('../js/cdn.js');
+  for (const f of ['js/app.js', 'js/felt-nyplan.js', 'js/sporlogg-ui.js']) {
+    const s = les(f); assert.doesNotMatch(s, /createElement\('script'\)/, `${f} skal bruke cdnSkript`);
+    for (const u of s.match(/https:\/\/unpkg\.com\/[^'"`\s]+\.js/g) || []) if (!/three/.test(u)) assert.ok(SRI[u], `${f}: ${u} mangler SRI`);
+  }
+  for (const v of Object.values(SRI)) assert.match(v, /^sha384-[A-Za-z0-9+/]{64}$/);
+  assert.match(les('sw.js'), /'js\/cdn\.js'/);
+  // Mellomleddet kobler til adressen som ble sjekket (ikke et nytt oppslag)
+  const PX = await import('../miljo-ekstern-proxy.js');
+  await assert.rejects(PX.laastHent('https://localhost:9/'), /internt nett/);
+  assert.match(les('miljo-ekstern-proxy.js'), /hent = laastHent/);
+  // Glemt passord: samme svar om kontoen finnes eller ikke
+  assert.doesNotMatch(les('auth.js'), /return \{ \.\.\.svar, epost: false \}/);
 });

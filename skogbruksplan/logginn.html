@@ -166,7 +166,7 @@
       if (!r.ok) { f.textContent = d.feil || `Serveren svarte ${r.status}`; return; }
       glemt.querySelector('.epost-knapp')?.remove();
       if (!d.epost && ANSVARLIG.epost) { const a = document.createElement('a'); a.className = 'epost-knapp'; a.href = mailto({ til: ANSVARLIG.epost, emne: 'Glemt passord – SkogIQ.ai', tekst: `Hei!\n\nJeg har bedt om nytt passord til SkogIQ.ai for ${glemt.epost.value.trim()}. Kan du sende meg en lenke for å velge nytt passord?\n\nHilsen` }); a.textContent = '✉ Send e-post til administrator'; ok.after(a); }
-      ok.textContent = d.epost ? 'Er e-postadressen registrert, får du en e-post med lenke om litt. Lenken gjelder i én time – sjekk også søppelpost.' : 'Forespørselen er sendt til administrator, som sender deg en lenke for å velge nytt passord.';
+      ok.textContent = d.epost ? 'Er e-postadressen registrert, får du en e-post med lenke om litt. Lenken gjelder i én time – sjekk også søppelpost. Kommer det ingen e-post, går forespørselen til administrator.' : 'Forespørselen er sendt til administrator, som sender deg en lenke for å velge nytt passord.';
     } catch { f.textContent = 'Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'; } finally { knapp.disabled = false; }
   });
   ny.addEventListener('submit', (e) => {

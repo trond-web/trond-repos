@@ -1,4 +1,5 @@
 import { visBruker, registrerBruk, innloggetBruker, gyldigToken, erAktor } from './innlogging.js'; // først: økten følger med alle kall til serveren
+import { cdnSkript } from './cdn.js';
 import { hogstformKortHtml, aapneHogstform } from './hogstform-ui.js';
 import { karbonKortHtml, aapneKarbonBestand } from './karbon-bestand-ui.js';
 import * as TH from './trehoyde.js';
@@ -3523,7 +3524,7 @@ const planSynk = lagPlanSynk({ enhet: 'pc' });
 let synker = false; let synkTimer = null; let qrLover = null; let synkInfo = null;
 const lastQr = () => (qrLover ||= new Promise((ok, nei) => {
   if (window.qrcode) { ok(window.qrcode); return; }
-  const sk = document.createElement('script'); sk.src = 'https://unpkg.com/qrcode-generator@2.0.4/dist/qrcode.js';
+  const sk = cdnSkript('https://unpkg.com/qrcode-generator@2.0.4/dist/qrcode.js');
   sk.onload = () => ok(window.qrcode); sk.onerror = () => { qrLover = null; nei(new Error('QR-biblioteket kunne ikke lastes')); }; document.head.appendChild(sk);
 }));
 const feltAdresse = () => new URL('felt.html', location.href.split(/[?#]/)[0]).href;
@@ -3652,8 +3653,7 @@ async function hentDataForAktivPlan(hvilke, logg) {
 function lastSkript(src, globalNavn) {
   if (window[globalNavn]) return Promise.resolve(window[globalNavn]);
   return new Promise((res, rej) => {
-    const sk = document.createElement('script');
-    sk.src = src;
+    const sk = cdnSkript(src);
     sk.onload = () => res(window[globalNavn]);
     sk.onerror = () => rej(new Error('Kunne ikke laste geometribiblioteket. Sjekk nettforbindelsen.'));
     document.head.appendChild(sk);

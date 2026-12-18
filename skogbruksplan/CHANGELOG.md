@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.96.2 – 🔒 Sikkerhetsforbedringer (2026-12-18)
+
+*Rettet.* Grensene for innloggingsforsøk, registrering og glemt passord kunne omgås ved å sende en falsk avsenderadresse. Nå brukes adressen som Railway selv har registrert. Nettleseren får beskjed om å bare bruke https mot SkogIQ (HSTS). Geometri- og QR-bibliotekene fra unpkg lastes med integritetssjekk, så en endret fil blir stoppet. Mellomleddet for eksterne miljødatatjenester kobler bare til adressen som ble sjekket, så tjenester ikke kan lures til å nå interne nett. «Glemt passord» gir samme svar enten kontoen finnes eller ikke.
+
 ## 2.96.1 – 🔒 Sikkerhetsoppdatering av Node.js (2026-12-18)
 
 *Rettet.* Serveren kjører nå Node.js 26.15.1, som retter en kritisk sårbarhet i JSON.parse (CVE-2026-143945). Feilen kunne la noen krasje serveren eller kjøre kode på den ved å sende spesiallaget JSON, også uten å være logget inn. Versjonen er låst, serveren varsler i loggen og på adminsiden hvis den kjører en sårbar versjon, og en test passer på dette.

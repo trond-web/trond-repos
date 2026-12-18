@@ -5,6 +5,7 @@
 // et vindu på 256 × 256 piksler i ett av nivåene. AWS tillater ikke lesing direkte fra nettleseren (ingen CORS), så serveren
 // henter bare de bitene som trengs (HTTP Range) og lager kartfliser (PNG) og rådata (høyde per piksel) til beregningene i appen.
 // Ingen personopplysninger: AWS ser bare hvilke filer og bytes serveren ber om, ikke hvem som spør eller hvilken eiendom det gjelder.
+import { klientIp } from './klient-ip.js';
 import { inflateSync, deflateSync, gzipSync } from 'node:zlib';
 
 export const KILDE = 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3';
@@ -219,7 +220,7 @@ export function trehoydeApi(th, req, res, sti, ekstraHoder = {}, corsFor = () =>
   if (req.method !== 'GET' && req.method !== 'HEAD') return feil(405, 'Metoden er ikke tillatt');
   if (!m || (m[1] === 'flis') !== !!m[5]) return feil(404, 'Finnes ikke');
   if (!th) return feil(503, 'Trehøyde er ikke slått på');
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+  const ip = klientIp(req);
   if (begrens && !begrens(ip)) return feil(429, 'For mange forespørsler. Prøv igjen om litt.');
   const [z, x, y] = [m[2], m[3], m[4]].map(Number);
   (async () => {

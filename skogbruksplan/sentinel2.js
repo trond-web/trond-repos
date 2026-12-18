@@ -7,6 +7,7 @@
 //   * info: datoene for scenene som er brukt.
 // Skyer, skygge og snø fjernes med scenenes egen klassifisering (SCL). Sammenstillingen er medianen av de beste scenene.
 // Ingen personopplysninger: AWS ser bare hvilke filer og bytes serveren ber om, ikke hvem som spør.
+import { klientIp } from './klient-ip.js';
 import { inflateSync, deflateSync, gzipSync } from 'node:zlib';
 import { lesHode, NORGE } from './trehoyde.js';
 import { geoTilUtm } from './js/proj.js';
@@ -236,7 +237,7 @@ export function sentinel2Api(s2, req, res, sti, ekstraHoder = {}, corsFor = () =
   if (req.method !== 'GET' && req.method !== 'HEAD') return feil(405, 'Metoden er ikke tillatt');
   if (!m || (m[1] === 'bilde') !== !!m[6]) return feil(404, 'Finnes ikke');
   if (!s2) return feil(503, 'Satellittbilder er ikke slått på');
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+  const ip = klientIp(req);
   if (begrens && !begrens(ip)) return feil(429, 'For mange forespørsler. Prøv igjen om litt.');
   const [aar, z, x, y] = [m[2], m[3], m[4], m[5]].map(Number);
   (async () => {
