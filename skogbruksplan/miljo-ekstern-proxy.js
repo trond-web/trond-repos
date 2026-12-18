@@ -4,12 +4,38 @@
 // kartutsnittet, aldri hvem brukeren er. Adresser som peker til interne nett avvises (også etter DNS-oppslag), og
 // omdirigeringer følges ikke. Svarene bufres en kort stund i minnet.
 import { lookup } from 'node:dns/promises';
+import dns from 'node:dns';
+import https from 'node:https';
 import { gyldigUrl } from './js/miljo-eksterne.js';
 
 const UA = { 'User-Agent': 'SkogIQ.ai miljodata (skogiq-production.up.railway.app)' };
 const TALL = /^-?\d{1,8}(\.\d{1,10})?$/;
 const CRS_LOV = ['3857', '25832', '25833', '25835'];
 const MAKS_BILDE = 6 * 1024 * 1024; const MAKS_JSON = 20 * 1024 * 1024; const MAKS_OBJEKTER = 3000;
+
+// fetch-lik henting der adressen sjekkes i selve tilkoblingen. Navnet slås opp én gang, og forbindelsen går til
+// akkurat den adressen som ble godkjent. Da hjelper det ikke å la DNS svare én offentlig adresse ved sjekken og en
+// intern rett etterpå (DNS-rebinding).
+export function laastHent(url, { signal, headers = {}, maksBytes = MAKS_JSON + 1 } = {}) {
+  return new Promise((ok, nei) => {
+    const vakt = (vert, opt, cb) => dns.lookup(vert, { ...opt, all: true }, (feil, adr) => {
+      if (feil) return cb(feil);
+      if (!adr?.length || adr.some((a) => erIntern(a.address))) return cb(Object.assign(new Error('Adressen peker til et internt nett'), { status: 400 }));
+      if (opt?.all) return cb(null, adr);
+      return cb(null, adr[0].address, adr[0].family);
+    });
+    const req = https.get(url, { headers, lookup: vakt, signal }, (res) => {
+      const biter = []; let n = 0;
+      res.on('data', (b) => { n += b.length; if (n > maksBytes) { req.destroy(Object.assign(new Error('Svaret er for stort'), { status: 502 })); return; } biter.push(b); });
+      res.on('end', () => {
+        const data = Buffer.concat(biter);
+        ok({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, headers: { get: (k) => { const v = res.headers[String(k).toLowerCase()]; return v == null ? null : String(v); } }, arrayBuffer: async () => data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) });
+      });
+      res.on('error', nei);
+    });
+    req.on('error', nei);
+  });
+}
 
 // Private, lokale og reserverte adresser (IPv4 og IPv6).
 export function erIntern(ip) {
@@ -21,7 +47,7 @@ export function erIntern(ip) {
   return v === '::' || v === '::1' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || /^ff/.test(v);
 }
 
-export function lagEksternProxy({ hent = fetch, oppslag = (h) => lookup(h, { all: true }), tjeneste = () => null, maks = 400, levetid = 10 * 60 * 1000, tidsfrist = 25000 } = {}) {
+export function lagEksternProxy({ hent = laastHent, oppslag = (h) => lookup(h, { all: true }), tjeneste = () => null, maks = 400, levetid = 10 * 60 * 1000, tidsfrist = 25000 } = {}) {
   const buffer = new Map(); const dnsOk = new Map();
   async function sjekkVert(url) {
     const h = new URL(url).hostname; const b = dnsOk.get(h); if (b && Date.now() - b < 10 * 60 * 1000) return;

@@ -1,6 +1,7 @@
 // SkogIQ Felt: lag ny skogbruksplan rett fra kartet – for eiendommen der du står (GPS), eller den du peker ut med
 // korset midt i kartet (eller trykker på). Samme motor som fullversjonen (js/plan-fra-kart.js → js/generator.js).
 // Datagrunnlaget (PEFC-miljødata, veier, tømmerpriser) hentes i bakgrunnen etter at planen er åpnet.
+import { cdnSkript } from './cdn.js';
 import { eiendomVed, eiendomGrense, kommuneFor, lagSkogbruksplan, GEN_STEG } from './plan-fra-kart.js';
 import { hentDatagrunnlag } from './datagrunnlag.js';
 import { framskrivTekst } from './model.js';
@@ -10,7 +11,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (v, d = 0) => Number(v || 0).toLocaleString('nb-NO', { maximumFractionDigits: d });
 function lastSkript(src, navn) {
   if (window[navn]) return Promise.resolve(window[navn]);
-  return new Promise((ok, feil) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(window[navn]); s.onerror = () => feil(new Error('Kunne ikke laste geometribiblioteket. Sjekk nettforbindelsen.')); document.head.appendChild(s); });
+  return new Promise((ok, feil) => { const s = cdnSkript(src); s.onload = () => ok(window[navn]); s.onerror = () => feil(new Error('Kunne ikke laste geometribiblioteket. Sjekk nettforbindelsen.')); document.head.appendChild(s); });
 }
 export const lastTurf = () => lastSkript('https://unpkg.com/@turf/turf@7.5.1/turf.min.js', 'turf');
 export const lastKlipping = () => lastSkript('https://unpkg.com/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js', 'polygonClipping').catch(() => null);

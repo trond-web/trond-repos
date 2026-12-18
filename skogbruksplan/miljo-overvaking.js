@@ -5,6 +5,7 @@
 // filteret og når. Sjekkene sender ingen opplysninger om brukere, bare faste spørringer mot de offentlige tjenestene.
 // Administrator kan også legge til eksterne tjenester (WMS, ArcGIS, OGC API Features). De lagres her, overvåkes som de
 // faste kildene og hentes via serveren (miljo-ekstern-proxy.js, /api/miljodata/ekstern/<id>/kart|objekter).
+import { klientIp } from './klient-ip.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { KILDER, MD, STANDARD, rensFilter, avvik, settMiljofilter } from './js/miljofilter.js';
@@ -22,7 +23,7 @@ const UA = { 'User-Agent': 'SkogIQ.ai miljodata (skogiq-production.up.railway.ap
 export function lagMiljoOvervaking({ fil = null, hent = fetch, oppslag, intervall = 30 * 60 * 1000, forsteEtter = 60 * 1000, tidsfrist = 20000, naa = () => Date.now() } = {}) {
   let tilstand = { filter: rensFilter(), endret: null, av: null, historikk: {}, eksterne: [] };
   try { if (fil && fs.existsSync(fil)) { const d = JSON.parse(fs.readFileSync(fil, 'utf8')); tilstand = { ...tilstand, ...d, filter: rensFilter(d.filter), historikk: d.historikk || {}, eksterne: [] }; for (const t of d.eksterne || []) { try { tilstand.eksterne.push({ ...rensEkstern(t, { eksisterende: tilstand.eksterne }), id: t.id, endret: t.endret || null, av: t.av || null }); } catch { /* ugyldig oppsett hoppes over */ } } } } catch (e) { console.warn('Miljøfilter: kunne ikke lese', e.message); }
-  const proxy = lagEksternProxy({ hent, ...(oppslag ? { oppslag } : {}), tjeneste: (id) => tilstand.eksterne.find((t) => t.id === id) || null });
+  const proxy = lagEksternProxy({ ...(hent !== fetch ? { hent } : {}), ...(oppslag ? { oppslag } : {}), tjeneste: (id) => tilstand.eksterne.find((t) => t.id === id) || null });
   settMiljofilter(tilstand.filter);
   const lagre = () => { if (!fil) return; try { fs.mkdirSync(path.dirname(fil), { recursive: true }); const tmp = `${fil}.tmp`; fs.writeFileSync(tmp, JSON.stringify(tilstand)); fs.renameSync(tmp, fil); } catch (e) { console.warn('Miljøfilter: kunne ikke lagre', e.message); } };
 
@@ -223,7 +224,7 @@ export function miljoApi(m, { erAdmin, cors = () => ({}), begrens = null }, req,
   if (ekst) {
     if (req.method !== 'GET') return json(405, { feil: 'Metoden er ikke tillatt' });
     if (!m) return json(503, { feil: 'Ikke slått på' });
-    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+    const ip = klientIp(req);
     if (begrens && !begrens(ip)) return json(429, { feil: 'For mange forespørsler. Prøv igjen om litt.' });
     const sok = new URL(req.url, 'http://x').search;
     const p = ekst[2] === 'kart' ? m.proxy.kart(ekst[1], sok) : m.proxy.objekter(ekst[1], sok);

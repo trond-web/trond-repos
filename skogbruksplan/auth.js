@@ -13,6 +13,7 @@
 //   Uten noen av dem er innloggingen av.
 // Økten er signert (HMAC) og ligger i en HttpOnly-informasjonskapsel, og som Bearer-token for appen på GitHub Pages
 // (annen adresse, informasjonskapselen følger ikke med). Nytt passord eller sperring gjør gamle økter ugyldige.
+import { klientIp } from './klient-ip.js';
 import { createHmac, createHash, timingSafeEqual, randomBytes, scryptSync } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { VILKAR } from './js/personvern.js';
@@ -201,7 +202,8 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
         const token = nyReset(b, RESET_MS);
         try { await sendEpost({ til: b.epost, emne: 'Nytt passord til SkogIQ.ai', tekst: `Hei ${b.visning || ''}!\n\nNoen (forhåpentlig du) ba om nytt passord til SkogIQ.ai. Åpne lenken for å velge et nytt passord. Den gjelder i én time:\n\n${lagLenke(token)}\n\nBa du ikke om dette, kan du se bort fra e-posten. Passordet ditt er ikke endret.\n\nHilsen SkogIQ.ai` }); return svar; } catch (e) { console.error('E-post feilet:', e.message); }
       }
-      store.lagre({ ...store.hent(b.navn), glemt: t }); return { ...svar, epost: false };
+      // Samme svar som for ukjente adresser, så ingen kan se om kontoen finnes eller mangler e-post.
+      store.lagre({ ...store.hent(b.navn), glemt: t }); return svar;
     },
     tilbakestill(token, nytt) {
       if (!store) return { feil: 'Registrering er ikke slått på', status: 400 };
@@ -388,7 +390,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
 const APENT = /^\/(logginn\.html|personvern\.html|js\/personvern\.js|js\/epost\.js|js\/profilbilde-ui\.js|js\/kommunevelger\.js|js\/versjon\.js|js\/sprak\.js|js\/sprak-en\.js|tilbud\.html|js\/tilbud-svar\.js|tommer\.html|js\/tommer-svar\.js|js\/tommer-felles\.js|js\/innlogging\.js|healthz|api\/logginn|api\/registrer|api\/glemt|api\/tilbakestill|api\/meg|icon\.svg|ikon-[\w-]+\.png|manifest\.webmanifest|felt\.webmanifest|favicon\.ico)$/;
 const TILLATT_OPPHAV = /^(https:\/\/(skogiq-production\.up\.railway\.app|trond-web\.github\.io)|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 export const corsFor = (req) => { const o = req.headers.origin; return o && TILLATT_OPPHAV.test(o) ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin' } : {}; };
-const ip = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || '?';
+const ip = klientIp;
 const kapsel = (req, verdi, maxAlder) => `${OKT_NAVN}=${encodeURIComponent(verdi)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAlder}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
 const API_STIER = ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/bruk', '/api/admin/oversikt', '/api/admin/bruker', '/api/samtykke', '/api/konto/eksport', '/api/konto/slett', '/api/konto/tom', '/api/konto/innstillinger', '/api/skogen'];
 // Lenke for nytt passord på samme adresse som forespørselen kom til (Railway), ikke en adresse klienten oppgir.
