@@ -17,9 +17,19 @@ export const STATUS = {
   tekst: 'EUDR er ikke innført i Norge. Forordningen er ikke tatt inn i EØS-avtalen, og Klima- og miljødepartementet mener det er lite sannsynlig at det skjer innen 2027. Det er derfor usikkert om og når kravene vil gjelde for norske skogeiere. I EU gjelder kravene fra 30. desember 2026 for store og mellomstore bedrifter og fra 30. juni 2027 for små og mikroforetak, så tømmer som eksporteres til EU kan likevel trenge dokumentasjon.',
   kilde: { navn: 'Landbruksdirektoratet: EUs avskogingsforordning (EUDR)', url: 'https://www.landbruksdirektoratet.no/nb/skogbruk/eus-avskogingsforordning-eudr' },
   forordning: { navn: 'Forordning (EU) 2023/1115', url: 'https://eur-lex.europa.eu/eli/reg/2023/1115/oj' },
-  kommisjonen: { navn: 'EU-kommisjonen: EUDR', url: 'https://green-business.ec.europa.eu/deforestation-regulation-implementation_en' },
+  kommisjonen: { navn: 'EU-kommisjonen: EUDR', url: 'https://green-forum.ec.europa.eu/deforestation-regulation-implementation_en' },
   skjaeringsdato: '2020-12-31',
 };
+
+// EUs verktøy og registre for aktsomhetsvurderingen (lenket fra Kommisjonens EUDR-side, kontrollert 2026-12-18).
+// Bare lenker – ingenting sendes fra SkogIQ til disse tjenestene.
+export const RESSURSER_KONTROLLERT = '2026-12-18';
+export const RESSURSER = [
+  { id: 'system', navn: 'EUDR-informasjonssystemet', tekst: 'Her registreres aktsomhetserklæringer og forenklede erklæringer. Erklæringsnummeret du får, føres inn under «Din rolle».', url: 'https://eudr.webcloud.ec.europa.eu/tracesnt/login', mer: 'https://green-forum.ec.europa.eu/nature-and-biodiversity/deforestation-regulation-implementation/information-system-deforestation-regulation_en' },
+  { id: 'lover', navn: 'Lovregister', tekst: 'Relevant lovgivning i produksjonslandet. Brukes til å vise at tømmeret er lovlig produsert.', url: 'https://lcr.intracen.org/' },
+  { id: 'sertifisering', navn: 'Register over sertifiseringsordninger', tekst: 'Sertifiseringer og annen tredjepartskontroll for EUDR-varer. Sertifisering kan støtte risikovurderingen, men erstatter den ikke.', url: 'https://lcr.intracen.org/certifications' },
+  { id: 'land', navn: 'Risikoklassifisering av land', tekst: 'EUs inndeling i lav, standard og høy risiko. Fra land med lav risiko holder forenklet aktsomhet.', url: 'https://green-forum.ec.europa.eu/nature-and-biodiversity/deforestation-regulation-implementation/eudr-cooperation-and-partnerships/country-classification-list_en' },
+];
 
 // Sortimenter (HS-koder i forordningens vedlegg I) og treslag med vitenskapelig navn.
 export const SORTIMENT = {

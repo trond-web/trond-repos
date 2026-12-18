@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.97.0 – 📚 EUDR: EUs verktøy og registre (2026-12-18)
+
+*Forbedret.* EUDR-fanen har fått et nytt kort med lenker til EUs informasjonssystem for erklæringer, lovregisteret, registeret over sertifiseringsordninger og EUs risikoklassifisering av land. Lenken til Kommisjonens EUDR-side er oppdatert til ny adresse. SkogIQ sender ingenting til disse tjenestene.
+
 ## 2.96.2 – 🔒 Sikkerhetsforbedringer (2026-12-18)
 
 *Rettet.* Grensene for innloggingsforsøk, registrering og glemt passord kunne omgås ved å sende en falsk avsenderadresse. Nå brukes adressen som Railway selv har registrert. Nettleseren får beskjed om å bare bruke https mot SkogIQ (HSTS). Geometri- og QR-bibliotekene fra unpkg lastes med integritetssjekk, så en endret fil blir stoppet. Mellomleddet for eksterne miljødatatjenester kobler bare til adressen som ble sjekket, så tjenester ikke kan lures til å nå interne nett. «Glemt passord» gir samme svar enten kontoen finnes eller ikke.

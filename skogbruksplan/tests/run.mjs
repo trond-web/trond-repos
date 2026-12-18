@@ -7515,3 +7515,16 @@ test('Sikkerhet 2.96.2: IP fra Railways proxy (siste X-Forwarded-For), HSTS, SRI
   // Glemt passord: samme svar om kontoen finnes eller ikke
   assert.doesNotMatch(les('auth.js'), /return \{ \.\.\.svar, epost: false \}/);
 });
+
+test('EUDR: lenker til EUs informasjonssystem, lovregister, sertifiseringsregister og landklassifisering', async () => {
+  const { readFileSync } = await import('node:fs');
+  const E = await import('../js/eudr.js');
+  assert.deepEqual(E.RESSURSER.map((r) => r.id), ['system', 'lover', 'sertifisering', 'land']);
+  for (const r of E.RESSURSER) { assert.match(r.url, /^https:\/\//); assert.ok(r.navn && r.tekst, r.id); }
+  assert.equal(E.RESSURSER.find((r) => r.id === 'system').url, 'https://eudr.webcloud.ec.europa.eu/tracesnt/login');
+  assert.equal(E.RESSURSER.find((r) => r.id === 'sertifisering').url, 'https://lcr.intracen.org/certifications');
+  assert.match(E.STATUS.kommisjonen.url, /^https:\/\/green-forum\.ec\.europa\.eu\//, 'ny adresse etter omdirigering');
+  assert.match(E.RESSURSER_KONTROLLERT, /^\d{4}-\d{2}-\d{2}$/);
+  const ui = readFileSync(new URL('../js/eudr-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /EUs verktøy og registre/); assert.match(ui, /RESSURSER\.map/); assert.match(ui, /SkogIQ sender ingenting dit/);
+});
