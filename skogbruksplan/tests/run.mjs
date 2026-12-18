@@ -7466,3 +7466,15 @@ test('Trehøyde fra laser og flybilder (Kartverket): TIFF leses, nyeste prosjekt
   assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /'js\/laserhoyde\.js'/);
   assert.match(readFileSync(new URL('../js/personvern.js', import.meta.url), 'utf8'), /Trehøyde fra laser og flybilder hentes av nettleseren din direkte fra Kartverkets høydedata/);
 });
+
+test('Node.js-versjon: Railway bygger med 26.15.1 eller nyere (CVE-2026-143945 i JSON.parse), og serveren varsler om sårbar versjon', async () => {
+  const { readFileSync } = await import('node:fs');
+  const A = await import('../auth.js');
+  const pk = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(A.nodeSikker(pk.engines.node), `engines.node ${pk.engines.node} må være minst ${A.NODE_MIN}`);
+  assert.match(pk.engines.node, /^\d+\.\d+\.\d+$/, 'eksakt versjon, så Railway ikke bygger med en eldre 26.x');
+  for (const v of ['26.0.0', '26.13.1', '26.15.0', 'v26.15.0', '27.0.0-alpha.0.3.0']) assert.equal(A.nodeSikker(v), false, v);
+  for (const v of ['26.15.1', '26.16.0', '24.11.0', '22.23.5', '27.0.0-alpha.0.4.0']) assert.equal(A.nodeSikker(v), true, v);
+  const srv = readFileSync(new URL('../server.js', import.meta.url), 'utf8'); assert.match(srv, /if \(!nodeSikker\(\)\) console\.error/);
+  assert.match(readFileSync(new URL('../js/admin.js', import.meta.url), 'utf8'), /CVE-2026-143945/);
+});

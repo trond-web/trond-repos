@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.96.1 – 🔒 Sikkerhetsoppdatering av Node.js (2026-12-18)
+
+*Rettet.* Serveren kjører nå Node.js 26.15.1, som retter en kritisk sårbarhet i JSON.parse (CVE-2026-143945). Feilen kunne la noen krasje serveren eller kjøre kode på den ved å sende spesiallaget JSON, også uten å være logget inn. Versjonen er låst, serveren varsler i loggen og på adminsiden hvis den kjører en sårbar versjon, og en test passer på dette.
+
 ## 2.96.0 – 📡 Trehøyde fra laser og flybilder (2026-12-17)
 
 *Nytt.* Nytt kartlag «📡 Trehøyde fra laser (Kartverket)» viser høyden på skogen med ca. 1 m oppløsning fra Kartverkets nyeste laserskanning eller flybilder, med årstall. For hvert bestand regnes overhøyde og middelhøyde ut og skrives fram til i år. Avviker høyden med minst 2 m fra planen, og dataene er minst like nye som grunnlaget for bestandet, kan du ajourføre høyden for ett bestand eller alle med ett trykk. Bestandspanelet viser også om overhøyden og alderen tilsier en annen bonitet. Ajourføringen kan angres. Metoden er kalibrert mot laser og SR16 på 187 bestand.

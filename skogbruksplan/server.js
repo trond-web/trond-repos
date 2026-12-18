@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { lagRelay, kontrollerApi } from './kontroller-relay.js';
 import { lagPlanRelay, planApi } from './plan-relay.js';
 import { lagJdRelay, jdApi, JD_SANDKASSE } from './jd-relay.js';
-import { lagInnlogging, innloggingApi, krevInnlogging, corsFor, lagEpostSender, nodLenkeForAdmin } from './auth.js';
+import { lagInnlogging, innloggingApi, krevInnlogging, corsFor, lagEpostSender, nodLenkeForAdmin, nodeSikker, NODE_MIN } from './auth.js';
 import { lagTilbudRelay, tilbudApi, erMottakerKall } from './tilbud-relay.js';
 import { rensSvar as rensTommerSvar, sjekkSvar as sjekkTommerSvar } from './js/tommer-felles.js';
 import { lagSkyLager, skyApi } from './sky-lager.js';
@@ -275,5 +275,8 @@ const server = http.createServer(async (req, res) => {
   (gzip ? strom.pipe(createGzip()) : strom).pipe(res);
 });
 
-server.listen(PORT, () => console.log(`SkogIQ.ai kjører på port ${PORT}`));
+server.listen(PORT, () => {
+  console.log(`SkogIQ.ai kjører på port ${PORT} (Node.js ${process.versions.node})`);
+  if (!nodeSikker()) console.error(`⚠ Node.js ${process.versions.node} har en kritisk sårbarhet i JSON.parse (CVE-2026-143945). Oppdater til ${NODE_MIN} eller nyere.`);
+});
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { innlogging.lager?.flush(); produksjonsplan?.flush(); tommerpriser.flush(); } catch { /* ignorer */ } server.close(() => process.exit(0)); });
