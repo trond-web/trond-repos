@@ -1,5 +1,5 @@
 // 🌍 Fanen «EUDR»: dokumentasjon etter EUs avskogingsforordning (beregningene i eudr.js).
-import { STATUS, ROLLER, SJEKKLISTE, SORTIMENT, TRESLAG, KONTROLLERT, samsvar, geojson, forenkletErklaering, foreslaLeveranser, nyLeveranse, leveranseInfo } from './eudr.js';
+import { STATUS, RESSURSER, RESSURSER_KONTROLLERT, ROLLER, SJEKKLISTE, SORTIMENT, TRESLAG, KONTROLLERT, samsvar, geojson, forenkletErklaering, foreslaLeveranser, nyLeveranse, leveranseInfo } from './eudr.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,6 +43,9 @@ export function initEudr({ hentPlan, endret, melding, nyId, iAar = new Date().ge
     el.innerHTML = `
       <div class="kort eu-status"><h3>⚠️ Usikkert om og når EUDR blir innført i Norge</h3><p>${esc(STATUS.tekst)}</p>
         <p class="hint">Norge er klassifisert som lavrisikoland, så forenklet aktsomhet holder. Skjæringsdato for avskoging: 31. desember 2020. Status kontrollert ${datoNb(KONTROLLERT)} og følges opp hver uke. <a href="${STATUS.kilde.url}" target="_blank" rel="noopener">${esc(STATUS.kilde.navn)}</a> · <a href="${STATUS.kommisjonen.url}" target="_blank" rel="noopener">${esc(STATUS.kommisjonen.navn)}</a></p></div>
+      <div class="kort eu-ressurser"><h3>📚 EUs verktøy og registre</h3>
+        <ul class="eu-ressursliste">${RESSURSER.map((r) => `<li><a href="${r.url}" target="_blank" rel="noopener">${esc(r.navn)}</a> – <span class="hint" style="color:inherit">${esc(r.tekst)}</span>${r.mer ? ` <a href="${r.mer}" target="_blank" rel="noopener" class="hint">Om tjenesten</a>` : ''}</li>`).join('')}</ul>
+        <p class="hint">Lenkene går til EU-kommisjonen og registrene den viser til. SkogIQ sender ingenting dit. Kontrollert ${datoNb(RESSURSER_KONTROLLERT)}.</p></div>
       <div class="kort"><div class="detalj-topp"><h3>Er tømmeret avskogingsfritt og lovlig?</h3><span class="sp-krav ${s.klar ? 'pakrevd' : ''}">${s.klar ? '✓ Dokumentert' : `${s.manuelle - s.bekreftet + s.avvik} punkt gjenstår`}</span></div>
         ${s.vurdering.map((x) => `<div class="sp-funn" style="--farge:${FARGE[x.nivaa]}"><i>${NIV[x.nivaa]}</i><div class="hint" style="color:inherit">${esc(x.tekst)}</div></div>`).join('')}
         <h4 class="undertittel">Bekreft selv</h4>
