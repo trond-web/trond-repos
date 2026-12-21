@@ -2,6 +2,7 @@
 import { lagKommunesimUi } from './kommunesim-ui.js';
 import { lagHogstflaterUi } from './nye-hogstflater-ui.js';
 import { lagLandskapsplanKommuneUi } from './landskapsplan-kommune-ui.js';
+import { lagHogstkvantumKommuneUi } from './hogstkvantum-kommune-ui.js';
 import { eiendomGrenseLag } from './eiendomslag.js';
 import { hentKommunedata, hentMis, klassifiser, oppsummer, perTreslag, eiendomIPunkt, STANDARD_KRITERIER, TRESLAG_REKKEFOLGE, merkMisOgVern, pakkKommunedata, pakkUtKommunedata } from './kommuneanalyse.js';
 import { TRESLAG } from './model.js';
@@ -79,6 +80,16 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
 
   // ⛰ Eiendommer som må ha landskapsplan (PEFC krav 4), fra skogflatene i analysen.
   const lpk = lagLandskapsplanKommuneUi({ kart, melding, el: $('#komLp'), lagPlanFor, visRapportHtml });
+  // 🌲 Eiendommer med hogstkvantum: de hogstmodne flatene med filtrene for vei, natur og kulturminner (ikke treslagsvalget i listen).
+  const hogstFlater = () => {
+    if (!resultat) return [];
+    let l = resultat.hogst; const maksVei = Number(kriterier.maksAvstandVei) || 0;
+    if (maksVei > 0 && data?.vei) l = l.filter((f) => f.veiAvstand != null && f.veiAvstand <= maksVei);
+    if (utenNatur && data?.natur) l = l.filter((f) => !data.naturFlater?.[f.id]);
+    if (utenKultur && data?.kultur) l = l.filter((f) => !data.kulturFlater?.[f.id]);
+    return l;
+  };
+  const hk = lagHogstkvantumKommuneUi({ kart, melding, el: $('#komHk'), hogstFlater, lagPlanFor });
   const panel = $('#fane-kommune');
   $('#komKriterier').innerHTML = KRITERIE_FELT.map(([k, navn, steg]) => `<label>${navn}<input type="number" step="${steg}" data-k="${k}" id="krit-${k}" value="${kriterier[k]}"></label>`).join('');
 
@@ -399,7 +410,7 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
       ${median && median < new Date().getFullYear() - 5 ? '<br><span class="advarsel">Skog kan være hogd etter at SR16 ble målt. Kontroller mot flyfoto før du går videre.</span>' : ''}`;
     $('#komResultat').hidden = false;
     sim.nyData();
-    if (data !== lpkData) { lpkData = data; lpk.nyData(d); }
+    if (data !== lpkData) { lpkData = data; lpk.nyData(d); hk.nyData(d); }
     veiStatus = ''; visVeiStatus();
     oppdater();
     if (!d.vei) beregnVei();
@@ -530,12 +541,12 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
 
   return {
     vis() {
-      aktiv = true; if (!sim.aapen() && !hogst.aapen()) { lag.addTo(kart); vernLag.addTo(kart); } sim.vis(); hogst.vis(); lpk.vis(); if (visDtw && dtwLag) dtwLag.addTo(kart); if ($('#komEiendom')?.checked) eiendomLag.addTo(kart);
+      aktiv = true; if (!sim.aapen() && !hogst.aapen()) { lag.addTo(kart); vernLag.addTo(kart); } sim.vis(); hogst.vis(); lpk.vis(); hk.vis(); if (visDtw && dtwLag) dtwLag.addTo(kart); if ($('#komEiendom')?.checked) eiendomLag.addTo(kart);
       if (misMerker) stoppMisMerker = merkerVedZoom(kart, misMerker, 13);
       lastKommuner();
       if (data && !hogst.aapen()) { tegnLegend(); kart.fitBounds(L.geoJSON(data.kommune.geometri).getBounds(), { padding: [10, 10] }); }
     },
-    skjul() { aktiv = false; eiendomGen++; sim.skjul(); hogst.skjul(); lpk.skjul(); lag.remove(); vernLag.remove(); dtwLag?.remove(); eiendomLag.remove(); stoppMisMerker?.(); stoppMisMerker = null; },
+    skjul() { aktiv = false; eiendomGen++; sim.skjul(); hogst.skjul(); lpk.skjul(); hk.skjul(); lag.remove(); vernLag.remove(); dtwLag?.remove(); eiendomLag.remove(); stoppMisMerker?.(); stoppMisMerker = null; },
     oppdaterPriser() { if (data) oppdater(); },
     // Fra skadevarselet: analyser kommunen (eller bruk lagret analyse) og åpne simuleringen med varslet skadetype.
     async simulerFraVarsel(k) {

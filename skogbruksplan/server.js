@@ -19,6 +19,7 @@ import { lagApiNokler } from './api-nokler.js';
 import { apiV1, apiNoklerAdmin } from './api-v1.js';
 import { lagBackup, lagS3, backupApi } from './backup.js';
 import { lagTilbakemelding, tilbakemeldingApi } from './tilbakemelding.js';
+import { lagHogstsok, hogstsokApi } from './hogstsok.js';
 import { lagProduksjonsplan, produksjonsplanApi, ROLLER as PRODUKSJON_ROLLER } from './produksjonsplan.js';
 import { lagProfilbilder, profilbildeApi } from './profilbilde.js';
 import { lagSkadevarsel, skadevarselApi } from './skadevarsel.js';
@@ -47,7 +48,7 @@ const TYPER = {
   '.bin': 'application/octet-stream', // skogskadeatlaset EFDA (data/efda, pakket med gzip)
 };
 // Mapper og filer som ikke skal publiseres.
-const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|miljo-ekstern-proxy\.js|kulturminne-proxy\.js|klient-ip\.js|package(-lock)?\.json|railway\.json)$|\/\./;
+const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|miljo-ekstern-proxy\.js|kulturminne-proxy\.js|klient-ip\.js|hogstsok\.js|package(-lock)?\.json|railway\.json)$|\/\./;
 const KOMPRIMER = /^(text\/|application\/(json|geo\+json|manifest\+json)|image\/svg)/;
 
 const SIKKERHET = {
@@ -124,11 +125,11 @@ const innlogging = lagInnlogging({
   bruker: process.env.APP_BRUKER || '', passord: process.env.APP_PASSORD || '', hemmelighet: process.env.APP_HEMMELIGHET || '',
   registrering: process.env.APP_REGISTRERING === '1', fil: process.env.BRUKER_FIL || null, admin: process.env.APP_ADMIN || '', kode: process.env.APP_REGISTRERINGSKODE || '',
   sendEpost: lagEpostSender({ nokkel: process.env.EPOST_NOKKEL || '', fra: process.env.EPOST_FRA || '' }),
-  ekstraBruker: (u) => ({ sky: sky.bruk(u) }), vedSlett: (u, b) => { sky.slettBruker(u); feltoppdrag?.slettBruker(u); apiNokler.slettForBruker(u); nettverk?.slettBruker(u); tilbakemelding?.slettBruker(u); produksjonsplan?.slettBruker(u); tommerpriser?.slettBruker(u); miljo?.slettBruker(u); if (b?.profil?.bilde) profilbilder.slett(b.profil.bilde); },
+  ekstraBruker: (u) => ({ sky: sky.bruk(u) }), vedSlett: (u, b) => { sky.slettBruker(u); feltoppdrag?.slettBruker(u); apiNokler.slettForBruker(u); nettverk?.slettBruker(u); tilbakemelding?.slettBruker(u); produksjonsplan?.slettBruker(u); tommerpriser?.slettBruker(u); miljo?.slettBruker(u); hogstsok?.slettBruker(u); if (b?.profil?.bilde) profilbilder.slett(b.profil.bilde); },
   // «Slett alle mine data» (kontoen beholdes): planer i skyen med papirkurv og historikk, oppdrag, produksjonsplan og tømmerprisbidrag.
   vedTom: (u) => { sky.tom(u); feltoppdrag?.slettBruker(u); produksjonsplan?.slettBruker(u); tommerpriser?.slettBruker(u); },
   // Innsyn/dataportabilitet: planlisten i skyen (planene eksporteres fra appen) og nettverket med chat.
-  eksport: (u) => ({ apiNokler: apiNokler.forBruker(u), miljofilter: miljo?.eksport(u) || null, skylagring: { ...sky.bruk(u), planer: [...sky.liste(u), ...sky.liste(u, { slettede: true })] }, nettverk: nettverk?.eksport(u) || null, feltoppdrag: feltoppdrag?.eksport(u) || [], tilbakemeldinger: tilbakemelding?.eksport(u) || [], produksjonsplan: produksjonsplan?.eksport(u) || null, tommerpriser: tommerpriser?.eksport(u) || null, profilbilde: (() => { const id = innlogging.lager?.hent(u)?.profil?.bilde; return id ? profilbilder.dataUrl(id) : null; })() }),
+  eksport: (u) => ({ apiNokler: apiNokler.forBruker(u), miljofilter: miljo?.eksport(u) || null, skylagring: { ...sky.bruk(u), planer: [...sky.liste(u), ...sky.liste(u, { slettede: true })] }, nettverk: nettverk?.eksport(u) || null, feltoppdrag: feltoppdrag?.eksport(u) || [], tilbakemeldinger: tilbakemelding?.eksport(u) || [], produksjonsplan: produksjonsplan?.eksport(u) || null, tommerpriser: tommerpriser?.eksport(u) || null, hogstsok: hogstsok?.eksport(u) || [], profilbilde: (() => { const id = innlogging.lager?.hent(u)?.profil?.bilde; return id ? profilbilder.dataUrl(id) : null; })() }),
 });
 // Låst ute som administrator? Sett ADMIN_TILBAKESTILL=<e-post/brukernavn> på Railway. Ved oppstart skrives en lenke for
 // nytt passord (24 timer, én gang) i loggen. Fjern variabelen etterpå – hver omstart lager en ny lenke.
@@ -165,6 +166,8 @@ const skadevarsel = process.env.SKADEVARSEL === '0' ? null : lagSkadevarsel({ fi
 const profilbilder = lagProfilbilder({ mappe: iData('profilbilder') });
 // Tilbakemeldinger og forbedringsforslag (tilbakemelding.js), på volumet.
 const tilbakemelding = innlogging.registrering ? lagTilbakemelding({ fil: process.env.TILBAKEMELDING_FIL || iData('tilbakemeldinger.json') }) : null;
+// Logg over søk etter eiendommer med hogstkvantum (hogstsok.js), på volumet. Bare hvem, når, kommune, grense og antall treff.
+const hogstsok = innlogging.registrering ? lagHogstsok({ fil: process.env.HOGSTSOK_FIL || iData('hogstsok.json') }) : null;
 // Produksjonsplanen for tømmer (produksjonsplan.js, produksjon.html) for innkjøpere og entreprenører, på volumet.
 const produksjonsplan = innlogging.registrering ? lagProduksjonsplan({ fil: process.env.PRODUKSJON_FIL || iData('produksjonsplaner.json') }) : null;
 // Felles læring om tømmerpriser (tommerpriser.js): bare med samtykke, bare sammenstilt statistikk ut, på volumet.
@@ -195,7 +198,7 @@ const backup = lagBackup({
   mappe: DATA, nokkel: process.env.BACKUP_NOKKEL || '',
   s3: s3Oppsett ? lagS3({ endpoint: process.env.BACKUP_S3_ENDPOINT, bucket: process.env.BACKUP_S3_BUCKET, region: process.env.BACKUP_S3_REGION || 'eu-central-1', id: process.env.BACKUP_S3_NOKKEL_ID, hemmelig: process.env.BACKUP_S3_HEMMELIG, prefiks: process.env.BACKUP_S3_PREFIKS || 'skogiq/' }) : null,
   beholdLokalt: Number(process.env.BACKUP_BEHOLD_LOKALT) || 7, beholdS3: Number(process.env.BACKUP_BEHOLD_S3) || 30, intervallTimer: Number(process.env.BACKUP_INTERVALL_TIMER) || 24,
-  forKopi: () => { innlogging.lager?.flush?.(); tilbakemelding?.flush(); feltoppdrag?.flush(); produksjonsplan?.flush(); tommerpriser.flush(); },
+  forKopi: () => { innlogging.lager?.flush?.(); tilbakemelding?.flush(); hogstsok?.flush(); feltoppdrag?.flush(); produksjonsplan?.flush(); tommerpriser.flush(); },
 });
 backup.start();
 if (DATA && !process.env.BACKUP_NOKKEL) console.warn('BACKUP_NOKKEL er ikke satt – sikkerhetskopiene lagres ukryptert og bare på volumet.');
@@ -243,6 +246,7 @@ const server = http.createServer(async (req, res) => {
   if (feltoppdragApi(feltoppdrag, { ...skyOppsett, navn: (u) => innlogging.meg(u)?.navn || u }, req, res, sti, SIKKERHET)) return;
   if (tilbakemeldingApi(tilbakemelding, { meg: (q) => { const o = innlogging.fraForesporsel(q); if (!o) return null; const m = innlogging.meg(o.u); return { bruker: o.u, navn: m?.navn || o.u, admin: innlogging.erAdmin(o.u) }; }, cors: corsFor }, req, res, sti, SIKKERHET)) return;
   if (produksjonsplanApi(produksjonsplan, { bruker: (q) => innlogging.fraForesporsel(q)?.u || null, harTilgang: (u) => innlogging.erAdmin(u) || (innlogging.meg(u)?.roller || []).some((r) => PRODUKSJON_ROLLER.includes(r)), cors: corsFor }, req, res, sti, SIKKERHET)) return;
+  if (hogstsokApi(hogstsok, { meg: (q) => { const o = innlogging.fraForesporsel(q); if (!o) return null; return { bruker: o.u, admin: innlogging.erAdmin(o.u), roller: innlogging.meg(o.u)?.roller || [] }; }, cors: corsFor }, req, res, sti, SIKKERHET)) return;
   if (tommerpriserApi(tommerpriser, { bruker: skyOppsett.bruker, cors: corsFor }, req, res, sti, SIKKERHET)) return;
   if (skadevarselApi(skadevarsel, req, res, sti, SIKKERHET, corsFor)) return;
   // ArcGIS-tilkobling: klient-ID for SkogIQ-appen i ArcGIS Online (offentlig, ingen hemmelighet). Se js/arcgis.js.

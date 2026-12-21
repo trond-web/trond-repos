@@ -4491,6 +4491,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.37': 'e44986772a0b8dbb', // antall aktive og registrerte brukere per måned for innloggede
   '1.38': '28664a003987624d', // dødvedkartet fra PathFinder og Zenodo er fjernet
   '1.39': '1f5d79fd0a6d669a', // trehøyde fra laser og flybilder hentes direkte fra Kartverket
+  '1.40': 'bae7d9f893fdb328', // søk etter eiendommer med hogstkvantum (innkjøpere og rådgivere), logg og reservasjon
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -7527,4 +7528,65 @@ test('EUDR: lenker til EUs informasjonssystem, lovregister, sertifiseringsregist
   assert.match(E.RESSURSER_KONTROLLERT, /^\d{4}-\d{2}-\d{2}$/);
   const ui = readFileSync(new URL('../js/eudr-ui.js', import.meta.url), 'utf8');
   assert.match(ui, /EUs verktøy og registre/); assert.match(ui, /RESSURSER\.map/); assert.match(ui, /SkogIQ sender ingenting dit/);
+});
+
+test('Eiendommer med hogstkvantum: volum per gnr/bnr, grense, reservasjon, ingen rangering, og serveren gir bare innkjøpere og rådgivere tilgang og logger uten eiendommer', async () => {
+  const { readFileSync } = await import('node:fs');
+  const H = await import('../js/hogstkvantum-kommune.js');
+  const HS = await import('../hogstsok.js');
+  // To eiendommer: 1/1 vest for 10.62 (stor flate), 2/1 øst (liten flate), 3/1 øst for 10.64 (reservert)
+  const kvadrat = (x0, y0, x1, y1) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+  const flate = (id, x0, x1, vol, ts = 'G') => ({ id, geometri: kvadrat(x0, 60.30, x1, 60.32), senter: [(x0 + x1) / 2, 60.31], areal: (x1 - x0) * 55500 * 2222 / 1000, volumDaa: vol, treslag: ts });
+  const flater = [flate('a', 10.58, 10.615, 30), flate('b', 10.625, 10.63, 1.2, 'F'), flate('c', 10.645, 10.68, 30)];
+  const eiendom = (lon) => (lon < 10.62 ? { gnr: 1, bnr: 1 } : lon < 10.64 ? { gnr: 2, bnr: 1 } : { gnr: 3, bnr: 1 });
+  const teig = { 1: kvadrat(10.57, 60.29, 10.62, 60.33), 2: kvadrat(10.62, 60.29, 10.64, 60.33), 3: kvadrat(10.64, 60.29, 10.70, 60.33) };
+  const kall = [];
+  const hent = async (u) => {
+    kall.push(u); const q = new URL(u).searchParams;
+    if (u.includes('/punkt')) { const e = eiendom(Number(q.get('ost'))); return { ok: true, json: async () => ({ eiendom: [{ lokalid: `t${e.gnr}`, kommunenummer: '3035', gardsnummer: e.gnr, bruksnummer: e.bnr, festenummer: 0, meterFraPunkt: 0 }] }) }; }
+    const g = Number(q.get('gardsnummer')); return { ok: true, json: async () => ({ features: [{ geometry: teig[g], properties: { lokalid: `t${g}`, festenummer: 0 } }] }) };
+  };
+  await assert.rejects(H.finnEiendommer(flater, { minM3: 100, hent }), /500/);
+  const r = await H.finnEiendommer(flater, { minM3: 1000, hent, reservert: ['3035-3/1'] });
+  assert.deepEqual(r.eiendommer.map((e) => e.tekst), ['1/1'], 'bare eiendommen over grensen, og ikke den reserverte');
+  const e = r.eiendommer[0]; assert.ok(Math.abs(e.m3 - H.volum(flater[0])) < 1, `nøyaktig volum: ${e.m3}`); assert.ok(e.perTreslag.G > 0 && !e.perTreslag.F);
+  assert.ok(!kall.some((u) => u.includes('gardsnummer=3')), 'reservert eiendom hentes ikke');
+  assert.ok(!JSON.stringify(r).match(/eier|navn/i), 'ingen eiere i resultatet');
+  const lav = await H.finnEiendommer(flater, { minM3: 500, hent });
+  assert.deepEqual(lav.eiendommer.map((x) => x.tekst), ['1/1', '2/1', '3/1'], 'sortert på matrikkelnummer, ikke volum; små flater kommer med via midtpunktet');
+  assert.deepEqual(H.velgFlater(flater, { treslag: ['F'] }).map((f) => f.id), ['b']);
+  // Serveren: tilgang, grense, logg uten eiendommer, døgngrense, reservasjon, sletting og 12 måneder
+  let tid = Date.UTC(2026, 0, 1);
+  const hs = HS.lagHogstsok({ naa: () => tid });
+  assert.equal(hs.start('kari', { kommunenr: '3035', minM3: 100 }).status, 400);
+  assert.equal(hs.start('kari', { kommunenr: '30x5', minM3: 1000 }).status, 400);
+  const s = hs.start('kari', { kommunenr: '3035', minM3: 1000 }); assert.ok(s.ok);
+  assert.ok(hs.ferdig('kari', s.id, 7).ok); assert.equal(hs.ferdig('ola', s.id, 7).status, 404);
+  assert.deepEqual(Object.keys(hs.mine('kari')[0]).sort(), ['id', 'kommunenr', 'minM3', 'tid', 'treff']);
+  for (let i = 0; i < 29; i++) hs.start('kari', { kommunenr: '3035', minM3: 1000 });
+  assert.equal(hs.start('kari', { kommunenr: '3035', minM3: 1000 }).status, 429);
+  assert.equal(hs.reserver('feil').status, 400); assert.deepEqual(hs.reserver('3035-12/3').reservert, ['3035-12/3']); assert.deepEqual(hs.reserver('3035-12/3', false).reservert, []);
+  tid += 366 * 24 * 3600 * 1000; hs.rydd(); assert.equal(hs.mine('kari').length, 0, 'loggen slettes etter 12 måneder');
+  hs.start('kari', { kommunenr: '3035', minM3: 1000 }); hs.slettBruker('kari'); assert.equal(hs.eksport('kari').length, 0);
+  const api = (m, metode, kropp, url = '/api/hogstsok') => new Promise((ok) => {
+    const q = { method: metode, url, headers: {}, on(ev, fn) { if (ev === 'data' && kropp) setImmediate(() => fn(Buffer.from(JSON.stringify(kropp)))); if (ev === 'end') setImmediate(() => setImmediate(fn)); return q; } };
+    const res = { writeHead(st) { res.st = st; }, end(b) { ok({ status: res.st, json: JSON.parse(b) }); } };
+    HS.hogstsokApi(hs, { meg: () => m }, q, res, '/api/hogstsok');
+  });
+  assert.equal((await api(null, 'GET')).status, 401);
+  assert.equal((await api({ bruker: 'per', roller: ['skogeier', 'entreprenor'] }, 'GET')).status, 403, 'skogeiere og entreprenører får ikke søke');
+  assert.equal((await api({ bruker: 'lise', roller: ['innkjoper'] }, 'POST', { kommunenr: '3035', minM3: 2000 })).status, 200);
+  assert.equal((await api({ bruker: 'rune', roller: ['radgiver'] }, 'GET')).status, 200);
+  assert.equal((await api({ bruker: 'lise', roller: ['innkjoper'] }, 'POST', { reserver: '3035-1/1' })).status, 403, 'bare admin reserverer');
+  assert.deepEqual((await api({ bruker: 'adm', admin: true, roller: [] }, 'POST', { reserver: '3035-1/1' })).json.reservert, ['3035-1/1']);
+  assert.equal((await api({ bruker: 'adm', admin: true, roller: [] }, 'GET', null, '/api/hogstsok?alle=1')).json.sok.length, 1);
+  // Personvern, server og UI
+  const PV = await import('../js/personvern.js');
+  const b = PV.BEHANDLINGER.find((x) => x.id === 'hogstsok'); assert.ok(b && b.api.includes('/api/hogstsok')); assert.match(b.opplysninger, /Eiernavn hentes aldri/);
+  assert.equal(PV.VILKAR.kreverGodkjenning, '1.40');
+  const srv = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  assert.match(srv, /hogstsok\?\.slettBruker\(u\)/); assert.match(srv, /hogstsok: hogstsok\?\.eksport\(u\)/); assert.ok(srv.includes('|hogstsok\\.js|'));
+  const ui = readFileSync(new URL('../js/hogstkvantum-kommune-ui.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /csv|download|Blob/i, 'listen kan ikke lastes ned'); assert.match(ui, /\/api\/hogstsok/);
+  assert.match(readFileSync(new URL('../docs/DPIA.md', import.meta.url), 'utf8'), /\| R24 \|[\s\S]*\| T12 \|/);
 });

@@ -2285,6 +2285,14 @@ body.maa-lage-plan #fane-planer .felt-lenke, body.maa-lage-plan #fane-planer .sl
 .lpk-topp { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 6px; }
 .lpk-liste { display: grid; gap: 6px; margin: 8px 0; }
 .lpk-rad { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+/* 🌲 Eiendommer med hogstkvantum */
+.hk-treslag { border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.hk-treslag legend { padding: 0 4px; font-size: 0.85em; }
+.hk-treslag label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.hk-treslag input { width: auto; margin: 0; }
+.hk-personvern { margin-top: 10px; }
+.hk-admin { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.hk-admin input { width: auto; }
 .lpk-rad.valgt { outline: 2px solid #ffd400; }
 .lpk-rad .hint, .lpk-rad .knapperad { grid-column: 1 / -1; margin: 0; }
 .lpk-tall { font-weight: 700; white-space: nowrap; }

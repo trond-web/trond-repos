@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.39', dato: '2026-12-17', kreverGodkjenning: '1.35' };
+export const VILKAR = { versjon: '1.40', dato: '2026-12-21', kreverGodkjenning: '1.40' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -64,6 +64,10 @@ export const BEHANDLINGER = [
     opplysninger: 'Produksjonsplanen brukeren legger inn: drifter med navn, koordinater, volum og datoer, maskinlag, tømmerbiler, mottak med kvoter, og ordre (innkjøps-, salgs- og produksjonsordre) med ordrenummer, leverandør eller skogeier, kunde og entreprenør. Drifter som hentes fra SkogIQ-oppdrag, får eiendomsnavnet og oppdragsnummeret.',
     grunnlag: 'avtale', lagring: 'Til brukeren tømmer planen, eller kontoen slettes. En kopi ligger i nettleseren på enhetene der planen er åpnet.',
     mottakere: 'Ingen. Bare brukeren selv ser planen.', api: ['/api/produksjon'] },
+  { id: 'hogstsok', navn: 'Søk etter eiendommer med hogstkvantum (kommuneanalysen)', formaal: 'La innkjøpere og rådgivere finne eiendommer i en kommune der den hogstmodne skogen til sammen har minst et valgt volum, slik at de kan tilby skogeieren hogst eller rådgivning. Loggen brukes til å kontrollere at søket brukes riktig.',
+    opplysninger: 'Om skogeiere (også de som ikke bruker SkogIQ.ai): gårds-, bruks- og festenummer og et anslag over hogstmodent volum, areal og treslag på eiendommen. Alt hentes fra åpne data (SR16 fra NIBIO og Kartverkets matrikkel) i nettleseren til den som søker, og lagres ikke på serveren. Eiernavn hentes aldri. Om den som søker: brukernavn, tidspunkt, kommune, valgt grense og antall treff – ikke hvilke eiendommer som ble funnet.',
+    grunnlag: 'interesse', lagring: 'Søkeresultatet lagres ikke og kan ikke lastes ned. Loggen over søk lagres i 12 måneder, eller til kontoen slettes. Reservasjoner gjelder til skogeieren trekker dem tilbake.',
+    mottakere: 'Bare brukere med rollen innkjøper eller rådgiver kan søke, og de ser bare matrikkelnummer og anslått volum. Administrator ser loggen. Skogeiere kan protestere og reservere seg mot søket ved å kontakte SkogIQ.ai (se Behandlingsansvarlig) – eiendommen tas da aldri med.', api: ['/api/hogstsok'] },
   { id: 'nettverk', navn: 'Nettverk og chat', formaal: 'Koble skogeiere og gårdbrukere med innkjøpere, entreprenører og rådgivere, og la dem skrive til hverandre i SkogIQ.ai. En skogeier kan knytte seg til flere rådgivere.',
     opplysninger: 'Koblingene dine (hvem, rolle, status og tidspunkter) og chatmeldingene med tidspunkt og når de ble lest. Innkjøpere og entreprenører vises i en katalog med navn, foretak, kommune og roller, aldri e-post. Rådgivere vises der med rådgivertype og beskrivelse bare når de selv har valgt det – ellers inviterer de kundene sine selv. Velger en skogeier varsling, lagres valget og tidspunktet, og hvilke aktører som har meldt interesse.',
     grunnlag: 'avtale', lagring: 'Til koblingen eller kontoen slettes. Høyst 2000 meldinger per kobling (de eldste slettes først).',
@@ -121,7 +125,7 @@ export const RETTIGHETER = [
   ['Innsyn og dataportabilitet', 'Under Min profil → Personvern kan du laste ned alle opplysningene SkogIQ.ai har om deg som en JSON-fil. Planene eksporterer du fra appen.'],
   ['Retting', 'Endre navn, kontaktinformasjon og roller under Min profil.'],
   ['Sletting', 'Under Min profil → Personvern kan du slette kontoen. Da slettes profilen, skylagrede planer, koblinger og chatmeldinger og bruksstatistikken din med en gang. Vil du beholde kontoen, kan du i stedet velge «Slett alle mine data» (under Planer eller Min profil → Personvern): da slettes alle planene dine i skyen (også papirkurven og tidligere versjoner) og på enheten, oppdrag, produksjonsplanen og bidragene til felles tømmerpriser, mens kontoen, profilen og nettverket beholdes. Krypterte sikkerhetskopier slettes fortløpende og er borte etter høyst 30 dager.'],
-  ['Protest', 'Under Min profil → Personvern kan du slå av bruksstatistikken for kontoen din. Da slettes også statistikken som er samlet inn.'],
+  ['Protest', 'Under Min profil → Personvern kan du slå av bruksstatistikken for kontoen din. Da slettes også statistikken som er samlet inn. Eier du skog og vil ikke at eiendommen skal kunne vises i søket etter eiendommer med hogstkvantum, kan du reservere deg ved å sende kommune og gårds- og bruksnummer til e-postadressen under Behandlingsansvarlig – du trenger ikke være bruker.'],
   ['Klage', 'Du kan klage til Datatilsynet (datatilsynet.no) hvis du mener vi behandler opplysningene dine i strid med regelverket.'],
 ];
 
@@ -129,6 +133,7 @@ export const VILKAAR = [
   ['Tjenesten', 'SkogIQ.ai er et verktøy for skogbruksplanlegging, skogsdrift og samarbeid mellom skogeiere, entreprenører og innkjøpere. Funksjoner kan endres, legges til eller fjernes.'],
   ['Beregninger er veiledende', 'Prognoser, volum, verdier, tilvekst, driftsveier, skiltplaner, kart og AI-svar bygger på modeller og offentlige data med usikkerhet. De erstatter ikke befaring i felt, fagkyndige vurderinger eller lovpålagte søknader og meldinger. Du er selv ansvarlig for beslutningene du tar.'],
   ['Ditt innhold', 'Du eier dataene du legger inn. Du gir SkogIQ.ai rett til å lagre og behandle dem for å levere tjenesten, og ikke til noe annet. Du skal ha rett til å bruke dataene du laster opp og deler.'],
+  ['Søk etter eiendommer med hogstkvantum', 'Innkjøpere og rådgivere som bruker søket, skal ta kontakt med skogeiere på en saklig og respektfull måte, respektere et nei og ikke lagre eller dele listen videre. Misbruk kan føre til at kontoen sperres.'],
   ['Deling og chat', 'Du bestemmer selv hva du deler og med hvem. Opptre saklig i chat og forespørsler. Spam, trakassering eller misbruk kan føre til at kontoen sperres.'],
   ['Konto og sikkerhet', 'Kontoen er personlig. Hold passordet hemmelig, og si fra hvis du tror noen andre har fått tilgang.'],
   ['Tilgjengelighet og ansvar', 'Vi gjør vårt beste for at tjenesten er tilgjengelig og at data ikke går tapt, men kan ikke garantere det. Ta jevnlig eksport av viktige planer. SkogIQ.ai er ikke ansvarlig for indirekte tap.'],
