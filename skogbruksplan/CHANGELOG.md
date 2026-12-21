@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.98.0 – 🌲 Eiendommer med hogstkvantum i kommuneanalysen (2026-12-21)
+
+*Nytt.* Innkjøpere og rådgivere kan finne eiendommene i en kommune der den hogstmodne skogen til sammen har minst et valgt volum (fra 500 m³), med valg av treslag og filtrene for vei, natur og kulturminner. Listen viser gårds- og bruksnummer, anslått volum per treslag og knappen «Lag skogbruksplan». Eiere vises aldri, listen kan ikke lastes ned og er sortert på matrikkelnummer. Hvem som søker, kommune, grense og antall treff logges i 12 måneder, og skogeiere kan reservere seg. Personvernerklæringen er oppdatert (versjon 1.40) og må godtas på nytt.
+
 ## 2.97.0 – 📚 EUDR: EUs verktøy og registre (2026-12-18)
 
 *Forbedret.* EUDR-fanen har fått et nytt kort med lenker til EUs informasjonssystem for erklæringer, lovregisteret, registeret over sertifiseringsordninger og EUs risikoklassifisering av land. Lenken til Kommisjonens EUDR-side er oppdatert til ny adresse. SkogIQ sender ingenting til disse tjenestene.
