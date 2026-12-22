@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.99.0 – 🔑 Tofaktor med passkey for administratorer (2026-12-22)
+
+*Nytt.* Administratorer logger nå inn med passord og passkey: Face ID, fingeravtrykk, Windows Hello, en sikkerhetsnøkkel eller mobilen. Passordet alene gir ikke lenger tilgang til en administratorkonto. Første gang en administrator logger inn, lager hen en passkey og får 10 reservekoder som kan brukes én gang hver hvis enheten blir borte. Under Admin › Tofaktor kan du legge til flere passkeys (for eksempel mobil og PC), fjerne en og lage nye reservekoder. En hovedadministrator kan nullstille tofaktor for en annen administrator som har mistet passkeyen. Serveren lagrer bare den offentlige nøkkelen; fingeravtrykk, ansikt og PIN blir på enheten. Ingen nye tredjeparter. Eksisterende administratorøkter logges ut én gang. Personvernerklæringen er oppdatert (versjon 1.41) og trenger ikke godkjennes på nytt.
+
 ## 2.98.0 – 🌲 Eiendommer med hogstkvantum i kommuneanalysen (2026-12-21)
 
 *Nytt.* Innkjøpere og rådgivere kan finne eiendommene i en kommune der den hogstmodne skogen til sammen har minst et valgt volum (fra 500 m³), med valg av treslag og filtrene for vei, natur og kulturminner. Listen viser gårds- og bruksnummer, anslått volum per treslag og knappen «Lag skogbruksplan». Eiere vises aldri, listen kan ikke lastes ned og er sortert på matrikkelnummer. Hvem som søker, kommune, grense og antall treff logges i 12 måneder, og skogeiere kan reservere seg. Personvernerklæringen er oppdatert (versjon 1.40) og må godtas på nytt.

@@ -14,6 +14,7 @@
 // Økten er signert (HMAC) og ligger i en HttpOnly-informasjonskapsel, og som Bearer-token for appen på GitHub Pages
 // (annen adresse, informasjonskapselen følger ikke med). Nytt passord eller sperring gjør gamle økter ugyldige.
 import { klientIp } from './klient-ip.js';
+import { sjekkRegistrering, sjekkInnlogging, lagReservekoder, hashKode, normKode, valgForRegistrering, valgForInnlogging, rensTransports, rpFor, STANDARD_DOMENER, STEG_MS, MAKS_PASSKEYS } from './tofaktor.js';
 import { createHmac, createHash, timingSafeEqual, randomBytes, scryptSync } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { VILKAR } from './js/personvern.js';
@@ -103,7 +104,7 @@ export function lagBrukerlager({ fil = null, naa = () => Date.now() } = {}) {
 }
 
 // sendEpost({ til, emne, tekst }) → Promise: sender e-post (glemt passord). Uten den går forespørselen til administrator.
-export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', registrering = false, fil = null, admin = '', kode = '', dager = 30, naa = () => Date.now(), lager = null, sendEpost = null, ekstraBruker = null, vedSlett = null, vedTom = null, eksport = null } = {}) {
+export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', registrering = false, fil = null, admin = '', kode = '', dager = 30, naa = () => Date.now(), lager = null, sendEpost = null, ekstraBruker = null, vedSlett = null, vedTom = null, eksport = null, tofaktorAdmin = false, domener = STANDARD_DOMENER } = {}) {
   const enkel = !!(bruker && passord);
   const aktiv = enkel || !!registrering;
   const store = registrering ? (lager || lagBrukerlager({ fil, naa })) : null;
@@ -113,10 +114,23 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
   // Uten egen hemmelighet: tilfeldig og lagret med brukerne (registrering), eller avledet av brukernavn og passord (én bruker).
   const nokkel = hemmelighet || (store ? store.data.hemmelighet : createHash('sha256').update(`skogiq|${bruker}|${passord}`).digest('hex'));
   const signer = (data) => createHmac('sha256', nokkel).update(data).digest('base64url');
+  // Tofaktor (passkey) for administratorer. Et «steg» er et kortlivet, signert bevis på at passordet var riktig, med
+  // utfordringen nettleseren skal signere. Det gir ingen økt alene og kan ikke brukes som innloggingstoken.
+  const kreverTofaktor = (u) => !!(tofaktorAdmin && store && erAdmin(u));
+  const signerSteg = (data) => createHmac('sha256', nokkel).update(`tofaktor-steg|${data}`).digest('base64url');
+  const brukteSteg = new Map(); // utfordring → utløpstid (hvert steg kan brukes én gang)
+  const lagSteg = (b, type, rpId) => { const data = b64(JSON.stringify({ u: b.navn, pv: b.pv || 0, ch: randomBytes(32).toString('base64url'), exp: naa() + STEG_MS, t: type, rp: rpId })); return `${data}.${signerSteg(data)}`; };
+  const lesSteg = (t) => {
+    if (typeof t !== 'string' || !t.includes('.') || t.length > 2000) return null; const [data, sig] = t.split('.');
+    if (!sig || !lik(sig, signerSteg(data))) return null; let o; try { o = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')); } catch { return null; }
+    const b = store?.hent(o.u); if (!(o.exp > naa()) || !b || b.sperret || (b.pv || 0) !== (o.pv || 0) || brukteSteg.has(o.ch)) return null; return { ...o, b };
+  };
+  const brukSteg = (o) => { const t = naa(); for (const [k, exp] of brukteSteg) if (exp < t) brukteSteg.delete(k); brukteSteg.set(o.ch, o.exp); };
+  const tfOffentlig = (b) => ({ passkeys: (b.tofaktor?.passkeys || []).map((p) => ({ id: p.id, navn: p.navn, opprettet: p.opprettet, sistBrukt: p.sistBrukt || null })), reservekoder: (b.tofaktor?.koder || []).length, kreves: kreverTofaktor(b.navn) });
   const feil = new Map(); // ip → [tidspunkter for feil passord]
   const reg = new Map(); // ip → [tidspunkter for registreringer]
   const glemtIp = new Map(); // ip → [tidspunkter for «glemt passord»]
-  const nyReset = (b, ms) => { const token = randomBytes(24).toString('base64url'); store.lagre({ ...b, reset: { hash: sha(token), exp: naa() + ms } }); return token; };
+  const nyReset = (b, ms, ekstra = {}) => { const token = randomBytes(24).toString('base64url'); store.lagre({ ...b, reset: { hash: sha(token), exp: naa() + ms, ...ekstra } }); return token; };
   // To nivåer: hovedadministrator (APP_BRUKER og APP_ADMIN på serveren – bare eieren av serveren kan endre dem) og
   // administrator (utnevnt i adminsiden). Bare hovedadministratorer kan gi eller ta fra andre administratorrettigheter,
   // og en administrator kan ikke sperre, slette eller lage passordlenke for en annen administrator.
@@ -125,15 +139,15 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
   const hovedSett = () => { if (hovedNavn.size || !store) return hovedNavn; const eldst = store.alle().filter((x) => x.rolle === 'admin').sort((x, y) => (x.opprettet || 0) - (y.opprettet || 0))[0]; return new Set(eldst ? [eldst.navn] : []); };
   const erHovedadmin = (u) => { const b = store?.hent(u); return store ? !!b && hovedSett().has(b.navn) : enkel && u === bruker; };
   const erAdmin = (u) => { const b = store?.hent(u); return !!(store ? b && (b.rolle === 'admin' || admins.has(b.navn)) : enkel && u === bruker); };
-  const offentlig = (b) => ({ bruker: b.navn, navn: b.visning || b.navn, epost: b.epost || '', admin: erAdmin(b.navn), hovedadmin: erHovedadmin(b.navn), roller: b.profil?.roller || [], ...(b.profil ? { profil: b.profil } : {}), radgiverMangler: radgiverMangler(b.profil), vilkar: { godtatt: b.vilkar?.versjon || null, tid: b.vilkar?.tid || null, gjeldende: VILKAR.versjon, kreves: maaGodta(b) }, statistikk: !b.ingenStatistikk });
+  const offentlig = (b) => ({ bruker: b.navn, navn: b.visning || b.navn, epost: b.epost || '', admin: erAdmin(b.navn), hovedadmin: erHovedadmin(b.navn), roller: b.profil?.roller || [], ...(b.profil ? { profil: b.profil } : {}), radgiverMangler: radgiverMangler(b.profil), vilkar: { godtatt: b.vilkar?.versjon || null, tid: b.vilkar?.tid || null, gjeldende: VILKAR.versjon, kreves: maaGodta(b) }, statistikk: !b.ingenStatistikk, tofaktor: (b.tofaktor?.passkeys || []).length });
   // Godkjenning av vilkår og personvernerklæring: siste godkjenning, og en logg over alle (dokumentasjon).
   const godkjenning = (b, versjon, kilde) => { const v = { versjon, tid: naa(), kilde }; return { vilkar: v, vilkarLogg: [...(b.vilkarLogg || []), v].slice(-20) }; };
   const finn = (u) => store?.finn(u) || null;
   let mndBuffer = null; // brukere per måned (maaneder())
   return {
     aktiv, registrering: !!store, permanent: store ? store.permanent : true, kodeKreves: !!(store && kode), epostAktiv: !!sendEpost, dager, lager: store,
-    erAdmin, erHovedadmin,
-    lagToken(u = bruker) { const b = store?.hent(u); const data = b64(JSON.stringify({ u: b ? b.navn : u, pv: b?.pv || 0, exp: naa() + dager * DAG, n: randomBytes(6).toString('hex') })); return `${data}.${signer(data)}`; },
+    erAdmin, erHovedadmin, kreverTofaktor, domener: [...domener],
+    lagToken(u = bruker, { mfa = false } = {}) { const b = store?.hent(u); const data = b64(JSON.stringify({ u: b ? b.navn : u, pv: b?.pv || 0, exp: naa() + dager * DAG, n: randomBytes(6).toString('hex'), ...(mfa ? { mfa: 1 } : {}) })); return `${data}.${signer(data)}`; },
     lesToken(t) {
       if (typeof t !== 'string' || !t.includes('.')) return null;
       const [data, sig] = t.split('.');
@@ -141,10 +155,93 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       let o; try { o = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')); } catch { return null; }
       if (!(o.exp > naa())) return null;
       if (!store) return o.u === bruker ? o : null;
-      const b = store.hent(o.u); return b && !b.sperret && !b.midlertidig && (b.pv || 0) === (o.pv || 0) ? o : null;
+      const b = store.hent(o.u); if (!b || b.sperret || b.midlertidig || (b.pv || 0) !== (o.pv || 0)) return null;
+      // Administratorer må ha logget inn med tofaktor. Eldre økter uten tofaktor (og økten til en bruker som nettopp ble
+      // administrator) slutter å virke, og brukeren må logge inn på nytt med passkey.
+      return kreverTofaktor(b.navn) && !o.mfa ? null : o;
     },
     // Høyst 10 feil passord per IP-adresse på 15 minutter.
     sperret(ip) { const t = naa(); const l = (feil.get(ip) || []).filter((x) => t - x < 15 * 60000); feil.set(ip, l); return l.length >= 10; },
+    feilet(ip) { if (!feil.has(ip)) this.sperret(ip); feil.get(ip).push(naa()); if (feil.size > 10000) feil.delete(feil.keys().next().value); },
+    // Etter riktig passord for en administrator: passkey-steget, eller oppsett av passkey hvis brukeren ikke har noen.
+    tofaktorStart(u, rpId) {
+      const b = store?.hent(u); if (!b) return { feil: 'Finner ikke brukeren', status: 400 };
+      if (!rpId) return { feil: `Administratorer logger inn med passkey på https://${domener[0]}`, status: 400, tofaktor: 'feil-domene' };
+      const passkeys = (b.tofaktor?.passkeys || []).filter((p) => !p.rp || p.rp === rpId);
+      if (passkeys.length) { const steg = lagSteg(b, 'inn', rpId); const o = JSON.parse(Buffer.from(steg.split('.')[0], 'base64url').toString('utf8')); return { tofaktor: 'passkey', steg, valg: valgForInnlogging({ utfordring: o.ch, rpId, passkeys }), reservekoder: (b.tofaktor?.koder || []).length, token: null }; }
+      const steg = lagSteg(b, 'oppsett', rpId); const o = JSON.parse(Buffer.from(steg.split('.')[0], 'base64url').toString('utf8'));
+      return { tofaktor: 'oppsett', steg, valg: valgForRegistrering({ utfordring: o.ch, rpId, bruker: b.navn, navn: b.visning, unnta: (b.tofaktor?.passkeys || []).map((p) => p.id) }), token: null };
+    },
+    // Fullfør tofaktorsteget: passkey-svar, reservekode, eller (oppsett) ny passkey. Gir { ok, bruker, reservekoder? }.
+    tofaktorFullfor(ip, steg, { svar, reservekode, navn, transports } = {}) {
+      if (this.sperret(ip)) return { feil: 'For mange forsøk – vent 15 minutter', status: 429 };
+      const o = lesSteg(steg); if (!o) return { feil: 'Innloggingen er utløpt – logg inn med passord på nytt', status: 401, utlopt: true };
+      const b = o.b; const tf = b.tofaktor || {};
+      if (o.t === 'inn' && reservekode) {
+        const h = hashKode(reservekode); const koder = tf.koder || [];
+        if (normKode(reservekode).length !== 8 || !koder.some((k) => lik(k, h))) { this.feilet(ip); return { feil: 'Feil reservekode', status: 401 }; }
+        brukSteg(o); store.lagre({ ...b, tofaktor: { ...tf, koder: koder.filter((k) => !lik(k, h)), sistReservekode: naa() } });
+        return { ok: true, bruker: b.navn, reservekoderIgjen: koder.length - 1 };
+      }
+      if (o.t === 'inn') {
+        let r; try { r = sjekkInnlogging(svar, { utfordring: o.ch, rpId: o.rp, passkeys: tf.passkeys || [] }); } catch (e) { this.feilet(ip); return { feil: `Passkeyen ble ikke godkjent (${e.message})`, status: 401 }; }
+        brukSteg(o); store.lagre({ ...b, tofaktor: { ...tf, passkeys: tf.passkeys.map((p) => (p.id === r.id ? { ...p, teller: r.teller, sistBrukt: naa() } : p)) } });
+        return { ok: true, bruker: b.navn };
+      }
+      if (o.t === 'oppsett') {
+        if ((tf.passkeys || []).length) return { feil: 'Tofaktor er allerede satt opp – logg inn på nytt', status: 409 };
+        const x = this._nyPasskey(b, o, svar, navn, transports); if (x.feil) { this.feilet(ip); return x; }
+        brukSteg(o); const { koder, hasher } = lagReservekoder();
+        store.lagre({ ...b, tofaktor: { passkeys: [x.passkey], koder: hasher, aktivert: naa() } });
+        return { ok: true, bruker: b.navn, reservekoder: koder };
+      }
+      return { feil: 'Ukjent steg', status: 400 };
+    },
+    _nyPasskey(b, o, svar, navn, transports) {
+      let r; try { r = sjekkRegistrering(svar, { utfordring: o.ch, rpId: o.rp }); } catch (e) { return { feil: `Passkeyen ble ikke registrert (${e.message})`, status: 400 }; }
+      if ((b.tofaktor?.passkeys || []).some((p) => p.id === r.id)) return { feil: 'Denne passkeyen er allerede lagt til', status: 409 };
+      return { passkey: { ...r, rp: o.rp, navn: tekst(navn, 40) || 'Passkey', transports: rensTransports(transports), opprettet: naa(), sistBrukt: naa() } };
+    },
+    // Konto › Tofaktor (innlogget): status, legg til en passkey til, fjern en, og nye reservekoder.
+    tofaktorKonto(u, rpId, { handling, steg, svar, navn, transports, id } = {}) {
+      const b = store?.hent(u); if (!b) return { feil: 'Krever registrering', status: 400 };
+      const tf = b.tofaktor || {}; const passkeys = tf.passkeys || [];
+      if (handling === 'status') return { ok: true, ...tfOffentlig(b), domene: rpId };
+      if (handling === 'start') {
+        if (!rpId) return { feil: `Passkeys legges til på https://${domener[0]}`, status: 400 };
+        if (passkeys.length >= MAKS_PASSKEYS) return { feil: `Du kan ha høyst ${MAKS_PASSKEYS} passkeys`, status: 400 };
+        const s = lagSteg(b, 'ny', rpId); const o = JSON.parse(Buffer.from(s.split('.')[0], 'base64url').toString('utf8'));
+        return { ok: true, steg: s, valg: valgForRegistrering({ utfordring: o.ch, rpId, bruker: b.navn, navn: b.visning, unnta: passkeys.map((p) => p.id) }) };
+      }
+      if (handling === 'legg-til') {
+        const o = lesSteg(steg); if (!o || o.u !== b.navn || o.t !== 'ny') return { feil: 'Utløpt – prøv igjen', status: 400 };
+        if (passkeys.length >= MAKS_PASSKEYS) return { feil: `Du kan ha høyst ${MAKS_PASSKEYS} passkeys`, status: 400 };
+        const x = this._nyPasskey(b, o, svar, navn, transports); if (x.feil) return x; brukSteg(o);
+        const forste = !passkeys.length; const ny = { ...tf, passkeys: [...passkeys, x.passkey], ...(forste ? { aktivert: naa() } : {}) };
+        let koder = null; if (forste || !(tf.koder || []).length) { const k = lagReservekoder(); ny.koder = k.hasher; koder = k.koder; }
+        store.lagre({ ...b, tofaktor: ny }); return { ok: true, ...tfOffentlig(store.hent(u)), ...(koder ? { reservekoderNye: koder } : {}) };
+      }
+      if (handling === 'fjern') {
+        if (!passkeys.some((p) => p.id === id)) return { feil: 'Finner ikke passkeyen', status: 404 };
+        if (passkeys.length === 1 && kreverTofaktor(b.navn)) return { feil: 'Administratorer må ha minst én passkey. Legg til en ny før du fjerner denne.', status: 400 };
+        const rest = passkeys.filter((p) => p.id !== id);
+        store.lagre({ ...b, tofaktor: rest.length ? { ...tf, passkeys: rest } : undefined }); return { ok: true, ...tfOffentlig(store.hent(u)) };
+      }
+      if (handling === 'nye-koder') {
+        if (!passkeys.length) return { feil: 'Legg til en passkey først', status: 400 };
+        const k = lagReservekoder(); store.lagre({ ...b, tofaktor: { ...tf, koder: k.hasher } }); return { ok: true, ...tfOffentlig(store.hent(u)), reservekoderNye: k.koder };
+      }
+      return { feil: 'Ukjent handling', status: 400 };
+    },
+    // En administrator har mistet passkeyen og reservekodene: en annen administrator nullstiller (samme regler som for
+    // passordlenke). Brukeren logges ut og setter opp ny passkey ved neste innlogging. Logges hos brukeren.
+    nullstillTofaktor(adminU, u) {
+      const b = store?.hent(u); if (!b) return { feil: 'Finner ikke brukeren', status: 404 };
+      if (b.navn === String(adminU).toLowerCase()) return { feil: 'Du kan ikke nullstille din egen tofaktor. Bruk reservekodene, eller be en annen administrator.', status: 400 };
+      const t = this.kanEndre(adminU, b.navn, 'lenke'); if (t.feil) return t;
+      const { tofaktor, ...rest } = b; store.lagre({ ...rest, pv: (b.pv || 0) + 1, tofaktorNullstilt: { av: String(adminU).toLowerCase(), tid: naa() } });
+      return { ok: true };
+    },
     sjekk(ip, b, p) {
       if (this.sperret(ip)) return { ok: false, sperret: true };
       const navn = String(b || '').trim().toLowerCase();
@@ -211,6 +308,8 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       if (!b || !(b.reset.exp > naa())) return { feil: 'Lenken er ugyldig eller utløpt – be om en ny', status: 400 };
       if (String(nytt || '').length < MIN_PASSORD) return { feil: `Passordet må ha minst ${MIN_PASSORD} tegn`, status: 400 };
       const { reset, glemt, midlertidig, ...rest } = b; if (b.sperret) return { feil: 'Brukeren er sperret. Kontakt administrator.', status: 403 };
+      // Nødlenken fra serveren (ADMIN_TILBAKESTILL) nullstiller også tofaktor, så en utestengt eier kan sette opp ny passkey.
+      if (reset.tofaktor) { delete rest.tofaktor; rest.tofaktorNullstilt = { av: 'server', tid: naa() }; }
       store.lagre({ ...rest, ...hashPassord(nytt), pv: (b.pv || 0) + 1 });
       return { ok: true, bruker: b.navn };
     },
@@ -255,7 +354,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       return { ok: true, bruker: b.navn };
     },
     // Administrator lager lenke for nytt passord (gyldig 24 timer) når e-post ikke er satt opp.
-    adminLenke(u) { const b = store?.hent(u); if (!b) return { feil: 'Finner ikke brukeren', status: 404 }; return { ok: true, token: nyReset(b, RESET_ADMIN_MS), epost: b.epost || '', navn: b.visning || b.navn }; },
+    adminLenke(u, { nullstillTofaktor = false } = {}) { const b = store?.hent(u); if (!b) return { feil: 'Finner ikke brukeren', status: 404 }; return { ok: true, token: nyReset(b, RESET_ADMIN_MS, nullstillTofaktor ? { tofaktor: true } : {}), epost: b.epost || '', navn: b.visning || b.navn }; },
     // Godta gjeldende vilkår (ved neste innlogging etter en vesentlig endring, eller for eldre brukere).
     godtaVilkar(u, versjon) {
       const b = store?.hent(u); if (!b) return { feil: 'Krever registrering', status: 400 };
@@ -271,7 +370,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
     // Innsyn og dataportabilitet (GDPR art. 15 og 20): alt som er lagret om brukeren, uten passord-hash.
     mineData(u) {
       const b = store?.hent(u); if (!b) return null;
-      const { hash, salt, reset, pv, ...konto } = b;
+      const { hash, salt, reset, pv, tofaktor, ...konto } = b; if (tofaktor) konto.tofaktor = tfOffentlig(b);
       const bruk = Object.fromEntries(Object.entries(store.data.bruk).filter(([, d]) => d[b.navn]).map(([dag, d]) => [dag, d[b.navn]]));
       let ekstra = {}; try { ekstra = eksport ? eksport(b.navn) || {} : {}; } catch (e) { console.error('Eksport feilet:', e.message); }
       return { eksportert: new Date(naa()).toISOString(), tjeneste: 'SkogIQ.ai', vilkarGjeldende: VILKAR.versjon, konto, bruksstatistikk: bruk, ...ekstra };
@@ -387,12 +486,12 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
 
 // Det som kan hentes uten innlogging: innloggingssiden, helsesjekken, ikoner og manifester (lastes uten
 // informasjonskapsel når appen installeres).
-const APENT = /^\/(logginn\.html|personvern\.html|js\/personvern\.js|js\/epost\.js|js\/profilbilde-ui\.js|js\/kommunevelger\.js|js\/versjon\.js|js\/sprak\.js|js\/sprak-en\.js|tilbud\.html|js\/tilbud-svar\.js|tommer\.html|js\/tommer-svar\.js|js\/tommer-felles\.js|js\/innlogging\.js|healthz|api\/logginn|api\/registrer|api\/glemt|api\/tilbakestill|api\/meg|icon\.svg|ikon-[\w-]+\.png|manifest\.webmanifest|felt\.webmanifest|favicon\.ico)$/;
+const APENT = /^\/(logginn\.html|personvern\.html|js\/personvern\.js|js\/epost\.js|js\/profilbilde-ui\.js|js\/kommunevelger\.js|js\/versjon\.js|js\/sprak\.js|js\/sprak-en\.js|tilbud\.html|js\/tilbud-svar\.js|tommer\.html|js\/tommer-svar\.js|js\/tommer-felles\.js|js\/innlogging\.js|js\/passkey\.js|healthz|api\/logginn|api\/registrer|api\/glemt|api\/tilbakestill|api\/tofaktor|api\/meg|icon\.svg|ikon-[\w-]+\.png|manifest\.webmanifest|felt\.webmanifest|favicon\.ico)$/;
 const TILLATT_OPPHAV = /^(https:\/\/(skogiq-production\.up\.railway\.app|trond-web\.github\.io)|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 export const corsFor = (req) => { const o = req.headers.origin; return o && TILLATT_OPPHAV.test(o) ? { 'Access-Control-Allow-Origin': o, Vary: 'Origin' } : {}; };
 const ip = klientIp;
 const kapsel = (req, verdi, maxAlder) => `${OKT_NAVN}=${encodeURIComponent(verdi)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAlder}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
-const API_STIER = ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/bruk', '/api/admin/oversikt', '/api/admin/bruker', '/api/samtykke', '/api/konto/eksport', '/api/konto/slett', '/api/konto/tom', '/api/konto/innstillinger', '/api/skogen'];
+const API_STIER = ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/bruk', '/api/admin/oversikt', '/api/admin/bruker', '/api/samtykke', '/api/konto/eksport', '/api/konto/slett', '/api/konto/tom', '/api/konto/innstillinger', '/api/skogen', '/api/tofaktor', '/api/konto/tofaktor'];
 // Lenke for nytt passord på samme adresse som forespørselen kom til (Railway), ikke en adresse klienten oppgir.
 const resetLenke = (req, token) => `${req.headers['x-forwarded-proto'] === 'https' || /railway\.app$/.test(req.headers.host || '') ? 'https' : 'http'}://${req.headers.host || 'localhost'}/logginn.html#tilbakestill=${token}`;
 
@@ -416,10 +515,12 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
   if (req.method !== 'POST') return json(405, { feil: 'Metoden er ikke tillatt' }), true;
   if (sti === '/api/loggut') return json(200, { ok: true }, { 'Set-Cookie': kapsel(req, '', 0) }), true;
   let len = 0; const deler = [];
-  req.on('data', (d) => { len += d.length; if (len > 4096) req.destroy(); else deler.push(d); });
+  req.on('data', (d) => { len += d.length; if (len > 16384) req.destroy(); else deler.push(d); });
   req.on('end', async () => {
     let b = {}; try { b = JSON.parse(Buffer.concat(deler).toString('utf8') || '{}'); } catch { /* tom */ }
-    const loggInn = (u, status = 200) => { const token = inn.lagToken(u); json(status, { token, utloper: Date.now() + inn.dager * DAG, ...inn.meg(u) }, { 'Set-Cookie': kapsel(req, token, inn.dager * 86400) }); };
+    const loggInn = (u, status = 200, { mfa = false, ekstra = {} } = {}) => { const token = inn.lagToken(u, { mfa }); json(status, { token, utloper: Date.now() + inn.dager * DAG, ...inn.meg(u), ...ekstra }, { 'Set-Cookie': kapsel(req, token, inn.dager * 86400) }); };
+    // Administrator: passordet var riktig, men økten krever passkey (eller oppsett av passkey først).
+    const tofaktor = (u) => { const s = inn.tofaktorStart(u, rpFor(req, inn.domener)); return json(s.feil ? s.status || 400 : 200, s); };
     if (sti === '/api/logginn') {
       if (!inn.aktiv) return json(200, { aktiv: false, token: null });
       const r = inn.sjekk(ip(req), b.bruker, b.passord);
@@ -431,21 +532,28 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
         if (!b.nytt) return json(200, { maaBytte: true, bruker: r.bruker, navn: r.navn, token: null });
         const x = inn.byttMidlertidig(r.bruker, b.passord, b.nytt); if (x.feil) return json(x.status || 400, { feil: x.feil, maaBytte: true });
       }
+      if (inn.kreverTofaktor(r.bruker)) return tofaktor(r.bruker);
       inn.bruk(r.bruker, 'side'); return loggInn(r.bruker);
+    }
+    if (sti === '/api/tofaktor') {
+      const r = inn.tofaktorFullfor(ip(req), b.steg, b); if (r.feil) return json(r.status || 400, { feil: r.feil, utlopt: !!r.utlopt });
+      inn.bruk(r.bruker, 'side'); return loggInn(r.bruker, 200, { mfa: true, ekstra: { ...(r.reservekoder ? { reservekoder: r.reservekoder } : {}), ...(r.reservekoderIgjen != null ? { reservekoderIgjen: r.reservekoderIgjen } : {}) } });
     }
     if (sti === '/api/registrer') { const r = inn.registrer(ip(req), b); if (r.feil) return json(r.status || 400, { feil: r.feil }); return loggInn(r.bruker, 201); }
     if (sti === '/api/glemt') { const r = await inn.glemt(ip(req), b.epost, (t) => resetLenke(req, t)); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
-    if (sti === '/api/tilbakestill') { const r = inn.tilbakestill(b.token, b.passord); if (r.feil) return json(r.status || 400, { feil: r.feil }); inn.bruk(r.bruker, 'side'); return loggInn(r.bruker); }
+    if (sti === '/api/tilbakestill') { const r = inn.tilbakestill(b.token, b.passord); if (r.feil) return json(r.status || 400, { feil: r.feil }); if (inn.kreverTofaktor(r.bruker)) return tofaktor(r.bruker); inn.bruk(r.bruker, 'side'); return loggInn(r.bruker); }
     if (!okt) return json(401, { feil: 'Logg inn i SkogIQ.ai', innlogging: true });
-    if (sti === '/api/passord') { const r = inn.byttPassord(okt.u, b.gammelt, b.nytt, b.epost); if (r.feil) return json(r.status || 400, { feil: r.feil }); return loggInn(okt.u); }
+    if (sti === '/api/passord') { const r = inn.byttPassord(okt.u, b.gammelt, b.nytt, b.epost); if (r.feil) return json(r.status || 400, { feil: r.feil }); return loggInn(okt.u, 200, { mfa: !!okt.mfa }); }
     if (sti === '/api/samtykke') { const r = inn.godtaVilkar(okt.u, b.versjon); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
     if (sti === '/api/konto/innstillinger') { const r = inn.innstillinger(okt.u, b); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
     if (sti === '/api/konto/tom') { const r = inn.tomMineData(okt.u, b.passord); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
     if (sti === '/api/konto/slett') { const r = inn.slettMeg(okt.u, b.passord); if (r.feil) return json(r.status || 400, { feil: r.feil }); return json(200, { ok: true }, { 'Set-Cookie': kapsel(req, '', 0) }); }
+    if (sti === '/api/konto/tofaktor') { const r = inn.tofaktorKonto(okt.u, rpFor(req, inn.domener), b); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
     if (sti === '/api/bruk') { if (['aktiv', 'fane'].includes(b.type)) inn.bruk(okt.u, b.type, b.detalj); return json(200, { ok: true }); }
     if (sti === '/api/admin/bruker') {
       if (!inn.erAdmin(okt.u)) return json(403, { feil: 'Bare for administrator' });
       if (b.handling === 'inviter') { const r = inn.inviter(okt.u, b); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(201, r); }
+      if (b.handling === 'nullstill-tofaktor') { const r = inn.nullstillTofaktor(okt.u, b.bruker); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
       if (b.handling === 'midlertidig') { const r = inn.nyttMidlertidig(okt.u, b.bruker, b.passord); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, r); }
       if (b.handling === 'lenke') { const t = inn.lager?.hent(b.bruker) ? inn.kanEndre(okt.u, inn.lager.hent(b.bruker).navn, 'lenke') : { ok: true }; if (t.feil) return json(t.status || 403, { feil: t.feil }); const r = inn.adminLenke(b.bruker); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, { ok: true, lenke: resetLenke(req, r.token), epost: r.epost, navn: r.navn }); }
       const r = inn.endreBruker(okt.u, b.bruker, b.handling); return r.feil ? json(r.status || 400, { feil: r.feil }) : json(200, { ok: true });
@@ -479,7 +587,7 @@ export function nodLenkeForAdmin(inn, bruker, base) {
   if (!inn?.registrering) return { feil: 'Krever APP_REGISTRERING=1' };
   const b = inn.lager.finn(u); if (!b) return { feil: `Finner ikke brukeren ${u}` };
   if (!inn.erAdmin(b.navn)) return { feil: `${b.navn} er ikke administrator – lenken lages bare for administratorer` };
-  const r = inn.adminLenke(b.navn); if (r.feil) return r;
+  const r = inn.adminLenke(b.navn, { nullstillTofaktor: true }); if (r.feil) return r;
   return { ok: true, bruker: b.navn, lenke: `${String(base).replace(/\/$/, '')}/logginn.html#tilbakestill=${r.token}` };
 }
 

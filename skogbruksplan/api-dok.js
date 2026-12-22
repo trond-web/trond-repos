@@ -14,7 +14,7 @@ const json = (skjema, eksempel) => ({ required: true, content: { 'application/js
 // Interne endepunkter (appen): [metode, sti, tag, beskrivelse, tilgang]
 export const INTERNE = [
   ['GET', '/api/meg', 'Konto', 'Innlogget bruker, roller og godkjenning av vilkår', 'økt'],
-  ['POST', '/api/logginn', 'Konto', 'Logg inn (e-post og passord)', 'åpen'], ['POST', '/api/loggut', 'Konto', 'Logg ut', 'økt'],
+  ['POST', '/api/logginn', 'Konto', 'Logg inn (e-post og passord)', 'åpen'], ['POST', '/api/loggut', 'Konto', 'Logg ut', 'økt'], ['POST', '/api/tofaktor', 'Konto', 'Tofaktor for administratorer etter passord: passkey, reservekode eller oppsett av passkey', 'åpen'], ['POST', '/api/konto/tofaktor', 'Konto', 'Mine passkeys og reservekoder (status, legg til, fjern, nye koder)', 'økt'],
   ['POST', '/api/registrer', 'Konto', 'Registrer ny bruker', 'åpen'], ['POST', '/api/glemt', 'Konto', 'Glemt passord (lenke)', 'åpen'], ['POST', '/api/tilbakestill', 'Konto', 'Sett nytt passord fra lenke', 'åpen'],
   ['POST', '/api/passord', 'Konto', 'Bytt passord', 'økt'], ['POST', '/api/samtykke', 'Konto', 'Godta vilkår og personvern', 'økt'],
   ['POST', '/api/konto/innstillinger', 'Konto', 'Innstillinger (bruksstatistikk m.m.)', 'økt'], ['GET', '/api/konto/eksport', 'Konto', 'Innsyn: alle data om brukeren (JSON)', 'økt'], ['POST', '/api/konto/slett', 'Konto', 'Slett kontoen', 'økt'],
