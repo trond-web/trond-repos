@@ -10,6 +10,7 @@ import { lagRelay, kontrollerApi } from './kontroller-relay.js';
 import { lagPlanRelay, planApi } from './plan-relay.js';
 import { lagJdRelay, jdApi, JD_SANDKASSE } from './jd-relay.js';
 import { lagInnlogging, innloggingApi, krevInnlogging, corsFor, lagEpostSender, nodLenkeForAdmin, nodeSikker, NODE_MIN } from './auth.js';
+import { STANDARD_DOMENER } from './tofaktor.js';
 import { lagTilbudRelay, tilbudApi, erMottakerKall } from './tilbud-relay.js';
 import { rensSvar as rensTommerSvar, sjekkSvar as sjekkTommerSvar } from './js/tommer-felles.js';
 import { lagSkyLager, skyApi } from './sky-lager.js';
@@ -48,7 +49,7 @@ const TYPER = {
   '.bin': 'application/octet-stream', // skogskadeatlaset EFDA (data/efda, pakket med gzip)
 };
 // Mapper og filer som ikke skal publiseres.
-const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|miljo-ekstern-proxy\.js|kulturminne-proxy\.js|klient-ip\.js|hogstsok\.js|package(-lock)?\.json|railway\.json)$|\/\./;
+const SKJULT = /^\/(tests|verktoy|node_modules)(\/|$)|^\/(server\.js|kontroller-relay\.js|plan-relay\.js|jd-relay\.js|auth\.js|tofaktor\.js|tilbud-relay\.js|sky-lager\.js|nettverk\.js|feltoppdrag\.js|skadevarsel\.js|api-v1\.js|api-nokler\.js|api-dok\.js|backup\.js|tilbakemelding\.js|produksjonsplan\.js|tommerpriser\.js|trehoyde\.js|sentinel2\.js|profilbilde\.js|miljo-overvaking\.js|miljo-ekstern-proxy\.js|kulturminne-proxy\.js|klient-ip\.js|hogstsok\.js|package(-lock)?\.json|railway\.json)$|\/\./;
 const KOMPRIMER = /^(text\/|application\/(json|geo\+json|manifest\+json)|image\/svg)/;
 
 const SIKKERHET = {
@@ -123,6 +124,9 @@ const apiNokler = lagApiNokler({ fil: process.env.API_NOKKEL_FIL || iData('api-n
 if (!sky.permanent) console.warn('SKY_MAPPE er ikke satt – planene i skyen forsvinner når serveren startes på nytt.');
 const innlogging = lagInnlogging({
   bruker: process.env.APP_BRUKER || '', passord: process.env.APP_PASSORD || '', hemmelighet: process.env.APP_HEMMELIGHET || '',
+  // Tofaktor med passkey for administratorer. ADMIN_TOFAKTOR=av slår det av i en nødsituasjon (bare eieren av serveren kan).
+  // APP_DOMENE: eget domene som passkeys også kan knyttes til (f.eks. app.skogiq.ai).
+  tofaktorAdmin: process.env.ADMIN_TOFAKTOR !== 'av', domener: [...STANDARD_DOMENER, ...String(process.env.APP_DOMENE || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)],
   registrering: process.env.APP_REGISTRERING === '1', fil: process.env.BRUKER_FIL || null, admin: process.env.APP_ADMIN || '', kode: process.env.APP_REGISTRERINGSKODE || '',
   sendEpost: lagEpostSender({ nokkel: process.env.EPOST_NOKKEL || '', fra: process.env.EPOST_FRA || '' }),
   ekstraBruker: (u) => ({ sky: sky.bruk(u) }), vedSlett: (u, b) => { sky.slettBruker(u); feltoppdrag?.slettBruker(u); apiNokler.slettForBruker(u); nettverk?.slettBruker(u); tilbakemelding?.slettBruker(u); produksjonsplan?.slettBruker(u); tommerpriser?.slettBruker(u); miljo?.slettBruker(u); hogstsok?.slettBruker(u); if (b?.profil?.bilde) profilbilder.slett(b.profil.bilde); },
@@ -133,10 +137,11 @@ const innlogging = lagInnlogging({
 });
 // Låst ute som administrator? Sett ADMIN_TILBAKESTILL=<e-post/brukernavn> på Railway. Ved oppstart skrives en lenke for
 // nytt passord (24 timer, én gang) i loggen. Fjern variabelen etterpå – hver omstart lager en ny lenke.
+if (process.env.ADMIN_TOFAKTOR === 'av') console.warn('ADMIN_TOFAKTOR=av: administratorer logger inn uten passkey. Fjern variabelen så snart som mulig.');
 if (process.env.ADMIN_TILBAKESTILL) {
   const base = process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${PORT}`;
   const r = nodLenkeForAdmin(innlogging, process.env.ADMIN_TILBAKESTILL, base);
-  console.log(r.feil ? `ADMIN_TILBAKESTILL: ${r.feil}` : `ADMIN_TILBAKESTILL: lenke for nytt passord til ${r.bruker} (gjelder 24 timer, kan brukes én gang):\n${r.lenke}\nFjern ADMIN_TILBAKESTILL i Railway når passordet er byttet.`);
+  console.log(r.feil ? `ADMIN_TILBAKESTILL: ${r.feil}` : `ADMIN_TILBAKESTILL: lenke for nytt passord til ${r.bruker} (gjelder 24 timer, kan brukes én gang):\n${r.lenke}\nLenken nullstiller også tofaktor, så du setter opp ny passkey etterpå. Fjern ADMIN_TILBAKESTILL i Railway når passordet er byttet.`);
 }
 // Uten innlogging (lokal utvikling) brukes én lokal bruker med profil i minnet.
 const lokalProfil = { navn: 'Lokal bruker', epost: '' };

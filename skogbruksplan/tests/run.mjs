@@ -4492,6 +4492,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.38': '28664a003987624d', // dødvedkartet fra PathFinder og Zenodo er fjernet
   '1.39': '1f5d79fd0a6d669a', // trehøyde fra laser og flybilder hentes direkte fra Kartverket
   '1.40': 'bae7d9f893fdb328', // søk etter eiendommer med hogstkvantum (innkjøpere og rådgivere), logg og reservasjon
+  '1.41': '9311b71c2ab19657', // tofaktor med passkey for administratorer
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -7589,4 +7590,76 @@ test('Eiendommer med hogstkvantum: volum per gnr/bnr, grense, reservasjon, ingen
   const ui = readFileSync(new URL('../js/hogstkvantum-kommune-ui.js', import.meta.url), 'utf8');
   assert.doesNotMatch(ui, /csv|download|Blob/i, 'listen kan ikke lastes ned'); assert.match(ui, /\/api\/hogstsok/);
   assert.match(readFileSync(new URL('../docs/DPIA.md', import.meta.url), 'utf8'), /\| R24 \|[\s\S]*\| T12 \|/);
+});
+
+test('Tofaktor med passkey for administratorer (WebAuthn, reservekoder, nullstilling)', async () => {
+  const { lagInnlogging, innloggingApi } = await import('../auth.js');
+  const T = await import('../tofaktor.js');
+  const { generateKeyPairSync, createHash, sign } = await import('node:crypto');
+  const inn = lagInnlogging({ registrering: true, admin: 'sjef@skog.no', tofaktorAdmin: true });
+  const L = inn.lager; const { hashPassord } = await import('../auth.js');
+  L.lagre({ navn: 'sjef@skog.no', visning: 'Sjef', epost: 'sjef@skog.no', ...hashPassord('hemmelig-1'), pv: 0, rolle: 'admin', opprettet: 1 });
+  L.lagre({ navn: 'adm2@skog.no', visning: 'Adm2', epost: 'adm2@skog.no', ...hashPassord('hemmelig-2'), pv: 0, rolle: 'admin', opprettet: 2 });
+  L.lagre({ navn: 'ola@skog.no', visning: 'Ola', epost: 'ola@skog.no', ...hashPassord('hemmelig-3'), pv: 0, rolle: 'bruker', opprettet: 3 });
+  const kall = (sti, kropp, { token, host = 'localhost:8803', ipa = '5.5.5.5' } = {}) => new Promise((ok) => { const h = {}; const q = { method: 'POST', url: sti, headers: { host, ...(token ? { authorization: `Bearer ${token}` } : {}) }, socket: { remoteAddress: ipa }, on: (e, f) => { h[e] = f; if (e === 'end') setTimeout(() => { h.data?.(Buffer.from(JSON.stringify(kropp))); f(); }, 0); }, destroy() {} }; const r = { writeHead(st) { r.status = st; }, end(b = '') { ok({ status: r.status, d: JSON.parse(b || '{}') }); } }; assert.ok(innloggingApi(inn, q, r, sti)); });
+  // Simulert passkey-enhet (som en telefon eller Windows Hello): lager nøkkel, svarer på utfordringer.
+  const enhet = (type = 'ec') => {
+    const { publicKey, privateKey } = type === 'ec' ? generateKeyPairSync('ec', { namedCurve: 'P-256' }) : generateKeyPairSync('ed25519');
+    const alg = type === 'ec' ? -7 : -8; const id = createHash('sha256').update(String(Math.random())).digest(); let teller = type === 'ec' ? 5 : 0;
+    const klient = (t, ch, origin = 'http://localhost:8803') => Buffer.from(JSON.stringify({ type: t, challenge: ch, origin, crossOrigin: false }));
+    const aut = (rp, flagg, ekstra = Buffer.alloc(0)) => { const a = Buffer.alloc(37); createHash('sha256').update(rp).digest().copy(a, 0); a[32] = flagg; a.writeUInt32BE(teller, 33); return Buffer.concat([a, ekstra]); };
+    return {
+      lag(valg, { origin } = {}) { const cid = Buffer.alloc(18); cid.writeUInt16BE(id.length, 16); const a = aut(valg.rp.id, 0x45, Buffer.concat([cid, id])); return { id: id.toString('base64url'), clientDataJSON: klient('webauthn.create', valg.challenge, origin).toString('base64url'), authenticatorData: a.toString('base64url'), publicKey: publicKey.export({ format: 'der', type: 'spki' }).toString('base64url'), alg, transports: ['internal'] }; },
+      bruk(valg, { origin, okTeller = true } = {}) { if (okTeller && teller) teller++; const c = klient('webauthn.get', valg.challenge, origin); const a = aut(valg.rpId, 0x05); const data = Buffer.concat([a, createHash('sha256').update(c).digest()]); const sig = type === 'ec' ? sign('sha256', data, privateKey) : sign(null, data, privateKey); return { id: id.toString('base64url'), clientDataJSON: c.toString('base64url'), authenticatorData: a.toString('base64url'), signature: sig.toString('base64url') }; },
+    };
+  };
+  // 1) Vanlig bruker: ingen tofaktor.
+  let r = await kall('/api/logginn', { bruker: 'ola@skog.no', passord: 'hemmelig-3' }); assert.equal(r.status, 200); assert.ok(r.d.token); assert.ok(!r.d.tofaktor);
+  // 2) Administrator uten passkey: passord gir oppsett, ingen økt.
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }); assert.equal(r.status, 200); assert.equal(r.d.tofaktor, 'oppsett'); assert.equal(r.d.token, null); assert.equal(r.d.valg.rp.id, 'localhost');
+  assert.equal(inn.lesToken(r.d.steg), null, 'steget kan ikke brukes som økt');
+  const mob = enhet('ec');
+  // Feil opphav (phishing-side) avvises
+  let x = await kall('/api/tofaktor', { steg: r.d.steg, svar: mob.lag(r.d.valg, { origin: 'https://skogiq-falsk.example' }) }); assert.equal(x.status, 400); assert.match(x.d.feil, /opphav/);
+  x = await kall('/api/tofaktor', { steg: r.d.steg, svar: mob.lag(r.d.valg), navn: 'Mobil' }); assert.equal(x.status, 200, JSON.stringify(x.d)); assert.ok(x.d.token); assert.equal(x.d.reservekoder.length, 10);
+  const koder = x.d.reservekoder; assert.ok(inn.lesToken(x.d.token)?.mfa);
+  // Steget kan ikke brukes to ganger
+  assert.equal((await kall('/api/tofaktor', { steg: r.d.steg, svar: mob.lag(r.d.valg) })).status, 401);
+  // 3) Neste innlogging: passkey kreves
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }); assert.equal(r.d.tofaktor, 'passkey'); assert.equal(r.d.valg.allowCredentials.length, 1);
+  const annen = enhet('ec'); x = await kall('/api/tofaktor', { steg: r.d.steg, svar: annen.bruk(r.d.valg) }); assert.equal(x.status, 401, 'ukjent passkey');
+  x = await kall('/api/tofaktor', { steg: r.d.steg, svar: mob.bruk(r.d.valg) }); assert.equal(x.status, 200); const okt = x.d.token; assert.ok(inn.lesToken(okt).mfa);
+  // Gjentatt svar (samme teller) avvises
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }); const gammel = mob.bruk(r.d.valg, { okTeller: false }); x = await kall('/api/tofaktor', { steg: r.d.steg, svar: gammel }); assert.equal(x.status, 401); assert.match(x.d.feil, /kopiert/);
+  // Reservekode virker én gang
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }); x = await kall('/api/tofaktor', { steg: r.d.steg, reservekode: koder[0].toUpperCase() }); assert.equal(x.status, 200); assert.equal(x.d.reservekoderIgjen, 9);
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }); x = await kall('/api/tofaktor', { steg: r.d.steg, reservekode: koder[0] }); assert.equal(x.status, 401);
+  // 4) Økt uten tofaktor for en administrator virker ikke (f.eks. gammel økt fra før 2.99.0)
+  assert.equal(inn.lesToken(inn.lagToken('sjef@skog.no')), null); assert.ok(inn.lesToken(inn.lagToken('ola@skog.no')));
+  // 5) Konto: legg til en passkey til (Ed25519), kan ikke fjerne den siste, nye reservekoder
+  let k = await kall('/api/konto/tofaktor', { handling: 'status' }, { token: okt }); assert.equal(k.d.passkeys.length, 1); assert.equal(k.d.reservekoder, 9); assert.ok(k.d.kreves);
+  assert.equal((await kall('/api/konto/tofaktor', { handling: 'fjern', id: k.d.passkeys[0].id }, { token: okt })).status, 400);
+  const pc = enhet('ed'); const s = await kall('/api/konto/tofaktor', { handling: 'start' }, { token: okt });
+  k = await kall('/api/konto/tofaktor', { handling: 'legg-til', steg: s.d.steg, svar: pc.lag(s.d.valg), navn: 'PC' }, { token: okt }); assert.equal(k.status, 200, JSON.stringify(k.d)); assert.equal(k.d.passkeys.length, 2);
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }); x = await kall('/api/tofaktor', { steg: r.d.steg, svar: pc.bruk(r.d.valg) }); assert.equal(x.status, 200, 'Ed25519-passkey virker');
+  k = await kall('/api/konto/tofaktor', { handling: 'fjern', id: k.d.passkeys[0].id }, { token: okt }); assert.equal(k.d.passkeys.length, 1);
+  k = await kall('/api/konto/tofaktor', { handling: 'nye-koder' }, { token: okt }); assert.equal(k.d.reservekoderNye.length, 10); assert.equal(k.d.reservekoder, 10);
+  // 6) Feil domene (GitHub Pages / ukjent vert): ingen passkey der
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }, { host: 'evil.example' }); assert.equal(r.status, 400); assert.equal(r.d.tofaktor, 'feil-domene');
+  // 7) Innsyn uten hemmeligheter; nullstilling av en annen administrator
+  const d = inn.mineData('sjef@skog.no'); assert.equal(d.konto.tofaktor.passkeys.length, 1); assert.ok(!JSON.stringify(d).includes('"pk"')); assert.ok(!JSON.stringify(d).includes(L.hent('sjef@skog.no').tofaktor.koder[0]));
+  assert.equal(inn.nullstillTofaktor('adm2@skog.no', 'sjef@skog.no').status, 403, 'hovedadministrator kan ikke nullstilles av andre');
+  assert.equal(inn.nullstillTofaktor('sjef@skog.no', 'sjef@skog.no').status, 400);
+  r = await kall('/api/logginn', { bruker: 'adm2@skog.no', passord: 'hemmelig-2' }); const a2 = enhet('ec'); x = await kall('/api/tofaktor', { steg: r.d.steg, svar: a2.lag(r.d.valg) }); const okt2 = x.d.token; assert.ok(okt2);
+  x = await kall('/api/admin/bruker', { handling: 'nullstill-tofaktor', bruker: 'adm2@skog.no' }, { token: okt }); assert.equal(x.status, 200);
+  assert.equal(inn.lesToken(okt2), null, 'nullstilling logger ut'); assert.equal(L.hent('adm2@skog.no').tofaktorNullstilt.av, 'sjef@skog.no');
+  r = await kall('/api/logginn', { bruker: 'adm2@skog.no', passord: 'hemmelig-2' }); assert.equal(r.d.tofaktor, 'oppsett');
+  // 8) For mange feil gir sperre
+  for (let i = 0; i < 10; i++) await kall('/api/tofaktor', { steg: 'x.y', reservekode: 'aaaa-aaaa' }, { ipa: '9.9.9.9' });
+  r = await kall('/api/logginn', { bruker: 'sjef@skog.no', passord: 'hemmelig-1' }); for (let i = 0; i < 10; i++) await kall('/api/tofaktor', { steg: r.d.steg, reservekode: 'aaaa-aaaa' }, { ipa: '8.8.8.8' });
+  assert.equal((await kall('/api/tofaktor', { steg: r.d.steg, reservekode: koder[1] }, { ipa: '8.8.8.8' })).status, 429);
+  // 9) Uten tofaktorAdmin (lokalt/test): som før
+  const inn2 = lagInnlogging({ registrering: true, admin: 'sjef@skog.no' }); inn2.lager.lagre({ ...L.hent('sjef@skog.no') }); assert.ok(inn2.lesToken(inn2.lagToken('sjef@skog.no')));
+  // rpFor
+  assert.equal(T.rpFor({ headers: { host: 'skogiq-production.up.railway.app' } }), 'skogiq-production.up.railway.app'); assert.equal(T.rpFor({ headers: { host: 'trond-web.github.io' } }), null);
 });

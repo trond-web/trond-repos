@@ -44,6 +44,10 @@
   .rolle-valg input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: none; }
   .rolle-valg span { display: grid; gap: 1px; font-size: 14px; } .rolle-valg small { font-size: 11.5px; color: var(--text-2); font-weight: 400; }
   .roller.mangler .rolle-valg label { border-color: var(--danger); }
+  .tf-ikon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--surface-2); margin: 4px 0 12px; }
+  .knapp-lenke { background: transparent; color: var(--accent); font-weight: 600; font-size: 14px; padding: 8px; }
+  .knapp-lenke:hover { background: var(--surface-2); }
+  .koder { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px; border-radius: 12px; background: var(--surface-2); font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 12px; }
   [hidden] { display: none !important; }
 </style>
 <script type="module">import { startSprak, kobleSprakKnapper } from './js/sprak.js'; startSprak(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => kobleSprakKnapper()); else kobleSprakKnapper();</script>
@@ -83,6 +87,23 @@
     <button type="submit">Lagre og logg inn</button>
     <div class="feil" role="alert"></div>
   </form>
+  <!-- Tofaktor for administratorer: passkey (eller reservekode), eller oppsett av passkey første gang -->
+  <form id="tf" hidden>
+    <div class="tf-ikon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M17 6l2 2M15 8l2 2"/></svg></div>
+    <p id="tfTekst"></p>
+    <label id="tfNavnFelt" hidden>Navn på passkeyen <small>så du kjenner den igjen</small><input name="navn" maxlength="40" autocomplete="off"></label>
+    <label id="tfKodeFelt" hidden>Reservekode <small>xxxx-xxxx</small><input name="kode" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="12"></label>
+    <button type="submit" id="tfKnapp">Bruk passkey</button>
+    <div class="feil" role="alert"></div>
+    <p class="lenker"><button type="button" class="knapp-lenke" id="tfBytt" hidden>Bruk en reservekode i stedet</button></p>
+    <p class="lenker"><a href="#" data-tilbake>← Tilbake til innlogging</a></p>
+  </form>
+  <!-- Reservekodene vises én gang etter oppsett -->
+  <div id="koder" hidden>
+    <p><b>Passkeyen er klar.</b> Her er 10 reservekoder. Hver kode kan brukes én gang hvis du mister enheten med passkeyen. Skriv dem ut eller lagre dem i passordbehandleren din. De vises bare nå.</p>
+    <div class="koder" id="koderListe"></div>
+    <button type="button" id="koderOk">Jeg har tatt vare på kodene</button>
+  </div>
   <form id="reg" autocomplete="on" hidden>
     <p>Lag en bruker for å ta i bruk SkogIQ.ai. Nettleseren kan huske brukernavn og passord for deg.</p>
     <label>Navn <input name="navn" autocomplete="name" maxlength="80" required></label>
@@ -113,14 +134,15 @@
   import { VILKAR, ANSVARLIG } from './js/personvern.js';
   import { mailto } from './js/epost.js';
   import { OM, kontaktHtml } from './js/versjon.js';
+  import { lagPasskey, brukPasskey, passkeyFeil, passkeyStottes, enhetsnavn } from './js/passkey.js';
   document.querySelector('[data-om]').innerHTML = `<b>🌲 ${OM.tittel}</b><p>${OM.kort}</p><p>Kontakt: ${kontaktHtml()}</p>`;
   const API = /github\.io$/.test(location.hostname) ? RAILWAY : '';
   // Bare adresser i appen selv (ingen videresending til andre nettsteder).
   // «?full» og «#…» gjelder appen i samme mappe (./), ikke innloggingssiden.
   const neste = (() => { const n = new URLSearchParams(location.search).get('neste') || ''; if (!/^(\/(?!\/)|(\.\/)?[\w.-]*([?#].*)?$)/.test(n) || /^[a-z]+:/i.test(n)) return './'; return /^[?#]/.test(n) ? `./${n}` : n || './'; })();
-  const inn = document.getElementById('inn'); const reg = document.getElementById('reg'); const faner = document.getElementById('faner'); const glemt = document.getElementById('glemt'); const ny = document.getElementById('ny');
+  const inn = document.getElementById('inn'); const reg = document.getElementById('reg'); const faner = document.getElementById('faner'); const glemt = document.getElementById('glemt'); const ny = document.getElementById('ny'); const tf = document.getElementById('tf'); const koderBoks = document.getElementById('koder');
   let registrering = false;
-  const visFane = (f) => { inn.hidden = f !== 'inn'; reg.hidden = f !== 'reg'; glemt.hidden = f !== 'glemt'; ny.hidden = f !== 'ny'; faner.hidden = !registrering || f === 'glemt' || f === 'ny'; for (const b of faner.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.fane === f)); ({ inn: inn.bruker, reg: reg.navn, glemt: glemt.epost, ny: ny.passord })[f]?.focus(); };
+  const visFane = (f) => { inn.hidden = f !== 'inn'; reg.hidden = f !== 'reg'; glemt.hidden = f !== 'glemt'; ny.hidden = f !== 'ny'; tf.hidden = f !== 'tf'; koderBoks.hidden = f !== 'koder'; faner.hidden = !registrering || ['glemt', 'ny', 'tf', 'koder'].includes(f); for (const b of faner.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.fane === f)); ({ inn: inn.bruker, reg: reg.navn, glemt: glemt.epost, ny: ny.passord })[f]?.focus(); };
   let forste = null; // { bruker, passord } når det midlertidige passordet skal byttes
   let resetToken = (location.hash.match(/tilbakestill=([\w-]+)/) || [])[1] || null;
   // Lenken kan åpnes i en fane som allerede viser innloggingen (bare #-delen endres)
@@ -142,12 +164,58 @@
       if (!r.ok) { feil.textContent = d.feil || `Serveren svarte ${r.status}`; return; }
       // Første innlogging med midlertidig passord fra administrator: velg eget passord før økten startes.
       if (d.maaBytte && !d.token) { forste = { bruker: d.bruker || kropp.bruker, passord: kropp.passord }; ny.u.value = forste.bruker; document.getElementById('nyTekst').innerHTML = `<b>Velkommen${d.navn ? `, ${d.navn.replace(/[&<>"']/g, '')}` : ''}!</b> Du har logget inn med et midlertidig passord fra administrator. Velg ditt eget passord for å fortsette. Nettleseren kan huske det for deg.`; ny.querySelector('button[type=submit]').textContent = 'Lagre passord og logg inn'; visFane('ny'); return; }
+      if (d.tofaktor && !d.token) { visTofaktor(d, kropp); return; }
+      await ferdig(d, kropp, sti);
+    } catch { feil.textContent = 'Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'; } finally { knapp.disabled = false; }
+  }
+  async function ferdig(d, kropp, sti) {
+    {
       try { if (d.token) localStorage.setItem(LS_OKT, d.token); localStorage.setItem('skogiq-innlogget-for', '1'); if (sti === '/api/registrer' && (kropp.roller || []).includes('skogeier')) localStorage.setItem('skogiq-ny-skogeier', d.bruker || kropp.bruker); /* «Kom i gang» med nettverket i appen */ } catch { /* privat modus */ }
       // Be nettleseren huske brukernavn og passord (der det støttes)
       try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: d.bruker || kropp.bruker, password: kropp.nytt || kropp.passord, name: d.navn || kropp.navn || kropp.bruker })); } catch { /* ikke støttet */ }
       location.replace(neste || './');
-    } catch { feil.textContent = 'Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'; } finally { knapp.disabled = false; }
+    }
   }
+  // Tofaktor: passordet var riktig, og brukeren er administrator.
+  let tfSteg = null; let tfData = null; let tfKropp = null; let tfKode = false;
+  function visTofaktor(d, kropp) {
+    tfSteg = d.steg; tfData = d; tfKropp = kropp; tfKode = false; tf.querySelector('.feil').textContent = '';
+    const oppsett = d.tofaktor === 'oppsett';
+    document.getElementById('tfTekst').innerHTML = oppsett
+      ? '<b>Administratorer må bruke tofaktor.</b> Lag en passkey på denne enheten: Face ID, fingeravtrykk, Windows Hello eller en sikkerhetsnøkkel. Du kan også bruke mobilen din. Etterpå logger du inn med passord og passkey.'
+      : '<b>Bekreft at det er deg.</b> Bruk passkeyen din (Face ID, fingeravtrykk, Windows Hello, sikkerhetsnøkkel eller mobilen).';
+    document.getElementById('tfNavnFelt').hidden = !oppsett; if (oppsett) tf.navn.value = enhetsnavn();
+    document.getElementById('tfKodeFelt').hidden = true; tf.kode.value = '';
+    document.getElementById('tfBytt').hidden = oppsett || !d.reservekoder; document.getElementById('tfBytt').textContent = 'Bruk en reservekode i stedet';
+    document.getElementById('tfKnapp').textContent = oppsett ? 'Lag passkey' : 'Bruk passkey';
+    if (API) tf.querySelector('.feil').textContent = 'Passkeys virker bare på SkogIQs egen adresse. Logg inn på https://skogiq-production.up.railway.app.';
+    else if (!passkeyStottes()) tf.querySelector('.feil').textContent = 'Denne nettleseren støtter ikke passkeys. Bruk en nyere nettleser, eller en reservekode.';
+    visFane('tf'); document.getElementById('tfKnapp').focus();
+  }
+  document.getElementById('tfBytt').addEventListener('click', () => {
+    tfKode = !tfKode; document.getElementById('tfKodeFelt').hidden = !tfKode;
+    document.getElementById('tfKnapp').textContent = tfKode ? 'Logg inn med reservekoden' : 'Bruk passkey';
+    document.getElementById('tfBytt').textContent = tfKode ? 'Bruk passkey i stedet' : 'Bruk en reservekode i stedet';
+    if (tfKode) tf.kode.focus();
+  });
+  tf.addEventListener('submit', async (e) => {
+    e.preventDefault(); const feil = tf.querySelector('.feil'); feil.textContent = ''; const knapp = document.getElementById('tfKnapp'); knapp.disabled = true;
+    try {
+      let kropp = { steg: tfSteg };
+      if (tfKode) { if (!tf.kode.value.trim()) { feil.textContent = 'Skriv en reservekode'; return; } kropp.reservekode = tf.kode.value.trim(); }
+      else if (tfData.tofaktor === 'oppsett') { try { kropp.svar = await lagPasskey(tfData.valg); } catch (x) { feil.textContent = passkeyFeil(x); return; } kropp.navn = tf.navn.value.trim(); kropp.transports = kropp.svar.transports; }
+      else { try { kropp.svar = await brukPasskey(tfData.valg); } catch (x) { feil.textContent = passkeyFeil(x); return; } }
+      const r = await fetch(`${API}/api/tofaktor`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(kropp) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { feil.textContent = d.feil || `Serveren svarte ${r.status}`; if (d.utlopt) setTimeout(() => visFane('inn'), 2500); return; }
+      if (d.reservekoder?.length) {
+        document.getElementById('koderListe').innerHTML = d.reservekoder.map((k) => `<span>${String(k).replace(/[^a-z0-9-]/g, '')}</span>`).join('');
+        visFane('koder'); document.getElementById('koderOk').onclick = () => ferdig(d, tfKropp, '/api/logginn'); return;
+      }
+      if (d.reservekoderIgjen != null && d.reservekoderIgjen < 4) alert(`Du har ${d.reservekoderIgjen} reservekoder igjen. Lag nye under Admin › Tofaktor.`);
+      await ferdig(d, tfKropp, '/api/logginn');
+    } catch { feil.textContent = 'Ingen kontakt med SkogIQ-serveren. Sjekk nettet.'; } finally { knapp.disabled = false; }
+  });
   inn.addEventListener('submit', (e) => { e.preventDefault(); send(inn, '/api/logginn', { bruker: inn.bruker.value.trim(), passord: inn.passord.value }); });
   reg.addEventListener('change', (e) => { if (e.target.name === 'vilkar') reg.querySelector('.godta').classList.remove('mangler'); if (e.target.name === 'roller') { reg.querySelector('.roller').classList.remove('mangler'); reg.querySelector('.feil').textContent = ''; } });
   reg.addEventListener('submit', (e) => {

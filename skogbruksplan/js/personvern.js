@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.40', dato: '2026-12-21', kreverGodkjenning: '1.40' };
+export const VILKAR = { versjon: '1.41', dato: '2026-12-22', kreverGodkjenning: '1.40' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -30,6 +30,10 @@ export const BEHANDLINGER = [
     grunnlag: 'avtale', lagring: 'Til kontoen slettes. Lenker for nytt passord gjelder i 1 time (24 timer når administrator lager dem). Et midlertidig passord fra administrator gjelder i 7 dager og lagres bare som hash; administrator ser det bare idet det lages.',
     mottakere: 'Ingen. Driftsleverandøren lagrer dataene (se Tredjeparter). E-post for glemt passord sendes via Resend når e-post er slått på.',
     api: ['/api/logginn', '/api/loggut', '/api/meg', '/api/registrer', '/api/glemt', '/api/tilbakestill', '/api/passord', '/api/samtykke', '/api/konto'] },
+  { id: 'tofaktor', navn: 'Tofaktor med passkey (administratorer)', formaal: 'Beskytte administratorkontoene, som har tilgang til brukerlisten og innstillingene, ved at innlogging krever både passord og en passkey på administratorens egen enhet.',
+    opplysninger: 'For hver passkey: den offentlige nøkkelen, en tilfeldig id, et navn du selv velger (f.eks. «Mac»), signaturtelleren og når den ble lagt til og sist brukt. Reservekodene lagres bare som hash. Fingeravtrykk, ansikt og PIN forlater aldri enheten din – SkogIQ.ai får dem aldri. Hvis en annen administrator nullstiller tofaktor for deg, lagres hvem og når.',
+    grunnlag: 'interesse', lagring: 'Til du fjerner passkeyen, den nullstilles, eller kontoen slettes. Brukte reservekoder slettes med en gang.',
+    mottakere: 'Ingen. Andre administratorer ser bare hvor mange passkeys du har.', api: ['/api/tofaktor', '/api/konto/tofaktor'] },
   { id: 'profil', navn: 'Profil', formaal: 'Tilpasse løsningen til rollen din, fylle ut skjemaer og rapporter, og gi «Spør AI» bakgrunn.',
     opplysninger: 'Det du selv fyller ut: telefon, gård eller foretak, organisasjonsnummer, adresse, kommune, skogeierandelslag, en kort tekst om gården og eventuelt et profilbilde (beskåret og nedskalert i nettleseren). Rådgivere oppgir også hva slags rådgiver de er, en kort beskrivelse og om skogeiere og gårdbrukere kan finne dem i Nettverk.',
     grunnlag: 'avtale', lagring: 'Til du endrer det, eller kontoen slettes. Et byttet eller fjernet profilbilde slettes med en gang.', mottakere: 'Ingen. Navn, foretak, kommune, roller og profilbilde vises i Nettverk for dem du er koblet til, og i katalogen for innkjøpere og entreprenører. Rådgivere vises i katalogen med rådgivertype og beskrivelse bare når de selv har valgt det. Profilbildet kan bare hentes av innloggede brukere.', api: ['/api/bilde'] },
