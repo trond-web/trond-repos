@@ -7663,3 +7663,20 @@ test('Tofaktor med passkey for administratorer (WebAuthn, reservekoder, nullstil
   // rpFor
   assert.equal(T.rpFor({ headers: { host: 'skogiq-production.up.railway.app' } }), 'skogiq-production.up.railway.app'); assert.equal(T.rpFor({ headers: { host: 'trond-web.github.io' } }), null);
 });
+
+test('Julestemning: bare 22.–25. desember 2026 (lokal dato), hilsen per dag, ?jul styrer, og på alle hovedsidene', async () => {
+  const J = await import('../js/julestemning.js'); const fs = await import('node:fs');
+  assert.equal(J.julestemningAktiv(new Date(2026, 11, 21, 23, 59)), false);
+  assert.equal(J.julestemningAktiv(new Date(2026, 11, 22, 0, 0)), true);
+  assert.equal(J.julestemningAktiv(new Date(2026, 11, 25, 23, 59)), true);
+  assert.equal(J.julestemningAktiv(new Date(2026, 11, 26, 0, 0)), false, 'forsvinner av seg selv etter 1. juledag');
+  assert.equal(J.julestemningAktiv(new Date(2027, 11, 24)), false, 'bare i år');
+  assert.equal(J.julestemningAktiv(new Date(2026, 6, 1), '?jul=1'), true); assert.equal(J.julestemningAktiv(new Date(2026, 11, 24), '?jul=0'), false);
+  assert.match(J.julehilsen(new Date(2026, 11, 22)).tekst, /^2 dager til julaften/);
+  assert.match(J.julehilsen(new Date(2026, 11, 23)).tekst, /I morgen er det julaften/);
+  assert.match(J.julehilsen(new Date(2026, 11, 24)).tekst, /Det er julaften/);
+  assert.match(J.julehilsen(new Date(2026, 11, 25)).tekst, /første juledag/);
+  for (const f of ['index.html', 'logginn.html', 'admin.html', 'felt.html', 'entreprenor.html']) assert.ok(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('js/julestemning.js'), f);
+  const kilde = fs.readFileSync(new URL('../js/julestemning.js', import.meta.url), 'utf8');
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(kilde), 'ingen nettverkskall'); assert.ok(/prefers-reduced-motion/.test(kilde));
+});
