@@ -62,6 +62,19 @@ Feltstyrke = formpoengene til de 10 beste påmeldte, i prosent av de 10 beste i 
 De påmeldte sorteres etter formpoeng (forventet resultatliste), og rennene kan sorteres etter feltstyrke.
 Resultatet skrives til `data/kommende.json`. Siste nedlastede påmeldingslister lagres i `data/kommende/pameldte.json`.
 
+## Nasjonsranking
+
+Fanen «Nasjoner» rangerer nasjonene for valgt sesong (`nasjoner.js`, regnes ut i nettleseren fra rankingen):
+
+```
+Nasjonspoeng per kjønn = sesongpoengene til nasjonens 10 beste løpere av det kjønnet
+Nasjonspoeng for alle  = nasjonspoeng menn + nasjonspoeng kvinner (begge kjønn teller like mye)
+```
+
+Topp 10 belønner både toppnivå og bredde, uten at nasjonen med flest deltakere vinner bare på antall. Antall
+løpere, seire og pallplasser vises også, men gir ikke egne poeng. Løpere uten kjent nasjon (blant annet dem som
+bare har resultater fra Birken) er ikke med.
+
 ## Seeding i puljer
 
 I påmeldingslisten for hvert kommende renn kan brukeren seede løperne i startpuljer (`seeding.js`, kjøres i
@@ -115,7 +128,7 @@ gang den besøker siden (merket i `localStorage`), og bare den publiserte siden 
 - `innsamling/funfacts.mjs` – «Visste du at …»-fakta
 - `data/lop/<sesong>/*.json` – resultatene per løp (sesongen 2025/26 ligger i repoet)
 - `data/ranking-<sesong>.json`, `data/sesonger.json` – det siden viser
-- `index.html`, `app.js`, `seeding.js`, `style.css` – siden (`seeding.js` er seedingmotoren)
+- `index.html`, `app.js`, `seeding.js`, `nasjoner.js`, `style.css` – siden (`seeding.js` er seedingmotoren, `nasjoner.js` nasjonsrankingen)
 
 ## Kjøre lokalt
 
