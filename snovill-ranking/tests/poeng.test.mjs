@@ -254,3 +254,27 @@ test("Ski Classics: prolog teller med lav vekt, criterium fullt, sprint og lagte
   const crit = r.lop.find((l) => l.navn === "Bad Gastein Criterium");
   assert.ok(prolog.vekt.M <= REGLER.niva.kort && crit.vekt.M > prolog.vekt.M * 2);
 });
+
+test("nasjonsranking: topp 10 per kjønn, begge kjønn teller likt, seire og pall", async () => {
+  const { createRequire } = await import("node:module");
+  const { lagNasjonsranking, flagg } = createRequire(import.meta.url)("../nasjoner.js");
+  // Løper = [navn, klubb, nasjon, født, poeng, antallLøp, bestePlass, resultater [li, plass, tid, poeng, teller]]
+  const p = (navn, nasjon, poeng, plass = 10) => [navn, "", nasjon, null, poeng, 1, plass, [[0, plass, 1000, poeng, 1]]];
+  const data = {
+    // 12 svenske menn: bare de 10 beste teller (100 + 99 + … + 91)
+    M: [...Array.from({ length: 12 }, (_, i) => p(`S${i}`, "SWE", 100 - i, i === 0 ? 1 : 10)), p("N1", "NOR", 50, 2), p("Ukjent", null, 40)],
+    K: [p("NK1", "NOR", 300, 1), p("SK1", "SWE", 20, 3)],
+  };
+  const r = lagNasjonsranking(data);
+  const sweM = r.M.find((n) => n.nasjon === "SWE");
+  assert.equal(sweM.poeng, 955); // 100+99+…+91
+  assert.equal(sweM.antall, 12);
+  assert.equal(sweM.seire, 1);
+  assert.equal(r.M.length, 2); // løper uten nasjon er ikke med
+  // Alle: menn + kvinner. Norge: 50 + 300 = 350, Sverige: 955 + 20 = 975
+  assert.deepEqual(r.alle.map((n) => [n.nasjon, n.poeng]), [["SWE", 975], ["NOR", 350]]);
+  assert.equal(r.alle.find((n) => n.nasjon === "NOR").pall, 2);
+  assert.equal(r.K[0].nasjon, "NOR");
+  assert.equal(flagg("NOR"), "🇳🇴");
+  assert.equal(flagg("XXX"), "");
+});

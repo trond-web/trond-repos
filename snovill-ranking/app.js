@@ -86,6 +86,8 @@ async function lastSesong(sesong) {
   visRanking();
   visLop();
   visRegler();
+  tilstand.nasjoner = null;
+  visNasjonsranking();
 }
 
 // ---------- Rangering ----------
@@ -720,6 +722,89 @@ function visLagDetalj(i) {
 $("#lagtabell tbody").addEventListener("click", (e) => {
   const rad = e.target.closest("tr[data-lag]");
   if (rad) visLagDetalj(Number(rad.dataset.lag));
+});
+
+// ---------- Nasjonsranking ----------
+
+let nasjonKjonn = "alle";
+
+function nasjonsdata() {
+  tilstand.nasjoner ??= lagNasjonsranking(tilstand.data);
+  return tilstand.nasjoner;
+}
+
+function nasjonCelle(kode) {
+  const f = flagg(kode);
+  return `${f ? `<span aria-hidden="true">${f}</span> ` : ""}<b>${esc(kode)}</b>`;
+}
+
+function visNasjonsranking() {
+  if (!tilstand.data) return;
+  const n = nasjonsdata();
+  const liste = n[nasjonKjonn];
+  const kjonnTekst = { alle: "menn og kvinner", M: "menn", K: "kvinner" }[nasjonKjonn];
+  $("#nasjonhint").textContent = `${liste.length} nasjoner, ${kjonnTekst}, sesongen ${tilstand.data.navn}. Poeng = sesongpoengene til nasjonens ${NASJON_TOPP} beste løpere${nasjonKjonn === "alle" ? " av hvert kjønn" : ""}. Trykk på en nasjon for løperne.`;
+  $("#nasjontabell").classList.toggle("kun-kjonn", nasjonKjonn !== "alle");
+  $("#nasjontabell tbody").innerHTML = liste
+    .map((x, i) => {
+      const m = nasjonKjonn === "alle" ? x.M : nasjonKjonn === "M" ? x : null;
+      const k = nasjonKjonn === "alle" ? x.K : nasjonKjonn === "K" ? x : null;
+      return `<tr class="klikk" data-nasjon="${esc(x.nasjon)}">
+        <td class="tall ${plassKlasse(i + 1)}">${i + 1}</td>
+        <td>${nasjonCelle(x.nasjon)}</td>
+        <td class="tall poeng">${tallFormat.format(x.poeng)}</td>
+        <td class="tall skjul-smal kjonnskolonne">${m ? tallFormat.format(m.poeng) : "–"}</td>
+        <td class="tall skjul-smal kjonnskolonne">${k ? tallFormat.format(k.poeng) : "–"}</td>
+        <td class="tall">${heltall.format(x.antall)}</td>
+        <td class="tall skjul-smal">${heltall.format(x.seire)}</td>
+        <td class="tall skjul-smal">${heltall.format(x.pall)}</td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function visNasjonDetalj(kode) {
+  const n = nasjonsdata();
+  const plass = n[nasjonKjonn].findIndex((x) => x.nasjon === kode) + 1;
+  const x = n.alle.find((a) => a.nasjon === kode);
+  const vis = nasjonKjonn === "alle" ? ["M", "K"] : [nasjonKjonn];
+  $("#detalj-tittel").innerHTML = `<h2>${plass}. ${nasjonCelle(kode)}</h2><div class="liten-tekst">${tallFormat.format(nasjonKjonn === "alle" ? x.poeng : x[nasjonKjonn].poeng)} nasjonspoeng · sesongen ${esc(tilstand.data.navn)}</div>`;
+  const tabell = (kj) => {
+    const d = x[kj];
+    if (!d) return `<h3>${kj === "M" ? "Menn" : "Kvinner"}</h3><p class="hint">Ingen rangerte ${kj === "M" ? "menn" : "kvinner"}.</p>`;
+    const rader = d.lopere
+      .slice(0, 25)
+      .map(
+        (l, j) => `<tr class="klikk${j < NASJON_TOPP ? "" : " ikke-tellende-rad"}" data-nr="${l.rank}" data-kjonn="${kj}">
+          <td class="tall">${l.rank}.</td>
+          <td><div class="navn">${esc(l.navn)}</div><div class="liten-tekst">${esc(l.klubb)}</div></td>
+          <td class="tall poeng ${j < NASJON_TOPP ? "" : "ikke-tellende"}">${tallFormat.format(l.poeng)}</td>
+        </tr>`,
+      )
+      .join("");
+    return `<h3>${kj === "M" ? "Menn" : "Kvinner"}: ${tallFormat.format(d.poeng)} poeng · ${heltall.format(d.antall)} løpere · ${d.seire} seire · ${d.pall} pallplasser</h3>
+      <div class="tabellramme"><table class="tabell">
+        <thead><tr><th class="tall">Rank</th><th>Løper</th><th class="tall">Sesongpoeng</th></tr></thead>
+        <tbody>${rader}</tbody>
+      </table></div>${d.antall > 25 ? `<p class="hint">Viser de 25 beste av ${heltall.format(d.antall)}.</p>` : ""}`;
+  };
+  $("#detalj-innhold").innerHTML = `<p class="hint">De ${NASJON_TOPP} beste av hvert kjønn teller. Overstrøkne poeng teller ikke. Trykk på en løper for alle resultatene.</p>${vis.map(tabell).join("")}`;
+  apneDetalj();
+}
+
+document.querySelectorAll("#fane-nasjoner [data-nkjonn]").forEach((b) =>
+  b.addEventListener("click", () => {
+    nasjonKjonn = b.dataset.nkjonn;
+    document.querySelectorAll("#fane-nasjoner [data-nkjonn]").forEach((x) => {
+      x.classList.toggle("aktiv", x === b);
+      x.setAttribute("aria-pressed", String(x === b));
+    });
+    visNasjonsranking();
+  }),
+);
+$("#nasjontabell tbody").addEventListener("click", (e) => {
+  const rad = e.target.closest("tr[data-nasjon]");
+  if (rad) visNasjonDetalj(rad.dataset.nasjon);
 });
 
 // ---------- Dialog og hendelser ----------
