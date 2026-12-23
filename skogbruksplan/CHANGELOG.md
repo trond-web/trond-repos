@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.100.0 – 🎄 God jul fra SkogIQ.ai (2026-12-23)
+
+*Nytt.* Fram til og med første juledag har SkogIQ.ai fått full julestemning: snøfall over kartet, julelys langs toppen, nisselue og en julehilsen med juletre og nedtelling til julaften. Snøen kan slås av i julehilsenen, og den står stille hvis du har valgt redusert bevegelse. Pynten forsvinner av seg selv etter 25. desember.
+
 ## 2.99.0 – 🔑 Tofaktor med passkey for administratorer (2026-12-22)
 
 *Nytt.* Administratorer logger nå inn med passord og passkey: Face ID, fingeravtrykk, Windows Hello, en sikkerhetsnøkkel eller mobilen. Passordet alene gir ikke lenger tilgang til en administratorkonto. Første gang en administrator logger inn, lager hen en passkey og får 10 reservekoder som kan brukes én gang hver hvis enheten blir borte. Under Admin › Tofaktor kan du legge til flere passkeys (for eksempel mobil og PC), fjerne en og lage nye reservekoder. En hovedadministrator kan nullstille tofaktor for en annen administrator som har mistet passkeyen. Serveren lagrer bare den offentlige nøkkelen; fingeravtrykk, ansikt og PIN blir på enheten. Ingen nye tredjeparter. Eksisterende administratorøkter logges ut én gang. Personvernerklæringen er oppdatert (versjon 1.41) og trenger ikke godkjennes på nytt.
