@@ -35,6 +35,7 @@
     <button role="tab" data-fane="ranking" class="aktiv" aria-selected="true">Rangering</button>
     <button role="tab" data-fane="kommende" aria-selected="false">Kommende renn</button>
     <button role="tab" data-fane="lag" aria-selected="false">Ski Classics-lag</button>
+    <button role="tab" data-fane="nasjoner" aria-selected="false">Nasjoner</button>
     <button role="tab" data-fane="lop" aria-selected="false">Løp</button>
     <button role="tab" data-fane="poeng" aria-selected="false">Poengsystemet</button>
   </nav>
@@ -117,6 +118,34 @@
       </div>
     </section>
 
+    <section id="fane-nasjoner" class="fane">
+      <div class="kontroller">
+        <div class="kjonn" role="group" aria-label="Kjønn">
+          <button data-nkjonn="alle" class="aktiv" aria-pressed="true">Alle</button>
+          <button data-nkjonn="M" aria-pressed="false">Menn</button>
+          <button data-nkjonn="K" aria-pressed="false">Kvinner</button>
+        </div>
+      </div>
+      <p class="hint" id="nasjonhint"></p>
+      <div class="tabellramme">
+        <table class="tabell" id="nasjontabell">
+          <thead>
+            <tr>
+              <th class="tall">#</th>
+              <th>Nasjon</th>
+              <th class="tall">Poeng</th>
+              <th class="tall skjul-smal kjonnskolonne">Menn</th>
+              <th class="tall skjul-smal kjonnskolonne">Kvinner</th>
+              <th class="tall">Løpere</th>
+              <th class="tall skjul-smal">Seire</th>
+              <th class="tall skjul-smal">Pall</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
     <section id="fane-lop" class="fane">
       <div class="kontroller">
         <input id="lopsok" type="search" placeholder="Søk etter løp eller sted" aria-label="Søk etter løp">
@@ -153,6 +182,8 @@
           <tbody id="r-distanse"></tbody>
         </table></div>
         <p><strong>Feltstyrke</strong> (<span id="r-felt">0,8–1,0</span>) måler hvor sterke de ti beste i løpet er: hvor mange sesongpoeng de har, sammenlignet med nr. 20 på rankingen. Et lokalt turrenn der toppfolka ikke stiller, teller dermed mindre enn et løp der hele eliten går. Rankingen regnes ut i flere runder, slik at feltstyrken og løperpoengene henger sammen.</p>
+        <h3>Nasjonsranking</h3>
+        <p>Hver nasjon får <strong>nasjonspoeng</strong> per kjønn: summen av sesongpoengene til nasjonens <strong>10 beste</strong> løpere. Det belønner både toppnivå og bredde, uten at nasjonen med flest deltakere vinner bare på antall. Har en nasjon færre enn 10 løpere, teller de den har. For <strong>alle</strong> legges herrenes og damenes nasjonspoeng sammen, slik at begge kjønn teller like mye. Seire og pallplasser er tatt med for oversiktens skyld, men gir ikke egne poeng. Løpere uten kjent nasjon (blant annet dem som bare har resultater fra Birken) er ikke med.</p>
         <h3>Kommende renn og formpoeng</h3>
         <p>For kommende renn hentes påmeldingslistene, og hver påmeldt løper får <strong>formpoeng</strong> ut fra rankingen i fjor og i år: summen av de <span id="r-kbeste">8</span> beste løpspoengene fra begge sesongene, der løp fra i fjor teller <span id="r-fjorvekt">75</span> %. Tidlig i sesongen er det derfor mest fjorårets resultater som teller, og etter hvert tar årets over.</p>
         <p>Påmeldte løpere sorteres etter formpoeng, som gir en forventet resultatliste. <strong>Feltstyrken</strong> til et renn er formpoengene til de ti beste påmeldte, i prosent av de ti beste i hele rankingen. 100 betyr at hele toppen stiller.</p>
@@ -190,6 +221,7 @@
 </dialog>
 
 <script src="seeding.js"></script>
+<script src="nasjoner.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
