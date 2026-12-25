@@ -7680,3 +7680,20 @@ test('Julestemning: bare 22.–25. desember 2026 (lokal dato), hilsen per dag, ?
   const kilde = fs.readFileSync(new URL('../js/julestemning.js', import.meta.url), 'utf8');
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(kilde), 'ingen nettverkskall'); assert.ok(/prefers-reduced-motion/.test(kilde));
 });
+
+test('Kommune-varmekart: hogst og tynning fordeles som m³/km² og summen bevares', async () => {
+  const V = await import('../js/kommune-varmekart.js');
+  const hogst = [{ senter: [11.0, 60.1], volumDaa: 30, areal: 20 }, { senter: [11.2, 60.2], volumDaa: 20, areal: 10 }];
+  const tynning = [{ senter: [11.1, 60.15], uttakM3: 100 }, { senter: [11.1, 60.15], volumDaa: 20, areal: 10 }];
+  const vk = V.lagVarmekart([10.9, 60.0, 11.3, 60.3], { hogst, tynning });
+  assert.ok(vk.nx <= 220 && vk.ny <= 220 && vk.radiusM >= 800);
+  const km2 = (vk.celleM ** 2) / 1e6; const sum = (g) => g.reduce((s, x) => s + x * km2, 0);
+  assert.ok(Math.abs(sum(vk.hogst) - 800) < 0.5, `hogst ${sum(vk.hogst)}`);
+  assert.ok(Math.abs(sum(vk.tynning) - 150) < 0.5, 'tynning: uttakM3, ellers 25 % av volumet');
+  assert.equal(vk.totalHogst, 800); assert.equal(vk.totalTynning, 150);
+  const her = V.verdiI(vk, [11.0, 60.1]); assert.ok(her.hogst > 0 && her.tynning === 0);
+  assert.equal(V.verdiI(vk, [12, 61]), null);
+  const begge = V.verdier(vk, 'begge'); assert.ok(Math.abs(sum(begge) - 950) < 1);
+  assert.ok(V.skalaMaks(begge) > 0 && V.skalaMaks(new Float32Array(4)) === 0);
+  assert.equal(V.fargeFor(0)[3], 0); assert.ok(V.fargeFor(1)[3] >= 0.75);
+});

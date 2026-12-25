@@ -4,6 +4,7 @@ import { lagHogstflaterUi } from './nye-hogstflater-ui.js';
 import { lagLandskapsplanKommuneUi } from './landskapsplan-kommune-ui.js';
 import { lagHogstkvantumKommuneUi } from './hogstkvantum-kommune-ui.js';
 import { eiendomGrenseLag } from './eiendomslag.js';
+import { lagVarmekart, verdier, skalaMaks, verdiI, tegnVarmekart, VARMEKART_VALG, VARMEKART_SKALA } from './kommune-varmekart.js';
 import { hentKommunedata, hentMis, klassifiser, oppsummer, perTreslag, eiendomIPunkt, STANDARD_KRITERIER, TRESLAG_REKKEFOLGE, merkMisOgVern, pakkKommunedata, pakkUtKommunedata } from './kommuneanalyse.js';
 import { TRESLAG } from './model.js';
 import { lagreVerdi, hentVerdi } from './store.js';
@@ -59,6 +60,8 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
   let kriterier = { ...STANDARD_KRITERIER };
   let utenNatur = false; let utenKultur = false; let naturStatus = ''; let naturHenter = false;
   let sortering = 'poeng'; let veiStatus = ''; let veiHenter = false; let eiendomGen = 0;
+  // 🔥 Varmekart for hogst og tynning (i stedet for flatene i kartet)
+  let visning = 'flater'; let varmeValg = 'begge'; let varme = null; let varmeNokkel = '';
   // Eiendomsgrenser med gårds- og bruksnummer (Kartverket matrikkel, vises fra ca. 1:40 000).
   const eiendomLag = eiendomGrenseLag(L); // røde grenser (js/eiendomslag.js)
   const renderer = L.canvas({ padding: 0.3 });
@@ -97,6 +100,11 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
     if (aktiv && hogst?.aapen()) { hogst.legend(); return; }
     if (!aktiv || !resultat) return;
     if (sim?.aapen()) { sim.legend(); return; }
+    if (visning === 'varme' && varme) {
+      const st = VARMEKART_SKALA.map(([p, [r, g, b, a]]) => `rgba(${r},${g},${b},${Math.max(a, 0.15)}) ${Math.round(p * 100)}%`).join(',');
+      $('#kartLegend').innerHTML = `<div class="legend-innhold"><b>Varmekart: ${esc(VARMEKART_VALG[varmeValg].navn.toLowerCase())}</b><div class="varme-skala" style="background:linear-gradient(to right,${st})"></div><div class="varme-skala-tall"><span>0</span><span>${fmt(varme.maks / 4)}</span><span>≥ ${fmt(varme.maks)}</span></div><div style="font-size:11px">m³ per km²</div><div><i style="${misLegendStil}"></i>Nøkkelbiotop (MiS)</div><div><i style="background:transparent;border:2px dashed #d03b3b"></i>Verneområde</div><div><i style="background:transparent;border:2px solid #1b1c19"></i>Kommunegrense</div></div>`;
+      return;
+    }
     const k = KATEGORIER[kategori];
     const drift = kategori === 'hogst' && harDrift();
     $('#kartLegend').innerHTML = `<div class="legend-innhold"><b>${drift ? `Kjøreskaderisiko ${ukedag(valgtDag)}` : k.navn}</b>${drift ? `${NAA.map((n) => `<div><i style="background:${n.farge}"></i>${n.navn}</div>`).join('')}<div><i style="background:${k.farge};opacity:.45"></i>Ikke analysert</div>` : `<div><i style="background:${k.farge}"></i>Forslag (${fmt(resultat[kategori].length)} flater)</div>`}<div><i style="${misLegendStil}"></i>Nøkkelbiotop (MiS)</div><div><i style="background:transparent;border:2px dashed #d03b3b"></i>Verneområde</div><div><i style="background:transparent;border:2px solid #1b1c19"></i>Kommunegrense</div>${data?.natur ? `<div><i style="background:${NATUR.FARGE.nin}33;border:1.5px solid ${NATUR.FARGE.nin}"></i>Naturtype (NiN)</div><div><i style="background:${NATUR.FARGE.art}22;border:1.5px dashed ${NATUR.FARGE.art}"></i>Art – funksjonsområde</div>` : ''}${data?.kultur ? `<div><i style="background:${KULTUR.FARGE}44;border:1.5px solid ${KULTUR.FARGE}"></i>Kulturminne (sikringssone)</div>` : ''}${$('#komEiendom')?.checked ? `<div><i style="background:transparent;border:1.5px solid #e8432f"></i>Eiendomsgrense, gnr/bnr ${kart.getZoom() < 13 ? '(zoom inn)' : ''}</div>` : ''}${visDtw ? `<b style="display:block;margin-top:6px">Markfuktighet (DTW)</b>${DTW_KLASSER.map((d) => `<div><i style="background:rgb(${d.rgb.join(',')})"></i>${d.id === 'vann' ? 'Vann' : `Grunnvann ${d.navn}`}</div>`).join('')}` : ''}</div>`;
@@ -113,14 +121,20 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
       f.drift = { ...d, naa: risikoNaa(d.statisk, dag), dag, beste: dager ? besteDag(d.statisk, dager, idagIso()) : null };
     }
   }
-  function filtrert() {
+  // Treslag, vei, naturtyper og kulturminner – samme filtre for listen og varmekartet.
+  function filtrerKategori(kat) {
     if (!resultat) return [];
     const ts = $('#komTreslag').value;
-    let liste = resultat[kategori].filter((f) => !ts || f.treslag === ts);
+    let liste = resultat[kat].filter((f) => !ts || f.treslag === ts);
     const maksVei = Number(kriterier.maksAvstandVei) || 0;
     if (maksVei > 0 && data.vei) liste = liste.filter((f) => f.veiAvstand != null && f.veiAvstand <= maksVei);
     if (utenNatur && data.natur) liste = liste.filter((f) => !data.naturFlater?.[f.id]);
     if (utenKultur && data.kultur) liste = liste.filter((f) => !data.kulturFlater?.[f.id]);
+    return liste;
+  }
+  function filtrert() {
+    if (!resultat) return [];
+    let liste = filtrerKategori(kategori);
     if (sortering === 'areal') liste = liste.slice().sort((a, b) => b.areal - a.areal);
     else if (sortering === 'vei') liste = liste.slice().sort((a, b) => (a.veiAvstand ?? 1e9) - (b.veiAvstand ?? 1e9) || b.areal - a.areal);
     else if (sortering === 'rotnetto') liste = liste.slice().sort((a, b) => (b.rotnetto || 0) - (a.rotnetto || 0));
@@ -255,15 +269,17 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
     L.geoJSON(data.kommune.geometri, { style: { color: '#1b1c19', weight: 2, fill: false }, interactive: false, renderer }).addTo(lag);
     const farge = KATEGORIER[kategori].farge;
     const drift = kategori === 'hogst' && harDrift();
+    if (visning === 'varme') tegnVarme();
     // Ett samlet lag for alle flatene (raskt også med tusenvis av flater); hver flate får egen popup.
-    const liste = filtrert(); const perId = new Map(liste.map((f) => [f.id, f]));
+    const liste = visning === 'varme' ? [] : filtrert(); const perId = new Map(liste.map((f) => [f.id, f]));
     L.geoJSON({ type: 'FeatureCollection', features: liste.map((f) => ({ type: 'Feature', id: f.id, properties: { id: f.id }, geometry: f.geometri })) }, {
       bubblingMouseEvents: false, renderer,
       style: (ft) => { const f = perId.get(ft.properties.id); const fc = drift ? (f.drift?.naa?.nivaa.farge || farge) : farge; return { color: fc, weight: drift && f.drift ? 1.5 : 1, fillColor: fc, fillOpacity: drift && !f.drift ? 0.25 : 0.6 }; },
       onEachFeature: (ft, l) => { const f = perId.get(ft.properties.id); l.bindPopup(() => popupHtml(f), { maxWidth: 300 }); l.on('popupopen', () => visEiendomIPopup(f)); flateLag.set(f.id, l); },
     }).addTo(lag);
-    for (const [type, liste] of Object.entries(data.naturGeo || {})) for (const o of liste) L.geoJSON(o.geometri, { style: { color: NATUR.FARGE[type], weight: 1.2, fillColor: NATUR.FARGE[type], fillOpacity: 0.12, dashArray: type === 'art' ? '3 3' : null }, interactive: false, renderer }).addTo(vernLag);
-    for (const k of data.kulturGeo || []) L.geoJSON(k.geometri, { style: { color: KULTUR.FARGE, weight: 1.5, fillColor: KULTUR.FARGE, fillOpacity: 0.25 }, interactive: false, renderer }).addTo(vernLag);
+    const visNaturKultur = visning !== 'varme'; // i varmekartet drukner markørene fargene
+    if (visNaturKultur) for (const [type, liste] of Object.entries(data.naturGeo || {})) for (const o of liste) L.geoJSON(o.geometri, { style: { color: NATUR.FARGE[type], weight: 1.2, fillColor: NATUR.FARGE[type], fillOpacity: 0.12, dashArray: type === 'art' ? '3 3' : null }, interactive: false, renderer }).addTo(vernLag);
+    if (visNaturKultur) for (const k of data.kulturGeo || []) L.geoJSON(k.geometri, { style: { color: KULTUR.FARGE, weight: 1.5, fillColor: KULTUR.FARGE, fillOpacity: 0.25 }, interactive: false, renderer }).addTo(vernLag);
     for (const v of data.vern) if (v.geometri) L.geoJSON(v.geometri, { style: { color: '#d03b3b', weight: 1.5, dashArray: '5 4', fill: false }, interactive: false, renderer }).addTo(vernLag);
     // Nøkkelbiotoper: felles MiS-stil med skravur (SVG) og «MiS»-merke når man zoomer inn.
     stoppMisMerker?.();
@@ -383,6 +399,37 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
     tegnLegend();
   }
 
+  // 🔥 Varmekartet: beregnes på nytt når analysen, kriteriene eller filtrene endres.
+  function beregnVarme() {
+    const h = filtrerKategori('hogst'); const t = filtrerKategori('tynning');
+    const nokkel = `${data.kommune.nr}|${h.length}|${t.length}|${h[0]?.id}|${t[0]?.id}|${varmeValg}|${resultat === varme?.resultat}`;
+    if (varme && varmeNokkel === nokkel) return varme;
+    const b = L.geoJSON(data.kommune.geometri).getBounds();
+    const vk = lagVarmekart([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], { hogst: h, tynning: t });
+    const g = verdier(vk, varmeValg); const maks = skalaMaks(g);
+    varme = { vk, maks, bilde: tegnVarmekart(vk, g, maks, data.kommune.geometri), resultat, h, t };
+    varmeNokkel = nokkel;
+    return varme;
+  }
+  function tegnVarme() {
+    const v = beregnVarme();
+    L.imageOverlay(v.bilde.url, v.bilde.bounds, { opacity: 1, interactive: false, className: 'kom-varmekart' }).addTo(lag);
+    const vol = (varmeValg !== 'tynning' ? v.vk.totalHogst : 0) + (varmeValg !== 'hogst' ? v.vk.totalTynning : 0);
+    $('#komVarmeInfo').innerHTML = `Varmekartet viser ${esc(VARMEKART_VALG[varmeValg].tekst)}: <b>${fmt(vol)} m³</b> i alt${varmeValg === 'begge' ? ` (${fmt(v.vk.totalHogst)} m³ hogst, ${fmt(v.vk.totalTynning)} m³ tynning)` : ''}. Jo mørkere, jo mer per km². Treslag, avstand til vei, naturtyper og kulturminner fra filtrene under gjelder også her, og MiS og verneområder er holdt utenfor. Trykk i kartet for tall.`;
+  }
+  function settVisning(v) {
+    visning = v;
+    panel.querySelectorAll('[data-kom-vis]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.komVis === v)));
+    $('#komVarmeValg').hidden = v !== 'varme'; $('#komVarmeInfo').hidden = v !== 'varme';
+    kart.closePopup(); tegnKart();
+  }
+  kart.on('click', (e) => {
+    if (!aktiv || visning !== 'varme' || !varme || sim?.aapen() || hogst?.aapen()) return;
+    const v = verdiI(varme.vk, [e.latlng.lng, e.latlng.lat]); if (!v) return;
+    const km = (varme.vk.radiusM / 1000).toLocaleString('nb-NO', { maximumFractionDigits: 1 });
+    L.popup({ maxWidth: 280 }).setLatLng(e.latlng).setContent(`<b>Her (glattet over ca. ${km} km)</b><br>Sluttavvirkning: <b>${fmt(v.hogst)} m³/km²</b><br>Tynning: <b>${fmt(v.tynning)} m³/km²</b><br><span class="hint">Bytt til «Flater» for å se de enkelte skogflatene.</span>`).openOn(kart);
+  });
+
   function oppdater() {
     if (!data) return;
     resultat = klassifiser(data.flater, kriterier, innstillinger());
@@ -494,6 +541,8 @@ export function initKommune({ kart, melding, innstillinger, lastKommuner, finnKo
   });
   $('#komKommune').addEventListener('focus', lastKommuner, { once: true });
   panel.querySelectorAll('[data-kategori]').forEach((b) => b.addEventListener('click', () => { kategori = b.dataset.kategori; tegnListe(); tegnKart(); }));
+  panel.querySelectorAll('[data-kom-vis]').forEach((b) => b.addEventListener('click', () => settVisning(b.dataset.komVis)));
+  $('#komVarmeValg').addEventListener('change', (e) => { varmeValg = e.target.value; tegnKart(); });
   $('#komTreslag').addEventListener('change', () => { tegnListe(); tegnKart(); });
   $('#komKriterier').addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k) return; kriterier[k] = Number(e.target.value); if (k === 'maksAvstandVei') settVeiValg(); oppdater(); });
   const settVeiValg = () => { const s = $('#komVeiMaks'); const v = String(kriterier.maksAvstandVei || 0); if (![...s.options].some((o) => o.value === v)) s.add(new Option(`Inntil ${v} m fra vei`, v)); s.value = v; };
