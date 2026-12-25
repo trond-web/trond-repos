@@ -65,6 +65,7 @@ import { skadeOppsummering, RISIKONIVAA } from './skade.js';
 import { initVerdi, utenProduksjon } from './verdi-ui.js';
 import { initLandbrukstakst } from './landbrukstakst-ui.js';
 import { initSkogkarakter } from './skogkarakter-ui.js';
+import { lagDeling } from './delekort-ui.js'; // 📣 del på sosiale medier
 import { initTommerkjoper } from './tommerkjoper-ui.js';
 import { hentDatagrunnlag } from './datagrunnlag.js';
 import { kalibrerPriser, verdiberegning, STANDARD_VERDI } from './verdi.js';
@@ -925,7 +926,7 @@ function angreDeling() {
 let kommuneVisning = null; let arcgisVisning = null;
 let veiVisning = null; let transportVisning = null; /* 🚛 tømmertransport (js/transport-ui.js) */ let sokVisning = null; /* 🔎 egenskapssøk (js/sok-ui.js) */ let egneLagVisning = null; // 📌 egne kartlag (GPX/KML/KMZ, js/egne-lag-ui.js)
 let pefcVisning = null;
-let verdiVisning = null; let takstVisning = null; let skogkarakter = null; let tommerVisning = null; let ajourVisning = null; let hurtigTilbud = null; let maaling = null; let nettverk = null;
+let verdiVisning = null; let takstVisning = null; let sosialDeling = null; let skogkarakter = null; let tommerVisning = null; let ajourVisning = null; let hurtigTilbud = null; let maaling = null; let nettverk = null;
 let aiVisning = null;
 let skogbrandVisning = null;
 let skifteplanVisning = null;
@@ -3797,6 +3798,7 @@ function kommandoValg(q) {
     { gruppe: 'Handlinger', ikon: '◈', tittel: 'PEFC-status og avvik', sok: 'pefc skogstandard krav avvik sertifisering', utfor: () => visFane('pefc') },
     { gruppe: 'Handlinger', ikon: '✦', tittel: 'Lag rapport / PDF', sok: 'skriv ut print', utfor: () => eksporter('rapport') },
     ...Object.entries(RAPPORTER).map(([k, r]) => ({ gruppe: 'Rapporter', ikon: '▦', tittel: `Rapport: ${r.navn}`, under: r.beskrivelse, sok: 'rapport pdf utskrift skriv ut', utfor: () => visRapport(k) })),
+    { gruppe: 'Handlinger', ikon: '📣', tittel: 'Del på sosiale medier', under: 'Lag et flott bilde med tall fra skogen din, med tekstforslag', sok: 'del dele sosiale medier facebook instagram linkedin bilde innlegg inspirasjon', utfor: () => sosialDeling?.apne() },
     { gruppe: 'Handlinger', ikon: '🤝', tittel: 'Del med tømmerkjøper', under: 'Del bestand, volumer og kart og få prisforslag', sok: 'tømmerkjøper tommerkjoper del dele tømmer salg selge hogst pris tilbud andelslag kjøper', utfor: () => { visFane('verdi'); tommerVisning?.apne(null); setTimeout(() => $('#tommerDeling')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); } },
     { gruppe: 'Handlinger', ikon: '💬', tittel: 'Nettverk og chat', under: 'Innkjøpere, entreprenører og skogeiere du er koblet til', sok: 'nettverk chat melding innkjøper entreprenør skogeier kobling koble kontakt', utfor: () => visFane('nettverk') },
     { gruppe: 'Handlinger', ikon: '🔒', tittel: 'Vilkår og personvern', under: 'Les erklæringen, last ned dataene dine eller slett kontoen', sok: 'personvern vilkår gdpr samtykke mine data innsyn slett konto eksport', utfor: () => window.open('personvern.html', '_blank', 'noopener') },
@@ -4017,7 +4019,8 @@ function kobleHendelser() {
     visBestand: (id) => { velgBestand(id); visFane('bestand'); },
   });
   // SkogIQ Skogkarakter (skogkarakter-ui.js): hvor godt og bærekraftig skogen drives – øverst i Oversikt.
-  skogkarakter = initSkogkarakter({ rot: () => $('#skogkarakter'), hentPlan: () => S, endret: () => lagreSnart(), melding, iAar: IAAR, visBestand: (id) => { visFane('bestand'); velgBestand(id); } });
+  skogkarakter = initSkogkarakter({ rot: () => $('#skogkarakter'), hentPlan: () => S, endret: () => lagreSnart(), melding, iAar: IAAR, visBestand: (id) => { visFane('bestand'); velgBestand(id); } , del: () => sosialDeling?.apne('skogkarakter') });
+  sosialDeling = lagDeling({ hentPlan: () => S, skogkarakter: () => skogkarakter?.resultat?.(), melding, inn, iAar: IAAR });
   // Landbrukstakst (landbrukstakst-ui.js): beregnet verdivurdering av hele eiendommen – konsesjon, odel og åsete.
   takstVisning = initLandbrukstakst({ rot: () => $('#landbrukstakst'), hentPlan: () => S, endret: () => { lagreSnart(); }, melding, nyId, iAar: IAAR });
   // Felles læring om tømmerpriser (tommerraad-ui.js): sammenstilt statistikk til rådet i bestandspanelet.

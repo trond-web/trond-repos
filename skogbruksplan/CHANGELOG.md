@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.102.0 – 📣 Del skogen din på sosiale medier (2026-12-25)
+
+*Nytt.* Lag et flott bilde med tall fra skogen din og del det på Facebook, Instagram, LinkedIn eller hvor du vil: hvor mye skogen vokser, hvor mye CO₂ den tar opp, skogen i tall, årets innsats og Skogkarakteren (fra C og oppover). Velg kvadrat, stående eller story-format, og få et tekstforslag med emneknagger. Bildet lages på enheten din og har bare runde tall – ingen kart, adresse eller gnr/bnr. Finn det under 📣 Del i Skogkarakteren på Oversikt, eller søk etter «Del på sosiale medier».
+
 ## 2.101.0 – 🔥 Varmekart for hogst og tynning i kommuneanalysen (2026-12-25)
 
 *Nytt.* Kommuneanalysen har fått et varmekart som viser hvor i kommunen den hogstmodne skogen og tynningsbehovet ligger tettest, i m³ per km². Velg hogst og tynning samlet, bare sluttavvirkning eller bare tynning. Filtrene for treslag, avstand til vei, naturtyper og kulturminner gjelder også her, og nøkkelbiotoper og verneområder er holdt utenfor. Trykk i kartet for å se tallene på stedet.

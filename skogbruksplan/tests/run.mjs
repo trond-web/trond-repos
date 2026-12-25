@@ -7697,3 +7697,27 @@ test('Kommune-varmekart: hogst og tynning fordeles som m³/km² og summen bevare
   assert.ok(V.skalaMaks(begge) > 0 && V.skalaMaks(new Float32Array(4)) === 0);
   assert.equal(V.fargeFor(0)[3], 0); assert.ok(V.fargeFor(1)[3] >= 0.75);
 });
+
+test('Delekort: inspirerende kort fra planen, runde tall, ingen gnr/bnr, og skogkarakter bare fra C', async () => {
+  const D = await import('../js/delekort.js'); const { lagDemo } = await import('../js/demo.js'); const fs = await import('node:fs');
+  const S = lagDemo(2026); S.eiendom = { ...(S.eiendom || {}), navn: 'Testgården', gnrbnr: '12/34' };
+  const k = D.lagDelekort(S, { iAar: 2026 });
+  assert.deepEqual(k.map((x) => x.id), ['tilvekst', 'co2', 'tall']);
+  for (const x of k) {
+    const alt = JSON.stringify(x) + D.innleggTekst(x);
+    assert.ok(!/12\/34|Testgården|gnr/.test(alt), `${x.id} røper eiendommen`);
+    assert.ok(x.tall && x.enhet && x.tekst && x.innlegg);
+  }
+  assert.equal(D.rundt(1234), 1200); assert.equal(D.rundt(56789), 57000); assert.equal(D.rundt(87), 87);
+  const sk = (total, karakter) => D.lagDelekort(S, { iAar: 2026, skogkarakter: { total, karakter, navn: 'X' } }).some((x) => x.id === 'skogkarakter');
+  assert.equal(sk(63, 'C'), true); assert.equal(sk(50, 'D'), false, 'en svak karakter er ikke noe man deler');
+  // Årets innsats: utført planting i år gir anslag på nye trær
+  const S2 = lagDemo(2026); S2.bestand[0].tiltak = [{ type: 'planting', status: 'utfort', utfortDato: '2026-05-10', areal: 10 }];
+  const inns = D.lagDelekort(S2, { iAar: 2026 }).find((x) => x.id === 'innsats');
+  assert.ok(inns && /^ca\. 2\s000$/.test(inns.tall) && /plantet 10 daa/.test(inns.tekst), JSON.stringify(inns));
+  assert.match(D.innleggTekst(k[0], { lenke: 'eksempel.no' }), /Laget med SkogIQ\.ai – eksempel\.no\n\n#skogbruk/);
+  assert.ok(!/#/.test(D.innleggTekst(k[0], { emneknagger: false })));
+  assert.deepEqual(D.lagDelekort({ bestand: [] }), []);
+  const ui = fs.readFileSync(new URL('../js/delekort-ui.js', import.meta.url), 'utf8');
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(ui), 'ingen nettverkskall: bildet lages på enheten');
+});
