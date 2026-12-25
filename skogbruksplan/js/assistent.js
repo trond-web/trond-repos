@@ -2,7 +2,9 @@
 // Planens data sendes med som grunnlag. API-nøkkelen lagres bare i denne nettleseren.
 import { lagKontekst } from './ai-kontekst.js';
 
-export const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm';
+// Anthropic-SDK-et ligger på vår egen server (bygd til én fil fra npm-pakken @anthropic-ai/sdk@1.17.0, se js/vendor/KILDER.md),
+// så ingen tredjeparts-CDN kan endre koden som håndterer API-nøkkelen.
+export const SDK_URL = new URL('./vendor/anthropic-sdk-1.17.0.mjs', import.meta.url).href;
 export const MODELL = 'claude-opus-5-5';
 export const NOKKEL = 'skogiq-anthropic-nokkel';
 

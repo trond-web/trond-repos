@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Utkast til godkjenning hos behandlingsansvarlig |
 | **Dato** | 2026-11-11 |
-| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.41 (`js/personvern.js`) |
+| **Bygger på** | Vilkår og personvernerklæring, erklæring versjon: 1.42 (`js/personvern.js`) |
 | **Behandlingsansvarlig** | Trond Harald Sand (SkogIQ.ai), trond@strafferunden.no. Organisasjonsnummer legges inn når foretak er etablert |
 | **Neste gjennomgang** | Ved endringene i kapittel 8, og senest 2027-11-11 |
 
@@ -125,7 +125,7 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | R8 | Plandata og PDF-er til KI-leverandør (`ai`) | Skjer bare når brukeren stiller et spørsmål eller velger «Les med KI», med egen nøkkel og etter Anthropics vilkår; opplyst i erklæringen. Før en PDF sendes, får brukeren beskjed om at den kan inneholde navn, adresse og kontonummer, og må bekrefte. PDF-er med tekst leses i nettleseren og sendes ikke noe sted; filene lastes aldri opp til SkogIQ-serveren | L | L | **Lav** |
 | R9 | Overvåking av ansatte via GPS og sporlogg i Felt (`sky`, `lokal`) | Sporlogg startes og stoppes av brukeren, knyttes til ett tiltak, og er ingen kontinuerlig sporing | L | M | **Lav**. Arbeidsgivere som bruker Felt på ansatte, er selv ansvarlige og må informere (T8). |
 | R10 | Kobling av maskindata (HPR, John Deere) til fører (`jd`) | Importen bruker ikke førerfeltene; John Deere-nøkler bare på serveren | L | M | **Lav**. Endres dette, kreves ny DPIA (8.1). |
-| R11 | Injeksjon eller XSS som lekker data (alle) | Escaping av all brukertekst; `nosniff`, `X-Frame-Options`, `Referrer-Policy`; CORS begrenset til egne adresser | L | H | **Lav–middels**. Mangler Content-Security-Policy (T9). |
+| R11 | Injeksjon eller XSS som lekker data (alle) | Escaping av all brukertekst; `nosniff`, `X-Frame-Options`, `Referrer-Policy`; CORS begrenset til egne adresser | L | H | **Lav**. Content-Security-Policy innført (T9); utlogging tilbakekaller økten på serveren, og «Logg ut på alle enheter» finnes. |
 | R12 | Ufullstendig sletting (`synk`, `tilbud`, `tommer`) | Kontosletting fjerner skylagring, nettverk og chat; mellomlagre har faste lagringstider; sikkerhetskopier roteres etter høyst 30 dager | M | L | **Lav** (T4) |
 | R13 | Feil i modeller gir feil beslutninger (ikke personvern, men tillit) | Vilkårene sier at beregninger er veiledende; kilder og «beregnet/registrert» vises | M | M | Håndteres i vilkårene |
 | R14 | Fritekst i tilbakemeldinger kan inneholde personopplysninger om andre (`tilbakemelding`) | Bare administrator ser tilbakemeldingene; teksten er begrenset til 3000 tegn og 10 per time; slettes med kontoen; administrator kan slette enkeltmeldinger | L | L | **Lav** |
@@ -154,9 +154,9 @@ GDPR artikkel 35 krever DPIA når en behandling *sannsynligvis vil medføre høy
 | T4 | Knytte tilbuds- og tømmerforespørsler til kontoen, slik at de slettes ved kontosletting og tas med i innsyn | R3, R12 | Middels | Åpen |
 | T5 | «Rapporter»-knapp i chat og varsel til administrator | R5 | Lav | Åpen |
 | T6 | Logg over administratorhandlinger (sperring, sletting, lenker for nytt passord) | R2 | Lav | Åpen |
-| T7 | Levere skrifttyper og biblioteker fra egen server (ikke Google Fonts eller CDN) | R7 | Lav | Åpen |
+| T7 | Levere skrifttyper og biblioteker fra egen server (ikke Google Fonts eller CDN) | R7 | Lav | Delvis (versjon 2.103.0): three.js, pdf.js og Anthropic-SDK ligger på egen server, jsDelivr er ikke lenger i bruk. Leaflet, Turf, QR og polygon-clipping fra unpkg (med SRI) og Google Fonts gjenstår. |
 | T8 | Tekst i brukerveiledningen: arbeidsgiver må informere ansatte som bruker sporlogg | R9 | Lav | Åpen |
-| T9 | Content-Security-Policy på serveren | R11 | Middels | Åpen |
+| T9 | Content-Security-Policy på serveren | R11 | Middels | Gjennomført (versjon 2.103.0): skript bare fra egen server og unpkg (med SRI), ingen plugins, `base-uri`/`form-action`/`frame-ancestors` låst. `'unsafe-inline'` er fortsatt tillatt for innebygde skript. |
 | T11 | Juridisk vurdering av konkurranseretten før felles tømmerprisstatistikk publiseres (`TOMMERPRISER_PUBLISER=1`) | R22 | Høy | Åpen: innsamling med samtykke er bygget (versjon 2.51.0), publisering er av |
 | T12 | Juridisk vurdering av interesseavveining og informasjonsplikt (art. 14) for søket etter eiendommer med hogstkvantum, eventuelt forhåndsdrøfting med Datatilsynet (art. 36) | R24 | Høy | Åpen: tiltakene i R24 er bygget (versjon 1.40) |
 | T10 | Fylle ut behandlingsansvarlig (`ANSVARLIG`) med navn, organisasjonsnummer og e-post | Åpenhet | Høy | Navn og e-post er gjennomført (versjon 1.72.1); organisasjonsnummer legges inn når foretak er etablert |

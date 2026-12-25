@@ -4493,6 +4493,7 @@ const PERSONVERN_SJEKKSUM = {
   '1.39': '1f5d79fd0a6d669a', // trehøyde fra laser og flybilder hentes direkte fra Kartverket
   '1.40': 'bae7d9f893fdb328', // søk etter eiendommer med hogstkvantum (innkjøpere og rådgivere), logg og reservasjon
   '1.41': '9311b71c2ab19657', // tofaktor med passkey for administratorer
+  '1.42': '87cfa41b02f3ac20', // jsDelivr fjernet som tredjepart (three.js, pdf.js og Anthropic-SDK på egen server)
 };
 
 test('Personvern: erklæringen dekker alle /api-stier, versjon og sjekksum, og sidene lenker til den', async () => {
@@ -5869,7 +5870,7 @@ Sum å betale                             81 196,38`);
   assert.ok(!L.erDuplikat([], { kjoper: 'Allskog', dato: '2026-05-05', sortiment: {} }));
   // PDF-tekstbiter blir linjer: samme høyde → én linje, sortert etter x, med kolonneavstand
   assert.deepEqual(P.biterTilLinjer([{ tekst: '690,00', x: 300, y: 700, w: 30, h: 10 }, { tekst: 'Gran sagtømmer', x: 50, y: 700.5, w: 80, h: 10 }, { tekst: 'Oppgjør', x: 50, y: 760, w: 40, h: 12 }]), ['Oppgjør', 'Gran sagtømmer   690,00']);
-  assert.match(P.PDFJS_URL, /^https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@\d+\.\d+\.\d+\//, 'PDF.js fra jsDelivr (allerede oppført som tredjepart), med fast versjon');
+  assert.match(P.PDFJS_URL, /\/js\/vendor\/pdfjs-\d+\.\d+\.\d+\/pdf\.min\.mjs$/, 'PDF.js fra egen server (js/vendor), med fast versjon');
 });
 
 test('Karbon per bestand: lager, binding, effekt av planlagte tiltak og hogstformer', async () => {
@@ -7734,4 +7735,35 @@ test('EUDR 2.102.1: tømmerdato 30.12.2026, årlig mengde bare fra år med hogst
   const b = S.bestand.filter((x) => (x.treslag || 'G') === 'G'); const { aarRader } = framskriv(b, 10, { ...STANDARD_INNSTILLINGER, ...(S.innstillinger || {}) }, { startAar: 2026 });
   const alle = aarRader.reduce((s, r) => s + r.avvirkning, 0) / aarRader.length;
   const gran = k.rader.find((r) => r.treslag === 'G'); if (gran && alle > 0.5) assert.ok(gran.m3 >= Math.round(alle), `${gran.m3} < ${alle}`);
+});
+
+test('Sikkerhet 2.103.0: utlogging tilbakekaller økten, «alle enheter», CSP, og three.js/pdf.js/SDK fra egen server', async () => {
+  const { lagInnlogging } = await import('../auth.js'); const fs = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path'); const crypto = await import('node:crypto');
+  const tid = Date.UTC(2026, 11, 26, 10); const mappe = fs.mkdtempSync(join(tmpdir(), 'skogiq-')); const fil = join(mappe, 'brukere.json');
+  const inn = lagInnlogging({ registrering: true, fil, bruker: 'trond', passord: 'skog-og-mark', naa: () => tid });
+  assert.ok(inn.registrer('1', { bruker: 'kari@example.no', passord: 'skogen-2026', navn: 'Kari', vilkar: PV_VILKAR.versjon, roller: ['skogeier'] }).ok);
+  const a = inn.lagToken('kari@example.no'); const b = inn.lagToken('kari@example.no');
+  const oa = inn.lesToken(a); assert.ok(oa && oa.n && inn.lesToken(b));
+  assert.equal(inn.tilbakekall(oa), true);
+  assert.equal(inn.lesToken(a), null, 'utlogget token virker ikke lenger');
+  assert.ok(inn.lesToken(b), 'andre økter (andre enheter) virker fortsatt');
+  assert.equal(inn.lager.hent('kari@example.no').utlogget.length, 1);
+  assert.equal(inn.tilbakekall(inn.lesToken(b), { overalt: true }), true);
+  assert.equal(inn.lesToken(b), null, 'logg ut på alle enheter'); assert.deepEqual(inn.lager.hent('kari@example.no').utlogget, []);
+  assert.ok(inn.lesToken(inn.lagToken('kari@example.no')), 'ny innlogging virker');
+  fs.rmSync(mappe, { recursive: true, force: true });
+  // Serveren sender CSP og COOP
+  const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  const csp = server.match(/'Content-Security-Policy': "([^"]+)"/)?.[1] || '';
+  for (const d of ["object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'", "form-action 'self'", "script-src 'self'"]) assert.ok(csp.includes(d), d);
+  assert.ok(!/jsdelivr|\*/.test(csp)); assert.match(server, /'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'/);
+  // Ingen kode lastes fra jsDelivr; bibliotekene i js/vendor stemmer med sjekksummene i KILDER.md
+  const filer = fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js'));
+  for (const f of filer) assert.ok(!fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8').includes('cdn.jsdelivr.net'), `${f} bruker jsDelivr`);
+  const kilder = fs.readFileSync(new URL('../js/vendor/KILDER.md', import.meta.url), 'utf8');
+  for (const v of ['three-0.187.0/three.module.js', 'three-0.187.0/three.core.js', 'pdfjs-4.10.38/pdf.min.mjs', 'pdfjs-4.10.38/pdf.worker.min.mjs', 'anthropic-sdk-1.17.0.mjs']) {
+    const h = crypto.createHash('sha256').update(fs.readFileSync(new URL(`../js/vendor/${v}`, import.meta.url))).digest('hex');
+    assert.ok(kilder.includes(h), `sjekksum for ${v} mangler i KILDER.md`);
+  }
+  assert.ok(!/\bimport\(['"]https?:/.test(fs.readFileSync(new URL('../js/vendor/anthropic-sdk-1.17.0.mjs', import.meta.url), 'utf8')), 'SDK-et henter ingen moduler utenfra');
 });
