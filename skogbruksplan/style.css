@@ -2333,3 +2333,20 @@ a.omr-snarvei { text-decoration: none; }
 .kom-varme-info { margin: 0 0 12px; }
 .varme-skala { height: 10px; width: 180px; border-radius: 3px; margin: 6px 0 2px; }
 .varme-skala-tall { display: flex; justify-content: space-between; width: 180px; font-size: 11px; color: var(--muted, #6b6e66); }
+
+/* 📣 Del på sosiale medier (js/delekort-ui.js) */
+.dk-dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+.dk-hode { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dk-hode h3 { margin: 0; font-family: var(--font-display); }
+.dk-innhold { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.dk-forhand { background: var(--surface-2, #f2f3ee); border-radius: 14px; padding: 12px; display: grid; place-items: center; }
+.dk-bilde { display: block; width: 100%; max-height: min(64dvh, 620px); object-fit: contain; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.dk-skjema { display: grid; gap: 12px; }
+.dk-gruppe { display: grid; gap: 6px; }
+.dk-etikett { font-weight: 600; font-size: 13px; }
+.dk-kortvalg, .dk-formatvalg { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-dialog .chip { font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line, #d6d8d0); background: var(--surface, #fff); color: inherit; cursor: pointer; }
+.dk-dialog .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #fff); }
+.dk-tekst { width: 100%; font: inherit; font-size: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--line, #d6d8d0); background: var(--surface, #fff); color: inherit; resize: vertical; box-sizing: border-box; }
+.dk-personvern { margin: 0; }
+@media (max-width: 760px) { .dk-innhold { grid-template-columns: 1fr; } .dk-bilde { max-height: 42dvh; } .dk-knapper { position: sticky; bottom: -18px; background: var(--surface); padding: 10px 0 14px; margin-bottom: -4px; z-index: 1; } .dk-hode h3 { font-size: 18px; } }

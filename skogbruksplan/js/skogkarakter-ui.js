@@ -6,7 +6,7 @@ import * as SK from './skogkarakter.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DELING = 'Karakteren er din egen vurdering, beregnet i SkogIQ.ai fra dataene i planen. Den vises ikke for andre, og den deles bare når du selv skriver ut karakterbeviset eller laster ned stempelet.';
 
-export function initSkogkarakter({ rot, hentPlan, endret = () => {}, visBestand = () => {}, melding = () => {}, iAar = new Date().getFullYear() }) {
+export function initSkogkarakter({ rot, hentPlan, endret = () => {}, visBestand = () => {}, melding = () => {}, del = null, iAar = new Date().getFullYear() }) {
   let sist = null; let apen = false;
   const S = () => hentPlan();
 
@@ -35,7 +35,7 @@ export function initSkogkarakter({ rot, hentPlan, endret = () => {}, visBestand 
         <p class="sk-total"><b style="color:${r.farge}">${r.karakter || '–'} · ${esc(r.navn)}</b> ${r.total != null ? `<span>${r.total} av 100 poeng</span>` : ''}</p>
         <div class="sk-dekning" title="Hvor stor del av vurderingen som bygger på faktiske data"><span>Datadekning ${r.dekning} %${r.forelopig ? ' – foreløpig karakter' : ''}</span><span class="sk-bar"><i style="width:${r.dekning}%"></i></span></div>
         <div class="sk-omrader">${r.omrader.map(stolpe).join('')}</div>
-        <div class="knapperad"><button type="button" class="knapp liten" data-sk="detaljer">${apen ? 'Skjul detaljer' : `Detaljer${r.forbedringer.length ? ` og ${r.forbedringer.length} forbedringer` : ''}`}</button><button type="button" class="knapp liten" data-sk="bevis">🖨 Karakterbevis</button><button type="button" class="knapp liten" data-sk="svg">⬇ Stempel</button></div>
+        <div class="knapperad"><button type="button" class="knapp liten" data-sk="detaljer">${apen ? 'Skjul detaljer' : `Detaljer${r.forbedringer.length ? ` og ${r.forbedringer.length} forbedringer` : ''}`}</button><button type="button" class="knapp liten" data-sk="bevis">🖨 Karakterbevis</button><button type="button" class="knapp liten" data-sk="svg">⬇ Stempel</button>${del ? '<button type="button" class="knapp liten" data-sk="del">📣 Del</button>' : ''}</div>
       </div></div>${apen ? detaljer(r) : ''}`;
   }
 
@@ -65,6 +65,7 @@ export function initSkogkarakter({ rot, hentPlan, endret = () => {}, visBestand 
     if (!k || !rot()?.contains(k)) return;
     if (k.dataset.sk === 'detaljer') { apen = !apen; tegn(); }
     if (k.dataset.sk === 'svg') lastNedStempel();
+    if (k.dataset.sk === 'del') del?.();
     if (k.dataset.sk === 'bevis') { const w = window.open('', '_blank'); if (!w) { melding('Nettleseren stoppet utskriftsvinduet. Tillat sprettoppvinduer og prøv igjen.'); return; } w.document.open(); w.document.write(bevisHtml()); w.document.close(); }
   });
   return { tegn, bevisHtml, resultat: () => sist };
