@@ -123,6 +123,7 @@ import { lagKartlag as lagEksterntLag } from './miljo-eksterne.js';
 import * as KULTUR from './kulturminner.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, mb as skyMb, merkSky, erForTomt } from './sky.js';
 import { lagSatellittVisning, bestandStripeHtml, SATELLITT_AAR, SISTE_SATELLITTAAR } from './satellitt.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const IAAR = new Date().getFullYear();
 const S2AAR = SA.s2Aar(); // siste sommer med satellittbilder (Sentinel-2)
@@ -2139,7 +2140,7 @@ function visHjelp(id = hjelpKapittel) {
       const kap = e.target.closest('[data-hj-kap]'); if (kap) { visHjelp(kap.dataset.hjKap); return; }
       const h = e.target.closest('[data-hj]')?.dataset.hj;
       if (h === 'lukk' || e.target === d) d.close();
-      if (h === 'skriv') { const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; } w.document.write(`<!doctype html><meta charset="utf-8"><title>Brukerveiledning – ${APPNAVN}</title><style>body{font:13px/1.5 system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:24px}h2{font-size:18px;margin-top:28px;border-top:1px solid #ddd;padding-top:12px}h4{margin:14px 0 4px}.hj-tips,.hj-obs{background:#f3f6f2;border-radius:8px;padding:6px 10px}kbd{border:1px solid #bbb;border-radius:4px;padding:0 4px;font-size:11px}a{color:inherit;text-decoration:none}@media print{button{display:none}section{break-inside:avoid-page}}</style><button onclick="print()">Skriv ut / lagre som PDF</button>${hjelpHele(APPNAVN, VERSJON)}`); w.document.close(); }
+      if (h === 'skriv') { const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; } w.document.write(`<!doctype html><meta charset="utf-8"><title>Brukerveiledning – ${APPNAVN}</title><style>body{font:13px/1.5 system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:24px}h2{font-size:18px;margin-top:28px;border-top:1px solid #ddd;padding-top:12px}h4{margin:14px 0 4px}.hj-tips,.hj-obs{background:#f3f6f2;border-radius:8px;padding:6px 10px}kbd{border:1px solid #bbb;border-radius:4px;padding:0 4px;font-size:11px}a{color:inherit;text-decoration:none}@media print{button{display:none}section{break-inside:avoid-page}}</style><button data-skriv-ut>Skriv ut / lagre som PDF</button>${hjelpHele(APPNAVN, VERSJON)}`); w.document.close(); aktiverUtskrift(w); }
     };
   }
   d.querySelector('.hj-toc').innerHTML = hjelpToc(hjelpKapittel, hjelpSok(d.querySelector('.hj-sok').value));

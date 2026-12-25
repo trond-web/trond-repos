@@ -59,11 +59,11 @@ const SIKKERHET = {
   'Permissions-Policy': 'geolocation=(self), camera=(self)',
   // Nettleseren skal bare bruke https mot SkogIQ i ett år fremover (localhost over http ignorerer dette).
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  // Skript bare fra SkogIQ selv og unpkg (Leaflet, Turf, QR og polygon-clipping, alle med SRI); three.js, pdf.js og
-  // Anthropic-SDK-et ligger i js/vendor. Ingen plugins, ingen fremmed <base>, ingen innramming fra andre sider og ingen
-  // skjemaer som sendes til andre nettsteder. 'unsafe-inline' trengs fordi sidene har innebygde skript (utskriftsvinduer o.l.).
-  'Content-Security-Policy': "script-src 'self' 'unsafe-inline' https://unpkg.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
-  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  // Skript bare fra filer på SkogIQ selv og unpkg (Leaflet, Turf, QR og polygon-clipping, alle med SRI); three.js, pdf.js og
+  // Anthropic-SDK-et ligger i js/vendor. Ingen innebygde skript eller onclick-attributter (også utskriftsvinduer arver
+  // regelen, se js/utskrift.js), ingen plugins, ingen fremmed <base>, ingen innramming fra andre sider og ingen skjemaer
+  // som sendes til andre nettsteder.
+  'Content-Security-Policy': "script-src 'self' https://unpkg.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
 };
 
 // Mellomledd til NVE GridTimeSeries (seNorge: teledyp, snø, vannmetning, nedbør). NVE tillater ikke kall direkte fra

@@ -7347,7 +7347,7 @@ test('Invitasjon: administrator inviterer med brukernavn og midlertidig passord,
   const lenke = inn.adminLenke('per.hansen'); assert.ok(inn.tilbakestill(lenke.token, 'mitt-eget-pw').ok); assert.ok(!inn.lager.hent('per.hansen').midlertidig);
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../js/admin.js', import.meta.url), 'utf8'), /handling: 'inviter'/);
-  assert.match(readFileSync(new URL('../logginn.html', import.meta.url), 'utf8'), /maaBytte/);
+  assert.match(readFileSync(new URL('../js/logginn-side.js', import.meta.url), 'utf8'), /maaBytte/);
 });
 
 test('Startside per rolle: «Hva bør jeg gjøre i år?», snarveier per rolle, kompakt meny og koblingen i appen', async () => {
@@ -7756,7 +7756,7 @@ test('Sikkerhet 2.103.0: utlogging tilbakekaller økten, «alle enheter», CSP, 
   const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
   const csp = server.match(/'Content-Security-Policy': "([^"]+)"/)?.[1] || '';
   for (const d of ["object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'", "form-action 'self'", "script-src 'self'"]) assert.ok(csp.includes(d), d);
-  assert.ok(!/jsdelivr|\*/.test(csp)); assert.match(server, /'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'/);
+  assert.ok(!/jsdelivr|\*/.test(csp));
   // Ingen kode lastes fra jsDelivr; bibliotekene i js/vendor stemmer med sjekksummene i KILDER.md
   const filer = fs.readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js'));
   for (const f of filer) assert.ok(!fs.readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8').includes('cdn.jsdelivr.net'), `${f} bruker jsDelivr`);
@@ -7766,4 +7766,33 @@ test('Sikkerhet 2.103.0: utlogging tilbakekaller økten, «alle enheter», CSP, 
     assert.ok(kilder.includes(h), `sjekksum for ${v} mangler i KILDER.md`);
   }
   assert.ok(!/\bimport\(['"]https?:/.test(fs.readFileSync(new URL('../js/vendor/anthropic-sdk-1.17.0.mjs', import.meta.url), 'utf8')), 'SDK-et henter ingen moduler utenfra');
+});
+
+test('Sikkerhet 2.103.1: CSP uten unsafe-inline – ingen innebygde skript, onclick-attributter eller utskriftsskript', async () => {
+  const fs = await import('node:fs'); const path = await import('node:path');
+  const rot = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+  const server = fs.readFileSync(path.join(rot, 'server.js'), 'utf8');
+  const csp = server.match(/'Content-Security-Policy': "([^"]+)"/)?.[1] || '';
+  assert.ok(!csp.includes('unsafe-inline') && !csp.includes('unsafe-eval'), csp);
+  assert.ok(!server.includes('Cross-Origin-Opener-Policy'), 'COOP ville kutte koblingen tilbake fra ArcGIS-innloggingen');
+  const html = [...fs.readdirSync(rot).filter((f) => f.endsWith('.html')), 'kulturminner-terreng/index.html'];
+  for (const f of html) {
+    const s = fs.readFileSync(path.join(rot, f), 'utf8');
+    for (const m of s.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) assert.ok(/\bsrc=/.test(m[1]) && !m[2].trim(), `${f}: innebygd skript`);
+    assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(s), `${f}: on*-attributt`);
+  }
+  for (const f of fs.readdirSync(path.join(rot, 'js')).filter((x) => x.endsWith('.js'))) {
+    const s = fs.readFileSync(path.join(rot, 'js', f), 'utf8');
+    assert.ok(!/<script>[^<-]/.test(s), `${f}: innebygd skript i HTML-mal`);
+    assert.ok(!/\son(click|load|error|change|input|submit)\s*=\s*["\\]/.test(s), `${f}: on*-attributt i HTML-mal`);
+  }
+  // Utskriftsvinduer: knappen og utskriften styres fra SkogIQ-vinduet
+  const { aktiverUtskrift } = await import('../js/utskrift.js');
+  let lytter = null; let skrevet = 0; let fokus = 0;
+  const w = { closed: false, focus: () => { fokus++; }, print: () => { skrevet++; }, document: { addEventListener: (t, f) => { if (t === 'click') lytter = f; } } };
+  aktiverUtskrift(w);
+  lytter({ target: { closest: (sel) => (sel === '[data-skriv-ut]' ? {} : null) }, preventDefault() {} });
+  assert.equal(skrevet, 1); assert.equal(fokus, 1);
+  lytter({ target: { closest: () => null }, preventDefault() {} }); assert.equal(skrevet, 1);
+  aktiverUtskrift(null); aktiverUtskrift({ closed: true });
 });

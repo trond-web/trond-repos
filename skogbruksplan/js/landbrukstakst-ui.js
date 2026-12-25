@@ -3,6 +3,7 @@
 // rapport. Data lagres i planen (S.takst).
 import * as LT from './landbrukstakst.js';
 import { hentBygninger, slaSammen, KILDER as BYGG_KILDER } from './bygninger.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kr = (v) => `${Math.round(v).toLocaleString('nb-NO')} kr`;
@@ -143,11 +144,11 @@ export function initLandbrukstakst({ rot, hentPlan, endret, melding = () => {}, 
       <p class="hint">Åsetestakst er satt uten boverdi og med ${r.varianter.asete.fradrag} % skjønnsmessig fradrag. Odelstakst og konsesjonsverdi bygger på samme delverdier; endelig verdi fastsettes ved skjønn og av takstmann/skjønnsretten.</p>
       ${r.takst.merknad ? `<h2>Merknad</h2><p>${esc(r.takst.merknad)}</p>` : ''}
       <h2>Kilder</h2><ul>${LT.KILDER.map((k) => `<li>${esc(k.navn)} – ${esc(k.url)}</li>`).join('')}</ul>
-      <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+      </body></html>`;
   }
   function skrivUt() {
     const w = window.open('', '_blank'); if (!w) { melding('Nettleseren stoppet utskriftsvinduet. Tillat sprettoppvinduer og prøv igjen.'); return; }
-    w.document.open(); w.document.write(rapportHtml()); w.document.close();
+    w.document.open(); w.document.write(rapportHtml()); w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
   return { tegn, rapportHtml };
 }

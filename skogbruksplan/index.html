@@ -14,11 +14,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="style.css">
-<script>try { if (localStorage.getItem('skogiq-rail-smal') === '1') document.documentElement.classList.add('rail-smal'); } catch (e) {}</script>
-<script>try { if (localStorage.getItem('skogiq-start-felt') === '1' && !/[?&]full\b/.test(location.search)) location.replace('felt.html'); } catch (e) {}</script>
+<script src="js/forhand.js"></script>
 <link rel="apple-touch-icon" href="ikon-180.png">
-<script>try { const t = localStorage.getItem('skogiq-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<script type="module">import { startSprak, kobleSprakKnapper } from './js/sprak.js'; startSprak(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => kobleSprakKnapper()); else kobleSprakKnapper();</script>
+<script type="module" src="js/sprak-start.js"></script>
 </head>
 <body>
 <aside class="rail">

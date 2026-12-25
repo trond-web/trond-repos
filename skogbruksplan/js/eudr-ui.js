@@ -1,5 +1,6 @@
 // 🌍 Fanen «EUDR»: dokumentasjon etter EUs avskogingsforordning (beregningene i eudr.js).
 import { STATUS, RESSURSER, RESSURSER_KONTROLLERT, ROLLER, SJEKKLISTE, SORTIMENT, TRESLAG, KONTROLLERT, samsvar, geojson, forenkletErklaering, foreslaLeveranser, nyLeveranse, leveranseInfo } from './eudr.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,8 +14,8 @@ function lastNed(navn, data, type = 'application/geo+json') {
 }
 function skrivUt(tittel, kropp, melding) {
   const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; }
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(tittel)}</title><style>body{font:13px/1.5 system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f3f3f3;width:36%}.merk{background:#fff7e0;border:1px solid #e8c770;padding:8px 10px;border-radius:6px}</style>${kropp}<script>setTimeout(()=>print(),300)<\/script>`);
-  w.document.close();
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(tittel)}</title><style>body{font:13px/1.5 system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f3f3f3;width:36%}.merk{background:#fff7e0;border:1px solid #e8c770;padding:8px 10px;border-radius:6px}</style>${kropp}`);
+  w.document.close(); aktiverUtskrift(w, { ms: 300 });
 }
 
 const filnavnFor = (S, x) => `eudr-${(S.eiendom?.navn || 'eiendom').toLowerCase().replace(/[^a-z0-9æøå]+/g, '-').replace(/^-+|-+$/g, '')}-${x}.geojson`;

@@ -16,6 +16,7 @@ import { oppdragVurdering, synkLeveranse, STATUS as EU_STATUS } from './eudr.js'
 import { skrivLeveranseInfo, lastNedLeveranseGeo } from './eudr-ui.js';
 import { lagFeltoppdragUi } from './feltoppdrag-ui.js';
 import { lagSamradUi } from './samrad-ui.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -255,8 +256,8 @@ export function initOppdrag({ hentPlan, endret, melding, okonomi, settUtfort, vi
       <table><tbody><tr><th style="width:50%">Oppdragsgiver</th><th>Utfører</th></tr><tr><td style="height:48px">Dato / signatur</td><td>Dato / signatur</td></tr>
       <tr><th>Utført dato</th><td></td></tr><tr><th>Utført mengde</th><td></td></tr><tr><th>Avvik / merknader</th><td style="height:60px"></td></tr></tbody></table>`;
     const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(tittel)}</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f1f1ee}td.t,th.t{text-align:right}.hint{color:#555}.leg{display:inline-block;width:10px;height:10px;border:1px solid #333;margin:0 4px 0 10px}svg{width:100%;height:auto;border:1px solid #ccc}.r-knr{font:600 10px system-ui;fill:#1b1c19;text-anchor:middle}.r-skala{font:10px system-ui;fill:#333}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p class="hint" style="margin-top:18px">Laget med ${esc(signatur())}.</p><script>setTimeout(()=>print(),400)<\/script>`);
-    w.document.close();
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(tittel)}</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f1f1ee}td.t,th.t{text-align:right}.hint{color:#555}.leg{display:inline-block;width:10px;height:10px;border:1px solid #333;margin:0 4px 0 10px}svg{width:100%;height:auto;border:1px solid #ccc}.r-knr{font:600 10px system-ui;fill:#1b1c19;text-anchor:middle}.r-skala{font:10px system-ui;fill:#333}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p class="hint" style="margin-top:18px">Laget med ${esc(signatur())}.</p>`);
+    w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
 
   // ---------- hendelser ----------

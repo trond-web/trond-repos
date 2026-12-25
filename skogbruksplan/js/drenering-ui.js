@@ -5,6 +5,7 @@ import { lagShapefile, lagZip } from './maskindata.js';
 import { KULTURER } from './skifteplan.js';
 import { fmt } from './charts.js';
 import { signatur } from './versjon.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kr = (v) => `${Math.round(v).toLocaleString('nb-NO')} kr`;
@@ -85,8 +86,8 @@ export function lagDreneringUi({ hentPlan, lagre, melding, aar }) {
       <div class="leg"><span style="background:#0b3d91;height:4px"></span>Samlegrøft<span style="background:#2b7bb9"></span>Sugegrøft<span style="background:#d9533a;height:8px;width:8px;border-radius:50%"></span>Utløp</div>
       <h2>Kostnad og tilskudd</h2><table>${rad('Kostnadsoverslag', `${kr(p.okonomi.kostnad)} (${fmt(x.kostPerM ?? STANDARD.kostPerM)} kr/m og ${kr(STANDARD.kostKum)} per kum)`)}${rad('Tilskudd (søkes)', `${kr(p.okonomi.tilskudd)} (${STANDARD.tilskuddDaa} kr/daa × ${fmt(sk.areal, 1)} daa)`)}${rad('Netto', kr(p.okonomi.netto))}</table>
       <h2>Miljøvurdering</h2><p>Vurder avstand til vassdrag, kulturminner og naturverdier. Bekkelukking krever egen tillatelse og gis normalt ikke. Utløpet skal ikke gi erosjon i bekken.</p>
-      <p class="hint">Søknaden sendes kommunen før arbeidet starter. Kommunen skal ha beskjed før grøftene lukkes. Planen er laget i ${esc(signatur())}; grøftene er et forslag fra jordart og terreng og må tilpasses i felt.</p><script>setTimeout(()=>print(),400)<\/script>`);
-    w.document.close();
+      <p class="hint">Søknaden sendes kommunen før arbeidet starter. Kommunen skal ha beskjed før grøftene lukkes. Planen er laget i ${esc(signatur())}; grøftene er et forslag fra jordart og terreng og må tilpasses i felt.</p>`);
+    w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
   function lastNed(navn, data, type) { const url = URL.createObjectURL(new Blob([data], { type })); const a = document.createElement('a'); a.href = url; a.download = navn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000); }
   function tilMaskin(sk) {

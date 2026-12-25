@@ -4,6 +4,7 @@
 import * as M from './mattilsynet.js';
 import { DYRESLAG, kontrollerRom } from './husdyr.js';
 import { signatur } from './versjon.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const idag = () => new Date().toISOString().slice(0, 10);
@@ -67,8 +68,8 @@ export function lagMattilsynetUi({ hentPlan, lagre, melding, nyId }) {
       ${journal('sykdom', femAar)}${journal('tilsyn', ettAar)}${journal('temperatur', ettAar)}${journal('vann', femAar)}${journal('for', ettAar)}${journal('kadaver', ettAar)}${journal('besok', ettAar)}
       <h2>KSL</h2><p>Kapitler: ${esc((ksl?.kapitler || []).join(', ') || '–')}${sisteRev ? ` · siste egenrevisjon ${esc(datoNb(sisteRev))}` : ''}. Sjekklistene ligger i fanen KSL.</p>`;
     const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>Tilsynsmappe – Mattilsynet</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px}h2{font-size:14px;margin:18px 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}th{background:#f1f1ee}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p style="color:#555;margin-top:18px">Laget med ${esc(signatur())}.</p><script>setTimeout(()=>print(),400)<\/script>`);
-    w.document.close();
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>Tilsynsmappe – Mattilsynet</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px}h2{font-size:14px;margin:18px 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}th{background:#f1f1ee}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p style="color:#555;margin-top:18px">Laget med ${esc(signatur())}.</p>`);
+    w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
 
   function klikk(e) {

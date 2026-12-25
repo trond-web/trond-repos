@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.103.1 – 🔒 Strengere sikkerhetsregel mot innskutt kode (2026-12-26)
+
+*Forbedret.* SkogIQ kjører nå bare skript fra egne filer. Innebygde skript er flyttet ut i egne filer, og utskriftsvinduene styres fra hovedvinduet. Dermed kan ikke kode som eventuelt skulle bli smuglet inn i en side, kjøre.
+
 ## 2.103.0 – 🔒 Sikrere innlogging og strengere sikkerhetsregler (2026-12-26)
 
 *Forbedret.* Når du logger ut, blir økten nå ugyldig på serveren med en gang – ikke bare i nettleseren. Under profilen finnes «Logg ut på alle enheter», som logger deg ut overalt hvis du har mistet en telefon eller brukt en lånt PC. Serveren sender en Content-Security-Policy som stopper skript fra ukjente nettsteder, og 3D-visningen, PDF-lesingen og KI-funksjonene bruker nå biblioteker fra SkogIQs egen server i stedet for et eksternt CDN. Personvernerklæringen er oppdatert (versjon 1.42): jsDelivr er ikke lenger en tredjepart.
