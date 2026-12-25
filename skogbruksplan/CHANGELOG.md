@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.101.0 – 🔥 Varmekart for hogst og tynning i kommuneanalysen (2026-12-25)
+
+*Nytt.* Kommuneanalysen har fått et varmekart som viser hvor i kommunen den hogstmodne skogen og tynningsbehovet ligger tettest, i m³ per km². Velg hogst og tynning samlet, bare sluttavvirkning eller bare tynning. Filtrene for treslag, avstand til vei, naturtyper og kulturminner gjelder også her, og nøkkelbiotoper og verneområder er holdt utenfor. Trykk i kartet for å se tallene på stedet.
+
 ## 2.100.0 – 🎄 God jul fra SkogIQ.ai (2026-12-23)
 
 *Nytt.* Fram til og med første juledag har SkogIQ.ai fått full julestemning: snøfall over kartet, julelys langs toppen, nisselue og en julehilsen med juletre og nedtelling til julaften. Snøen kan slås av i julehilsenen, og den står stille hvis du har valgt redusert bevegelse. Pynten forsvinner av seg selv etter 25. desember.

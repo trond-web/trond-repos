@@ -2324,3 +2324,12 @@ a.omr-snarvei { text-decoration: none; }
 .hjem-alle-liste { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
 .hjem-valg { display: grid; gap: 6px; font-size: 13px; color: var(--text-2); border-top: 1px solid var(--border); padding-top: 10px; }
 .hjem-valg label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+
+/* Kommune: varmekart for hogst og tynning */
+.kom-visning { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 10px; }
+.kom-vis-valg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.kom-visning .chip { font: inherit; font-size: 13px; font-weight: 600; min-height: 34px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line, #d6d8d0); background: var(--surface, #fff); color: var(--ink, inherit); cursor: pointer; }
+.kom-visning .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #fff); }
+.kom-varme-info { margin: 0 0 12px; }
+.varme-skala { height: 10px; width: 180px; border-radius: 3px; margin: 6px 0 2px; }
+.varme-skala-tall { display: flex; justify-content: space-between; width: 180px; font-size: 11px; color: var(--muted, #6b6e66); }
