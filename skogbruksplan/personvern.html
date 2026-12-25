@@ -35,7 +35,7 @@
   @media (max-width: 560px) { dl { grid-template-columns: 1fr; gap: 0 0; } dd { margin-bottom: 8px; } .pv-tabell thead { display: none; } .pv-tabell tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--border); } .pv-tabell td { border: 0; padding: 1px 0; } .pv-tabell td:first-child { font-weight: 700; } }
   @media print { body { background: #fff; padding: 0; } main { border: 0; } .pv-beh { break-inside: avoid; } details > :not(summary) { display: block; } }
 </style>
-<script type="module">import { startSprak, kobleSprakKnapper } from './js/sprak.js'; startSprak(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => kobleSprakKnapper()); else kobleSprakKnapper();</script>
+<script type="module" src="js/sprak-start.js"></script>
 </head>
 <body>
 <main>
@@ -44,16 +44,6 @@
   <section id="om" class="om"></section>
   <div id="innhold"><p>Laster …</p></div>
 </main>
-<script type="module">
-  import { html, KORT } from './js/personvern.js';
-  import { OM, omHtml } from './js/versjon.js';
-  document.getElementById('om').innerHTML = `<h2>${OM.tittel}</h2>${omHtml()}`;
-  const el = document.getElementById('innhold');
-  el.innerHTML = `<ul class="kort">${KORT.map((t) => `<li>${t}</li>`).join('')}</ul>${html()}`;
-  // Åpne behandlingen det lenkes til (#pv-nettverk), og alle ved utskrift.
-  const apne = () => { const d = location.hash && document.querySelector(location.hash); if (d?.tagName === 'DETAILS') { d.open = true; d.scrollIntoView(); } else if (d) d.scrollIntoView(); };
-  apne(); window.addEventListener('hashchange', apne);
-  window.addEventListener('beforeprint', () => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
-</script>
+<script type="module" src="js/personvern-side.js"></script>
 </body>
 </html>

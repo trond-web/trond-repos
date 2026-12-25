@@ -5,6 +5,7 @@ import { sammendrag } from './oppdrag.js';
 import { API, RAILWAY } from './plan-synk.js';
 import { fmt } from './charts.js';
 import { hentNettverksmottakere, nettverkValgHtml, somMottaker, fyllBilder } from './tilbud-nettverk.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kr = (v) => `${Math.round(v || 0).toLocaleString('nb-NO')} kr`;
@@ -222,7 +223,7 @@ export function lagTilbudUi({ hentPlan, endret, melding, nyId, okonomi, tiltakNa
       <h2>Beskrivelse</h2><pre>${esc(d.beskrivelse)}</pre>
       <h2>Bestand</h2><table><tr><th>Bestand</th><th>Tiltak</th><th>Daa</th><th>Treslag</th><th>Alder</th><th>Ca. m³</th></tr>${d.omfang.bestand.map((b) => `<tr><td>${esc(b.nr)}</td><td>${esc(b.tiltak)} ${b.aar}</td><td>${b.areal}</td><td>${esc(b.treslag)}${esc(b.bonitet)}</td><td>${esc(b.alder)}</td><td>${b.m3 || ''}</td></tr>`).join('')}<tr><th>Sum</th><th></th><th>${d.omfang.areal}</th><th></th><th></th><th>${d.omfang.m3 || ''}</th></tr></table>
       <h2>Krav – bekreftes i tilbudet</h2><ul>${d.krav.map((k) => `<li>${esc(k.tekst)}</li>`).join('')}</ul>
-      <h2>Tilbud</h2><table><tr><th>Firma / org.nr</th><td style="height:28px"></td></tr><tr><th>Pris eks. mva</th><td style="height:28px"></td></tr><tr><th>Oppstart – ferdig</th><td style="height:28px"></td></tr><tr><th>Dato / signatur</th><td style="height:40px"></td></tr></table><script>setTimeout(()=>print(),300)<\/script>`);
-    w.document.close();
+      <h2>Tilbud</h2><table><tr><th>Firma / org.nr</th><td style="height:28px"></td></tr><tr><th>Pris eks. mva</th><td style="height:28px"></td></tr><tr><th>Oppstart – ferdig</th><td style="height:28px"></td></tr><tr><th>Dato / signatur</th><td style="height:40px"></td></tr></table>`);
+    w.document.close(); aktiverUtskrift(w, { ms: 300 });
   }
 }

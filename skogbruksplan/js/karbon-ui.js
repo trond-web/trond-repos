@@ -10,6 +10,7 @@ import { PRINSIPPER } from './tiltaksmotor.js';
 import { TILTAKSTYPER, TRESLAG } from './model.js';
 import { linje, fmt } from './charts.js';
 import { signatur } from './versjon.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -228,8 +229,8 @@ export function initKarbon({ hentPlan, endret, melding, iAar, visFane, uthev, vi
       <h2>6. Overvåking</h2><p>Permanente prøveflater måles minst hvert ${k.verifiseringHvertAar}. år, og lageret verifiseres av uavhengig tredjepart. Tiltak, hogst og skader føres i skogbruksplanen (SkogIQ.ai).</p>
       <h2>7. Bestand</h2><table><thead><tr><th>Bestand</th><th>Treslag</th><th>Bonitet</th><th>Alder</th><th>Daa</th><th>m³/daa</th><th>Lager t CO₂</th></tr></thead><tbody>${best.map((b) => `<tr><td>${esc(b.nr)}</td><td>${esc(TRESLAG[b.treslag] || '')}</td><td>${esc(b.bonitet || '')}</td><td>${fmt(b.alder)}</td><td>${fmt(b.areal, 1)}</td><td>${fmt(b.volumDaa, 1)}</td><td>${fmt(lagerT(b))}</td></tr>`).join('')}</tbody></table>`;
     const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>Prosjektbeskrivelse karbon</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f1f1ee}.hint{color:#555}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p class="hint" style="margin-top:18px">Laget med ${esc(signatur())}. Anslagene erstatter ikke måling og verifisering etter standarden.</p><script>setTimeout(()=>print(),400)<\/script>`);
-    w.document.close();
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>Prosjektbeskrivelse karbon</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f1f1ee}.hint{color:#555}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p class="hint" style="margin-top:18px">Laget med ${esc(signatur())}. Anslagene erstatter ikke måling og verifisering etter standarden.</p>`);
+    w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
 
   // ---------- tegning ----------

@@ -5,6 +5,7 @@ import * as SP from './skiltplan.js';
 import { linjer } from './oppdrag.js';
 import { svgKart } from './rapporter.js';
 import { VEIKLASSER } from './veier.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const HOGST = ['sluttavvirkning', 'tynning', 'lukkethogst'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -110,7 +111,7 @@ export function lagSkiltplanUi({ hentPlan, endret, melding, visLag }) {
     const k = svgKart(plan, (b) => (ider.has(b.id) ? '#f39c4a' : '#eef0ea'), { bredde: 960, hoyde: 560, ekstra, markslag: false });
     const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; }
     w.document.write(`<!doctype html><meta charset="utf-8"><title>Skiltplan ${esc(o.nr)}</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px;margin:0}h2{font-size:15px;margin:18px 0 6px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ccc;padding:5px;text-align:left;vertical-align:top}.boks{border:2px solid #d0021b;border-radius:8px;padding:8px 12px;margin:10px 0}.ok{border-color:#0a8a0a}.sp-skilt svg{margin-right:3px}.liten{color:#555;font-size:11px}@media print{button{display:none}}</style>
-      <button onclick="print()">Skriv ut</button>
+      <button data-skriv-ut>Skriv ut</button>
       <h1>Skiltplan – ${esc(o.nr)} ${esc(o.tittel || '')}</h1>
       <p>${esc(plan.eiendom?.navn || '')}${plan.eiendom?.kommune ? `, ${esc(plan.eiendom.kommune)} kommune` : ''}${plan.eiendom?.gnrbnr ? ` · gnr/bnr ${esc(plan.eiendom.gnrbnr)}` : ''} · laget ${esc(dato(sp.laget))}</p>
       <table><tr><th>Byggherre (skogeier)</th><td>${esc(plan.eiendom?.eier || '')}</td><th>Entreprenør</th><td>${esc(o.utforer?.navn || '')} ${esc(o.utforer?.telefon || '')}</td></tr>
@@ -123,7 +124,7 @@ export function lagSkiltplanUi({ hentPlan, endret, melding, visLag }) {
       <h2>Risikovurdering og tiltak</h2><table>${sp.krav.map((x) => `<tr><td>${sp.sjekk?.[x.id] ? '☑' : '☐'}</td><td>${esc(x.tekst)}</td></tr>`).join('')}</table>
       <h2>Kilder</h2><ul class="liten">${Object.values(SP.KILDER).map((x) => `<li>${esc(x.navn)}: ${esc(x.url)}</li>`).join('')}</ul>
       <p class="liten">Skiltplanen er et forslag fra SkogIQ.ai basert på kartdata. Endelig plassering og skilt bestemmes i arbeidsvarslingsplanen som godkjennes av skiltmyndigheten.</p>`);
-    w.document.close();
+    w.document.close(); aktiverUtskrift(w);
   }
 
   function klikk(e, o, tegn) {

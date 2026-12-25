@@ -3,6 +3,7 @@
 import { vurderKrav, aarshjul, sikreGard, husdyrgjodsel, TEMA, HUSDYRTYPER, HJEMMEL } from './krav.js';
 import { HUSDYR } from './skifteplan.js';
 import { signatur } from './versjon.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATUS = { mangler: { navn: 'Mangler', ikon: '✕', klasse: 'avvik' }, delvis: { navn: 'Følg opp', ikon: '!', klasse: 'varsel' }, info: { navn: 'Info', ikon: 'i', klasse: 'info' }, ok: { navn: 'OK', ikon: '✓', klasse: 'ok' } };
@@ -61,8 +62,8 @@ export function lagKravUi({ hentPlan, endret, melding, nyId, aar }) {
     w.document.write(`<!doctype html><meta charset="utf-8"><title>Krav og frister ${a}</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:16px 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f3f3ef}.s{font-weight:700;white-space:nowrap}.mangler{color:#b4302f}.delvis{color:#a05a00}.ok{color:#1f6b4a}</style>
       <h1>Krav og frister ${a}</h1><div>${esc(e.navn || '')}${e.gnrbnr ? ` · gnr/bnr ${esc(e.gnrbnr)}` : ''}${e.eier ? ` · ${esc(e.eier)}` : ''} · ${new Date().toLocaleDateString('nb-NO')}</div>
       ${Object.entries(TEMA).map(([t, navn]) => { const l = k.filter((x) => x.tema === t); return l.length ? `<h2>${esc(navn)}</h2><table><thead><tr><th style="width:28%">Krav</th><th style="width:70px">Status</th><th>Dokumentasjon</th><th style="width:90px">Frist</th><th style="width:24%">Hjemmel</th></tr></thead><tbody>${l.map((x) => `<tr><td>${esc(x.navn)}</td><td class="s ${x.status}">${STATUS[x.status].navn}</td><td>${esc(x.tekst)}</td><td>${esc(x.frist || '')}</td><td>${esc(x.hjemmel.navn)}</td></tr>`).join('')}</tbody></table>` : ''; }).join('')}
-      <p style="color:#555">Laget i ${esc(signatur())}. Kravene er en hjelp – sjekk gjeldende regler for din kommune og ditt fylke.</p><script>setTimeout(()=>print(),300)<\/script>`);
-    w.document.close();
+      <p style="color:#555">Laget i ${esc(signatur())}. Kravene er en hjelp – sjekk gjeldende regler for din kommune og ditt fylke.</p>`);
+    w.document.close(); aktiverUtskrift(w, { ms: 300 });
   }
 
   return {

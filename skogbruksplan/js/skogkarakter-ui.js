@@ -2,6 +2,7 @@
 // karakteren», årlig utvikling, karakterbevis til utskrift og nedlasting av stempelet. Karakteren er skogeierens egen
 // vurdering: den beregnes i nettleseren fra planen og deles bare når eieren selv skriver ut eller laster ned.
 import * as SK from './skogkarakter.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DELING = 'Karakteren er din egen vurdering, beregnet i SkogIQ.ai fra dataene i planen. Den vises ikke for andre, og den deles bare når du selv skriver ut karakterbeviset eller laster ned stempelet.';
@@ -51,7 +52,7 @@ export function initSkogkarakter({ rot, hentPlan, endret = () => {}, visBestand 
       <h2>Områder</h2><table>${r.omrader.map((o) => `<tr><td>${o.ikon} ${esc(o.navn)} <span class="hint">(${o.vekt} %)</span></td><td><span class="bar"><i style="width:${o.poeng ?? 0}%;background:${o.poeng == null ? '#eee' : SK.karakterFor(o.poeng).farge}"></i></span>${o.poeng ?? 'ukjent'}</td></tr>`).join('')}</table>
       <h2>Grunnlag</h2><table>${r.omrader.flatMap((o) => o.indikatorer.map((x) => `<tr><td>${esc(x.navn)}</td><td class="hint">${esc(x.tekst)}</td><td class="t">${x.poeng == null ? '–' : Math.round(x.poeng * 100)}</td></tr>`)).join('')}</table>
       <p class="hint">Karakterskala: A ≥ 85 (fremragende) · B ≥ 70 (god) · C ≥ 55 (tilfredsstillende) · D ≥ 40 (svak) · E under 40 (mangelfull). Kriteriene bygger på skogbruksloven og forskrift om berekraftig skogbruk, Norsk PEFC Skogstandard og Landbruksdirektoratets kontroll av foryngelse og miljøhensyn. Egenvurdering beregnet av SkogIQ.ai fra eierens egne plandata – ikke en sertifisering eller offentlig kontroll.</p>
-      <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+      </body></html>`;
   }
   function lastNedStempel() {
     const r = sist || SK.beregnSkogkarakter(S(), { iAar });
@@ -66,7 +67,7 @@ export function initSkogkarakter({ rot, hentPlan, endret = () => {}, visBestand 
     if (k.dataset.sk === 'detaljer') { apen = !apen; tegn(); }
     if (k.dataset.sk === 'svg') lastNedStempel();
     if (k.dataset.sk === 'del') del?.();
-    if (k.dataset.sk === 'bevis') { const w = window.open('', '_blank'); if (!w) { melding('Nettleseren stoppet utskriftsvinduet. Tillat sprettoppvinduer og prøv igjen.'); return; } w.document.open(); w.document.write(bevisHtml()); w.document.close(); }
+    if (k.dataset.sk === 'bevis') { const w = window.open('', '_blank'); if (!w) { melding('Nettleseren stoppet utskriftsvinduet. Tillat sprettoppvinduer og prøv igjen.'); return; } w.document.open(); w.document.write(bevisHtml()); w.document.close(); aktiverUtskrift(w, { ms: 400 }); }
   });
   return { tegn, bevisHtml, resultat: () => sist };
 }

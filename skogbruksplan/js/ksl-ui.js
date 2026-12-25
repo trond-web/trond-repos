@@ -7,6 +7,7 @@ import {
 import { lagreVerdi, hentVerdi } from './store.js';
 import { signatur } from './versjon.js';
 import { lagKravUi } from './krav-ui.js';
+import { aktiverUtskrift } from './utskrift.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -171,8 +172,8 @@ export function initKsl({ hentPlan, endret, melding, nyId, iAar, visFane }) {
       <h2>Dokumentliste</h2><table><thead><tr><th>Type</th><th>Navn</th><th>Dato</th><th>Gyldig til</th><th>KSL</th><th>Merknad</th></tr></thead><tbody>${ksl.dokumenter.map((d) => `<tr><td>${esc(DOKUMENTTYPER[d.type]?.navn || d.type)}</td><td>${esc(d.navn)}${d.fil ? ' 📎' : ''}</td><td>${esc(d.dato || '')}</td><td>${esc(d.gyldigTil || '')}</td><td>${esc((d.ksl || []).join(', '))}</td><td>${esc(d.merknad || '')}</td></tr>`).join('') || '<tr><td colspan="6">Ingen dokumenter</td></tr>'}</tbody></table>
       <p class="hint">Gjødslingsplan med skiftekart, gjødseljournal og plantevernjournal skrives ut fra fanen Skifteplan.</p>`;
     const w = window.open('', '_blank'); if (!w) { melding('Nettleseren blokkerte utskriftsvinduet.'); return; }
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>KSL-mappe ${aar}</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f1f1ee}.hint{color:#555}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p class="hint" style="margin-top:18px">Laget med ${esc(signatur())}. KSL-standarden © Stiftelsen Norsk Mat.</p><script>setTimeout(()=>print(),400)<\/script>`);
-    w.document.close();
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>KSL-mappe ${aar}</title><style>body{font:12px/1.45 system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f1f1ee}.hint{color:#555}@media print{h2{break-after:avoid}tr{break-inside:avoid}}</style>${kropp}<p class="hint" style="margin-top:18px">Laget med ${esc(signatur())}. KSL-standarden © Stiftelsen Norsk Mat.</p>`);
+    w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
 
   async function apneFil(id) {
