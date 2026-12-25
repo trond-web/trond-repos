@@ -2,19 +2,22 @@
 // og lovlig produsert, med geolokasjon, forenklet engangserklæring for primærvirksomheter og leveranselogg.
 // Ingen DOM – testes i Node.
 //
-// Status (Landbruksdirektoratet, kontrollert 2026-11-25): forordningen gjelder i EU fra 30. desember 2026 for store og
-// mellomstore bedrifter og fra 30. juni 2027 for små og mikroforetak. Den er IKKE tatt inn i EØS-avtalen eller norsk
+// Status (Landbruksdirektoratet, sist oppdatert 10.12.2026, kontrollert 2026-12-25): forordningen gjelder i EU fra
+// 30. desember 2026 for store og mellomstore bedrifter – og for mikro- og småforetak i tømmersektoren som var omfattet av
+// tømmerforordningen (EUTR), jf. art. 38 slik den lyder etter endringsforordning (EU) 2025/2650. Andre små og mikroforetak
+// får fram til 30. juni 2027. Kommisjonens gjennomgang 4.5.2026 (COM(2026) 191) endret ikke teksten eller datoene, og
+// delegert forordning (EU) 2026/2102 om vedlegg I (vedtatt 13.7.2026) endrer ikke tømmer (HS 4401/4403). Den er IKKE tatt inn i EØS-avtalen eller norsk
 // rett, og det er lite sannsynlig at det skjer innen 2027. Norge er klassifisert som lavrisikoland. Regjeringen har
 // bestemt at bare de EØS-relevante delene gjennomføres (tre – ikke storfekjøtt og soya). Den ukentlige kildesjekken
 // følger med på status.
 import { arealM2 } from './proj.js';
 import { framskriv, sammendrag, STANDARD_INNSTILLINGER } from './model.js';
 
-export const KONTROLLERT = '2026-11-25';
+export const KONTROLLERT = '2026-12-25';
 export const STATUS = {
   innfortNorge: false,
-  euFra: { stor: '2026-12-30', liten: '2027-06-30' },
-  tekst: 'EUDR er ikke innført i Norge. Forordningen er ikke tatt inn i EØS-avtalen, og Klima- og miljødepartementet mener det er lite sannsynlig at det skjer innen 2027. Det er derfor usikkert om og når kravene vil gjelde for norske skogeiere. I EU gjelder kravene fra 30. desember 2026 for store og mellomstore bedrifter og fra 30. juni 2027 for små og mikroforetak, så tømmer som eksporteres til EU kan likevel trenge dokumentasjon.',
+  euFra: { stor: '2026-12-30', tommer: '2026-12-30', liten: '2027-06-30' },
+  tekst: 'EUDR er ikke innført i Norge. Forordningen er ikke tatt inn i EØS-avtalen, og Klima- og miljødepartementet mener det er lite sannsynlig at det skjer innen 2027. Det er derfor usikkert om og når kravene vil gjelde for norske skogeiere. I EU gjelder kravene fra 30. desember 2026 for store og mellomstore bedrifter og for tømmer (også små og mikroforetak som var omfattet av tømmerforordningen), og fra 30. juni 2027 for andre små og mikroforetak. Tømmer som eksporteres til EU, trenger derfor dokumentasjon allerede nå: EU-kjøperen må kunne vise at det er avskogingsfritt og lovlig produsert.',
   kilde: { navn: 'Landbruksdirektoratet: EUs avskogingsforordning (EUDR)', url: 'https://www.landbruksdirektoratet.no/nb/skogbruk/eus-avskogingsforordning-eudr' },
   forordning: { navn: 'Forordning (EU) 2023/1115', url: 'https://eur-lex.europa.eu/eli/reg/2023/1115/oj' },
   kommisjonen: { navn: 'EU-kommisjonen: EUDR', url: 'https://green-forum.ec.europa.eu/deforestation-regulation-implementation_en' },
@@ -45,13 +48,14 @@ export const ERKLAERINGSTEKST = 'Ved denne erklæringen bekrefter primærvirksom
 export const ROLLER = {
   fullmakt: { navn: 'Tømmerkjøperen registrerer for meg (fullmakt)', tekst: 'En fysisk person eller et mikroforetak kan gi fullmakt til neste ledd i kjeden – vanligvis skogeierandelslaget eller tømmerkjøperen – til å registrere erklæringen. Du gir dem informasjonen under (geolokasjon, treslag, mengde og bekreftelse på at tømmeret er avskogingsfritt og lovlig), men beholder ansvaret.' },
   primaer: { navn: 'Mikro- eller liten primærvirksomhet (forenklet erklæring)', tekst: 'Du hogger og selger tømmer eller ved fra egen eiendom og er en fysisk person eller et mikro- eller lite foretak i et lavrisikoland. Du registrerer én forenklet engangserklæring i EUs informasjonssystem og videresender erklæringsnummeret med varene.' },
+  rotsalg: { navn: 'Jeg selger på rot (kjøperen hogger)', tekst: 'Ved salg på rot blir den som hogger og dermed blir eier av tømmeret, regnet som operatør (EU-domstolen, sak C-370/23). Det er da kjøperen eller entreprenøren som registrerer erklæringen. Du gir dem geolokasjonen og bekrefter sjekklisten under.' },
   virksomhet: { navn: 'Virksomhet med aktsomhetserklæring', tekst: 'Større virksomheter (eller når du ikke kan bruke de forenklede reglene) må registrere en aktsomhetserklæring før varene omsettes. Fra Norge (lavrisiko) holder en forenklet aktsomhetsvurdering: bare trinn 1, innsamling av informasjon.' },
 };
 
 // Sjekkliste for lovlighet og avskogingsfrihet (forordningen art. 2 nr. 40 og art. 3). auto = kan vurderes ut fra planen.
 export const SJEKKLISTE = [
   { id: 'omdisponert', tekst: 'Ingen del av hogstarealet er gjort om til jordbruk, bebyggelse eller annen bruk etter 31. desember 2020 (avskoging)' },
-  { id: 'forringelse', tekst: 'Naturskog eller naturlig forynget skog er ikke gjort om til plantasjeskog (for eksempel tett planting av ett utenlandsk treslag) etter 31. desember 2020 (skogforringelse)' },
+  { id: 'forringelse', tekst: 'Naturskog eller naturlig forynget skog er ikke gjort om til plantasjeskog (for eksempel tett planting av ett utenlandsk treslag) etter 31. desember 2020 (skogforringelse). Dokumentert hogst etter storm, brann eller insektangrep regnes ikke som forringelse – ta vare på dokumentasjonen' },
   { id: 'foryngelse', tekst: 'Hogstflater er forynget innen fristen i forskrift om berekraftig skogbruk', auto: true },
   { id: 'vern', tekst: 'Ingen hogst i verneområder uten tillatelse, og miljøhensyn (nøkkelbiotoper, kantsoner) er ivaretatt', auto: true },
   { id: 'melding', tekst: 'Hogst i vernskog og i Marka er meldt eller godkjent der det kreves' },
@@ -117,8 +121,8 @@ export function samsvar(S, iAar = new Date().getFullYear()) {
 // treslag, i m³ og kg (rå vekt).
 export function aarligKvantum(S, iAar = new Date().getFullYear()) {
   const inn = { ...STANDARD_INNSTILLINGER, ...(S?.innstillinger || {}) }; const per = { G: 0, F: 0, L: 0 };
-  let kilde = 'planlagt avvirkning de neste ti årene';
-  for (const t of ['G', 'F', 'L']) { const b = (S?.bestand || []).filter((x) => (x.treslag || 'G') === t); if (!b.length) continue; const { aarRader } = framskriv(b, 10, inn, { startAar: iAar }); per[t] = aarRader.reduce((s, r) => s + r.avvirkning, 0) / aarRader.length; }
+  let kilde = 'planlagt avvirkning de neste ti årene, snitt av årene med hogst (bare år med omsetning teller, jf. Kommisjonens veiledning)';
+  for (const t of ['G', 'F', 'L']) { const b = (S?.bestand || []).filter((x) => (x.treslag || 'G') === t); if (!b.length) continue; const { aarRader } = framskriv(b, 10, inn, { startAar: iAar }); const med = aarRader.filter((r) => r.avvirkning > 0.5); per[t] = med.length ? med.reduce((s, r) => s + r.avvirkning, 0) / med.length : 0; }
   // Uten planlagt hogst: bærekraftig nivå (årlig tilvekst) som anslag.
   if (!Object.values(per).some((x) => x > 0.5)) { kilde = 'årlig tilvekst (ingen hogst er planlagt)'; for (const t of ['G', 'F', 'L']) { const b = (S?.bestand || []).filter((x) => (x.treslag || 'G') === t); if (b.length) per[t] = sammendrag(b, inn).tilvekst; } }
   const rader = Object.entries(per).filter(([, m3]) => m3 > 0.5).map(([t, m3]) => ({ treslag: t, navn: TRESLAG[t].navn, vitenskapelig: TRESLAG[t].vitenskapelig, m3: Math.round(m3), kg: Math.round((m3 * TRESLAG[t].kgPerM3) / 1000) * 1000 }));

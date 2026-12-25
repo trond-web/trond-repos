@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.102.1 – 🌍 EUDR oppdatert etter siste regelverk (2026-12-25)
+
+*Forbedret.* EUDR-fanen er gjennomgått mot endringsforordningen fra desember 2025, Kommisjonens gjennomgang i mai 2026 og Landbruksdirektoratets status fra desember 2026. Kravene gjelder for tømmer i EU fra 30. desember 2026, også for små skogeiere som var omfattet av tømmerforordningen. Anslått årlig mengde i den forenklede erklæringen regnes nå bare fra årene med hogst, slik Kommisjonens veiledning sier. Nytt valg for salg på rot (da er det den som hogger som registrerer), og sjekklisten sier at dokumentert hogst etter storm, brann eller insekter ikke regnes som skogforringelse.
+
 ## 2.102.0 – 📣 Del skogen din på sosiale medier (2026-12-25)
 
 *Nytt.* Lag et flott bilde med tall fra skogen din og del det på Facebook, Instagram, LinkedIn eller hvor du vil: hvor mye skogen vokser, hvor mye CO₂ den tar opp, skogen i tall, årets innsats og Skogkarakteren (fra C og oppover). Velg kvadrat, stående eller story-format, og få et tekstforslag med emneknagger. Bildet lages på enheten din og har bare runde tall – ingen kart, adresse eller gnr/bnr. Finn det under 📣 Del i Skogkarakteren på Oversikt, eller søk etter «Del på sosiale medier».

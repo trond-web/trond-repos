@@ -4047,7 +4047,7 @@ test('Integrasjons-API /api/v1: nøkler per bruker, lese/skrive, versjonering, r
   assert.equal((await kall('GET', '/api/v1/planer')).status, 401); assert.equal((await kall('GET', '/api/v1/planer', { tok: 'skiq_0000000000_feilfeilfeilfeilfeilfeil' })).status, 401);
   // Lesenøkkel for Ola: ser bare Olas planer
   const les = nokler.opprett({ bruker: 'OLA@x.no', navn: 'ERP', tilgang: 'les', av: 'admin@x.no' }); assert.match(les.nokkel, /^skiq_[0-9a-f]{10}_[A-Za-z0-9_-]{40,}$/);
-  assert.ok(!JSON.stringify(nokler._data()).includes(les.nokkel.split('_')[2]), 'bare hash av hemmeligheten lagres');
+  assert.ok(!JSON.stringify(nokler._data()).includes(les.nokkel.replace(/^skiq_[0-9a-f]{10}_/, '')), 'bare hash av hemmeligheten lagres'); // hemmeligheten er base64url og kan selv inneholde «_»
   const pl = await kall('GET', '/api/v1/planer', { tok: les.nokkel }); assert.deepEqual(pl.d.planer.map((p) => p.navn), ['Skogli']);
   const full = await kall('GET', '/api/v1/planer/plan1', { tok: les.nokkel }); assert.equal(full.d.plan.eiendom.navn, 'Skogli'); assert.equal(full.hoder.ETag, '"1"');
   assert.equal((await kall('GET', '/api/v1/planer/plan1/bestand', { tok: les.nokkel })).d.bestand[0].nr, '7');
@@ -7720,4 +7720,18 @@ test('Delekort: inspirerende kort fra planen, runde tall, ingen gnr/bnr, og skog
   assert.deepEqual(D.lagDelekort({ bestand: [] }), []);
   const ui = fs.readFileSync(new URL('../js/delekort-ui.js', import.meta.url), 'utf8');
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(ui), 'ingen nettverkskall: bildet lages på enheten');
+});
+
+test('EUDR 2.102.1: tømmerdato 30.12.2026, årlig mengde bare fra år med hogst, salg på rot og skadehogst', async () => {
+  const E = await import('../js/eudr.js'); const { lagDemo } = await import('../js/demo.js');
+  assert.equal(E.STATUS.euFra.tommer, '2026-12-30'); assert.match(E.STATUS.tekst, /tømmerforordningen/);
+  assert.ok(E.ROLLER.rotsalg && /C-370\/23/.test(E.ROLLER.rotsalg.tekst));
+  assert.match(E.SJEKKLISTE.find((x) => x.id === 'forringelse').tekst, /storm, brann eller insektangrep/);
+  const S = lagDemo(2026); const k = E.aarligKvantum(S, 2026);
+  assert.match(k.kilde, /årene med hogst|tilvekst/);
+  // Snittet over år med hogst er minst like stort som snittet over alle ti år
+  const { framskriv, STANDARD_INNSTILLINGER } = await import('../js/model.js');
+  const b = S.bestand.filter((x) => (x.treslag || 'G') === 'G'); const { aarRader } = framskriv(b, 10, { ...STANDARD_INNSTILLINGER, ...(S.innstillinger || {}) }, { startAar: 2026 });
+  const alle = aarRader.reduce((s, r) => s + r.avvirkning, 0) / aarRader.length;
+  const gran = k.rader.find((r) => r.treslag === 'G'); if (gran && alle > 0.5) assert.ok(gran.m3 >= Math.round(alle), `${gran.m3} < ${alle}`);
 });
