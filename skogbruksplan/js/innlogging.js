@@ -49,7 +49,10 @@ if (typeof window !== 'undefined' && !window.__skogiqInnlogging && !/logginn\.ht
     }
     document.documentElement.style.visibility = '';
   })();
-  document.addEventListener('click', (e) => { if (e.target.closest?.('[data-logg-ut]')) { e.preventDefault(); loggUt(); } });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-logg-ut]')) { e.preventDefault(); loggUt(); }
+    if (e.target.closest?.('[data-logg-ut-alle]')) { e.preventDefault(); if (confirm('Logge ut på alle enheter? Du må logge inn på nytt overalt, også her.')) loggUt({ overalt: true }); }
+  });
 }
 
 // ---------- hvem er innlogget, og bruksstatistikk ----------
@@ -287,7 +290,7 @@ export async function minProfil() {
       <label style="display:grid;gap:3px;font-size:13px">Nåværende passord <small style="color:#555">(kreves bare for å endre e-post eller passord)</small><input type="password" name="g" autocomplete="current-password" style="${felt}"></label></div>
     </details>
     <div data-f style="color:#b4302f;min-height:18px;font-size:13px"></div>
-    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button value="ut" formnovalidate data-logg-ut style="padding:9px 14px;border-radius:9px;border:1px solid #bbb;background:#fff">Logg ut</button><span style="display:flex;gap:8px"><button value="avbryt" formnovalidate style="padding:9px 14px;border-radius:9px;border:1px solid #bbb;background:#fff">Avbryt</button><button value="ok" style="padding:9px 14px;border-radius:9px;border:0;background:#1f6b4a;color:#fff;font-weight:700">Lagre</button></span></div></form>`;
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><span style="display:flex;gap:8px;flex-wrap:wrap"><button value="ut" formnovalidate data-logg-ut style="padding:9px 14px;border-radius:9px;border:1px solid #bbb;background:#fff">Logg ut</button><button value="ut-alle" formnovalidate data-logg-ut-alle title="Logger ut SkogIQ på alle telefoner, nettbrett og PC-er der du er innlogget" style="padding:9px 14px;border-radius:9px;border:1px solid #bbb;background:#fff">Logg ut på alle enheter</button></span><span style="display:flex;gap:8px"><button value="avbryt" formnovalidate style="padding:9px 14px;border-radius:9px;border:1px solid #bbb;background:#fff">Avbryt</button><button value="ok" style="padding:9px 14px;border-radius:9px;border:0;background:#1f6b4a;color:#fff;font-weight:700">Lagre</button></span></div></form>`;
   document.body.appendChild(d); merkKort(d); d.showModal(); fyllBilder(d);
   // Kommuner: påkrevd for innkjøpere og entreprenører (hvor de opererer), valgfritt for skogeiere (hvor de har skog).
   const kvVelger = lagKommunevelger(d.querySelector('[data-kv-profil]'), { valgt: p.kommuner || [] });
@@ -350,7 +353,9 @@ export async function minProfil() {
   });
 }
 
-export async function loggUt() {
-  try { await window.fetch(`${API}/api/loggut`, { method: 'POST', credentials: 'same-origin' }); } catch { /* uten nett */ }
+export async function loggUt({ overalt = false } = {}) {
+  // Serveren tilbakekaller økten (og med overalt alle økter på alle enheter).
+  const t = ls.get(LS_OKT);
+  try { await window.fetch(`${API}/api/loggut${overalt ? '?overalt=1' : ''}`, { method: 'POST', credentials: 'same-origin', headers: t ? { Authorization: `Bearer ${t}` } : {} }); } catch { /* uten nett */ }
   ls.del(LS_OKT); ls.del(LS_SETT); location.replace('logginn.html');
 }

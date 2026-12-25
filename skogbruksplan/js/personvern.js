@@ -9,7 +9,7 @@
 // Settes VILKAR.kreverGodkjenning til den nye versjonen, må alle brukere godta på nytt ved neste innlogging.
 // Brukes ved vesentlige endringer: nye formål, nye mottakere eller lengre lagring. Små språkendringer krever det ikke.
 
-export const VILKAR = { versjon: '1.41', dato: '2026-12-22', kreverGodkjenning: '1.40' };
+export const VILKAR = { versjon: '1.42', dato: '2026-12-26', kreverGodkjenning: '1.40' };
 
 // Behandlingsansvarlig. Fylles ut av eieren av tjenesten (navn, organisasjonsnummer og e-post for personvern).
 export const ANSVARLIG = { navn: 'Trond Harald Sand (SkogIQ.ai)', orgnr: '', epost: 'trond@strafferunden.no', adresse: '' };
@@ -116,7 +116,7 @@ export const TREDJEPARTER = [
   { navn: 'Esri (ArcGIS Online)', rolle: 'Mottar skogbruksplanen bare når du selv kobler til ArcGIS og overfører den, til din egen ArcGIS-organisasjon. Bruker du ArcGIS Enterprise, går dataene til din organisasjons egen portal i stedet.', land: 'Esri er amerikansk. Hvor dataene lagres i ArcGIS Online, avhenger av regionen til din ArcGIS-organisasjon (USA eller EU), og er regulert av avtalen mellom organisasjonen din og Esri.' },
   { navn: 'GitHub (Microsoft)', rolle: 'Leverer selve appen (filene) fra github.io', land: 'USA/EU. Ser IP-adressen din. Data om skogen din sendes ikke dit.' },
   { navn: 'Resend', rolle: 'Sender e-post for glemt passord, når e-post er slått på (databehandler)', land: 'USA, EUs standardavtaler (SCC).' },
-  { navn: 'jsDelivr, unpkg og Google Fonts', rolle: 'Programbiblioteker og skrifttyper som nettleseren henter', land: 'Globale nettverk. Ser IP-adressen din.' },
+  { navn: 'unpkg og Google Fonts', rolle: 'Programbiblioteker (kartet og kartverktøy, med integritetssjekk) og skrifttyper som nettleseren henter', land: 'Globale nettverk. Ser IP-adressen din.' },
   { navn: 'Anthropic', rolle: 'Spør AI og lesing av PDF med KI, bare med din egen API-nøkkel', land: 'USA.' },
   { navn: 'FOSSGIS e.V. (Valhalla, OpenStreetMap)', rolle: 'Beregner kjøreruten for tømmerbilen fra velteplassen til terminalen (Veier › Tømmertransport), bare når du trykker «Beregn». Får koordinatene til velteplassen og terminalen og bilens mål – ikke navn eller annen informasjon om deg.', land: 'Tyskland (EU). Ser IP-adressen din.' },
   { navn: 'Nettleserens talegjenkjenning (Google, Apple, Meta)', rolle: 'Gjør tale til tekst hos SkogIQ-lederen, bare når du har sagt ja og trykker 🎙', land: 'USA. Etter nettleserleverandørens vilkår.' },

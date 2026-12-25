@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.103.0 – 🔒 Sikrere innlogging og strengere sikkerhetsregler (2026-12-26)
+
+*Forbedret.* Når du logger ut, blir økten nå ugyldig på serveren med en gang – ikke bare i nettleseren. Under profilen finnes «Logg ut på alle enheter», som logger deg ut overalt hvis du har mistet en telefon eller brukt en lånt PC. Serveren sender en Content-Security-Policy som stopper skript fra ukjente nettsteder, og 3D-visningen, PDF-lesingen og KI-funksjonene bruker nå biblioteker fra SkogIQs egen server i stedet for et eksternt CDN. Personvernerklæringen er oppdatert (versjon 1.42): jsDelivr er ikke lenger en tredjepart.
+
 ## 2.102.1 – 🌍 EUDR oppdatert etter siste regelverk (2026-12-25)
 
 *Forbedret.* EUDR-fanen er gjennomgått mot endringsforordningen fra desember 2025, Kommisjonens gjennomgang i mai 2026 og Landbruksdirektoratets status fra desember 2026. Kravene gjelder for tømmer i EU fra 30. desember 2026, også for små skogeiere som var omfattet av tømmerforordningen. Anslått årlig mengde i den forenklede erklæringen regnes nå bare fra årene med hogst, slik Kommisjonens veiledning sier. Nytt valg for salg på rot (da er det den som hogger som registrerer), og sjekklisten sier at dokumentert hogst etter storm, brann eller insekter ikke regnes som skogforringelse.

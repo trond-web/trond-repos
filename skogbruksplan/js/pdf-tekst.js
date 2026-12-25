@@ -1,7 +1,8 @@
 // Tekst fra PDF i nettleseren med PDF.js (Mozilla). Filen leses lokalt og sendes ikke noe sted.
 // Linjene bygges fra posisjonen til tekstbitene, slik at tabellrader i et virkesoppgjør blir én linje.
-export const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
-export const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+// Egen kopi av npm-pakken pdfjs-dist@4.10.38 (js/vendor/KILDER.md) – ikke fra CDN.
+export const PDFJS_URL = new URL('./vendor/pdfjs-4.10.38/pdf.min.mjs', import.meta.url).href;
+export const PDFJS_WORKER = new URL('./vendor/pdfjs-4.10.38/pdf.worker.min.mjs', import.meta.url).href;
 export const MAKS_SIDER = 20;
 export const MAKS_BYTE = 15 * 1024 * 1024;
 

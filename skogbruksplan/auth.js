@@ -156,6 +156,7 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       if (!(o.exp > naa())) return null;
       if (!store) return o.u === bruker ? o : null;
       const b = store.hent(o.u); if (!b || b.sperret || b.midlertidig || (b.pv || 0) !== (o.pv || 0)) return null;
+      if (o.n && (b.utlogget || []).some((x) => x.n === o.n)) return null; // økten er logget ut (tilbakekalt)
       // Administratorer må ha logget inn med tofaktor. Eldre økter uten tofaktor (og økten til en bruker som nettopp ble
       // administrator) slutter å virke, og brukeren må logge inn på nytt med passkey.
       return kreverTofaktor(b.navn) && !o.mfa ? null : o;
@@ -476,6 +477,15 @@ export function lagInnlogging({ bruker = '', passord = '', hemmelighet = '', reg
       else return { feil: 'Ukjent handling', status: 400 };
       return { ok: true };
     },
+    // Utlogging tilbakekaller økten på serveren: tokenets engangsnummer huskes til tokenet uansett ville utløpt.
+    // overalt = true logger ut alle enheter (passordversjonen økes, så alle eldre tokener slutter å virke).
+    tilbakekall(o, { overalt = false } = {}) {
+      if (!store || !o?.u) return false; const b = store.hent(o.u); if (!b) return false;
+      if (overalt) { store.lagre({ ...b, pv: (b.pv || 0) + 1, utlogget: [] }); return true; }
+      if (!o.n) return false;
+      const t = naa(); const liste = (b.utlogget || []).filter((x) => x.exp > t && x.n !== o.n);
+      liste.push({ n: o.n, exp: o.exp }); store.lagre({ ...b, utlogget: liste.slice(-100) }); return true;
+    },
     fraForesporsel(req) {
       const a = req.headers.authorization || ''; if (a.startsWith('Bearer ')) return this.lesToken(a.slice(7).trim());
       const c = String(req.headers.cookie || '').split(/;\s*/).find((x) => x.startsWith(`${OKT_NAVN}=`));
@@ -513,7 +523,7 @@ export function innloggingApi(inn, req, res, sti, ekstraHoder = {}) {
     return json(200, d, { 'Content-Disposition': `attachment; filename="skogiq-mine-data-${new Date().toISOString().slice(0, 10)}.json"` }), true;
   }
   if (req.method !== 'POST') return json(405, { feil: 'Metoden er ikke tillatt' }), true;
-  if (sti === '/api/loggut') return json(200, { ok: true }, { 'Set-Cookie': kapsel(req, '', 0) }), true;
+  if (sti === '/api/loggut') { if (okt) inn.tilbakekall(okt, { overalt: /[?&]overalt=1(&|$)/.test(req.url || '') }); return json(200, { ok: true }, { 'Set-Cookie': kapsel(req, '', 0) }), true; }
   let len = 0; const deler = [];
   req.on('data', (d) => { len += d.length; if (len > 16384) req.destroy(); else deler.push(d); });
   req.on('end', async () => {
