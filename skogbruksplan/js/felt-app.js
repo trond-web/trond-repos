@@ -46,6 +46,7 @@ import { hentMiljofilter, vedEndring as vedMiljofilter, vis as visMiljo, ekstern
 import { lagKartlag as lagEksterntLag } from './miljo-eksterne.js';
 import { overlapper } from './pefc.js';
 import { misFigurer, misKartlag } from './miljokart.js';
+import { lagUtvalgUi, UTVALG_FARGE } from './utvalg-ui.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, erForTomt } from './sky.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -225,6 +226,7 @@ function initKart() {
 
 function stil(b) {
   const h = hk(b); const valgt = b.id === valgtId; const fly = lagNavn === 'flyfoto'; const ut = uthevOppdrag.has(b.id); const kand = !ut && kandidatOppdrag.has(b.id);
+  if (!valgt && !ut && !kand && utvalgFelt?.markert(b.id)) return { color: UTVALG_FARGE, weight: 3, dashArray: null, opacity: 1, fillColor: UTVALG_FARGE, fillOpacity: 0.5 };
   if (!valgt && !ut && !kand && uthevSok.has(b.id)) return { color: '#e5007d', weight: 3, dashArray: null, opacity: 1, fillColor: '#e5007d', fillOpacity: 0.4 };
   return { color: valgt ? '#ffd400' : ut || kand ? '#ff6a00' : fly ? '#f5f06a' : '#1b1c19', weight: valgt ? 4 : ut ? 3.5 : kand ? 2.5 : fly ? 1.6 : 1.1, dashArray: kand ? '6 5' : null, opacity: 0.95, fillColor: ut ? '#ff6a00' : h ? HK_FARGER[h - 1] : '#999', fillOpacity: ut ? 0.45 : fly ? 0.25 : h ? (lagNavn === 'ok' ? 0.5 : 0.8) : 0.1 };
 }
@@ -239,7 +241,7 @@ function tegnPlan(zoom = false) {
   for (const b of P.bestand) {
     if (!b.geometri) continue;
     const l = L.geoJSON(b.geometri, { style: () => stil(b) });
-    l.on('click', (e) => { L.DomEvent.stopPropagation(e); if (flate?.aktiv()) { flate.klikk(e.latlng); return; } if (spor?.tegner()) { spor.leggTilPunkt(e.latlng); return; } if (regPagar) return; if (oppdrag?.kartTrykk(b)) return; identifiser(e.latlng, b); });
+    l.on('click', (e) => { L.DomEvent.stopPropagation(e); if (flate?.aktiv()) { flate.klikk(e.latlng); return; } if (spor?.tegner()) { spor.leggTilPunkt(e.latlng); return; } if (regPagar) return; if (utvalgFelt?.klikkBestand(b)) return; if (oppdrag?.kartTrykk(b)) return; identifiser(e.latlng, b); });
     l.addTo(bestandLag); lagPerBestand.set(b.id, l);
     const pt = etikettPunkt(b.geometri);
     if (pt) L.tooltip({ permanent: true, direction: 'center', className: 'nr-etikett', interactive: false }).setLatLng([pt[1], pt[0]]).setContent(esc(b.nr)).addTo(etikettLag);
@@ -315,6 +317,7 @@ function aapneArk(html, { hoy = false, lav = false } = {}) {
   if (!arkOppforing) { try { history.pushState({ skogiqArk: true }, ''); arkOppforing = true; } catch { /* ingen historikk */ } }
 }
 function lukkArk(fraHistorikk = false) {
+  if ($('#feltUtvalg')) setTimeout(oppdaterStiler, 0); // utvalget markeres bare mens bøtta er åpen eller plukking er på
   if (fraHistorikk !== true && arkOppforing) {
     // Fjern historikkoppføringen når arket lukkes med krysset (med litt forsinkelse, i tilfelle et nytt ark åpnes rett etter).
     setTimeout(() => { if ($('#ark').hidden && arkOppforing) { arkOppforing = false; ignorerPop = true; history.back(); } }, 350);
@@ -894,6 +897,13 @@ async function visPlaner() {
 }
 
 // ---------- mer: offline, installasjon, innstillinger ----------
+// 🪣 Utvalgsbøtte – samme som i fullversjonens Bestand-fane (utvalg-ui.js).
+let utvalgFelt = null;
+function visUtvalg() {
+  if (!P) { melding('Velg en plan først.'); return; }
+  aapneArk('<div class="utvalg-panel" id="feltUtvalg"></div>', { hoy: true });
+  utvalgFelt.tegn(); oppdaterStiler();
+}
 function visMer() {
   const offline = P ? ls.get(LS.offline + P.planId) : null;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
@@ -901,6 +911,9 @@ function visMer() {
   setTimeout(() => { tbMerke(); tegnSkogen(); }, 0); // merket på «Mine tilbakemeldinger» og skogen siste døgn
   aapneArk(`<h2>Mer</h2>
     ${lagredeSokHtml() || '<h3>🔎 Lagrede søk</h3><p class="hint">Lag et egenskapssøk under Bestand eller Tiltak i fullversjonen og trykk «Lagre søk» – så kan du åpne det her.</p>'}
+    <h3>🪣 Utvalgsbøtte</h3>
+    <p class="hint">Plukk bestand i kartet og se volum, treslag, hogstklasse og verdi samlet – og lag oppdrag for hele utvalget.</p>
+    <div class="knapper"><button type="button" class="knapp" data-h="utvalg" ${P ? '' : 'disabled'}>🪣 Åpne utvalgsbøtta</button></div>
     <h3>📣 Si det rett ut</h3>
     <p class="hint">Ros, barkbiller (feil) eller en god idé? Gi stjerner og skriv noen ord. Gode forslag som lar seg gjennomføre, løses i løpet av noen dager.</p>
     <button type="button" class="skogen-linje" data-skogen="linje" hidden></button>
@@ -976,6 +989,7 @@ function kobleHendelser() {
   $('#gpsBtn').addEventListener('click', veksleGps);
   $('#arBtn').addEventListener('click', startAR);
   $('#zoomPlanBtn').addEventListener('click', zoomPlan);
+  $('#utvalgBtn').addEventListener('click', visUtvalg);
   $('#nyRegBtn').addEventListener('click', () => startReg());
   $('#maalBtn').addEventListener('click', () => startMaaling());
   $('#sporBtn').addEventListener('click', () => spor.visStart());
@@ -1045,6 +1059,7 @@ function kobleHendelser() {
     if (h === 'sporlogg') spor.visStart();
     if (h === 'ar') startAR();
     if (h === 'drone') drone.visListe();
+    if (h === 'utvalg') visUtvalg();
     if (h === 'drone-bestand' && valgtId) drone.fraBestand(finn(valgtId));
     if ((h === 'motor-oppdater' || h === 'motor-behold') && valgtId) {
       const b = finn(valgtId); const e = motorEndring(b);
@@ -1140,6 +1155,15 @@ async function start() {
   });
   spor = initSporlogg({ L, kart, plan: () => P, lagrePlanen, aapneArk, lukkArk, melding, tegnPlan: () => tegnPlan(false), nyId, tegnFlater: () => tegnTiltaksflater(), settStatus: (paa) => document.body.classList.toggle('spor-aktiv', paa) });
   drone = initDroneFelt({ L, kart, plan: () => P, aapneArk, lagrePlanen, melding, nyId, tegnFlateGeo, iAar: IAAR });
+  utvalgFelt = lagUtvalgUi({
+    hentPlan: () => P, endret: () => { lagrePlanen(); oppdaterStiler(); }, melding, inn, iAar: IAAR, oppdaterKart: oppdaterStiler,
+    lastNed: (navn, innhold, type) => { const url = URL.createObjectURL(new Blob([innhold], { type })); const a = document.createElement('a'); a.href = url; a.download = navn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000); },
+    filnavn: (n) => `${(P?.eiendom?.navn || 'skogbruksplan').toLowerCase().replace(/[^a-z0-9æøå]+/g, '-')}-${n}`,
+    velgBestand: (id) => visBestand(id, { zoom: true }), visFane: () => visUtvalg(),
+    apneOppdrag: (id) => { settVisning('oppdrag', false); oppdrag.visOppdrag(id, { zoom: true }); },
+    vedPlukk: (paa) => { if (paa) lukkArk(); },
+    rot: $('#ark'), panelSel: '#feltUtvalg', erSynlig: () => !$('#ark').hidden && !!$('#feltUtvalg'),
+  });
   oppdrag = initOppdragFelt({
     plan: () => P, aapneArk, lagrePlanen, melding, nyId, iAar: IAAR, visTiltakKort,
     settUtfort: (bid, tid, tilbake) => settUtfort(bid, tid, tilbake),

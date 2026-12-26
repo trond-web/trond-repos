@@ -446,3 +446,35 @@ body.flate-aktiv .fab, body.flate-aktiv .gpsstripe, body.flate-aktiv .sporstatus
 @keyframes rk-nytt { 0%, 40% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
 .rk-bestandstart { display: grid; gap: 4px; margin: 12px 0 0; }
 .rk-bestandstart .knapp { width: 100%; font-size: 16px; padding: 13px 14px; }
+
+/* Utvalgsbøtte (utvalg-ui.js, samme som i fullversjonen) */
+:root { --ts-g: #1baf7a; --ts-f: #eb6834; --ts-l: #2a78d6; }
+.utvalg-panel h3 { margin: 0; font-size: 17px; flex: 1 1 100%; }
+.utvalg-panel h4 { margin: 14px 0 6px; font-size: 14px; }
+.utvalg-panel .knapperad { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.utvalg-panel select, .utvalg-panel input[type="number"] { font: inherit; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); max-width: 100%; }
+.utvalg-topp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.utvalg-topp select { flex: 1; min-width: 0; }
+.utvalg-tall { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 10px 0 4px; }
+.utvalg-tall > div { background: var(--surface-2); border-radius: 10px; padding: 8px; text-align: center; }
+.utvalg-tall b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.utvalg-tall span { font-size: 12px; color: var(--text-2); }
+.utvalg-bar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
+.utvalg-bar > span { min-width: 2px; }
+.utvalg-ts { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.utvalg-ts span:last-child { color: var(--text-2); }
+.utvalg-panel .ts-prikk { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+.utvalg-to { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.utvalg-panel .tabell { width: 100%; border-collapse: collapse; }
+.utvalg-panel .tabell td { padding: 5px 6px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.utvalg-panel .tabell td.tall { text-align: right; font-variant-numeric: tabular-nums; }
+.utvalg-brikker { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.utvalg-brikke { display: inline-flex; align-items: center; gap: 2px; border: 1px solid #8e44ad; border-radius: 14px; padding: 3px 6px 3px 10px; font-size: 14px; }
+.utvalg-brikke .lenkeknapp { background: none; border: 0; padding: 2px 4px; color: inherit; font: inherit; }
+.utvalg-tiltak summary { font-weight: 650; margin-top: 10px; }
+.utvalg-flyt { position: fixed; top: calc(var(--topp) + 62px); left: 10px; right: 72px; justify-content: space-between; z-index: 1200; background: var(--surface); color: var(--text); border: 2px solid #8e44ad; border-radius: 20px; padding: 5px 6px 5px 12px; box-shadow: var(--skygge); font-size: 13px; display: flex; gap: 8px; align-items: center; white-space: nowrap; overflow: hidden; }
+.utvalg-flyt[hidden] { display: none; }
+.utvalg-flyt-tekst { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.utvalg-flyt button { flex: none; }
+.utvalg-panel .tabell td.tall { background: none; border-radius: 0; padding: 5px 6px; }
+.ark .utvalg-panel h3 { margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text); }
