@@ -1,6 +1,7 @@
 // Utvalgsbøtte: navngitte utvalg av bestand som lagres i planen (S.utvalg), med summer for volum, treslag,
 // hogstklasse, bonitet og verdi. Ren logikk – grensesnittet ligger i utvalg-ui.js.
 import { startTilstand, framskrivTilAar, bestandAndeler, hogstklasseFor, STANDARD_INNSTILLINGER, nyId } from './model.js';
+import { ledig, HOGSTOPPDRAG } from './oppdrag.js';
 
 export const TRESLAG = ['G', 'F', 'L'];
 export const TRESLAG_NAVN = { G: 'Gran', F: 'Furu', L: 'Lauv' };
@@ -110,4 +111,30 @@ export function somCsv(bestand, { inn = STANDARD_INNSTILLINGER, iAar = new Date(
   const t = oppsummer(bestand, { inn, iAar });
   rader.push(['Sum', '', t.areal, '', '', '', t.alder !== null ? Math.round(t.alder) : '', t.m3Daa, t.volum, t.fram, t.perTreslagFram.G, t.perTreslagFram.F, t.perTreslagFram.L]);
   return `\ufeff${[kol, ...rader].map((r) => r.map(felt).join(';')).join('\n')}`;
+}
+
+// ---------- Oppdrag fra utvalget ----------
+// Planlegger et oppdrag av en tiltakstype for bestandene: et ledig planlagt tiltak av typen brukes (det tidligste),
+// ellers lages et nytt for hele bestandet i året aar. Miljøfigurer holdes utenfor hogstoppdrag, og bestand der tiltaket
+// allerede ligger i et aktivt oppdrag, hoppes over. Endrer ingenting – se utforOppdragsplan.
+export function planleggOppdrag(S, bestand, type, { aar = new Date().getFullYear() } = {}) {
+  const r = { bruk: [], nye: [], miljo: [], opptatt: [], type, aar };
+  const hogst = HOGSTOPPDRAG.includes(type);
+  for (const b of bestand) {
+    if (hogst && b.miljo) { r.miljo.push(b); continue; }
+    const avType = (b.tiltak || []).filter((t) => t.type === type && t.status !== 'utfort');
+    const fri = avType.filter((t) => ledig(t, S.oppdrag)).sort((x, y) => (x.aar || 0) - (y.aar || 0))[0];
+    if (fri) r.bruk.push({ bestand: b, tiltak: fri });
+    else if (avType.length) r.opptatt.push(b);
+    else r.nye.push(b);
+  }
+  return r;
+}
+// Lager de nye tiltakene og gir listen [{ bestand, tiltak }] som lagOppdrag/leggTil tar imot.
+export function utforOppdragsplan(plan, { nyId: lagId = nyId, navn = '' } = {}) {
+  const nye = plan.nye.map((b) => {
+    const t = { id: lagId('t'), type: plan.type, aar: plan.aar, prioritet: 2, status: 'planlagt', kilde: 'oppdrag', kommentar: navn ? `Fra utvalget «${navn}»` : 'Lagt til da oppdraget ble laget' };
+    b.tiltak = b.tiltak || []; b.tiltak.push(t); return { bestand: b, tiltak: t };
+  });
+  return [...plan.bruk, ...nye];
 }

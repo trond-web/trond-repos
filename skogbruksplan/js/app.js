@@ -3929,6 +3929,7 @@ function kobleHendelser() {
   utvalgVisning = lagUtvalgUi({
     hentPlan: () => S, endret, melding, inn, iAar: IAAR, oppdaterKart: oppdaterStiler, lastNed, filnavn: (n) => filnavn(n),
     velgBestand: (id) => velgBestand(id), visFane: (n) => visFane(n),
+    apneOppdrag: (id) => { visFane('tiltak'); visTiltakVisning('oppdrag'); oppdragVisning?.apne(id); },
   });
   pefcVisning = initPefc({
     kart, hentPlan: () => S, endret, melding, nyId,
