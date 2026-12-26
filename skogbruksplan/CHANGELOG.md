@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.110.0 – ✏️ Tegn tiltak på en del av bestandet (2026-12-26)
+
+*Nytt.* I tiltaksbøtta kan du nå trykke «Tegn tiltaksflate», velge type og år og tegne området i kartet. Flaten kan gå over flere bestand, og hvert bestand får sin del. Har bestandet allerede et planlagt tiltak av samme type innen to år, får det den nye flaten; ellers lages et nytt tiltak. Du ser hva som endres før det lagres. Med ✎ ved et tiltak i bøtta tegner eller endrer du flaten til det tiltaket. Areal, volum, netto og kostnad regnes av flaten, og bestand med bare delflater får svak farge i kartet, så flaten synes. Virker også i SkogIQ Felt.
+
 ## 2.109.0 – 🧺 Tiltaksbøtte (2026-12-26)
 
 *Nytt.* I Tiltak › Tiltaksplan og i SkogIQ Felt kan du nå samle tiltak i navngitte bøtter, f.eks. «Kulturarbeid 2027». Kryss av tiltak i listen, eller slå på «Plukk i kartet» og trykk på bestandene. Bøtta summerer areal, hogstvolum per treslag, netto, kostnad per tiltakstype, fordeling per år, skogfond og anslått tilskudd. Du kan flytte alle til et annet år, merke dem utført, lage oppdrag, laste ned Excel/CSV, kopiere som tekst og skrive ut med kart. Plukking i kartet virker nå også der andre kartlag ligger over bestandene.

@@ -62,6 +62,7 @@ import { genererTiltak, oppsummer as motorOppsummer, PRINSIPPER, KILDER as MOTOR
 import { RAPPORTER, lagRapport, lagRapportCsv } from './rapporter.js';
 import { lagUtvalgUi, UTVALG_FARGE } from './utvalg-ui.js';
 import { lagTiltaksutvalgUi, TILTAKSUTVALG_FARGE } from './tiltaksutvalg-ui.js';
+import { settFlate as settTiltaksflate } from './tiltaksutvalg.js';
 import { MARKSLAG, monsterDefs, symbolFyll, symbolRute, arealfordeling, hentAr5, lagFigurer, klippTil, trekkUtAvBestand } from './markslag.js';
 import { skadeOppsummering, RISIKONIVAA } from './skade.js';
 import { initVerdi, utenProduksjon } from './verdi-ui.js';
@@ -643,7 +644,8 @@ function stilFor(b) {
   if (b.id === hoverId) return { color: '#00a3e0', weight: 4.5, opacity: 1, dashArray: null, fillColor: farge || '#00a3e0', fillOpacity: farge ? 0.85 : 0.25 };
   const valgt = b.id === valgtId; const vs = valgModus && kartUtvalg?.type ? bestandStatus(S, kartUtvalg, b) : null;
   if (!valgt && !vs && utvalgVisning?.markert(b.id)) return { color: UTVALG_FARGE, weight: 3, opacity: 1, dashArray: null, fillColor: UTVALG_FARGE, fillOpacity: 0.5 };
-  if (!valgt && !vs && tiltaksutvalgVisning?.markert(b)) return { color: TILTAKSUTVALG_FARGE, weight: 3, opacity: 1, dashArray: null, fillColor: TILTAKSUTVALG_FARGE, fillOpacity: 0.5 };
+  const tum = !valgt && !vs && tiltaksutvalgVisning?.markert(b);
+  if (tum) return { color: TILTAKSUTVALG_FARGE, weight: 3, opacity: 1, dashArray: tum === 'del' ? '5 4' : null, fillColor: TILTAKSUTVALG_FARGE, fillOpacity: tum === 'del' ? 0.1 : 0.5 };
   const ut = uthevet.has(b.id) || vs === 'valgt'; const kand = vs === 'kandidat';
   if (kand && !valgt) return { color: '#ff6a00', weight: 2.5, opacity: 0.95, dashArray: '6 5', fillColor: fargeFor(b) || '#999', fillOpacity: fargeFor(b) ? 0.7 : 0.08 };
   if (vs === 'valgt' && !valgt) return { color: '#ff6a00', weight: 3, opacity: 0.95, dashArray: null, fillColor: '#ff6a00', fillOpacity: 0.45 };
@@ -2955,6 +2957,37 @@ function settKartType(type) {
   if (type && type in TILTAKSTYPER) { $('#tiltakFilterType').value = type; $('#tiltakFilterStatus').value = 'planlagt'; }
   endret({ kart: true });
 }
+// Tiltaksbøtta: tegn en flate over ett eller flere bestand (klippet mot eiendommen). Gir { geometri, PC } eller null.
+async function tegnFlateOverEiendom(tittel) {
+  const PC = await lastKlipping(); if (!PC) { melding('Geometribiblioteket kunne ikke lastes. Sjekk nettforbindelsen.'); return null; }
+  const deler = S.bestand.filter((b) => b.geometri).map((b) => mpTilUtm(b.geometri));
+  let omriss; try { omriss = S.eiendom?.grense ? mpTilUtm(S.eiendom.grense) : PC.union(...deler); } catch { omriss = deler.flat(); }
+  if (erMobil()) settArk('lav');
+  return new Promise((svar) => {
+    const red = startFlateRedigering({
+      L, kart, PC, bestand: { geometri: { type: 'MultiPolygon', coordinates: mpTilGeo(omriss) } }, tittel, plassering: 'full', omrade: 'eiendommen', startTegning: true, zoom: false,
+      vedFerdig: ({ geometri }) => { kartKlikk = null; svar({ geometri, PC }); },
+      vedAvbryt: () => { kartKlikk = null; svar(null); },
+    });
+    kartKlikk = (ll) => red.klikk(ll);
+  });
+}
+// Tiltaksbøtta: tegn eller endre flaten til ett tiltak, klippet mot bestandet.
+async function endreTiltaksflate(b, t) {
+  const PC = await lastKlipping(); if (!PC) { melding('Geometribiblioteket kunne ikke lastes. Sjekk nettforbindelsen.'); return; }
+  if (erMobil()) settArk('lav');
+  await new Promise((svar) => {
+    const red = startFlateRedigering({
+      L, kart, PC, start: t.dekning || null, bestand: b, tittel: `${TILTAKSTYPER[t.type]?.navn || ''} i ${b.nr}`, plassering: 'full', startTegning: !t.dekning,
+      vedFerdig: (r) => {
+        kartKlikk = null; settTiltaksflate(t, r);
+        endret({ kart: true }); tegnTiltaksflater(); melding(r.geometri && t.dekning ? `Flaten er ${fmt(t.arealDaa, 1)} daa av ${fmt(b.areal, 1)} daa.` : 'Tiltaket gjelder hele bestandet.'); svar();
+      },
+      vedAvbryt: () => { kartKlikk = null; svar(); },
+    });
+    kartKlikk = (ll) => red.klikk(ll);
+  });
+}
 async function tegnUtvalgsflate() {
   const ku = kartUtvalg; if (!ku?.type) return;
   const PC = await lastKlipping(); if (!PC) { melding('Geometribiblioteket kunne ikke lastes. Sjekk nettforbindelsen.'); return; }
@@ -3949,10 +3982,11 @@ function kobleHendelser() {
     vedPlukk: (paa) => { if (paa && tiltaksutvalgVisning?.plukker()) tiltaksutvalgVisning.settPlukk(false); },
   });
   tiltaksutvalgVisning = lagTiltaksutvalgUi({
-    hentPlan: () => S, endret: () => endret({ kart: true }), melding, inn, iAar: IAAR, oppdaterKart: oppdaterStiler, lastNed, filnavn: (n) => filnavn(n), nyId,
+    hentPlan: () => S, endret: () => { endret({ kart: true }); tegnTiltaksflater(); }, melding, inn, iAar: IAAR, oppdaterKart: oppdaterStiler, lastNed, filnavn: (n) => filnavn(n), nyId,
     visBestand: (id) => velgBestand(id), visPanel: () => { visFane('tiltak'); visTiltakVisning('plan'); },
     apneOppdrag: (id) => { visFane('tiltak'); visTiltakVisning('oppdrag'); oppdragVisning?.apne(id); },
     filterType: () => $('#tiltakFilterType').value,
+    tegnFlate: ({ tittel }) => tegnFlateOverEiendom(tittel), endreFlate: (b, t) => endreTiltaksflate(b, t),
     vedPlukk: (paa) => { if (paa && utvalgVisning?.plukker()) utvalgVisning.settPlukk(false); if (paa && valgModus) settValgModus(false); },
   });
   pefcVisning = initPefc({

@@ -484,3 +484,7 @@ body:not(.med-tiltaksutvalg) .tutv-boks { display: none; }
 .utvalg-brikke.tiltak { border-color: #0e7c86; }
 .utvalg-brikke.utfort { opacity: .65; }
 .utvalg-flyt.tiltak { border-color: #0e7c86; }
+/* Tiltaksbøtte: delflater */
+.tutv-del { color: #0e7c86; font-weight: 600; white-space: nowrap; }
+.tutv-skjema { border: 1px solid #0e7c86; border-radius: 10px; padding: 8px 10px; margin: 6px 0; background: rgba(14,124,134,.06); }
+.tutv-skjema select { max-width: 100%; }

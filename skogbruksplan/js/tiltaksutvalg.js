@@ -147,3 +147,48 @@ export function somCsv(liste, { inn = STANDARD_INNSTILLINGER, iAar = new Date().
   rader.push(['Sum', '', '', '', String(Math.round(s.areal * 10) / 10).replace('.', ','), s.m3, s.perTreslag.G, s.perTreslag.F, s.perTreslag.L, s.netto, s.kostnad, s.skogfond, '']);
   return `\ufeff${[kol, ...rader].map((r) => r.map(felt).join(';')).join('\n')}`;
 }
+
+// ---------- delflater ----------
+export const HELT_ANDEL = 0.95; // en tegnet flate som dekker mer enn dette av bestandet, gjelder hele bestandet
+export const MIN_DAA = 0.1;     // smale biter mot nabobestand tas ikke med …
+export const KANT = { andel: 0.05, daa: 1 }; // … heller ikke biter under 5 % av bestandet når de er under 1 daa
+const taMed = (f, minDaa) => f.daa >= minDaa && !(f.andel < KANT.andel && f.daa < KANT.daa);
+export const AAR_SLINGRING = 2; // et planlagt tiltak av samme type innen ± 2 år regnes som det samme tiltaket
+const kandidater = (b, type, aar, ider) => (b.tiltak || []).filter((t) => t.id && t.type === type && t.status !== 'utfort' && Math.abs((t.aar ?? aar) - aar) <= AAR_SLINGRING)
+  .sort((x, y) => (ider.has(y.id) - ider.has(x.id)) || Math.abs((x.aar ?? aar) - aar) - Math.abs((y.aar ?? aar) - aar));
+
+// Hva en tegnet flate vil gjøre, før den brukes: { bestand, nye, endres, daa }.
+export function forhandsvisFlate(ut, fordeling, { type, aar, minDaa = MIN_DAA }) {
+  const ider = new Set(ut.ider); const r = { bestand: 0, nye: 0, endres: 0, daa: 0 };
+  for (const f of fordeling) { if (!taMed(f, minDaa)) continue; r.bestand++; r.daa += f.daa; if (kandidater(f.b, type, aar, ider).length) r.endres++; else r.nye++; }
+  return r;
+}
+
+// Setter flaten på ett tiltak. Dekker den (nesten) hele bestandet, gjelder tiltaket hele bestandet igjen.
+export function settFlate(t, { geometri, daa, andel }, { heltAndel = 0.98, idag = new Date().toISOString().slice(0, 10) } = {}) {
+  if (!geometri || andel >= heltAndel) { delete t.dekning; delete t.arealDaa; if (geometri) t.helt = true; else delete t.helt; }
+  else { t.dekning = geometri; t.arealDaa = Math.round(daa * 100) / 100; t.helt = false; }
+  t.endret = idag;
+  return t;
+}
+
+// Tegnet flate fordelt på bestandene ([{ b, daa, andel, geometri }] fra fordelPaaBestand i sporlogg.js). I hvert bestand
+// får et planlagt tiltak av samme type innen ± 2 år flaten og det valgte året – helst ett som alt ligger i bøtta, ellers
+// det med nærmeste år. Finnes ingen, lages et nytt tiltak. Alle legges i bøtta. Gir { antall, nye, endret, daa, tekst }.
+export function leggFlateIBotte(ut, fordeling, { type, aar, nyId, minDaa = MIN_DAA, heltAndel = HELT_ANDEL, idag = new Date().toISOString().slice(0, 10) }) {
+  const ider = new Set(ut.ider); let nye = 0; let endret = 0; let daa = 0; const nr = [];
+  for (const f of fordeling) {
+    if (!taMed(f, minDaa)) continue;
+    const b = f.b; b.tiltak = b.tiltak || [];
+    let t = kandidater(b, type, aar, ider)[0];
+    if (t) endret++;
+    else { t = { id: nyId('t'), type, aar, prioritet: 2, status: 'planlagt', kilde: 'manuell', kommentar: '' }; b.tiltak.push(t); nye++; }
+    t.aar = aar; settFlate(t, f, { heltAndel, idag });
+    ider.add(t.id); daa += t.arealDaa ?? b.areal ?? f.daa; nr.push(b.nr);
+  }
+  ut.ider = [...ider]; ut.endret = idag;
+  const antall = nye + endret; const k = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const tekst = antall ? `${TILTAKSTYPER[type]?.navn || type} på ${k(daa)} daa i ${antall} bestand (${nr.slice(0, 8).join(', ')}${nr.length > 8 ? ' …' : ''})${nye ? ` – ${nye} nye tiltak` : ''}${endret ? `${nye ? ',' : ' –'} ${endret} fikk ny flate` : ''}. Lagt i «${ut.navn}».`
+    : 'Flaten dekker ingen bestand.';
+  return { antall, nye, endret, daa, tekst };
+}
