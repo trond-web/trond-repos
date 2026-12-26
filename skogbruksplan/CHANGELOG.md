@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.108.0 – 🪣 Utvalgsbøtta i SkogIQ Felt (2026-12-26)
+
+*Nytt.* Utvalgsbøtta finnes nå også i feltløsningen. Trykk på bøtteknappen ved kartet eller gå til Mer › Utvalgsbøtte, slå på «Plukk i kartet» og trykk på bestandene. Du får de samme summene for volum, treslag, hogstklasse og verdi, og kan lage oppdrag, legge inn tiltak, kopiere som tekst og laste ned CSV. Utvalgene er de samme som i fullversjonen.
+
 ## 2.107.0 – 📋 Lag oppdrag fra utvalgsbøtta (2026-12-26)
 
 *Nytt.* Under «Tiltak og oppdrag» i utvalgsbøtta kan du nå lage et oppdrag for alle bestandene i utvalget, eller legge dem til et oppdrag som allerede er i gang. Tiltak som er planlagt fra før, brukes; der det mangler, lages et nytt tiltak for hele bestandet i valgt år. Miljøfigurer holdes utenfor hogstoppdrag, og bestand som allerede ligger i et aktivt oppdrag, hoppes over.

@@ -11,8 +11,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const pst = (del, hel) => (hel ? Math.round((100 * del) / hel) : 0);
 const TS_FARGE = { G: 'var(--ts-g)', F: 'var(--ts-f)', L: 'var(--ts-l)' };
 
-export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart, lastNed, filnavn, velgBestand, visFane, apneOppdrag }) {
-  const panel = document.querySelector('#utvalgPanel');
+// rot: et element som alltid finnes (hendelser delegeres dit); panelSel: selektor for panelet (kan tegnes på nytt, f.eks.
+// i arket i SkogIQ Felt). erSynlig: om utvalget skal markeres i kartet når plukking er av.
+export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart, lastNed, filnavn, velgBestand, visFane, apneOppdrag, rot = document, panelSel = '#utvalgPanel', erSynlig = null, vedPlukk = null }) {
+  const finnPanel = () => document.querySelector(panelSel);
   let plukk = false; let synlig = false;
   let valgtType = 'sluttavvirkning'; let valgtAar = iAar; let valgtMaal = ''; let apenTiltak = false;
   const aktiveOppdrag = () => (S().oppdrag || []).filter((o) => AKTIVE_STATUS.includes(o.status));
@@ -24,7 +26,7 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
   function settPlukk(paa) {
     plukk = !!paa;
     if (plukk && !aktivtUtvalg(S())) nyttUtvalg(S());
-    tegn(); oppdaterKart();
+    tegn(); oppdaterKart(); vedPlukk?.(plukk);
     if (plukk) melding('Trykk på bestand i kartet for å legge dem i utvalget. Trykk igjen for å ta dem ut.', 4500);
   }
 
@@ -80,7 +82,8 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
   }
 
   function tegn() {
-    if (!panel) return;
+    const panel = finnPanel();
+    if (!panel) { tegnFlyt(aktivtUtvalg(S()), (() => { const l = bestandI(S(), aktivtUtvalg(S())); return l.length ? oppsummer(l, { inn: inn(), iAar }) : null; })()); return; }
     const P = S(); const u = sikreUtvalg(P); const ut = aktivtUtvalg(P);
     const liste = bestandI(P, ut);
     const s = liste.length ? oppsummer(liste, { inn: inn(), iAar }) : null;
@@ -104,7 +107,7 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
   function tegnFlyt(ut, s) {
     flyt.hidden = !plukk || !ut;
     if (flyt.hidden) return;
-    flyt.innerHTML = `🪣 <b>${esc(ut.navn)}</b>: ${s ? `${s.antall} bestand · ${fmt(s.areal, 1)} daa · ${fmt(s.fram)} m³` : 'tomt – trykk på bestand'} <button type="button" class="knapp liten" data-utv="ferdig">Ferdig</button>`;
+    flyt.innerHTML = `<span class="utvalg-flyt-tekst">🪣 <b>${esc(ut.navn)}</b>: ${s ? `${s.antall} bestand · ${fmt(s.areal, 1)} daa · ${fmt(s.fram)} m³` : 'tomt – trykk på bestand'}</span> <button type="button" class="knapp liten" data-utv="ferdig">Ferdig</button>`;
   }
   flyt.addEventListener('click', (e) => { if (e.target.closest('[data-utv="ferdig"]')) { settPlukk(false); visFane('bestand'); } });
 
@@ -131,8 +134,10 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
     w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
 
-  panel?.addEventListener('toggle', (e) => { if (e.target.classList?.contains('utvalg-tiltak')) apenTiltak = e.target.open; }, true);
-  panel?.addEventListener('change', (e) => {
+  const iPanel = (e) => !!e.target.closest?.(panelSel);
+  rot.addEventListener('toggle', (e) => { if (iPanel(e) && e.target.classList?.contains('utvalg-tiltak')) apenTiltak = e.target.open; }, true);
+  rot.addEventListener('change', (e) => {
+    if (!iPanel(e)) return; const panel = finnPanel();
     const felt = e.target.dataset?.utvFelt;
     if (felt === 'type') { valgtType = e.target.value; const m = aktiveOppdrag().find((o) => o.id === valgtMaal); if (m && m.type !== valgtType) { valgtMaal = ''; panel.querySelector('[data-utv-felt="maal"]').value = ''; } return; }
     if (felt === 'aar') { valgtAar = Number(e.target.value) || iAar; return; }
@@ -140,7 +145,8 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
     const f = e.target.closest('[data-utv-felt="aktiv"]'); if (!f) return;
     sikreUtvalg(S()).aktiv = f.value; lagre(); tegn();
   });
-  panel?.addEventListener('click', async (e) => {
+  rot.addEventListener('click', async (e) => {
+    if (!iPanel(e)) return; const panel = finnPanel();
     const k = e.target.closest('[data-utv]'); if (!k) return;
     const h = k.dataset.utv; const P = S(); const ut = aktivtUtvalg(P);
     if (h === 'nytt') { const navn = prompt('Navn på utvalget:', `Utvalg ${sikreUtvalg(P).liste.length + 1}`); if (navn === null) return; nyttUtvalg(P, navn); lagre(); tegn(); return; }
@@ -198,7 +204,7 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
     settPlukk,
     // Synlig: Bestand-fanen er åpen – utvalget markeres da i kartet.
     settSynlig(v) { synlig = !!v; },
-    markert(id) { const ut = (plukk || synlig) && aktivtUtvalg(S()); return !!ut && ut.ider.includes(id); },
+    markert(id) { const ut = (plukk || synlig || erSynlig?.()) && aktivtUtvalg(S()); return !!ut && ut.ider.includes(id); },
     erMed(id) { const ut = aktivtUtvalg(S()); return !!ut && ut.ider.includes(id); },
     harAktivt: () => !!aktivtUtvalg(S()),
     // Trykk på et bestand i kartet mens plukking er på. Gir true når trykket er brukt.
