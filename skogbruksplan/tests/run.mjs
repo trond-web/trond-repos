@@ -615,6 +615,20 @@ test('Utvalgsbøtte: navngitte utvalg, summer per treslag, hogstklasse og verdi,
   U.settMange(ut, ['a', 'b', 'c'], true); assert.equal(U.bestandI(S, ut).length, 3); U.settMange(ut, ['c'], false); assert.equal(U.bestandI(S, ut).length, 2);
   const csv = U.somCsv(liste, { inn, iAar: 2026 }).split('\n'); assert.equal(csv.length, 4); assert.match(csv[0], /Bestand;Teig;Areal daa/); assert.match(csv[3], /^Sum;;30;/);
   assert.match(U.somTekst(ut, liste, s, { eiendom: 'Test', iAar: 2026 }), /Hogst vinter 2027 – Test\n2 bestand, 30,0 daa[\s\S]*Gran 180 m³ \(36 %\)/);
+  // Oppdrag fra utvalget: planlagt tiltak gjenbrukes, nytt lages der det mangler, miljøfigur og opptatt hoppes over
+  const O = await import('../js/oppdrag.js');
+  S.oppdrag = []; S.bestand.push(best('m', 280600, 6680000, { miljo: true }), best('o', 280800, 6680000));
+  S.bestand[0].tiltak = [{ id: 'ta', type: 'sluttavvirkning', aar: 2028, status: 'planlagt' }];
+  S.bestand[4].tiltak = [{ id: 'to', type: 'sluttavvirkning', aar: 2027, status: 'planlagt', oppdragId: 'o0' }]; S.oppdrag.push({ id: 'o0', nr: 'O-2026-01', status: 'bestilt', type: 'sluttavvirkning', linjer: [] });
+  const plan = U.planleggOppdrag(S, S.bestand, 'sluttavvirkning', { aar: 2027 });
+  assert.deepEqual([plan.bruk.length, plan.nye.length, plan.miljo.length, plan.opptatt.length], [1, 2, 1, 1]);
+  assert.equal((S.bestand[1].tiltak || []).length, 0, 'planlegging endrer ingenting');
+  const valgte = U.utforOppdragsplan(plan, { nyId: (p) => `${p}${Math.random()}`, navn: 'Vinter' });
+  const r = O.lagOppdrag(S, valgte, { nyId: (p) => `${p}x`, iAar: 2026 });
+  assert.equal(r.oppdrag.length, 1); assert.equal(r.oppdrag[0].linjer.length, 3);
+  assert.equal(S.bestand[0].tiltak.length, 1, 'gjenbruker planlagt tiltak'); assert.equal(S.bestand[1].tiltak[0].aar, 2027);
+  assert.ok(valgte.every((v) => v.tiltak.oppdragId === r.oppdrag[0].id));
+  assert.equal(U.planleggOppdrag(S, S.bestand, 'markberedning').miljo.length, 0, 'miljøfigur stoppes bare for hogst');
   U.slettUtvalg(S, ut.id); assert.equal(U.aktivtUtvalg(S), null);
 });
 

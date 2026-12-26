@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.107.0 – 📋 Lag oppdrag fra utvalgsbøtta (2026-12-26)
+
+*Nytt.* Under «Tiltak og oppdrag» i utvalgsbøtta kan du nå lage et oppdrag for alle bestandene i utvalget, eller legge dem til et oppdrag som allerede er i gang. Tiltak som er planlagt fra før, brukes; der det mangler, lages et nytt tiltak for hele bestandet i valgt år. Miljøfigurer holdes utenfor hogstoppdrag, og bestand som allerede ligger i et aktivt oppdrag, hoppes over.
+
 ## 2.106.0 – 🪣 Utvalgsbøtte for bestand (2026-12-26)
 
 *Nytt.* I Bestand-fanen kan du samle bestand i navngitte utvalg, f.eks. «Hogst vinter 2027». Slå på «Plukk i kartet» og trykk på bestandene, eller kryss av i bestandstabellen. Utvalget summeres på areal, volum (også skrevet fram til i år), m³/daa, volum per treslag, hogstklasse, bonitet, middelalder og verdi. Det kan lastes ned som Excel/CSV, kopieres som tekst, skrives ut med kart, og du kan legge inn samme tiltak for alle bestandene. Utvalgene lagres i planen.

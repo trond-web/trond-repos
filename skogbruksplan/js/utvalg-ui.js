@@ -1,5 +1,6 @@
 // Utvalgsbøtte i Bestand-fanen: plukk bestand i kartet eller tabellen, se summer og bruk utvalget videre.
-import { sikreUtvalg, aktivtUtvalg, nyttUtvalg, slettUtvalg, veksle, settMange, bestandI, oppsummer, somTekst, somCsv, TRESLAG, TRESLAG_NAVN } from './utvalg.js';
+import { sikreUtvalg, aktivtUtvalg, nyttUtvalg, slettUtvalg, veksle, settMange, bestandI, oppsummer, somTekst, somCsv, planleggOppdrag, utforOppdragsplan, TRESLAG, TRESLAG_NAVN } from './utvalg.js';
+import { lagOppdrag, leggTil, OPPDRAGSTYPER, AKTIVE_STATUS, OPPDRAGSSTATUS } from './oppdrag.js';
 import { HOGSTKLASSER, HK_ROMERTALL, TILTAKSTYPER, nyId } from './model.js';
 import { svgKart } from './rapporter.js';
 import { aktiverUtskrift } from './utskrift.js';
@@ -10,9 +11,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const pst = (del, hel) => (hel ? Math.round((100 * del) / hel) : 0);
 const TS_FARGE = { G: 'var(--ts-g)', F: 'var(--ts-f)', L: 'var(--ts-l)' };
 
-export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart, lastNed, filnavn, velgBestand, visFane }) {
+export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart, lastNed, filnavn, velgBestand, visFane, apneOppdrag }) {
   const panel = document.querySelector('#utvalgPanel');
   let plukk = false; let synlig = false;
+  let valgtType = 'sluttavvirkning'; let valgtAar = iAar; let valgtMaal = ''; let apenTiltak = false;
+  const aktiveOppdrag = () => (S().oppdrag || []).filter((o) => AKTIVE_STATUS.includes(o.status));
   const flyt = document.createElement('div'); flyt.className = 'utvalg-flyt'; flyt.hidden = true; document.body.appendChild(flyt);
 
   const S = () => hentPlan();
@@ -62,13 +65,17 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
         <button type="button" class="knapp liten" data-utv="kopier">📋 Kopier som tekst</button>
         <button type="button" class="knapp liten" data-utv="skriv">🖨 Skriv ut / PDF</button>
       </div>
-      <details class="utvalg-tiltak"><summary>Legg inn tiltak for alle ${s.antall} bestand</summary>
+      <details class="utvalg-tiltak" ${apenTiltak ? 'open' : ''}><summary>Tiltak og oppdrag for alle ${s.antall} bestand</summary>
         <div class="knapperad">
-          <select data-utv-felt="type" aria-label="Tiltak">${Object.entries(TILTAKSTYPER).map(([k, t]) => `<option value="${k}">${esc(t.navn)}</option>`).join('')}</select>
-          <input type="number" data-utv-felt="aar" value="${iAar}" min="${iAar - 5}" max="${iAar + 30}" aria-label="År" style="width:90px">
-          <button type="button" class="knapp liten primar" data-utv="tiltak">Legg inn</button>
+          <select data-utv-felt="type" aria-label="Tiltak">${Object.entries(TILTAKSTYPER).map(([k, t]) => `<option value="${k}" ${k === valgtType ? 'selected' : ''}>${esc(t.navn)}</option>`).join('')}</select>
+          <input type="number" data-utv-felt="aar" value="${valgtAar}" min="${iAar - 5}" max="${iAar + 30}" aria-label="År" style="width:90px">
         </div>
-        <p class="hint">Bestand som allerede har samme tiltak samme år, hoppes over.</p>
+        <div class="knapperad">
+          <button type="button" class="knapp liten" data-utv="tiltak">Legg inn tiltak</button>
+          <select data-utv-felt="maal" aria-label="Oppdrag"><option value="">Nytt oppdrag</option>${aktiveOppdrag().map((o) => `<option value="${esc(o.id)}" data-type="${esc(o.type)}" ${o.id === valgtMaal ? 'selected' : ''}>Legg til i ${esc(o.nr)} ${esc(o.tittel || '')} (${esc(OPPDRAGSSTATUS[o.status]?.navn || o.status)})</option>`).join('')}</select>
+          <button type="button" class="knapp liten primar" data-utv="oppdrag">📋 Lag oppdrag</button>
+        </div>
+        <p class="hint">Oppdraget bruker tiltak av typen som allerede er planlagt i bestandene, og lager nye for hele bestandet i valgt år der det mangler. Miljøfigurer holdes utenfor hogstoppdrag, og tiltak som allerede ligger i et aktivt oppdrag, hoppes over.</p>
       </details>`;
   }
 
@@ -124,7 +131,12 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
     w.document.close(); aktiverUtskrift(w, { ms: 400 });
   }
 
+  panel?.addEventListener('toggle', (e) => { if (e.target.classList?.contains('utvalg-tiltak')) apenTiltak = e.target.open; }, true);
   panel?.addEventListener('change', (e) => {
+    const felt = e.target.dataset?.utvFelt;
+    if (felt === 'type') { valgtType = e.target.value; const m = aktiveOppdrag().find((o) => o.id === valgtMaal); if (m && m.type !== valgtType) { valgtMaal = ''; panel.querySelector('[data-utv-felt="maal"]').value = ''; } return; }
+    if (felt === 'aar') { valgtAar = Number(e.target.value) || iAar; return; }
+    if (felt === 'maal') { valgtMaal = e.target.value; const o = aktiveOppdrag().find((x) => x.id === valgtMaal); if (o && TILTAKSTYPER[o.type]) { valgtType = o.type; panel.querySelector('[data-utv-felt="type"]').value = o.type; } return; }
     const f = e.target.closest('[data-utv-felt="aktiv"]'); if (!f) return;
     sikreUtvalg(S()).aktiv = f.value; lagre(); tegn();
   });
@@ -149,8 +161,29 @@ export function lagUtvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart
       return;
     }
     if (h === 'skriv') { skrivUt(ut, liste, s); return; }
+    if (h === 'oppdrag') {
+      const type = valgtType; const aar = valgtAar; const maal = aktiveOppdrag().find((o) => o.id === valgtMaal) || null;
+      if (maal && maal.type !== type) { melding(`Oppdrag ${maal.nr} gjelder ${OPPDRAGSTYPER[maal.type]?.navn || maal.type}.`); return; }
+      const plan = planleggOppdrag(P, liste, type, { aar });
+      const antall = plan.bruk.length + plan.nye.length;
+      const merk = [plan.miljo.length ? `${plan.miljo.length} miljøfigur(er) holdes utenfor` : '', plan.opptatt.length ? `${plan.opptatt.length} bestand ligger allerede i et aktivt oppdrag` : ''].filter(Boolean).join(', ');
+      if (!antall) { melding(`Ingen bestand kan tas med${merk ? `: ${merk}` : ''}.`); return; }
+      const navnT = TILTAKSTYPER[type]?.navn || type;
+      if (!confirm(`${maal ? `Legge ${antall} bestand til oppdrag ${maal.nr}` : `Lage oppdrag om ${navnT.toLowerCase()} for ${antall} bestand`}?\n\n${plan.bruk.length} bruker tiltak som er planlagt fra før${plan.nye.length ? `, ${plan.nye.length} får nytt tiltak i ${aar}` : ''}.${merk ? `\n${merk[0].toUpperCase()}${merk.slice(1)}.` : ''}`)) return;
+      const valgte = utforOppdragsplan(plan, { navn: ut.navn });
+      if (maal) {
+        const n = leggTil(P, maal, valgte); lagre(); tegn(); apneOppdrag(maal.id);
+        melding(`${n} bestand lagt til i oppdrag ${maal.nr}.`); return;
+      }
+      const r = lagOppdrag(P, valgte, { nyId, iAar });
+      for (const o of r.oppdrag) if (r.oppdrag.length === 1) o.tittel = `${ut.navn} – ${o.tittel}`;
+      lagre(); tegn();
+      if (r.oppdrag[0]) apneOppdrag(r.oppdrag[0].id);
+      melding(`Oppdrag ${r.oppdrag.map((o) => o.nr).join(', ')} er laget med ${antall} bestand.${merk ? ` ${merk[0].toUpperCase()}${merk.slice(1)}.` : ''}`, 6000);
+      return;
+    }
     if (h === 'tiltak') {
-      const type = panel.querySelector('[data-utv-felt="type"]').value; const aar = Number(panel.querySelector('[data-utv-felt="aar"]').value) || iAar;
+      const type = valgtType; const aar = valgtAar;
       const nye = liste.filter((b) => !(b.tiltak || []).some((t) => t.type === type && t.aar === aar));
       if (!nye.length) { melding('Alle bestandene har allerede dette tiltaket dette året.'); return; }
       if (!confirm(`Legge inn ${TILTAKSTYPER[type].navn.toLowerCase()} i ${aar} for ${nye.length} bestand?`)) return;
