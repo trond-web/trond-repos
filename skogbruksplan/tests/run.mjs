@@ -666,6 +666,20 @@ test('Tiltaksbøtte: plukk tiltak, summer per type, år og treslag, skogfond og 
   assert.equal(T.flyttAar(liste, 2030), 3, 'utførte flyttes ikke');
   const csv = T.somCsv(liste, { inn, iAar: 2026 }).split('\n'); assert.equal(csv.length, 6); assert.match(csv[0], /^\ufeffÅr;Bestand;Tiltak/);
   assert.match(T.somTekst(ut, liste, s), /Vinter\n4 tiltak i 3 bestand/);
+  // Delflater: tegnet flate over to bestand. Bestand b har ungskogpleie (får flaten), a får nytt tiltak.
+  const geo = { type: 'MultiPolygon', coordinates: [] }; let n = 0; const nyIdT = (p) => `${p}x${++n}`;
+  const ut2 = T.nyttUtvalg(S, 'Delflater');
+  const r = T.leggFlateIBotte(ut2, [{ b: S.bestand[0], daa: 4, andel: 0.4, geometri: geo }, { b: S.bestand[1], daa: 19.5, andel: 0.975, geometri: geo }, { b: S.bestand[2], daa: 0.05, andel: 0.01, geometri: geo }], { type: 'ungskogpleie', aar: 2029, nyId: nyIdT, idag: '2026-12-26' }); // u2 ligger i 2030 – innen ± 2 år
+  assert.equal(r.antall, 2); assert.equal(r.nye, 1); assert.equal(r.endret, 1, 'eksisterende planlagt tiltak av samme type får flaten');
+  const ny = S.bestand[0].tiltak.find((t) => t.id === 'tx1'); assert.equal(ny.arealDaa, 4); assert.equal(ny.dekning, geo); assert.equal(ny.type, 'ungskogpleie');
+  assert.equal(S.bestand[1].tiltak.find((t) => t.id === 'u2').dekning, undefined, 'over 95 % gjelder hele bestandet');
+  assert.equal(S.bestand[1].tiltak.find((t) => t.id === 'u2').aar, 2029, 'får det valgte året');
+  assert.equal(T.forhandsvisFlate(ut2, [{ b: S.bestand[1], daa: 5, andel: 0.25 }], { type: 'ungskogpleie', aar: 2040 }).nye, 1, 'langt unna i tid gir nytt tiltak');
+  assert.deepEqual(ut2.ider.sort(), ['tx1', 'u2']); assert.match(r.tekst, /1 nye tiltak, 1 fikk ny flate/);
+  assert.equal(Math.round(T.oppsummer(T.tiltakI(S, ut2), { inn, iAar: 2026 }).perType.ungskogpleie.areal * 10), 240, '4 daa + hele bestand b (20 daa)');
+  T.settFlate(ny, { geometri: geo, daa: 2.345, andel: 0.2 }); assert.equal(ny.arealDaa, 2.35);
+  assert.deepEqual(T.forhandsvisFlate(ut2, [{ b: S.bestand[0], daa: 3, andel: 0.3 }, { b: S.bestand[2], daa: 0.2, andel: 0.04 }], { type: 'planting', aar: 2029 }), { bestand: 1, nye: 0, endres: 1, daa: 3 }, 'kantbit tas ikke med');
+  T.settFlate(ny, { geometri: null }); assert.equal(ny.dekning, undefined); assert.equal(ny.arealDaa, undefined);
 });
 
 test('PEFC: minstealder for sluttavvirkning (K15)', () => {

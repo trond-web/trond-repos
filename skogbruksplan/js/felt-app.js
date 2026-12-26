@@ -48,6 +48,7 @@ import { overlapper } from './pefc.js';
 import { misFigurer, misKartlag } from './miljokart.js';
 import { lagUtvalgUi, UTVALG_FARGE } from './utvalg-ui.js';
 import { lagTiltaksutvalgUi, TILTAKSUTVALG_FARGE } from './tiltaksutvalg-ui.js';
+import { settFlate as settTiltaksflate } from './tiltaksutvalg.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, erForTomt } from './sky.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -237,7 +238,8 @@ function initKart() {
 function stil(b) {
   const h = hk(b); const valgt = b.id === valgtId; const fly = lagNavn === 'flyfoto'; const ut = uthevOppdrag.has(b.id); const kand = !ut && kandidatOppdrag.has(b.id);
   if (!valgt && !ut && !kand && utvalgFelt?.markert(b.id)) return { color: UTVALG_FARGE, weight: 3, dashArray: null, opacity: 1, fillColor: UTVALG_FARGE, fillOpacity: 0.5 };
-  if (!valgt && !ut && !kand && tiltaksutvalgFelt?.markert(b)) return { color: TILTAKSUTVALG_FARGE, weight: 3, dashArray: null, opacity: 1, fillColor: TILTAKSUTVALG_FARGE, fillOpacity: 0.5 };
+  const tum = !valgt && !ut && !kand && tiltaksutvalgFelt?.markert(b);
+  if (tum) return { color: TILTAKSUTVALG_FARGE, weight: 3, dashArray: tum === 'del' ? '5 4' : null, opacity: 1, fillColor: TILTAKSUTVALG_FARGE, fillOpacity: tum === 'del' ? 0.1 : 0.5 };
   if (!valgt && !ut && !kand && uthevSok.has(b.id)) return { color: '#e5007d', weight: 3, dashArray: null, opacity: 1, fillColor: '#e5007d', fillOpacity: 0.4 };
   return { color: valgt ? '#ffd400' : ut || kand ? '#ff6a00' : fly ? '#f5f06a' : '#1b1c19', weight: valgt ? 4 : ut ? 3.5 : kand ? 2.5 : fly ? 1.6 : 1.1, dashArray: kand ? '6 5' : null, opacity: 0.95, fillColor: ut ? '#ff6a00' : h ? HK_FARGER[h - 1] : '#999', fillOpacity: ut ? 0.45 : fly ? 0.25 : h ? (lagNavn === 'ok' ? 0.5 : 0.8) : 0.1 };
 }
@@ -614,16 +616,20 @@ async function tegnOppdragsflate(tittel) {
   return r ? (r.geometri ? fordelPaaBestand(mpTilUtm(r.geometri), P.bestand, r.PC) : []) : null;
 }
 // Tegn (eller endre) en flate klippet mot eiendommen. Arket skjules mens man tegner. Gir { geometri, PC } eller null.
-async function tegnFlateGeo(tittel, { start = null } = {}) {
+// Med bestand: flaten klippes mot det ene bestandet, og vedFerdig gir også { daa, andel }.
+async function tegnFlateGeo(tittel, { start = null, bestand = null } = {}) {
   let PC; try { PC = await lastPC(); } catch (e) { melding(e.message, 6000); return null; }
-  const deler = P.bestand.filter((b) => b.geometri).map((b) => mpTilUtm(b.geometri));
-  let omriss; try { omriss = P.eiendom?.grense ? mpTilUtm(P.eiendom.grense) : PC.union(...deler); } catch { omriss = deler.flat(); }
+  let omriss = null;
+  if (!bestand) {
+    const deler = P.bestand.filter((b) => b.geometri).map((b) => mpTilUtm(b.geometri));
+    try { omriss = P.eiendom?.grense ? mpTilUtm(P.eiendom.grense) : PC.union(...deler); } catch { omriss = deler.flat(); }
+  }
   $('#ark').hidden = true; document.body.classList.add('flate-aktiv');
   return new Promise((ferdig) => {
     const slutt = (svar) => { flate = null; document.body.classList.remove('flate-aktiv'); $('#ark').hidden = false; ferdig(svar); };
     flate = startFlateRedigering({
-      L, kart, PC, start, bestand: { geometri: { type: 'MultiPolygon', coordinates: mpTilGeo(omriss) } }, tittel, plassering: 'felt', omrade: 'eiendommen', startTegning: !start, zoom: !!start,
-      vedFerdig: ({ geometri }) => slutt({ geometri, PC }),
+      L, kart, PC, start, bestand: bestand || { geometri: { type: 'MultiPolygon', coordinates: mpTilGeo(omriss) } }, tittel, plassering: 'felt', omrade: bestand ? 'bestandet' : 'eiendommen', startTegning: !start, zoom: !!start || !!bestand,
+      vedFerdig: ({ geometri, daa, andel }) => slutt({ geometri, daa, andel, PC }),
       vedAvbryt: () => slutt(null),
     });
   });
@@ -1187,6 +1193,12 @@ async function start() {
     lastNed: (navn, innhold, type) => { const url = URL.createObjectURL(new Blob([innhold], { type })); const a = document.createElement('a'); a.href = url; a.download = navn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000); },
     filnavn: (n) => `${(P?.eiendom?.navn || 'skogbruksplan').toLowerCase().replace(/[^a-z0-9æøå]+/g, '-')}-${n}`,
     visBestand: (id) => visBestand(id, { zoom: true }), visPanel: () => visTiltaksbotte(),
+    tegnFlate: ({ tittel }) => tegnFlateGeo(tittel),
+    endreFlate: async (b, t) => {
+      const r = await tegnFlateGeo(`${TILTAKSTYPER[t.type]?.navn || ''} i ${b.nr}`, { start: t.dekning || null, bestand: b }); if (!r) return;
+      settTiltaksflate(t, r); lagrePlanen(); oppdaterStiler(); tegnTiltaksflater();
+      melding(t.dekning ? `Flaten er ${fmt(t.arealDaa, 1)} daa av ${fmt(b.areal, 1)} daa.` : 'Tiltaket gjelder hele bestandet.');
+    },
     apneOppdrag: (id) => { settVisning('oppdrag', false); oppdrag.visOppdrag(id, { zoom: true }); },
     vedPlukk: (paa) => { if (paa) { if (utvalgFelt?.plukker()) utvalgFelt.settPlukk(false); lukkArk(); } },
     rot: $('#ark'), panelSel: '#feltTiltaksutvalg', erSynlig: () => !$('#ark').hidden && !!$('#feltTiltaksutvalg'),

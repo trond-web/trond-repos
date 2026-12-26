@@ -1,6 +1,7 @@
 // Tiltaksbøtte i Tiltak › Tiltaksplan (og i SkogIQ Felt): plukk tiltak i listen eller i kartet, se summer og bruk
 // utvalget videre. Samme oppbygning som bestandsbøtta (utvalg-ui.js).
-import { sikre, aktivtUtvalg, nyttUtvalg, slettUtvalg, tiltakI, trykkBestand, oppsummer, flyttAar, markerUtfort, tilOppdrag, somTekst, somCsv } from './tiltaksutvalg.js';
+import { sikre, aktivtUtvalg, nyttUtvalg, slettUtvalg, tiltakI, trykkBestand, oppsummer, flyttAar, markerUtfort, tilOppdrag, somTekst, somCsv, leggFlateIBotte, forhandsvisFlate } from './tiltaksutvalg.js';
+import { fordelPaaBestand, mpTilUtm } from './sporlogg.js';
 import { veksle, settMange, TRESLAG, TRESLAG_NAVN } from './utvalg.js';
 import { TILTAKSTYPER, HOGSTTYPER } from './model.js';
 import { lagOppdrag, leggTil, AKTIVE_STATUS, OPPDRAGSSTATUS, OPPDRAGSTYPER } from './oppdrag.js';
@@ -15,8 +16,9 @@ const TS_FARGE = { G: 'var(--ts-g)', F: 'var(--ts-f)', L: 'var(--ts-l)' };
 const typeNavn = (ty) => TILTAKSTYPER[ty]?.navn || ty;
 const kr = (v) => `${v < 0 ? '−' : ''}${fmt(Math.abs(v))} kr`;
 
-export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart, lastNed, filnavn, visBestand, apneOppdrag, visPanel, filterType = () => '', nyId, rot = document, panelSel = '#tiltaksutvalgPanel', erSynlig = null, vedPlukk = null }) {
+export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppdaterKart, lastNed, filnavn, visBestand, apneOppdrag, visPanel, filterType = () => '', nyId, tegnFlate = null, endreFlate = null, rot = document, panelSel = '#tiltaksutvalgPanel', erSynlig = null, vedPlukk = null }) {
   let plukk = false; let synlig = false; let apenEndre = false; let maal = ''; let nyttAar = iAar + 1;
+  let skjema = false; let flateType = ''; let flateAar = iAar; let tegner = false;
   const S = () => hentPlan();
   const finnPanel = () => document.querySelector(panelSel);
   const flyt = document.createElement('div'); flyt.className = 'utvalg-flyt tiltak'; flyt.hidden = true; document.body.appendChild(flyt);
@@ -59,7 +61,7 @@ export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppda
       </tbody></table>
       <p class="hint">Anslag med planens priser og kostnader (Innstillinger). ${s.skogfond && s.kostnad ? 'Skogfondet kan brukes til å dekke kulturtiltakene med skattefordel. ' : ''}Tilskudd avgjøres av kommunen etter søknad.</p>
       <h4>Tiltak i bøtta</h4>
-      <div class="utvalg-brikker">${liste.map(({ b, t }) => `<span class="utvalg-brikke tiltak${t.status === 'utfort' ? ' utfort' : ''}"><button type="button" class="lenkeknapp" data-tutv="vis" data-id="${esc(b.id)}">${t.status === 'utfort' ? '✓ ' : ''}${t.aar} ${esc(typeNavn(t.type))} ${esc(b.nr)}</button><button type="button" class="lenkeknapp" data-tutv="fjern" data-id="${esc(t.id)}" title="Ta ut av bøtta" aria-label="Ta ut">×</button></span>`).join('')}</div>
+      <div class="utvalg-brikker">${liste.map(({ b, t }) => `<span class="utvalg-brikke tiltak${t.status === 'utfort' ? ' utfort' : ''}"><button type="button" class="lenkeknapp" data-tutv="vis" data-id="${esc(b.id)}">${t.status === 'utfort' ? '✓ ' : ''}${t.aar} ${esc(typeNavn(t.type))} ${esc(b.nr)}${t.dekning ? ` <span class="tutv-del" title="Tiltaket dekker en del av bestandet">◐ ${fmt(t.arealDaa ?? 0, 1)} av ${fmt(b.areal ?? 0, 1)} daa</span>` : ''}</button>${endreFlate && t.status !== 'utfort' ? `<button type="button" class="lenkeknapp" data-tutv="flate" data-b="${esc(b.id)}" data-id="${esc(t.id)}" title="${t.dekning ? 'Endre flaten i kartet' : 'Tegn flate i kartet – når tiltaket bare gjelder en del av bestandet'}" aria-label="${t.dekning ? 'Endre flate' : 'Tegn flate'}">✎</button>` : ''}<button type="button" class="lenkeknapp" data-tutv="fjern" data-id="${esc(t.id)}" title="Ta ut av bøtta" aria-label="Ta ut">×</button></span>`).join('')}</div>
       <div class="knapperad">
         <button type="button" class="knapp liten" data-tutv="csv">⬇ Excel/CSV</button>
         <button type="button" class="knapp liten" data-tutv="kopier">📋 Kopier som tekst</button>
@@ -79,6 +81,18 @@ export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppda
       </details>`;
   }
 
+  function skjemaHtml() {
+    const ty = flateType || filterType() || 'sluttavvirkning';
+    return `<div class="tutv-skjema">
+      <div class="knapperad">
+        <select data-tutv-felt="ftype" aria-label="Tiltakstype">${Object.entries(TILTAKSTYPER).map(([k, v]) => `<option value="${esc(k)}" ${k === ty ? 'selected' : ''}>${esc(v.navn)}</option>`).join('')}</select>
+        <input type="number" data-tutv-felt="faar" value="${flateAar}" min="${iAar - 5}" max="${iAar + 40}" aria-label="År" style="width:90px">
+        <button type="button" class="knapp liten primar" data-tutv="tegnflate" ${tegner ? 'disabled' : ''}>Tegn i kartet</button>
+      </div>
+      <p class="hint">Tegn området tiltaket skal gjelde – f.eks. bare den nedre delen av et bestand. Flaten kan gå over flere bestand; hvert bestand får sin del. Har bestandet allerede et planlagt tiltak av samme type innen to år, får det den nye flaten og året, ellers lages et nytt. Arealet, volumet og kostnaden i bøtta regnes av flaten.</p>
+    </div>`;
+  }
+
   function tegn() {
     const P = S(); const u = sikre(P); const ut = aktivtUtvalg(P);
     const liste = tiltakI(P, ut); const s = liste.length ? sum(liste) : null;
@@ -95,8 +109,10 @@ export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppda
       </div>
       ${ut ? `<div class="knapperad">
           <button type="button" class="knapp liten ${plukk ? 'primar' : ''}" data-tutv="plukk" aria-pressed="${plukk}">${plukk ? '✓ Plukker i kartet – trykk for å avslutte' : '🖱 Plukk i kartet'}</button>
+          ${tegnFlate ? `<button type="button" class="knapp liten ${skjema ? 'aktiv' : ''}" data-tutv="skjema" aria-expanded="${skjema}">✏️ Tegn tiltaksflate</button>` : ''}
           ${liste.length ? '<button type="button" class="knapp liten" data-tutv="tom">Tøm</button>' : ''}
         </div>
+        ${skjema && tegnFlate ? skjemaHtml() : ''}
         ${s ? sumHtml(liste, s) : '<p class="hint">Bøtta er tom. Kryss av tiltak i listen, eller slå på «Plukk i kartet» og trykk på bestandene – da legges tiltakene der i bøtta (bare typen i filteret, hvis du har valgt en).</p>'}`
         : '<p class="hint">Samle tiltak i en bøtte, f.eks. «Kulturarbeid 2027», og se volum, netto, kostnad, skogfond og tilskudd samlet. Flytt år, marker utført eller lag oppdrag for alle på en gang. Bøttene lagres i planen.</p>'}`;
   }
@@ -137,6 +153,8 @@ export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppda
     const felt = e.target.dataset?.tutvFelt;
     if (felt === 'aktiv') { sikre(S()).aktiv = e.target.value; lagre(); tegn(); oppdaterKart(); return; }
     if (felt === 'aar') { nyttAar = Number(e.target.value) || nyttAar; return; }
+    if (felt === 'ftype') { flateType = e.target.value; return; }
+    if (felt === 'faar') { flateAar = Number(e.target.value) || flateAar; return; }
     if (felt === 'maal') { maal = e.target.value; }
   });
   rot.addEventListener('click', async (e) => {
@@ -152,6 +170,29 @@ export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppda
     if (h === 'tom') { if (!confirm('Ta alle tiltak ut av bøtta?')) return; ut.ider = []; lagre(); tegn(); oppdaterKart(); return; }
     if (h === 'fjern') { veksle(ut, k.dataset.id); lagre(); tegn(); oppdaterKart(); return; }
     if (h === 'vis') { visBestand(k.dataset.id); return; }
+    if (h === 'skjema') { skjema = !skjema; tegn(); return; }
+    if (h === 'tegnflate' && tegnFlate && !tegner) {
+      const pan = finnPanel();
+      const type = pan?.querySelector('[data-tutv-felt="ftype"]')?.value || flateType || 'sluttavvirkning'; flateType = type;
+      const aar = Number(pan?.querySelector('[data-tutv-felt="faar"]')?.value) || flateAar; flateAar = aar;
+      if (plukk) settPlukk(false);
+      tegner = true;
+      let r = null; try { r = await tegnFlate({ tittel: `${typeNavn(type)} ${aar} – tiltaksbøtte` }); } finally { tegner = false; }
+      if (!r?.geometri) { tegn(); visPanel(); return; }
+      const P2 = S(); const ut2 = aktivtUtvalg(P2) || nyttUtvalg(P2);
+      const ford = fordelPaaBestand(mpTilUtm(r.geometri), P2.bestand, r.PC);
+      const fv = forhandsvisFlate(ut2, ford, { type, aar });
+      if (!fv.bestand) { melding('Flaten dekker ingen bestand.'); tegn(); visPanel(); return; }
+      const deler = [fv.nye ? `${fv.nye} nye tiltak lages` : '', fv.endres ? `${fv.endres} planlagte tiltak av samme type får den nye flaten og året ${aar}` : ''].filter(Boolean).join(', og ');
+      if (!confirm(`${typeNavn(type)} ${aar} på ${fmt(fv.daa, 1)} daa i ${fv.bestand} bestand?\n\n${deler[0].toUpperCase()}${deler.slice(1)}.`)) { tegn(); visPanel(); return; }
+      const svar = leggFlateIBotte(ut2, ford, { type, aar, nyId });
+      skjema = false; lagre(); tegn(); oppdaterKart(); visPanel(); melding(svar.tekst, 6000); return;
+    }
+    if (h === 'flate' && endreFlate) {
+      const b = P.bestand.find((x) => x.id === k.dataset.b); const t = b?.tiltak?.find((x) => x.id === k.dataset.id); if (!t) return;
+      if (plukk) settPlukk(false);
+      await endreFlate(b, t); tegn(); oppdaterKart(); visPanel(); return;
+    }
     if (!liste.length) return;
     const s = sum(liste);
     if (h === 'csv') { lastNed(filnavn(`${ut.navn.toLowerCase().replace(/[^a-z0-9æøå]+/g, '-')}.csv`), somCsv(liste, { inn: inn(), iAar }), 'text/csv'); return; }
@@ -191,7 +232,12 @@ export function lagTiltaksutvalgUi({ hentPlan, endret, melding, inn, iAar, oppda
     plukker: () => plukk,
     settSynlig(v) { synlig = !!v; },
     // Bestand med tiltak i bøtta markeres i kartet når bøtta vises eller plukking er på.
-    markert(b) { const ut = (plukk || synlig || erSynlig?.()) && aktivtUtvalg(S()); return !!ut && (b.tiltak || []).some((t) => ut.ider.includes(t.id)); },
+    // Gir 'del' når alle tiltakene i bøtta i bestandet bare dekker en del av det (da vises delflaten tydelig).
+    markert(b) {
+      const ut = (plukk || synlig || erSynlig?.()) && aktivtUtvalg(S()); if (!ut) return false;
+      const i = (b.tiltak || []).filter((t) => ut.ider.includes(t.id)); if (!i.length) return false;
+      return i.every((t) => t.dekning) ? 'del' : true;
+    },
     erMed(tid) { const ut = aktivtUtvalg(S()); return !!ut && ut.ider.includes(tid); },
     harAktivt: () => !!aktivtUtvalg(S()),
     // Avkrysningsboks for et tiltak i listen (vises når en tiltaksbøtte er aktiv).
