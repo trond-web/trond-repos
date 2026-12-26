@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.104.0 – 🦋 Rødlistede arter hentes automatisk og holdes oppdatert (2026-12-26)
+
+*Nytt.* Du trenger ikke lenger trykke «Hent artsfunn fra Artskart». Rødlistede artsfunn hentes automatisk når en plan opprettes eller åpnes, og oppdateres hver dag mens planen er åpen – og på nytt hvis eiendomsgrensen endres. Blir en ny rødlistet art registrert i Artskart i eller nær eiendommen, får du beskjed, og arten merkes 🆕 i 30 dager. Miljøfilteret for Artskart gjelder fortsatt.
+
 ## 2.103.1 – 🔒 Strengere sikkerhetsregel mot innskutt kode (2026-12-26)
 
 *Forbedret.* SkogIQ kjører nå bare skript fra egne filer. Innebygde skript er flyttet ut i egne filer, og utskriftsvinduene styres fra hovedvinduet. Dermed kan ikke kode som eventuelt skulle bli smuglet inn i en side, kjøre.

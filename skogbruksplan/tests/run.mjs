@@ -7796,3 +7796,28 @@ test('Sikkerhet 2.103.1: CSP uten unsafe-inline – ingen innebygde skript, oncl
   lytter({ target: { closest: () => null }, preventDefault() {} }); assert.equal(skrevet, 1);
   aktiverUtskrift(null); aktiverUtskrift({ closed: true });
 });
+
+test('Rødlistede artsfunn hentes automatisk: ved ny/åpnet plan, daglig, ved ny grense, og nye arter merkes', async () => {
+  const AF = await import('../js/artsfilter.js');
+  const g = { type: 'Polygon', coordinates: [[[11, 60], [11.01, 60], [11.01, 60.01], [11, 60.01], [11, 60]]] };
+  const g2 = { type: 'Polygon', coordinates: [[[11, 60], [11.02, 60], [11.02, 60.01], [11, 60.01], [11, 60]]] };
+  const naa = new Date('2026-12-26T10:00:00Z');
+  assert.equal(AF.trengerOppdatering(null, g, naa), 'mangler');
+  assert.equal(AF.trengerOppdatering({ hentet: '2026-12-26T01:00:00Z' }, null, naa), null, 'uten kart hentes ingenting');
+  assert.equal(AF.trengerOppdatering({ hentet: '2026-12-26T01:00:00Z', nokkel: AF.nokkel(g) }, g, naa), null, 'fersk');
+  assert.equal(AF.trengerOppdatering({ hentet: '2026-12-24T01:00:00Z', nokkel: AF.nokkel(g) }, g, naa), 'gammel');
+  assert.equal(AF.trengerOppdatering({ hentet: '2026-12-26T01:00:00Z', nokkel: AF.nokkel(g) }, g2, naa), 'ny-grense');
+  assert.equal(AF.trengerOppdatering({ hentet: '2026-12-26T01:00:00Z' }, g, naa), null, 'eldre data uten nøkkel godtas til de er gamle');
+  const funn = (ider) => ider.map((id) => ({ id: `f${id}`, sciId: id, navn: `art ${id}`, status: 'VU', lat: 60, lon: 11 }));
+  const forste = AF.slaSammen(null, { hentet: naa.toISOString(), funn: funn([1, 2]), arter: { 1: { navn: 'Huldrestry', kategori: 'VU' } } }, g, naa);
+  assert.deepEqual(forste.nyeNaa, [], 'første henting gir ingen «nye»'); assert.equal(forste.data.nokkel, AF.nokkel(g));
+  const andre = AF.slaSammen(forste.data, { hentet: naa.toISOString(), funn: funn([1, 2, 3, 3]), arter: { 3: { navn: 'Gubbeskjegg', kategori: 'NT' } } }, g, naa);
+  assert.deepEqual(andre.nyeNaa.map((a) => [a.sciId, a.navn, a.kategori, a.fra]), [[3, 'Gubbeskjegg', 'NT', '2026-12-26']]);
+  const senere = new Date('2027-01-10T10:00:00Z');
+  const tredje = AF.slaSammen(andre.data, { hentet: senere.toISOString(), funn: funn([1, 2, 3]), arter: {} }, g, senere);
+  assert.deepEqual(tredje.nyeNaa, []); assert.equal(tredje.data.nye.length, 1, 'beholdes i 30 dager');
+  const etter = new Date('2027-02-01T10:00:00Z');
+  assert.equal(AF.slaSammen(tredje.data, { hentet: etter.toISOString(), funn: funn([1, 2, 3]), arter: {} }, g, etter).data.nye.length, 0, 'utløper etter 30 dager');
+  assert.deepEqual(AF.slaSammen(andre.data, { hentet: naa.toISOString(), funn: funn([1, 2, 3, 4]), arter: {} }, g2, naa).nyeNaa, [], 'ny grense gir ikke falske «nye»');
+  assert.deepEqual(AF.slaSammen(andre.data, { hentet: naa.toISOString(), funn: [], arter: {}, avslatt: true }, g, naa).nyeNaa, []);
+});
