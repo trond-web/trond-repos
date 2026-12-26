@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.106.0 – 🪣 Utvalgsbøtte for bestand (2026-12-26)
+
+*Nytt.* I Bestand-fanen kan du samle bestand i navngitte utvalg, f.eks. «Hogst vinter 2027». Slå på «Plukk i kartet» og trykk på bestandene, eller kryss av i bestandstabellen. Utvalget summeres på areal, volum (også skrevet fram til i år), m³/daa, volum per treslag, hogstklasse, bonitet, middelalder og verdi. Det kan lastes ned som Excel/CSV, kopieres som tekst, skrives ut med kart, og du kan legge inn samme tiltak for alle bestandene. Utvalgene lagres i planen.
+
 ## 2.105.0 – ◈ PEFC: flere punkter, linjer og flater å registrere (2026-12-26)
 
 *Nytt.* Under PEFC → Miljøobjekter kan du nå også registrere drivstofflager og drikkevannskilder (minst 50 m avstand, krav 12), sprøytet område med middel og dato (25 m sprøytefri sone, krav 18), reinbeiteområder med varsel til reindriftsdistriktet ved over 100 daa eller ved gjødsling og markberedning i sårbare områder (krav 7), hekkeplasser for sjeldne revirhevdende fugler (krav 26) og avsatt brent skog som skal stå urørt i 10 år (krav 29). Kulturminner kan registreres som punkt, og nyoppdagede kulturminner får en ferdig melding til fylkeskommunen (krav 30). Vann kan tegnes som flate, og bekker kan merkes som gytebekk eller med elvemusling. Rovfuglreir i bergvegg, begrunnelse for hogst i kantsonen og livsløpstrær i sikringssonen til kulturminner kontrolleres også.

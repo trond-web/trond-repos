@@ -42,6 +42,9 @@ export const KAPITLER = [
       <li><b>Legg til tiltak</b> i bestandet; de havner i tiltaksplanen.</li>
       <li><b>🥽 Gå inn i skogen</b> viser bestandet i 3D – også med VR-briller.</li>
       <li><b>Rediger grense</b> og <b>Del i to</b> endrer kartet.</li></ul>
+      <h4>🪣 Utvalgsbøtte</h4>
+      <p>Samle bestand i et navngitt utvalg, f.eks. «Hogst vinter 2027». Trykk <b>＋ Nytt</b> og deretter <b>🖱 Plukk i kartet</b>, og trykk på bestandene i kartet – trykk igjen for å ta et bestand ut. Du kan også krysse av i bestandstabellen (avkrysningen øverst tar med alle viste bestand, så du kan filtrere på hogstklasse eller treslag først). Bestand i utvalget vises lilla i kartet.</p>
+      <p>Utvalget summeres på areal, volum (også skrevet fram til i år), m³/daa, volum per treslag, hogstklasse, bonitet, middelalder og verdi. Det kan lastes ned som Excel/CSV, kopieres som tekst, skrives ut med kart, og du kan legge inn samme tiltak for alle bestandene. Utvalgene lagres i planen.</p>
       ${tips('Miljøfigurer (🦉) får aldri forslag om hogst, og holdes utenfor driftsveger og oppdrag.')}`,
   },
   {
