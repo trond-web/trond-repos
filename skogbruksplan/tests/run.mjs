@@ -533,6 +533,65 @@ test('PEFC: avstand og areal', () => {
   assert.equal(avstand(kv(280000, 6680000), kv(281000, 6680000), 100), Infinity, 'rask avvisning');
 });
 
+test('PEFC 2.105: registrering av drivstoff, drikkevann, sprøyting, reinbeite, hekkeplass, nyoppdagede kulturminner og avsatt brent skog', async () => {
+  const PF = await import('../js/pefc.js');
+  const iAar = 2026; const f = (S, P) => PF.kontroller(S, P, { iAar });
+  const har = (l, krav, nivaa, re) => l.some((x) => x.krav === krav && x.nivaa === nivaa && (!re || re.test(x.tittel + ' ' + x.tekst)));
+  // Nye typer og punkt/flate/linje-valg
+  for (const t of ['drivstofflager', 'drikkevann', 'sproyteflate', 'reinbeite', 'hekkeplass', 'brannavsatt']) assert.ok(PF.OBJEKTTYPER[t], t);
+  assert.deepEqual(PF.OBJEKTTYPER.kulturminne.geomValg, ['flate', 'punkt']); assert.deepEqual(PF.OBJEKTTYPER.vann.geomValg, ['linje', 'flate']);
+  for (const nr of [7, 12, 18]) assert.ok(PF.KRAVPUNKTER.find((k) => k.nr === nr).auto, `K${nr} kontrolleres automatisk`);
+  assert.equal(Object.keys(PF.SJELDNE_FUGLER).length, 7); assert.equal(Object.keys(PF.REINOMRADER).join(''), 'abcdefgh');
+  // K12 drivstoff 50 m fra drikkevann
+  let P = PF.tomPefc(); P.objekter.push({ id: 'd1', type: 'drivstofflager', geometri: pkt(280000, 6680000) });
+  assert.ok(har(f(plan([]), P), 12, 'info'), 'uten registrert drikkevann: sjekk');
+  P.objekter.push({ id: 'b1', type: 'drikkevann', geometri: pkt(280030, 6680000) });
+  assert.ok(har(f(plan([]), P), 12, 'varsel', /30 m/));
+  P.objekter[1].geometri = pkt(280080, 6680000); assert.ok(har(f(plan([]), P), 12, 'ok'));
+  // K18 sprøyting: 25 m sone og dokumentasjon
+  P = PF.tomPefc(); P.objekter.push({ id: 's1', type: 'sproyteflate', geometri: kv(280000, 6680000) }, { id: 'v1', type: 'vann', geometri: { type: 'LineString', coordinates: [utmTilGeo(280120, 6679900, 33), utmTilGeo(280120, 6680200, 33)] } });
+  let l = f(plan([]), P); assert.ok(har(l, 18, 'avvik', /25 m/)); assert.ok(har(l, 18, 'varsel', /middel/));
+  P.objekter[1].geometri = { type: 'LineString', coordinates: [utmTilGeo(280140, 6679900, 33), utmTilGeo(280140, 6680200, 33)] };
+  Object.assign(P.objekter[0], { middel: 'Glyfosat', dato: '2026-06-01' });
+  l = f(plan([]), P); assert.ok(!har(l, 18, 'avvik') && har(l, 18, 'ok'));
+  // Vann som flate (innsjø) gir også sprøytefri sone
+  P.objekter[1].geometri = kv(280110, 6680000, 50); assert.ok(har(f(plan([]), P), 18, 'avvik'));
+  // K7 reindrift: over 100 daa samme år, og uansett areal ved markberedning i kalvingsland
+  const store = [0, 1].map((i) => best(`r${i}`, 281000 + i * 400, 6680000, { areal: 60, tiltak: [{ id: `rt${i}`, type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }] }));
+  P = PF.tomPefc(); P.objekter.push({ id: 'rb', type: 'reinbeite', geometri: kv(280900, 6679900, 1200) });
+  l = f(plan(store), P); assert.ok(har(l, 7, 'varsel', /120 daa i 2027/)); const v = l.find((x) => x.krav === 7);
+  assert.equal(v.vurdering, 'reindrift-2027');
+  P.kravstatus['reindrift-2027'] = { status: 'ok', dato: '2026-12-26' }; assert.ok(har(f(plan(store), P), 7, 'ok'));
+  const liten = best('lit', 281000, 6680000, { areal: 10, tiltak: [{ id: 'm1', type: 'markberedning', aar: 2027, status: 'planlagt' }] });
+  P = PF.tomPefc(); P.objekter.push({ id: 'rb', type: 'reinbeite', omrade: 'f', geometri: kv(280900, 6679900, 1200) });
+  assert.ok(har(f(plan([liten]), P), 7, 'varsel', /kalvingsland/));
+  P.objekter[0].omrade = 'a'; assert.ok(!har(f(plan([liten]), P), 7, 'varsel'), '10 daa i trekklei: ikke varslingsplikt');
+  // K26 hekkeplass
+  const hb = best('h', 282000, 6680000, { tiltak: [{ id: 'h1', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }] });
+  P = PF.tomPefc(); P.objekter.push({ id: 'hp', type: 'hekkeplass', art: 'trelerke', geometri: pkt(282150, 6680050) });
+  assert.ok(har(f(plan([hb]), P), 26, 'varsel', /Trelerke/));
+  P.objekter[0].geometri = pkt(282300, 6680050); assert.ok(!har(f(plan([hb]), P), 26, 'varsel', /Trelerke/));
+  // K30 nyoppdaget kulturminne (punkt) og livsløpstre i sikringssone
+  P = PF.tomPefc(); P.objekter.push({ id: 'k1', type: 'kulturminne', nyoppdaget: true, geometri: pkt(283000, 6680000) }, { id: 'k2', type: 'kulturminne', geometri: kv(284000, 6680000, 40) }, { id: 'l1', type: 'livslopstre', antall: 1, geometri: pkt(284010, 6680010) });
+  l = f(plan([]), P); assert.ok(har(l, 30, 'varsel', /ikke meldt/)); assert.ok(har(l, 30, 'varsel', /sikringssonen/));
+  P.objekter[0].meldt = '2026-12-26'; assert.ok(har(f(plan([]), P), 30, 'ok', /meldt/));
+  // K29 avsatt brent skog
+  P = PF.tomPefc(); P.objekter.push({ id: 'br', type: 'brann', geometri: kv(285000, 6680000, 100) });
+  assert.ok(har(f(plan([]), P), 29, 'varsel', /Sett av 5 daa/));
+  P.objekter.push({ id: 'ba', type: 'brannavsatt', registrert: '2026-08-01', geometri: kv(285000, 6680000, 71) });
+  assert.ok(har(f(plan([]), P), 29, 'ok'));
+  const iBrann = best('bb', 285000, 6680000, { tiltak: [{ id: 'b9', type: 'sluttavvirkning', aar: 2030, status: 'planlagt' }] });
+  assert.ok(har(f(plan([iBrann]), P), 29, 'avvik', /urørt til 2036/));
+  // K24 bergvegg og K27 gytebekk / begrunnelse
+  assert.match(PF.bergveggTekst('hubro'), /100 m til hver side og 50 m fra foten/); assert.equal(PF.bergveggTekst('musvak'), '');
+  const kb = best('kb', 286000, 6680000, { tiltak: [{ id: 'kt', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }] });
+  P = PF.tomPefc(); P.objekter.push({ id: 'g1', type: 'vann', gytebekk: true, geometri: { type: 'LineString', coordinates: [utmTilGeo(286110, 6679900, 33), utmTilGeo(286110, 6680200, 33)] } });
+  assert.ok(har(f(plan([kb]), P), 27, 'varsel', /Gytebekk/));
+  kb.kantsone = { daa: 1.2, bredde: 15 };
+  const k27 = f(plan([kb]), P).find((x) => x.krav === 27 && /Hold kantsonen/.test(x.tittel));
+  assert.ok(k27); { assert.equal(k27.tiltakId, 'kt'); P.klareringer.kt = { begrunnelseKantsone: 'Ensjiktet, ustabil granskog' }; assert.ok(har(f(plan([kb]), P), 27, 'ok', /begrunnet/)); }
+});
+
 test('PEFC: minstealder for sluttavvirkning (K15)', () => {
   const ung = best('ung', 280000, 6680000, { alder: 50 });
   ung.tiltak = [{ id: 't1', type: 'sluttavvirkning', aar: 2026, status: 'planlagt' }];

@@ -27,18 +27,18 @@ export const KRAVPUNKTER = [
   { nr: 4, tema: 0, auto: true, tittel: 'Landskapsplan', kort: 'Sammenhengende teiger over 10 000 daa produktiv skog skal ha landskapsplan som revideres minst hvert 15. år, med avvirknings- og investeringsstrategi og mål for økt lukket hogst. Minst 5 % av skogen skal avsettes som BVO.' },
   { nr: 5, tema: 0, auto: true, tittel: 'Skogsveger', kort: 'Hensyn til friluftsliv, kulturminner, naturmangfold og fare for flom og skred. Ikke vei i nøkkelbiotoper eller BVO uten avklaring og erstatningsareal. Ingen hindring for vannløp og fiskevandring. Vei over registrerte miljøverdier skal unngås og dokumenteres.' },
   { nr: 6, tema: 0, auto: true, tittel: 'Friluftsliv', kort: 'I viktige friluftslivsområder skal friluftslivet vektlegges ved valg av hogstform og flatestørrelse, og kjøreskader på stier skal unngås. Opplevelseskvaliteter langs stier og skiløyper ivaretas. Skilting der hogst berører preparerte løyper.', lenker: [L.friluft] },
-  { nr: 7, tema: 0, tittel: 'Samiske rettigheter', kort: 'Reindriftens rettigheter respekteres. Varsle reindriftsdistriktet minst tre uker før tiltak som samlet overstiger 100 daa i tilstøtende områder samme år, og alltid ved gjødsling eller markberedning i særlig viktige reinbeiteområder.' },
+  { nr: 7, tema: 0, auto: true, tittel: 'Samiske rettigheter', kort: 'Reindriftens rettigheter respekteres. Varsle reindriftsdistriktet minst tre uker før tiltak som samlet overstiger 100 daa i tilstøtende områder samme år, og alltid ved gjødsling eller markberedning i særlig viktige reinbeiteområder.' },
   { nr: 8, tema: 0, auto: true, tittel: 'Bevaring av skogarealet', kort: 'Høyst 5 % av skogarealet kan omdisponeres irreversibelt (skogbrukets infrastruktur og friluftsanlegg regnes ikke med). Nøkkelbiotoper, BVO, truede naturtyper, myr, kulturminner og samiske områder skal ikke omdisponeres.' },
   { nr: 9, tema: 0, tittel: 'Genbevaring – skogstrær', kort: 'Naturlig genetisk variasjon ivaretas gjennom foredling og naturlig foryngelse. Genmodifisert plantemateriale brukes ikke. Forskrift om skogfrø og skogplanter følges.' },
   { nr: 10, tema: 0, tittel: 'Åpenhet om miljøinformasjon', kort: 'Miljøinformasjon om eiendommen skal utleveres senest innen en måned etter krav (miljøinformasjonsloven). Henvendelser fra interessegrupper skal møtes med dialog.' },
   { nr: 11, tema: 1, auto: true, tittel: 'Hogst', kort: 'Mål om økt andel lukket hogst og småflatehogst. I grandominert skog skal lukket hogst brukes der det ligger til rette. Lukket hogst i fjellskog, edellauvskog, sumpskog og myrskog. Flatestørrelse tilpasses landskapet. Hogstavfall ryddes fra bekker, vann, stier og løyper straks etter hogst.' },
-  { nr: 12, tema: 1, tittel: 'Avfall og forurensning', kort: 'Alt avfall fjernes etter arbeid, og farlig avfall leveres godkjent mottak. Utslipp tettes straks, og større utslipp varsles. Drivstoff lagres i godkjente, låsbare tanker, helst minst 50 m fra drikkevann.' },
+  { nr: 12, tema: 1, auto: true, tittel: 'Avfall og forurensning', kort: 'Alt avfall fjernes etter arbeid, og farlig avfall leveres godkjent mottak. Utslipp tettes straks, og større utslipp varsles. Drivstoff lagres i godkjente, låsbare tanker, helst minst 50 m fra drikkevann.' },
   { nr: 13, tema: 1, auto: true, tittel: 'Livsløpstrær og døde trær', kort: 'Minst 10 livsløpstrær per hektar avvirket areal, med minst 2 av dominerende treslag, prioritert gamle, grove og spesielle trær. Livsløpstrærne skal kartfestes. Død ved av lauv og furu (død over 1 år) og gran (død over 5 år) spares.' },
   { nr: 14, tema: 1, tittel: 'Terrengtransport', kort: 'Unngå kjøreskader som skjemmer, hindrer ferdsel eller gir erosjon. Ikke kjør i nøkkelbiotoper hvis det skader verdiene. Unngå stier og løyper som kjøretrasé. Utbedre spor straks fuktigheten tillater det. Unngå kjøring i kantsoner.' },
   { nr: 15, tema: 1, auto: true, tittel: 'Langsiktig virkesproduksjon', kort: 'Nedre aldersgrense og vanlig omløpstid etter bonitet (tabell). Hogst under nedre grense skal begrunnes og dokumenteres. Foryngelsesmetode vurderes og dokumenteres. Planting eller såing senest innen 3 år. Behov for ungskogpleie skal vurderes, og ungskogfelt følges opp.' },
   { nr: 16, tema: 1, auto: true, tittel: 'Markberedning', kort: 'Ikke i myr-, sump- og kildeskog, kalkskog, høgstaudeskog, kantsoner, BVO eller nøkkelbiotoper, nærmere enn 5 m fra bekk eller kulturminne, eller nærmere enn 2,5 m fra mye brukte stier. Flekkmarkberedning foretrekkes. Maksimal avflekking etter bonitet, og brudd i stripene.' },
   { nr: 17, tema: 1, tittel: 'Treslagsfordeling', kort: 'Treslag tilpasses voksested og klima. Betydelig lauvtreinnslag tilstrebes, i egne bestand, grupper og som enkelttrær. Blanding av gran og furu der det ligger til rette. Sjeldne norske treslag ivaretas.' },
-  { nr: 18, tema: 1, tittel: 'Bruk av plantevernmidler', kort: 'Sprøyting unngås så langt mulig (integrert plantevern). Ikke på vegetasjon over 2 m, og ikke nærmere enn 25 m fra vann, myr, nøkkelbiotoper, BVO og truede naturtyper. Krever autorisasjonsbevis, merking og dokumentasjon.' },
+  { nr: 18, tema: 1, auto: true, tittel: 'Bruk av plantevernmidler', kort: 'Sprøyting unngås så langt mulig (integrert plantevern). Ikke på vegetasjon over 2 m, og ikke nærmere enn 25 m fra vann, myr, nøkkelbiotoper, BVO og truede naturtyper. Krever autorisasjonsbevis, merking og dokumentasjon.' },
   { nr: 19, tema: 1, auto: true, tittel: 'Gjødsling og næringsbalanse', kort: 'Bare der det gir vesentlig økt produksjon, på egnede vegetasjonstyper. Gjødslingsfri sone 25 m (50 m ved lav presisjon) mot vann, bekker, myr, nøkkelbiotoper og BVO. Ikke før snøsmeltingen er over, og ikke etter utgangen av august. Dokumenteres.' },
   { nr: 20, tema: 1, auto: true, tittel: 'Bruk av utenlandske treslag', kort: 'Norske treslag ved foryngelse. Unntak bare for sitkagran, lutzgran og lerk, på tidligere tilplantet areal langs kysten fra Lindesnes til Troms, med forhåndsgodkjenning. Spredning skal kontrolleres og fjernes minst hvert 5. år.' },
   { nr: 21, tema: 1, tittel: 'Påskoging og treslagsskifte', kort: 'Bare der det tidligere er gjort vellykket i større omfang langs kysten. Ikke i BVO, truede eller utvalgte naturtyper, sumpskog, kalkskog, kantsoner m.m. Artskart og Naturbase konsulteres først. Minst 20 % stedegne treslag.', lenker: [L.artskart, L.naturbase] },
@@ -93,15 +93,40 @@ export const OBJEKTTYPER = {
   artsomrade: { navn: 'Funksjonsområde for art', geom: 'flate', farge: '#c98500', krav: [3, 22] },
   rovfuglreir: { navn: 'Rovfugl-/uglereir', geom: 'punkt', farge: '#7a3e00', krav: [24] },
   tiurleik: { navn: 'Tiurleik', geom: 'flate', farge: '#5b4bb7', krav: [25] },
-  kulturminne: { navn: 'Kulturminne', geom: 'flate', farge: '#6b5b45', krav: [30] },
-  vann: { navn: 'Bekk / elv / vann', geom: 'linje', farge: '#2a78d6', krav: [27, 16, 19] },
+  kulturminne: { navn: 'Kulturminne', geom: 'flate', geomValg: ['flate', 'punkt'], farge: '#6b5b45', krav: [30] },
+  vann: { navn: 'Bekk / elv / vann', geom: 'linje', geomValg: ['linje', 'flate'], farge: '#2a78d6', krav: [27, 16, 19] },
   myr: { navn: 'Myr / sumpskog', geom: 'flate', farge: '#4f8f8a', krav: [28] },
   sti: { navn: 'Sti / skiløype', geom: 'linje', farge: '#a0522d', krav: [6, 14] },
   friluftsomrade: { navn: 'Viktig friluftslivsområde', geom: 'flate', farge: '#2f9e62', krav: [6] },
   livslopstre: { navn: 'Livsløpstre', geom: 'punkt', farge: '#1f6b4a', krav: [13] },
   brann: { navn: 'Brannflate', geom: 'flate', farge: '#b5410e', krav: [29] },
+  brannavsatt: { navn: 'Avsatt brent skog (urørt i 10 år)', geom: 'flate', farge: '#7a2a05', krav: [29] },
   utenlandsk: { navn: 'Utenlandske treslag', geom: 'flate', farge: '#9c6b00', krav: [20] },
+  drivstofflager: { navn: 'Drivstofflager', geom: 'punkt', farge: '#444444', krav: [12] },
+  drikkevann: { navn: 'Drikkevannskilde (brønn, inntak)', geom: 'punkt', geomValg: ['punkt', 'flate'], farge: '#0b6fa4', krav: [12] },
+  sproyteflate: { navn: 'Sprøytet område (plantevern)', geom: 'flate', farge: '#8a8a00', krav: [18] },
+  reinbeite: { navn: 'Reinbeiteområde', geom: 'flate', farge: '#7d6b9e', krav: [7] },
+  hekkeplass: { navn: 'Hekkeplass, sjelden revirhevdende fugl', geom: 'punkt', farge: '#3c7d3c', krav: [26] },
 };
+
+// K7: områder der reindriftsamene har rettigheter (bokstavene i standarden). Varsel uansett areal:
+// gjødsling i d–f, markberedning i e–h.
+export const REINOMRADER = {
+  a: 'Viktig trekk- og flyttlei', b: 'Oppsamlingsområde', c: 'Vanskelig passasje', d: 'Viktig nødbeiteområde med hengelav i beitehøyde',
+  e: 'Beitehage', f: 'Kalvingsland', g: 'Lavrik mark', h: 'Samisk hellig sted, offerplass, gravplass, kulturelt viktig sti e.l.',
+};
+const REIN_GJODSLING = ['d', 'e', 'f']; const REIN_MARKBEREDNING = ['e', 'f', 'g', 'h'];
+export const REIN_GRENSE_DAA = 100; // samlet flatehogst, gjødsling og markberedning i tilstøtende områder samme år
+export const REIN_NAER_M = 500;     // «tilstøtende områder»: bestand innenfor denne avstanden regnes med (SkogIQs tolkning)
+// K26: revirhevdende fuglearter med små populasjoner.
+export const SJELDNE_FUGLER = { hvitryggspett: 'Hvitryggspett (Sørlandet og Østlandet)', dvergspurv: 'Dvergspurv', vierspurv: 'Vierspurv', hortulan: 'Hortulan', lappsanger: 'Lappsanger', trelerke: 'Trelerke', blastjert: 'Blåstjert' };
+export const HEKKEPLASS_NAER_M = 100; // drift nærmere enn dette i hekketiden varsles (SkogIQs tolkning – standarden angir ikke avstand)
+export const DRIVSTOFF_AVSTAND_M = 50; // K12: anbefalt minsteavstand til drikkevannsforekomst
+export const SPROYTEFRI_M = 25;        // K18: sprøytefri sone
+export const BRANN_AVSETNING_DAA = 5;  // K29
+// K24: reir i bergvegg eller terreng brattere enn 60 grader har et hensynsområde langs berget i stedet for en sirkel.
+export const BERGVEGG = { hubro: [100, 50], kongeorn: [100, 50], havorn: [100, 50], vandrefalk: [50, 25], fjellvak: [50, 25], slagugle: [50, 25], lappugle: [50, 25] };
+export const bergveggTekst = (art) => (BERGVEGG[art] ? `Reiret er i bergvegg: hensynsområdet er minst ${BERGVEGG[art][0]} m til hver side og ${BERGVEGG[art][1]} m fra foten av berget – avgrens i terrenget.` : '');
 
 export function tomPefc() {
   return { objekter: [], kravstatus: {}, klareringer: {}, eiendom: { miljoregistreringAar: null, omdisponertDaa: null, landskapsplanAar: null, spredningKontrollAar: null }, hentet: null };
@@ -259,6 +284,67 @@ export function kontroller(S, P = tomPefc(), { iAar = new Date().getFullYear() }
     leggTil(29, 'info', `Brannflate: ${o.navn || 'uten navn'}`, `${fmt(a, 1)} daa. ${a > 5 ? '5 daa av den mest verdifulle brente skogen' : 'Hele arealet'} settes urørt i 10 år, og vurderes som nøkkelbiotop.${a > 50 ? ' Over 50 daa: avsetningen skal vurderes av skogbiologisk kompetanse.' : ''}`, { objektId: o.id });
   }
 
+  // K29 Avsatt brent skog: 5 daa (eller hele brannflaten under 5 daa) urørt i 10 år
+  const avsatt = obj('brannavsatt');
+  for (const o of obj('brann')) {
+    const a = arealDaa(o.geometri); const behov = Math.min(BRANN_AVSETNING_DAA, a);
+    const har = avsatt.filter((x) => overlapper(x.geometri, o.geometri)).reduce((s, x) => s + arealDaa(x.geometri), 0);
+    if (har + 0.05 < behov) leggTil(29, 'varsel', `Sett av ${fmt(behov - har, 1)} daa brent skog urørt (${o.navn || 'brannflate'})`, `Avsatt ${fmt(har, 1)} av ${fmt(behov, 1)} daa. Tegn arealet som «Avsatt brent skog» – det skal stå urørt i 10 år.`, { objektId: o.id });
+    else leggTil(29, 'ok', `Brent skog er avsatt (${o.navn || 'brannflate'})`, `${fmt(har, 1)} daa står urørt i 10 år.`, { objektId: o.id });
+  }
+
+  // K12 Drivstoff: anbefalt minst 50 m til drikkevannsforekomst
+  const drikke = obj('drikkevann');
+  for (const o of obj('drivstofflager')) {
+    const naer = drikke.map((d) => ({ d, m: avstand(o.geometri, d.geometri, DRIVSTOFF_AVSTAND_M) })).filter((x) => x.m < DRIVSTOFF_AVSTAND_M);
+    if (naer.length) leggTil(12, 'varsel', `Drivstofflager nærmere enn ${DRIVSTOFF_AVSTAND_M} m fra drikkevann`, `${Math.round(naer[0].m)} m til ${naer[0].d.navn || 'drikkevannskilden'}. Anbefalt minsteavstand er ${DRIVSTOFF_AVSTAND_M} m, dersom ikke annet er bestemt. Drivstoff lagres i godkjente, låsbare tanker.`, { objektId: o.id });
+    else leggTil(12, drikke.length ? 'ok' : 'info', drikke.length ? `Drivstofflager minst ${DRIVSTOFF_AVSTAND_M} m fra drikkevann` : 'Drivstofflager registrert', drikke.length ? `${o.navn || 'Drivstofflageret'} ligger minst ${DRIVSTOFF_AVSTAND_M} m fra registrerte drikkevannskilder.` : `Sjekk at det ikke er brønn, bekkeinntak eller annen drikkevannskilde innenfor ${DRIVSTOFF_AVSTAND_M} m, og registrer dem i kartet.`, { objektId: o.id });
+  }
+
+  // K18 Plantevern: sprøytefri sone 25 m og dokumentasjon av middel, dato og behandlet område
+  const sproyteVern = ['vann', 'myr', 'noekkelbiotop', 'bvo', 'naturtype', 'drikkevann'];
+  for (const o of obj('sproyteflate')) {
+    const treff = sproyteVern.flatMap((t) => obj(t)).filter((x) => avstand(o.geometri, x.geometri, SPROYTEFRI_M) < SPROYTEFRI_M);
+    if (treff.length) leggTil(18, 'avvik', `Sprøyting nærmere enn ${SPROYTEFRI_M} m fra ${OBJEKTTYPER[treff[0].type].navn.toLowerCase()}`, `${o.navn || 'Sprøytet område'}: det skal ikke sprøytes nærmere enn ${SPROYTEFRI_M} m fra vann, bekker, myr, lavrik mark, nøkkelbiotoper, BVO eller truede og nær truede naturtyper.`, { objektId: o.id });
+    if (!o.middel || !o.dato) leggTil(18, 'varsel', `Dokumenter sprøytingen (${o.navn || 'sprøytet område'})`, 'Bruk av plantevernmidler skal dokumenteres med middel (type), dato og behandlet område, og merkes i terrenget.', { objektId: o.id });
+    else if (!treff.length) leggTil(18, 'ok', `Sprøyting dokumentert (${o.navn || o.middel})`, `${o.middel}, ${o.dato}, ${fmt(arealDaa(o.geometri), 1)} daa. Minst ${SPROYTEFRI_M} m fra registrerte miljøverdier.`, { objektId: o.id });
+  }
+
+  // K30 Nyoppdagede kulturminner og livsløpstrær i sikringssonen
+  for (const o of obj('kulturminne').filter((x) => x.nyoppdaget)) {
+    leggTil(30, o.meldt ? 'ok' : 'varsel', o.meldt ? `Nyoppdaget kulturminne meldt ${o.meldt}` : 'Nyoppdaget kulturminne er ikke meldt', o.meldt ? `${o.navn || 'Kulturminnet'} er meldt til fylkeskommunen.` : `${o.navn || 'Kulturminnet'} antas å være automatisk fredet. Merk det av i terrenget og meld det til fylkeskommunen (kulturminneloven).`, { objektId: o.id });
+  }
+  const kmFlater = obj('kulturminne').filter((x) => /Polygon/.test(x.geometri.type));
+  for (const l of obj('livslopstre')) {
+    const km = kmFlater.find((k) => overlapper(l.geometri, k.geometri));
+    if (km) leggTil(30, 'varsel', 'Livsløpstre i sikringssonen til et kulturminne', `${km.navn || 'Kulturminne'}. Livsløpstrær bør normalt ikke stå i sikringssonen, fordi vindfall kan skade kulturminnet.`, { objektId: l.id });
+  }
+
+  // K7 Reindrift: varsel til reindriftsdistriktets styre minst tre uker før
+  const rein = obj('reinbeite');
+  if (rein.length) {
+    const perAar = {};
+    for (const { t, b } of planlagte) {
+      if (!b.geometri || !['sluttavvirkning', 'gjodsling', 'markberedning'].includes(t.type)) continue;
+      const omr = rein.filter((r) => avstand(b.geometri, r.geometri, REIN_NAER_M) <= REIN_NAER_M);
+      if (!omr.length) continue;
+      const a = perAar[t.aar] || (perAar[t.aar] = { daa: 0, alltid: [] });
+      a.daa += b.areal || 0;
+      const inni = omr.filter((r) => overlapper(b.geometri, r.geometri));
+      for (const r of inni) {
+        if (t.type === 'gjodsling' && REIN_GJODSLING.includes(r.omrade)) a.alltid.push(`gjødsling i ${REINOMRADER[r.omrade].toLowerCase()} (${navnB(b)})`);
+        if (t.type === 'markberedning' && REIN_MARKBEREDNING.includes(r.omrade)) a.alltid.push(`markberedning i ${REINOMRADER[r.omrade].toLowerCase()} (${navnB(b)})`);
+      }
+    }
+    for (const [aar, a] of Object.entries(perAar).sort()) {
+      if (!(a.daa > REIN_GRENSE_DAA || a.alltid.length)) continue;
+      const nokkel = `reindrift-${aar}`;
+      const grunn = a.alltid.length ? `Varsles uansett areal: ${[...new Set(a.alltid)].join('; ')}.` : `Flatehogst, gjødsling og markberedning i eller ved reinbeiteområdet utgjør ${fmt(a.daa, 1)} daa i ${aar} (over ${REIN_GRENSE_DAA} daa).`;
+      if (P.kravstatus?.[nokkel]) leggTil(7, 'ok', `Reindriftsdistriktet er varslet om tiltakene i ${aar}`, grunn);
+      else leggTil(7, 'varsel', `Varsle reindriftsdistriktets styre om tiltakene i ${aar}`, `${grunn} Varsel skal gis senest tre uker før tiltakene settes i verk.`, { vurdering: nokkel });
+    }
+  }
+
   // K5 Skogsveier: planlagte veier
   for (const v of (S.veier?.veier || []).filter((x) => x.status !== 'eksisterende' && x.geometri)) {
     const verdier = [...nb, ...bvo].filter((o) => overlapper(v.geometri, o.geometri));
@@ -322,7 +408,7 @@ export function kontroller(S, P = tomPefc(), { iAar = new Date().getFullYear() }
       if (!art) continue;
       if (art.hensynAar && r.sisteHekking && iAar - r.sisteHekking > art.hensynAar) continue;
       const d = avstand(b.geometri, r.geometri, art.buffer);
-      if (slutt.length && art.hensyn && d <= art.hensyn) leggTil(24, 'avvik', `Sluttavvirkning i ${navnB(b)} innenfor hensynsområdet til ${art.navn.toLowerCase()}`, `${Math.round(d)} m fra reiret. Ingen flatehogst eller frøtrestilling innenfor ${art.hensyn} m.${art.merknad ? ` ${art.merknad}` : ''}`, { bestandId: b.id, objektId: r.id });
+      if (slutt.length && art.hensyn && d <= art.hensyn) leggTil(24, 'avvik', `Sluttavvirkning i ${navnB(b)} innenfor hensynsområdet til ${art.navn.toLowerCase()}`, `${Math.round(d)} m fra reiret. Ingen flatehogst eller frøtrestilling innenfor ${art.hensyn} m.${art.merknad ? ` ${art.merknad}` : ''}${r.bergvegg ? ` ${bergveggTekst(r.art)}` : ''}`, { bestandId: b.id, objektId: r.id });
       const forstyrr = egne.filter((t) => FORSTYRRENDE.includes(t.type));
       if (forstyrr.length && d <= art.buffer) leggTil(24, 'varsel', `${art.navn}: ingen skogbruksforstyrrelse ${periodeTekst(art.periode)}`, `${navnB(b)} ligger ${Math.round(d)} m fra reiret (buffersone ${art.buffer} m). Gjelder hogst, markberedning og motormanuell ungskogpleie.`, { bestandId: b.id, objektId: r.id });
     }
@@ -333,9 +419,25 @@ export function kontroller(S, P = tomPefc(), { iAar = new Date().getFullYear() }
     const lauvEldre = b.treslag === 'L' && hk >= 4;
     const fuktig = naer('myr', 0).length || naer('vann', 15).length;
     if (hogst.length && (lauvEldre || fuktig)) leggTil(26, 'varsel', `Unngå drift i hekketiden mai–juli (${navnB(b)})`, lauvEldre ? 'Eldre lauvdominert skog (hogstklasse IV–V).' : 'Bestandet grenser mot myr, sumpskog eller vann (kantsone).', { bestandId: b.id });
+    // K26 Hekkeplass for sjeldne revirhevdende fugler
+    for (const h of obj('hekkeplass')) {
+      const d = avstand(b.geometri, h.geometri, HEKKEPLASS_NAER_M);
+      const forstyrr = egne.filter((t) => FORSTYRRENDE.includes(t.type));
+      if (forstyrr.length && d <= HEKKEPLASS_NAER_M) leggTil(26, 'varsel', `${SJELDNE_FUGLER[h.art] || 'Sjelden fugl'}: tilpass drift i hekketiden (${navnB(b)})`, `${Math.round(d)} m fra kjent hekkeplass. Skogsdrift i hekketiden (normalt mai–juli) tilpasses slik at risikoen for negativ påvirkning reduseres, rettet mot hekkeplassen eller viktige hekkebiotoper.`, { bestandId: b.id, objektId: h.id });
+    }
+    // K29 Ingen tiltak i avsatt brent skog de første 10 årene
+    for (const o of obj('brannavsatt')) {
+      const fra = Number(String(o.registrert || '').slice(0, 4)) || iAar;
+      const inngrep = egne.filter((t) => !['miljo', 'annet'].includes(t.type) && t.aar < fra + 10);
+      if (inngrep.length && overlapper(b.geometri, o.geometri)) leggTil(29, 'avvik', `Tiltak i avsatt brent skog (${navnB(b)})`, `Arealet ble avsatt ${fra} og skal stå urørt til ${fra + 10}.`, { bestandId: b.id, objektId: o.id });
+    }
     // K27 Kantsone – beregnet 15 m buffer mot bekker, elver og vann (js/kantsone.js) for alle berørte tiltak
+    const gyte = naer('vann', 30).filter((o) => o.gytebekk || o.elvemusling);
+    if (hogst.length && gyte.length) leggTil(27, 'varsel', `${gyte[0].elvemusling ? 'Vassdrag med elvemusling' : 'Gytebekk for anadrom laksefisk'} ved ${navnB(b)}`, 'Ta særlig hensyn: kantsonen skal bevares, stabile trær spares, og kjøring som gir avrenning eller slam i vannet skal unngås.', { bestandId: b.id, objektId: gyte[0].id });
     const berort = egne.filter((t) => ['sluttavvirkning', 'tynning', 'lukkethogst', 'markberedning', 'gjodsling', 'ungskogpleie', 'sproyting'].includes(t.type));
-    if (harKantsone(b) && berort.length) leggTil(27, 'varsel', `Hold kantsonen mot vann utenfor tiltaket i ${navnB(b)}`, `${String(b.kantsone.daa).replace('.', ',')} daa av bestandet ligger innenfor ${b.kantsone.bredde || S.kantsone?.bredde || 15} m fra bekk, elv eller vann${b.kantsone.grunn ? ` (${b.kantsone.grunn} – bred kantsone)` : ''}. Kantsonen skal være flersjiktet og normalt urørt: ingen flatehogst, markberedning, gjødsling eller sprøyting, og ingen kjøring (kryss på bru eller klopp). ${b.kantsone.grunn ? '' : ' Bredere sone (30 m) gjelder i edellauv-, høgstaude-, storbregne- og sumpskog.'}`, { bestandId: b.id });
+    const begrunnet = hogst.filter((t) => klarering(t).begrunnelseKantsone);
+    if (harKantsone(b) && berort.length && begrunnet.length) leggTil(27, 'ok', `Hogst i kantsonen er begrunnet (${navnB(b)})`, klarering(begrunnet[0]).begrunnelseKantsone.slice(0, 200), { bestandId: b.id, tiltakId: begrunnet[0].id });
+    else if (harKantsone(b) && berort.length) leggTil(27, 'varsel', `Hold kantsonen mot vann utenfor tiltaket i ${navnB(b)}`, `${String(b.kantsone.daa).replace('.', ',')} daa av bestandet ligger innenfor ${b.kantsone.bredde || S.kantsone?.bredde || 15} m fra bekk, elv eller vann${b.kantsone.grunn ? ` (${b.kantsone.grunn} – bred kantsone)` : ''}. Kantsonen skal være flersjiktet og normalt urørt: ingen flatehogst, markberedning, gjødsling eller sprøyting, og ingen kjøring (kryss på bru eller klopp). ${b.kantsone.grunn ? '' : ' Bredere sone (30 m) gjelder i edellauv-, høgstaude-, storbregne- og sumpskog.'}`, { bestandId: b.id, ...(hogst[0] ? { tiltakId: hogst[0].id } : {}) });
     const vann = naer('vann', 15);
     if (!harKantsone(b) && hogst.length && vann.length) leggTil(27, 'varsel', `Sett igjen kantsone mot vann i ${navnB(b)}`, `${vann[0].navn || 'Bekk/vann'} ligger inntil bestandet. Kantsonen skal være flersjiktet og normalt urørt, ca. 10–15 m (25–30 m i edellauv-, høgstaude-, storbregne- og sumpskog, ned mot 5 m i ensjiktet furuskog og langs 1–2 m brede bekker). Hogst i kantsonen dokumenteres.`, { bestandId: b.id, objektId: vann[0].id });
     // K28 Myr og sumpskog
