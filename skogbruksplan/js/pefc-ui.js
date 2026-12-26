@@ -2,8 +2,9 @@
 // miljøobjekter i kartet og innhenting av offentlige miljødata.
 import {
   STANDARD, TEMA, KRAVPUNKTER, ALDERSTABELL, ROVFUGLER, OBJEKTTYPER, KLARERING, HOGSTFORMER, FORYNGELSE,
-  tomPefc, kontroller, kravStatus, klareringStatus, periodeTekst, arealDaa,
+  tomPefc, kontroller, kravStatus, klareringStatus, periodeTekst, arealDaa, REINOMRADER, SJELDNE_FUGLER, bergveggTekst,
 } from './pefc.js';
+import { mailto } from './epost.js';
 import { KILDEREKKEFOLGE } from './datagrunnlag.js';
 import { TILTAKSTYPER } from './model.js';
 import { fmt } from './charts.js';
@@ -68,9 +69,20 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
   }
 
   // ---------- tegning ----------
-  function startTegning(type) {
+  // Typer som bare kommer fra offentlige registre, kan ikke tegnes selv.
+  const KUN_OFFENTLIG = ['vern', 'naturtype', 'artsomrade'];
+  const GEOM_NAVN = { punkt: 'punkt', linje: 'linje', flate: 'flate' };
+  function fyllTypevelger() {
+    const sel = $('#pefcNyType'); if (!sel || sel.dataset.fylt) return; sel.dataset.fylt = '1';
+    sel.innerHTML = Object.entries(OBJEKTTYPER).filter(([k]) => !KUN_OFFENTLIG.includes(k))
+      .flatMap(([k, t]) => (t.geomValg || [t.geom]).map((g) => [`${k}:${g}`, t.geomValg ? `${t.navn} (${GEOM_NAVN[g]})` : t.navn]))
+      .map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
+  }
+  fyllTypevelger();
+  function startTegning(verdi) {
     stopp();
-    const g = OBJEKTTYPER[type].geom;
+    const [type, geomValgt] = String(verdi).split(':');
+    const g = geomValgt || OBJEKTTYPER[type].geom;
     tegner = { type, g, pkt: [], linje: null };
     $('#pefcTegnHjelp').hidden = false;
     $('#pefcTegnHjelp .tekst').textContent = g === 'punkt' ? `Klikk der ${OBJEKTTYPER[type].navn.toLowerCase()} er.` : `Klikk rundt ${OBJEKTTYPER[type].navn.toLowerCase()}, og trykk «Fullfør».`;
@@ -102,6 +114,8 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
     const o = { id: nyId('po'), type, navn: OBJEKTTYPER[type].navn, geometri, kilde: 'egen', registrert: new Date().toISOString().slice(0, 10) };
     if (type === 'rovfuglreir') { o.art = 'honsehauk'; o.sisteHekking = IAAR; }
     if (type === 'livslopstre') o.antall = 1;
+    if (type === 'hekkeplass') o.art = Object.keys(SJELDNE_FUGLER)[0];
+    if (type === 'kulturminne' && geometri.type === 'Point') o.nyoppdaget = true;
     P().objekter.push(o);
     stopp(); valgtObjekt = o.id; lagre(true);
     $('#pefcObjektDetalj').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -146,12 +160,27 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
             ${t.type === 'sluttavvirkning' ? `<label>Foryngelsesmetode (K15) <select data-k="foryngelse"><option value="">Velg …</option>${opsj(Object.entries(FORYNGELSE), k.foryngelse)}</select></label>` : ''}
           </div>
           ${t.type === 'sluttavvirkning' && funn.some((f) => f.tiltakId === t.id && f.krav === 15) ? `<label class="skjema-felt">Begrunnelse for hogst under nedre aldersgrense (K15)<textarea data-k="begrunnelseMinstealder" rows="2" placeholder="F.eks. utilfredsstillende tetthet, svekket sunnhet, treslag utnytter ikke produksjonsevnen">${esc(k.begrunnelseMinstealder)}</textarea></label>` : ''}
+          ${funn.some((f) => f.krav === 27 && f.bestandId === b.id) ? `<label class="skjema-felt">Begrunnelse for hogst i kantsonen (K27)<textarea data-k="begrunnelseKantsone" rows="2" placeholder="F.eks. ensjiktet, ustabil granskog – hogst for å etablere stabilitet og sjiktning. Stabile trær og lauv spares.">${esc(k.begrunnelseKantsone)}</textarea></label>` : ''}
           <ul class="sjekkliste">${KLARERING.map((p) => `<li><label><input type="checkbox" data-sjekk="${p.id}" ${(k.sjekk || {})[p.id] ? 'checked' : ''}> <span>${kravChip(p.krav)} ${esc(p.tekst)}${(p.lenker || []).map((l) => ` <a href="${l.url}" target="_blank" rel="noopener">${esc(l.navn)} ↗</a>`).join('')}</span></label></li>`).join('')}</ul>
           <label class="skjema-felt">Notat / dokumentasjon<textarea data-k="notat" rows="2">${esc(k.notat)}</textarea></label>
           <p class="hint">${k.dato ? `Sist oppdatert ${esc(k.dato)}. ` : ''}Nedre aldersgrense etter PEFC: ${tab.map((r) => `${r.bonitet === 23 ? '23+' : r.bonitet}: ${r.nedre} år`).join(', ')}.</p>
         </div>` : ''}
       </div>`;
     }).join('');
+  }
+
+  // K30: e-post til fylkeskommunen om et nyoppdaget kulturminne (adressen fylles inn av brukeren).
+  function kulturminneMelding(o) {
+    const S = hentPlan(); const g = o.geometri;
+    const pkt = g.type === 'Point' ? g.coordinates : (() => { const r = g.coordinates[0]; return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length]; })();
+    const e = S.eiendom || {};
+    return mailto({ emne: 'Melding om mulig automatisk fredet kulturminne', tekst: [
+      'Hei,', '', 'I forbindelse med skogbrukstiltak er det observert et kulturminne som antas å være automatisk fredet, og som ikke er kjent fra før.', '',
+      `Eiendom: ${[e.navn, e.kommune, e.gnrbnr ? `gnr/bnr ${e.gnrbnr}` : ''].filter(Boolean).join(', ')}`,
+      `Posisjon (WGS84): ${pkt[1].toFixed(6)} N, ${pkt[0].toFixed(6)} Ø`,
+      `Beskrivelse: ${o.navn || ''}${o.merknad ? ` – ${o.merknad}` : ''}`,
+      `Registrert: ${o.registrert || ''}`, '', 'Kulturminnet er merket av i terrenget.', '', 'Hilsen',
+    ].join('\n') });
   }
 
   function objektDetaljHtml() {
@@ -165,8 +194,21 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
         ${o.type === 'rovfuglreir' ? `<label>Art <select data-o="art">${opsj(Object.entries(ROVFUGLER).map(([k, v]) => [k, v.navn]), o.art)}</select></label>
           <label>Siste kjente hekking (år) <input type="number" data-o="sisteHekking" value="${o.sisteHekking ?? ''}"></label>` : ''}
         ${o.type === 'livslopstre' ? `<label>Antall trær i punktet/gruppen <input type="number" min="1" data-o="antall" value="${o.antall ?? 1}"></label>` : ''}
+        ${o.type === 'rovfuglreir' ? `<label class="hel avkryss"><input type="checkbox" data-o="bergvegg" ${o.bergvegg ? 'checked' : ''}> Reiret er i bergvegg eller terreng brattere enn 60°</label>` : ''}
+        ${o.type === 'hekkeplass' ? `<label class="hel">Art <select data-o="art">${opsj(Object.entries(SJELDNE_FUGLER), o.art)}</select></label>` : ''}
+        ${o.type === 'reinbeite' ? `<label class="hel">Type område <select data-o="omrade"><option value="">Reinbeiteområde (generelt)</option>${opsj(Object.entries(REINOMRADER).map(([k, v]) => [k, `${k}) ${v}`]), o.omrade)}</select></label>` : ''}
+        ${o.type === 'sproyteflate' ? `<label>Plantevernmiddel (preparat) <input data-o="middel" value="${esc(o.middel)}"></label><label>Dato <input type="date" data-o="dato" value="${esc(o.dato)}"></label>
+          <label class="hel avkryss"><input type="checkbox" data-o="merket" ${o.merket ? 'checked' : ''}> Sprøytingen er merket i terrenget</label>` : ''}
+        ${o.type === 'vann' ? `<label class="avkryss"><input type="checkbox" data-o="gytebekk" ${o.gytebekk ? 'checked' : ''}> Gytebekk for anadrom laksefisk</label><label class="avkryss"><input type="checkbox" data-o="elvemusling" ${o.elvemusling ? 'checked' : ''}> Vassdrag med elvemusling</label>` : ''}
+        ${o.type === 'kulturminne' ? `<label class="hel avkryss"><input type="checkbox" data-o="nyoppdaget" ${o.nyoppdaget ? 'checked' : ''}> Nyoppdaget – antas automatisk fredet og er ikke kjent fra før</label>
+          ${o.nyoppdaget ? `<label>Meldt til fylkeskommunen (dato) <input type="date" data-o="meldt" value="${esc(o.meldt)}"></label><div class="knapperad hel" style="margin:0"><a class="knapp liten" href="${esc(kulturminneMelding(o))}" data-pefc="meld-kulturminne">✉ Lag melding til fylkeskommunen</a></div>` : ''}` : ''}
+        ${o.type === 'brannavsatt' ? `<label>Avsatt (dato) <input type="date" data-o="registrert" value="${esc(o.registrert)}"></label>` : ''}
         <label class="hel">Merknad <textarea data-o="merknad" rows="2">${esc(o.merknad)}</textarea></label>
       </div>
+      ${o.type === 'rovfuglreir' && o.bergvegg && bergveggTekst(o.art) ? `<p class="hint">${esc(bergveggTekst(o.art))}</p>` : ''}
+      ${o.type === 'drivstofflager' ? '<p class="hint">Drivstoff lagres i godkjente, låsbare tanker, med anbefalt minst 50 m til nærmeste drikkevannsforekomst (K12).</p>' : ''}
+      ${o.type === 'sproyteflate' ? '<p class="hint">Ikke sprøyt på vegetasjon over 2 m, og ikke nærmere enn 25 m fra vann, myr, nøkkelbiotoper, BVO og truede naturtyper (K18).</p>' : ''}
+      ${o.type === 'kulturminne' && o.nyoppdaget ? '<p class="hint">Merk kulturminnet av i terrenget. Meldingen åpnes i e-postprogrammet ditt – legg inn adressen til kulturarvavdelingen i fylkeskommunen.</p>' : ''}
       ${a ? `<p class="hint">Hensynsområde uten flatehogst: ${a.hensyn ? `${a.hensyn} m` : 'ingen (kan hogge inntil reirtreet)'}. Buffersone uten skogbruksforstyrrelse: ${a.buffer} m, ${periodeTekst(a.periode)}. ${a.hensynAar ? `Gjelder i ${a.hensynAar} år etter siste hekking. Fravær av hekking skal dokumenteres.` : 'Gjelder uavhengig av når det sist var hekking.'}${a.merknad ? ` ${a.merknad}` : ''}</p>` : ''}
       ${o.geometri && /Polygon/.test(o.geometri.type) ? `<p class="hint">Areal ca. ${fmt(arealDaa(o.geometri), 1)} daa.</p>` : ''}
       <p class="hint">Kilde: ${o.kilde === 'offentlig' ? 'offentlig register' : 'registrert i SkogIQ'}${o.lenke ? ` · <a href="${esc(o.lenke)}" target="_blank" rel="noopener">faktaark ↗</a>` : ''}${o.beskrivelse ? `<br>${esc(o.beskrivelse.slice(0, 400))}` : ''}</p>`;
@@ -376,8 +418,8 @@ export function initPefc({ kart, hentPlan, endret, melding, nyId, settKartKlikk,
     }
     if (f.dataset.o) {
       const o = p.objekter.find((x) => x.id === valgtObjekt); if (!o) return;
-      o[f.dataset.o] = ['sisteHekking', 'antall'].includes(f.dataset.o) ? Number(f.value) || null : f.value;
-      lagre(['art'].includes(f.dataset.o)); return;
+      o[f.dataset.o] = f.type === 'checkbox' ? f.checked : ['sisteHekking', 'antall'].includes(f.dataset.o) ? Number(f.value) || null : f.value;
+      lagre(['art', 'bergvegg'].includes(f.dataset.o)); return;
     }
     if (f.dataset.lp) { lpObj()[f.dataset.lpGruppe][f.dataset.lp] = f.value; endret({ kart: false }); return; }
     if (f.dataset.lpp) { lpObj()[f.dataset.lpp] = f.value === '' ? null : Number(f.value); lagre(); return; }

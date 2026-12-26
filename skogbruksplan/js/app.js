@@ -1701,15 +1701,27 @@ function treantallTreslagHtml(b) {
 // ---------- Rødlistede arter og tiltak (js/artsfilter.js) ----------
 // Funn fra Artskart og livsmiljø fra Rødlista 2021 lagres i planen (S.artsfunn) og vurderes per bestand og tiltak.
 let artsHenter = false;
-async function hentArtsfunnForPlan() {
-  const geom = eiendomGeom(); if (!geom) { melding('Planen har ingen eiendomsgrense eller bestand med kart – kan ikke hente artsfunn.'); return; }
-  if (artsHenter) return; artsHenter = true; melding('Henter rødlistede artsfunn fra Artskart og livsmiljø fra Rødlista …', 15000);
+async function hentArtsfunnForPlan({ stille = false } = {}) {
+  const geom = eiendomGeom(); if (!geom) { if (!stille) melding('Planen har ingen eiendomsgrense eller bestand med kart – kan ikke hente artsfunn.'); return; }
+  if (artsHenter) return; artsHenter = true; const planId = S.planId;
+  if (!stille) melding('Henter rødlistede artsfunn fra Artskart og livsmiljø fra Rødlista …', 15000);
+  if (valgtId) visDetalj();
   try {
-    S.artsfunn = await AF.hentForEiendom(geom); lagreSnart();
-    const n = new Set(S.artsfunn.funn.map((f) => f.sciId)).size;
-    melding(`${S.artsfunn.funn.length} rødlistede funn av ${n} arter i og rundt eiendommen.${S.artsfunn.avkortet ? ' (Mange funn – bare de 5000 første er med.)' : ''}`, 6000);
-  } catch (e) { melding(`Kunne ikke hente artsfunn: ${e.message}`, 6000); }
-  artsHenter = false; tegnArtsfunn(); tegnLegend(); if (valgtId) visDetalj();
+    const ny = await AF.hentForEiendom(geom);
+    if (S.planId === planId) {
+      const { data, nyeNaa } = AF.slaSammen(S.artsfunn, ny, geom); S.artsfunn = data; lagreSnart();
+      const n = new Set(data.funn.map((f) => f.sciId)).size;
+      if (nyeNaa.length) melding(`🦋 ${nyeNaa.length === 1 ? 'Ny rødlistet art' : `${nyeNaa.length} nye rødlistede arter`} registrert i Artskart i eller nær ${S.eiendom?.navn || 'eiendommen'}: ${nyeNaa.slice(0, 3).map((a) => `${a.navn} (${a.kategori})`).join(', ')}${nyeNaa.length > 3 ? ' …' : ''}`, 9000);
+      else if (!stille) melding(`${data.funn.length} rødlistede funn av ${n} arter i og rundt eiendommen.${data.avkortet ? ' (Mange funn – bare de 5000 første er med.)' : ''}`, 6000);
+    }
+  } catch (e) { if (!stille) melding(`Kunne ikke hente artsfunn: ${e.message}`, 6000); }
+  artsHenter = false; if (S.planId !== planId) return; tegnArtsfunn(); tegnLegend(); if (valgtId) visDetalj();
+}
+// 🦋 Henter artsfunnene automatisk når planen opprettes eller åpnes, og fornyer dem daglig mens appen er åpen.
+function sikreArtsfunn() {
+  if (artsHenter || navigator.onLine === false || document.visibilityState === 'hidden') return;
+  if (!AF.trengerOppdatering(S.artsfunn, eiendomGeom())) return;
+  hentArtsfunnForPlan({ stille: true });
 }
 function tegnArtsfunn() {
   if (!artsfunnLag) return; artsfunnLag.clearLayers(); if (!S.artsfunn?.funn?.length) return;
@@ -1728,16 +1740,16 @@ function artsSeksjonHtml(b) {
   if (!b.geometri) return '';
   if (!d) return `<details class="arts-seksjon" id="artsSeksjon" ${aapen}><summary><b>🦋 Rødlistede arter og tiltak</b> <span class="hint">ikke hentet</span></summary>
     <p class="hint">Henter rødlistede artsfunn fra Artskart i og rundt eiendommen, og hva artene trenger av livsmiljø fra Rødlista 2021. Hver art vurderes mot de planlagte tiltakene i bestandet: <b>S1</b> direkte relevant, <b>S2</b> betinget, <b>S3</b> ikke påvirket.</p>
-    <div class="knapperad"><button class="knapp liten primar" type="button" data-arter="hent">${artsHenter ? 'Henter …' : 'Hent artsfunn fra Artskart'}</button></div></details>`;
+    <div class="knapperad"><button class="knapp liten primar" type="button" data-arter="hent" ${artsHenter ? 'disabled' : ''}>${artsHenter ? 'Henter fra Artskart …' : 'Hent artsfunn fra Artskart'}</button></div><p class="hint">Funnene hentes automatisk når planen opprettes eller åpnes, og oppdateres hver dag.</p></details>`;
   const v = AF.vurderBestand(d, b, { inn: inn(), iAar: IAAR });
   const pille = (n, k) => (n ? `<span class="as-pille ${k.toLowerCase()}">${k} ${n}</span>` : '');
   const maks = (t) => ({ S1: t.arter.filter((a) => a.niva === 'S1').length, S2: t.arter.filter((a) => a.niva === 'S2').length });
   const sum = v.tiltak.reduce((x, t) => { const m = maks(t); return { S1: Math.max(x.S1, m.S1), S2: Math.max(x.S2, m.S2) }; }, { S1: 0, S2: 0 });
-  return `<details class="arts-seksjon" id="artsSeksjon" ${aapen}><summary><b>🦋 Rødlistede arter og tiltak</b> ${pille(sum.S1, 'S1')}${pille(sum.S2, 'S2')}${!sum.S1 && !sum.S2 ? '<span class="hint">ingen relevante funn</span>' : ''}</summary>
+  return `<details class="arts-seksjon" id="artsSeksjon" ${aapen}><summary><b>🦋 Rødlistede arter og tiltak</b> ${pille(sum.S1, 'S1')}${pille(sum.S2, 'S2')}${d.nye?.length ? `<span class="as-pille ny">🆕 ${d.nye.length} ny${d.nye.length === 1 ? '' : 'e'}</span>` : ''}${!sum.S1 && !sum.S2 ? '<span class="hint">ingen relevante funn</span>' : ''}</summary>
     ${v.tiltak.length ? v.tiltak.map((t) => { const s3 = t.arter.filter((a) => a.niva === 'S3'); const rel = t.arter.filter((a) => a.niva !== 'S3'); return `<h4>${esc(TILTAKSTYPER[t.type]?.navn || t.type)}${t.aar ? ` ${t.aar}` : ''}${t.antatt ? ' <span class="hint">(ingen planlagte tiltak – vurdert mot sluttavvirkning)</span>' : ''}</h4>
       ${rel.length ? rel.map((a) => artRadHtml(a)).join('') : '<p class="hint">Ingen kjente rødlistede arter som påvirkes av tiltaket.</p>'}
       ${s3.length ? `<details class="as-s3"><summary>S3 – ikke påvirket av tiltaket (${s3.length})</summary>${s3.map((a) => `<div class="as-rad s3"><span class="as-niva">S3</span><div><b>${esc(a.navn)}</b> ${AS_KAT(a.kategori)}<small>${esc(a.grunner.join(' · '))}</small></div></div>`).join('')}</details>` : ''}`; }).join('') : '<p class="hint">Ingen rødlistede funn innen 1 km fra bestandet.</p>'}
-    <p class="hint as-fot">⚠ Ingen kjente funn betyr ikke at arter mangler – Artskart viser bare det som er registrert, og sensitive arter vises grovt eller ikke. Reglene (S1–S3) er et første utkast og skal kvalitetssikres faglig. ${esc(d.kilde || AF.KILDE)} Hentet ${new Date(d.hentet).toLocaleDateString('nb-NO')}. <button class="lenkeknapp" type="button" data-arter="hent">Oppdater</button> · <button class="lenkeknapp" type="button" data-arter="kart">Vis i kartet</button></p>
+    <p class="hint as-fot">⚠ Ingen kjente funn betyr ikke at arter mangler – Artskart viser bare det som er registrert, og sensitive arter vises grovt eller ikke. Reglene (S1–S3) er et første utkast og skal kvalitetssikres faglig. ${esc(d.kilde || AF.KILDE)} Hentet ${new Date(d.hentet).toLocaleDateString('nb-NO')} – oppdateres automatisk hver dag.${d.nye?.length ? ` <b>Nye siden forrige henting:</b> ${d.nye.map((a) => `${esc(a.navn)} (${esc(a.kategori)})`).join(', ')}.` : ''} <button class="lenkeknapp" type="button" data-arter="hent">${artsHenter ? 'Henter …' : 'Oppdater nå'}</button> · <button class="lenkeknapp" type="button" data-arter="kart">Vis i kartet</button></p>
   </details>`;
 }
 function kobleArter() {
@@ -3116,7 +3128,7 @@ async function importerFiler(filer, tvingModus = null) {
       ut.push(`<div>❌ <b>${esc(fil.name)}</b>: ${esc(e.message)}</div>`);
     }
   }
-  if (samlet !== S.bestand) { merkNyPlan(); setTimeout(() => S.satAvvikVenter && sjekkNyPlan(), 1500); }
+  if (samlet !== S.bestand) { merkNyPlan(); setTimeout(() => S.satAvvikVenter && sjekkNyPlan(), 1500); setTimeout(sikreArtsfunn, 4000); }
   S.bestand = samlet;
   $('#impResultat').innerHTML = ut.join('');
   endret({ kart: true, zoom: true });
@@ -3621,6 +3633,7 @@ async function aapnePlan(id) {
   synkAktiv(); // hent endringer fra mobilen
   setTimeout(() => sporDriftOmNodvendig(), 800);
   saNyere = null; setTimeout(() => (S.satAvvikVenter ? sjekkNyPlan() : sjekkNyeBilder()), 2500);
+  setTimeout(sikreArtsfunn, 4000); // 🦋 rødlistede artsfunn
 }
 
 // Planene på denne enheten som tilhører den innloggede brukeren (eller ikke har eier ennå).
@@ -4281,6 +4294,8 @@ async function start() {
   sikreKantsone(); // 💧 kantsone mot vann for planer som mangler den
   setTimeout(() => sporDriftOmNodvendig(), 4000);
   setTimeout(() => (S.satAvvikVenter ? sjekkNyPlan() : sjekkNyeBilder()), 5000); // 🛰 nyere satellittbilder enn sist?
+  setTimeout(sikreArtsfunn, 7000); setInterval(sikreArtsfunn, 3 * 3600e3); // 🦋 rødlistede artsfunn: ved start og jevnlig
+  window.addEventListener('online', () => setTimeout(sikreArtsfunn, 3000)); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(sikreArtsfunn, 3000); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   // Endringer fra SkogIQ Felt (registreringer, utførte tiltak) i planen som er åpen her: last planen inn på nytt.
   kanal?.addEventListener('message', async (m) => {

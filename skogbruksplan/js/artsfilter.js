@@ -215,6 +215,35 @@ export async function hentForEiendom(grense, { hent = fetch, naa = () => new Dat
 }
 
 // Lenker for å lese mer om arten og forskning på den.
+// Automatisk oppdatering: artsfunnene hentes når planen opprettes eller åpnes, og fornyes når de er eldre enn ett døgn
+// eller eiendomsgrensen er endret. Nye arter siden forrige henting vises i 30 dager.
+export const OPPDATER_ETTER_MS = 24 * 3600e3;
+export const NYE_VISES_DAGER = 30;
+export const nokkel = (grense) => boks(grense).map((x) => x.toFixed(4)).join(',');
+export function trengerOppdatering(data, grense, naa = new Date()) {
+  if (!grense) return null;
+  if (!data) return 'mangler';
+  if (data.nokkel && data.nokkel !== nokkel(grense)) return 'ny-grense';
+  const t = Date.parse(data.hentet); if (!(naa - t < OPPDATER_ETTER_MS)) return 'gammel';
+  return null;
+}
+// Slår sammen ny henting med forrige: lagrer grensenøkkelen og hvilke arter som er nye siden sist.
+export function slaSammen(gammel, ny, grense, naa = new Date()) {
+  const ut = { ...ny, nokkel: nokkel(grense) };
+  const grenseNaa = naa - NYE_VISES_DAGER * 864e5; const dag = naa.toISOString().slice(0, 10);
+  const beholdt = (gammel?.nye || []).filter((a) => Date.parse(a.fra) >= grenseNaa);
+  // Nye arter teller bare når vi har en tidligere henting for samme område (ellers er alt «nytt»).
+  const sammenlign = gammel && !gammel.avslatt && !ny.avslatt && (!gammel.nokkel || gammel.nokkel === ut.nokkel);
+  const forrige = new Set((gammel?.funn || []).map((f) => f.sciId));
+  const nyeNaa = [];
+  if (sammenlign) for (const f of ny.funn) if (!forrige.has(f.sciId) && !nyeNaa.some((a) => a.sciId === f.sciId) && !beholdt.some((a) => a.sciId === f.sciId)) {
+    const art = ny.arter?.[f.sciId]; nyeNaa.push({ sciId: f.sciId, navn: art?.navn || f.navn, kategori: String(art?.kategori || f.status || '').replace(/[^A-Z]/g, '').slice(0, 2), fra: dag });
+  }
+  const iFunn = new Set(ny.funn.map((f) => f.sciId));
+  ut.nye = [...beholdt.filter((a) => iFunn.has(a.sciId)), ...nyeNaa];
+  return { data: ut, nyeNaa };
+}
+
 export function lenker(a) {
   const vit = a.vit || '';
   return [

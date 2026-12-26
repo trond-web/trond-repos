@@ -2,6 +2,14 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.105.0 – ◈ PEFC: flere punkter, linjer og flater å registrere (2026-12-26)
+
+*Nytt.* Under PEFC → Miljøobjekter kan du nå også registrere drivstofflager og drikkevannskilder (minst 50 m avstand, krav 12), sprøytet område med middel og dato (25 m sprøytefri sone, krav 18), reinbeiteområder med varsel til reindriftsdistriktet ved over 100 daa eller ved gjødsling og markberedning i sårbare områder (krav 7), hekkeplasser for sjeldne revirhevdende fugler (krav 26) og avsatt brent skog som skal stå urørt i 10 år (krav 29). Kulturminner kan registreres som punkt, og nyoppdagede kulturminner får en ferdig melding til fylkeskommunen (krav 30). Vann kan tegnes som flate, og bekker kan merkes som gytebekk eller med elvemusling. Rovfuglreir i bergvegg, begrunnelse for hogst i kantsonen og livsløpstrær i sikringssonen til kulturminner kontrolleres også.
+
+## 2.104.0 – 🦋 Rødlistede arter hentes automatisk og holdes oppdatert (2026-12-26)
+
+*Nytt.* Du trenger ikke lenger trykke «Hent artsfunn fra Artskart». Rødlistede artsfunn hentes automatisk når en plan opprettes eller åpnes, og oppdateres hver dag mens planen er åpen – og på nytt hvis eiendomsgrensen endres. Blir en ny rødlistet art registrert i Artskart i eller nær eiendommen, får du beskjed, og arten merkes 🆕 i 30 dager. Miljøfilteret for Artskart gjelder fortsatt.
+
 ## 2.103.1 – 🔒 Strengere sikkerhetsregel mot innskutt kode (2026-12-26)
 
 *Forbedret.* SkogIQ kjører nå bare skript fra egne filer. Innebygde skript er flyttet ut i egne filer, og utskriftsvinduene styres fra hovedvinduet. Dermed kan ikke kode som eventuelt skulle bli smuglet inn i en side, kjøre.
