@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.109.0 – 🧺 Tiltaksbøtte (2026-12-26)
+
+*Nytt.* I Tiltak › Tiltaksplan og i SkogIQ Felt kan du nå samle tiltak i navngitte bøtter, f.eks. «Kulturarbeid 2027». Kryss av tiltak i listen, eller slå på «Plukk i kartet» og trykk på bestandene. Bøtta summerer areal, hogstvolum per treslag, netto, kostnad per tiltakstype, fordeling per år, skogfond og anslått tilskudd. Du kan flytte alle til et annet år, merke dem utført, lage oppdrag, laste ned Excel/CSV, kopiere som tekst og skrive ut med kart. Plukking i kartet virker nå også der andre kartlag ligger over bestandene.
+
 ## 2.108.0 – 🪣 Utvalgsbøtta i SkogIQ Felt (2026-12-26)
 
 *Nytt.* Utvalgsbøtta finnes nå også i feltløsningen. Trykk på bøtteknappen ved kartet eller gå til Mer › Utvalgsbøtte, slå på «Plukk i kartet» og trykk på bestandene. Du får de samme summene for volum, treslag, hogstklasse og verdi, og kan lage oppdrag, legge inn tiltak, kopiere som tekst og laste ned CSV. Utvalgene er de samme som i fullversjonen.

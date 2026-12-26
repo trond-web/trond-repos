@@ -7,22 +7,23 @@ export const TRESLAG = ['G', 'F', 'L'];
 export const TRESLAG_NAVN = { G: 'Gran', F: 'Furu', L: 'Lauv' };
 
 // Sørger for at planen har en utvalgsliste: { liste: [{ id, navn, ider: [bestand-id], opprettet, endret }], aktiv: id|null }.
-export function sikreUtvalg(S) {
-  if (!S.utvalg || !Array.isArray(S.utvalg.liste)) S.utvalg = { liste: [], aktiv: null };
-  return S.utvalg;
+// nokkel: 'utvalg' for bestand, 'tiltaksutvalg' for tiltak (tiltaksutvalg.js) – samme form.
+export function sikreUtvalg(S, nokkel = 'utvalg') {
+  if (!S[nokkel] || !Array.isArray(S[nokkel].liste)) S[nokkel] = { liste: [], aktiv: null };
+  return S[nokkel];
 }
-export function aktivtUtvalg(S) {
-  const u = sikreUtvalg(S);
+export function aktivtUtvalg(S, nokkel = 'utvalg') {
+  const u = sikreUtvalg(S, nokkel);
   return u.liste.find((x) => x.id === u.aktiv) || null;
 }
-export function nyttUtvalg(S, navn, naa = new Date()) {
-  const u = sikreUtvalg(S); const dato = naa.toISOString().slice(0, 10);
+export function nyttUtvalg(S, navn, naa = new Date(), nokkel = 'utvalg') {
+  const u = sikreUtvalg(S, nokkel); const dato = naa.toISOString().slice(0, 10);
   const nr = u.liste.length + 1;
   const ut = { id: nyId('u'), navn: String(navn || '').trim() || `Utvalg ${nr}`, ider: [], opprettet: dato, endret: dato };
   u.liste.push(ut); u.aktiv = ut.id; return ut;
 }
-export function slettUtvalg(S, id) {
-  const u = sikreUtvalg(S); u.liste = u.liste.filter((x) => x.id !== id);
+export function slettUtvalg(S, id, nokkel = 'utvalg') {
+  const u = sikreUtvalg(S, nokkel); u.liste = u.liste.filter((x) => x.id !== id);
   if (u.aktiv === id) u.aktiv = u.liste[0]?.id || null;
 }
 // Legger til eller fjerner ett bestand. Gir true når det ble lagt til.

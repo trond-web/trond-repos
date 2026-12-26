@@ -47,6 +47,7 @@ import { lagKartlag as lagEksterntLag } from './miljo-eksterne.js';
 import { overlapper } from './pefc.js';
 import { misFigurer, misKartlag } from './miljokart.js';
 import { lagUtvalgUi, UTVALG_FARGE } from './utvalg-ui.js';
+import { lagTiltaksutvalgUi, TILTAKSUTVALG_FARGE } from './tiltaksutvalg-ui.js';
 import { lagSkyKlient, synkPlan as skySynkPlan, synkAlle as skySynkAlle, synkTekst as skyTekst, erForTomt } from './sky.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -221,12 +222,22 @@ function initKart() {
   kart.on('zoomend', etiketter); etiketter();
   kart.on('dragstart', () => { if (gps.folg) { gps.folg = false; oppdaterGpsKnapp(); } });
   // Trykk i kartet utenfor arket lukker det – men ikke midt i et skjema (registrering, endring, sporlogg).
+  // Plukking til bøtta: trykket går til bestandet under, også når et annet kartlag ligger over.
+  kart.getContainer().addEventListener('click', (e) => {
+    if (!(utvalgFelt?.plukker() || tiltaksutvalgFelt?.plukker()) || flate?.aktiv() || spor?.tegner() || regPagar || !P) return;
+    if (e.target.closest?.('.leaflet-control, .leaflet-popup, .leaflet-marker-icon, button, a')) return;
+    const ll = kart.mouseEventToLatLng(e);
+    const b = P.bestand.find((x) => x.geometri && punktIGeometri([ll.lng, ll.lat], x.geometri)); if (!b) return;
+    e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault(); kart.closePopup();
+    if (!utvalgFelt?.klikkBestand(b)) tiltaksutvalgFelt?.klikkBestand(b);
+  }, true);
   kart.on('click', (e) => { if (nyPlan?.klikk(e.latlng)) return; if (flate?.aktiv()) { flate.klikk(e.latlng); return; } const fri = !regPagar && !endring && !spor?.harResultat() && !spor?.tegner() && !oppdrag?.velgerIKart() && !drone?.aktiv(); if (fri) { const andre = andreVed(e.latlng); if (andre.length) { visAndre(e.latlng, andre); return; } } if (!$('#ark').hidden && fri) lukkArk(); });
 }
 
 function stil(b) {
   const h = hk(b); const valgt = b.id === valgtId; const fly = lagNavn === 'flyfoto'; const ut = uthevOppdrag.has(b.id); const kand = !ut && kandidatOppdrag.has(b.id);
   if (!valgt && !ut && !kand && utvalgFelt?.markert(b.id)) return { color: UTVALG_FARGE, weight: 3, dashArray: null, opacity: 1, fillColor: UTVALG_FARGE, fillOpacity: 0.5 };
+  if (!valgt && !ut && !kand && tiltaksutvalgFelt?.markert(b)) return { color: TILTAKSUTVALG_FARGE, weight: 3, dashArray: null, opacity: 1, fillColor: TILTAKSUTVALG_FARGE, fillOpacity: 0.5 };
   if (!valgt && !ut && !kand && uthevSok.has(b.id)) return { color: '#e5007d', weight: 3, dashArray: null, opacity: 1, fillColor: '#e5007d', fillOpacity: 0.4 };
   return { color: valgt ? '#ffd400' : ut || kand ? '#ff6a00' : fly ? '#f5f06a' : '#1b1c19', weight: valgt ? 4 : ut ? 3.5 : kand ? 2.5 : fly ? 1.6 : 1.1, dashArray: kand ? '6 5' : null, opacity: 0.95, fillColor: ut ? '#ff6a00' : h ? HK_FARGER[h - 1] : '#999', fillOpacity: ut ? 0.45 : fly ? 0.25 : h ? (lagNavn === 'ok' ? 0.5 : 0.8) : 0.1 };
 }
@@ -241,7 +252,7 @@ function tegnPlan(zoom = false) {
   for (const b of P.bestand) {
     if (!b.geometri) continue;
     const l = L.geoJSON(b.geometri, { style: () => stil(b) });
-    l.on('click', (e) => { L.DomEvent.stopPropagation(e); if (flate?.aktiv()) { flate.klikk(e.latlng); return; } if (spor?.tegner()) { spor.leggTilPunkt(e.latlng); return; } if (regPagar) return; if (utvalgFelt?.klikkBestand(b)) return; if (oppdrag?.kartTrykk(b)) return; identifiser(e.latlng, b); });
+    l.on('click', (e) => { L.DomEvent.stopPropagation(e); if (flate?.aktiv()) { flate.klikk(e.latlng); return; } if (spor?.tegner()) { spor.leggTilPunkt(e.latlng); return; } if (regPagar) return; if (utvalgFelt?.klikkBestand(b)) return; if (tiltaksutvalgFelt?.klikkBestand(b)) return; if (oppdrag?.kartTrykk(b)) return; identifiser(e.latlng, b); });
     l.addTo(bestandLag); lagPerBestand.set(b.id, l);
     const pt = etikettPunkt(b.geometri);
     if (pt) L.tooltip({ permanent: true, direction: 'center', className: 'nr-etikett', interactive: false }).setLatLng([pt[1], pt[0]]).setContent(esc(b.nr)).addTo(etikettLag);
@@ -317,7 +328,7 @@ function aapneArk(html, { hoy = false, lav = false } = {}) {
   if (!arkOppforing) { try { history.pushState({ skogiqArk: true }, ''); arkOppforing = true; } catch { /* ingen historikk */ } }
 }
 function lukkArk(fraHistorikk = false) {
-  if ($('#feltUtvalg')) setTimeout(oppdaterStiler, 0); // utvalget markeres bare mens bøtta er åpen eller plukking er på
+  if ($('#feltUtvalg') || $('#feltTiltaksutvalg')) setTimeout(oppdaterStiler, 0); // utvalget markeres bare mens bøtta er åpen eller plukking er på
   if (fraHistorikk !== true && arkOppforing) {
     // Fjern historikkoppføringen når arket lukkes med krysset (med litt forsinkelse, i tilfelle et nytt ark åpnes rett etter).
     setTimeout(() => { if ($('#ark').hidden && arkOppforing) { arkOppforing = false; ignorerPop = true; history.back(); } }, 350);
@@ -349,7 +360,7 @@ const nesteTiltak = (b) => (b.tiltak || []).filter((t) => t.status !== 'utfort')
 function tiltakRad(b, t, medBestand = false) {
   const ferdig = t.status === 'utfort';
   return `<div class="rad"><div class="rad-tekst" data-tiltakkort="${esc(b.id)}|${esc(t.id)}" role="button" tabindex="0"><div class="tittel">${t.dekning ? '<span class="flate-merke" aria-hidden="true"></span>' : ''}${esc(TILTAKSTYPER[t.type]?.navn || t.type)} ${t.aar ? `· ${t.aar}` : ''}</div><div class="under">${medBestand ? `Bestand ${esc(b.nr)} · ` : ''}${esc(t.kommentar || '')}${ferdig && t.utfortDato ? ` · utført ${esc(t.utfortDato)}` : ''}</div></div>
-    <div class="rad-knapper"><button type="button" class="avkryss endre" data-endre="${esc(b.id)}|${esc(t.id)}" aria-label="Endre eller slett tiltaket">✎</button><button type="button" class="avkryss ${ferdig ? 'ferdig' : ''}" data-utfort="${esc(b.id)}|${esc(t.id)}" aria-label="${ferdig ? 'Angre utført' : 'Merk som utført'}">${ferdig ? '✓' : ''}</button></div></div>`;
+    <div class="rad-knapper">${medBestand && tiltaksutvalgFelt ? tiltaksutvalgFelt.radBoks(t) : ''}<button type="button" class="avkryss endre" data-endre="${esc(b.id)}|${esc(t.id)}" aria-label="Endre eller slett tiltaket">✎</button><button type="button" class="avkryss ${ferdig ? 'ferdig' : ''}" data-utfort="${esc(b.id)}|${esc(t.id)}" aria-label="${ferdig ? 'Angre utført' : 'Merk som utført'}">${ferdig ? '✓' : ''}</button></div></div>`;
 }
 // Ungskog (HK I–II): treantall før/etter regulering og høyder, med beregnede verdier der ingenting er registrert,
 // og økonomisk effekt av å gjennomføre eller ikke gjennomføre ungskogpleie (eller planting).
@@ -527,9 +538,10 @@ function visTiltak() {
   const naa = alle.filter((x) => (x.t.aar || IAAR) <= IAAR + 1);
   const senere = alle.filter((x) => (x.t.aar || IAAR) > IAAR + 1).slice(0, 30);
   const nylig = (P?.bestand || []).flatMap((b) => (b.tiltak || []).filter((t) => t.status === 'utfort' && t.utfortDato && t.utfortDato.slice(0, 4) >= String(IAAR - 1)).map((t) => ({ b, t })));
+  tiltaksutvalgFelt?.tegn(); // avkrysning for tiltaksbøtta vises når en bøtte er aktiv
   const liste = (l) => l.map(({ b, t }) => tiltakRad(b, t, true)).join('');
   aapneArk(`<h2>Tiltak</h2><p class="hint">Trykk på et tiltak for å se bestandet i kartet. Kryss av når det er gjort – det lagres med dagens dato.</p>${lagredeSokHtml()}
-    <div class="knapper"><button type="button" class="knapp primar" data-h="sporlogg">Registrer utført tiltak med sporlogg</button></div>
+    <div class="knapper"><button type="button" class="knapp primar" data-h="sporlogg">Registrer utført tiltak med sporlogg</button><button type="button" class="knapp" data-h="tiltaksbotte">🧺 Tiltaksbøtte</button></div>
     <h3>I år og neste år (${naa.length})</h3><div class="liste">${liste(naa) || '<div class="tom">Ingen tiltak de to neste årene.</div>'}</div>
     ${senere.length ? `<h3>Senere</h3><div class="liste">${liste(senere)}</div>` : ''}
     ${nylig.length ? `<h3>Nylig utført</h3><div class="liste">${liste(nylig)}</div>` : ''}`, { hoy: true });
@@ -898,7 +910,12 @@ async function visPlaner() {
 
 // ---------- mer: offline, installasjon, innstillinger ----------
 // 🪣 Utvalgsbøtte – samme som i fullversjonens Bestand-fane (utvalg-ui.js).
-let utvalgFelt = null;
+let utvalgFelt = null; let tiltaksutvalgFelt = null;
+function visTiltaksbotte() {
+  if (!P) { melding('Velg en plan først.'); return; }
+  aapneArk('<div class="utvalg-panel" id="feltTiltaksutvalg"></div>', { hoy: true });
+  tiltaksutvalgFelt.tegn(); oppdaterStiler();
+}
 function visUtvalg() {
   if (!P) { melding('Velg en plan først.'); return; }
   aapneArk('<div class="utvalg-panel" id="feltUtvalg"></div>', { hoy: true });
@@ -913,7 +930,7 @@ function visMer() {
     ${lagredeSokHtml() || '<h3>🔎 Lagrede søk</h3><p class="hint">Lag et egenskapssøk under Bestand eller Tiltak i fullversjonen og trykk «Lagre søk» – så kan du åpne det her.</p>'}
     <h3>🪣 Utvalgsbøtte</h3>
     <p class="hint">Plukk bestand i kartet og se volum, treslag, hogstklasse og verdi samlet – og lag oppdrag for hele utvalget.</p>
-    <div class="knapper"><button type="button" class="knapp" data-h="utvalg" ${P ? '' : 'disabled'}>🪣 Åpne utvalgsbøtta</button></div>
+    <div class="knapper"><button type="button" class="knapp" data-h="utvalg" ${P ? '' : 'disabled'}>🪣 Åpne utvalgsbøtta</button><button type="button" class="knapp" data-h="tiltaksbotte" ${P ? '' : 'disabled'}>🧺 Tiltaksbøtte</button></div>
     <h3>📣 Si det rett ut</h3>
     <p class="hint">Ros, barkbiller (feil) eller en god idé? Gi stjerner og skriv noen ord. Gode forslag som lar seg gjennomføre, løses i løpet av noen dager.</p>
     <button type="button" class="skogen-linje" data-skogen="linje" hidden></button>
@@ -1060,6 +1077,7 @@ function kobleHendelser() {
     if (h === 'ar') startAR();
     if (h === 'drone') drone.visListe();
     if (h === 'utvalg') visUtvalg();
+    if (h === 'tiltaksbotte') visTiltaksbotte();
     if (h === 'drone-bestand' && valgtId) drone.fraBestand(finn(valgtId));
     if ((h === 'motor-oppdater' || h === 'motor-behold') && valgtId) {
       const b = finn(valgtId); const e = motorEndring(b);
@@ -1161,8 +1179,17 @@ async function start() {
     filnavn: (n) => `${(P?.eiendom?.navn || 'skogbruksplan').toLowerCase().replace(/[^a-z0-9æøå]+/g, '-')}-${n}`,
     velgBestand: (id) => visBestand(id, { zoom: true }), visFane: () => visUtvalg(),
     apneOppdrag: (id) => { settVisning('oppdrag', false); oppdrag.visOppdrag(id, { zoom: true }); },
-    vedPlukk: (paa) => { if (paa) lukkArk(); },
+    vedPlukk: (paa) => { if (paa) { if (tiltaksutvalgFelt?.plukker()) tiltaksutvalgFelt.settPlukk(false); lukkArk(); } },
     rot: $('#ark'), panelSel: '#feltUtvalg', erSynlig: () => !$('#ark').hidden && !!$('#feltUtvalg'),
+  });
+  tiltaksutvalgFelt = lagTiltaksutvalgUi({
+    hentPlan: () => P, endret: () => { lagrePlanen(); oppdaterStiler(); tegnTiltaksflater(); }, melding, inn, iAar: IAAR, oppdaterKart: oppdaterStiler, nyId,
+    lastNed: (navn, innhold, type) => { const url = URL.createObjectURL(new Blob([innhold], { type })); const a = document.createElement('a'); a.href = url; a.download = navn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000); },
+    filnavn: (n) => `${(P?.eiendom?.navn || 'skogbruksplan').toLowerCase().replace(/[^a-z0-9æøå]+/g, '-')}-${n}`,
+    visBestand: (id) => visBestand(id, { zoom: true }), visPanel: () => visTiltaksbotte(),
+    apneOppdrag: (id) => { settVisning('oppdrag', false); oppdrag.visOppdrag(id, { zoom: true }); },
+    vedPlukk: (paa) => { if (paa) { if (utvalgFelt?.plukker()) utvalgFelt.settPlukk(false); lukkArk(); } },
+    rot: $('#ark'), panelSel: '#feltTiltaksutvalg', erSynlig: () => !$('#ark').hidden && !!$('#feltTiltaksutvalg'),
   });
   oppdrag = initOppdragFelt({
     plan: () => P, aapneArk, lagrePlanen, melding, nyId, iAar: IAAR, visTiltakKort,
