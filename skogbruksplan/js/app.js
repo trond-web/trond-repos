@@ -60,6 +60,7 @@ import { KAPITLER as HJELP, innholdHtml as hjelpInnhold, tocHtml as hjelpToc, so
 import { lagSkifteinndeling, hentJordsmonnFlater, jordbruksBoks } from './skifteplan.js';
 import { genererTiltak, oppsummer as motorOppsummer, PRINSIPPER, KILDER as MOTOR_KILDER, endringer as motorEndringer, merkKjort, tilTiltak, anvend as anvendMotor, oppdaterBestand as motorOppdaterBestand, MOTOR_VERSJON, signatur as motorSignatur } from './tiltaksmotor.js';
 import { RAPPORTER, lagRapport, lagRapportCsv } from './rapporter.js';
+import { lagUtvalgUi, UTVALG_FARGE } from './utvalg-ui.js';
 import { MARKSLAG, monsterDefs, symbolFyll, symbolRute, arealfordeling, hentAr5, lagFigurer, klippTil, trekkUtAvBestand } from './markslag.js';
 import { skadeOppsummering, RISIKONIVAA } from './skade.js';
 import { initVerdi, utenProduksjon } from './verdi-ui.js';
@@ -630,6 +631,7 @@ function stilFor(b) {
   const farge = fargeFor(b);
   if (b.id === hoverId) return { color: '#00a3e0', weight: 4.5, opacity: 1, dashArray: null, fillColor: farge || '#00a3e0', fillOpacity: farge ? 0.85 : 0.25 };
   const valgt = b.id === valgtId; const vs = valgModus && kartUtvalg?.type ? bestandStatus(S, kartUtvalg, b) : null;
+  if (!valgt && !vs && utvalgVisning?.markert(b.id)) return { color: UTVALG_FARGE, weight: 3, opacity: 1, dashArray: null, fillColor: UTVALG_FARGE, fillOpacity: 0.5 };
   const ut = uthevet.has(b.id) || vs === 'valgt'; const kand = vs === 'kandidat';
   if (kand && !valgt) return { color: '#ff6a00', weight: 2.5, opacity: 0.95, dashArray: '6 5', fillColor: fargeFor(b) || '#999', fillOpacity: fargeFor(b) ? 0.7 : 0.08 };
   if (vs === 'valgt' && !valgt) return { color: '#ff6a00', weight: 3, opacity: 0.95, dashArray: null, fillColor: '#ff6a00', fillOpacity: 0.45 };
@@ -666,7 +668,7 @@ function tegnMarkslag() {
   for (const f of S.markslag || []) {
     const m = MARKSLAG[f.kategori]; if (!m || !f.geometri) continue;
     const l = L.geoJSON(f.geometri, { style: { color: '#5b5346', weight: 0.8, opacity: 0.8, fillColor: symbolFyll(f.kategori), fillOpacity: 0.95 } });
-    l.on('click', (e) => { L.DomEvent.stopPropagation(e); if (kartKlikk) { kartKlikk(e.latlng); return; } if (deling) { leggTilDelepunkt(e.latlng); return; } if (tegning) { leggTilTegnepunkt(e.latlng); return; } const b = S.bestand.find((x) => x.geometri && punktIGeometri([e.latlng.lng, e.latlng.lat], x.geometri)); if (valgModus && b && kartVelg(b)) return; hvaErHer(e.latlng); });
+    l.on('click', (e) => { L.DomEvent.stopPropagation(e); if (kartKlikk) { kartKlikk(e.latlng); return; } if (deling) { leggTilDelepunkt(e.latlng); return; } if (tegning) { leggTilTegnepunkt(e.latlng); return; } const b = S.bestand.find((x) => x.geometri && punktIGeometri([e.latlng.lng, e.latlng.lat], x.geometri)); if (b && utvalgVisning?.klikkBestand(b)) return; if (valgModus && b && kartVelg(b)) return; hvaErHer(e.latlng); });
     l.addTo(markslagLag);
   }
 }
@@ -684,7 +686,7 @@ function tegnBestandKart(zoom = false) {
   for (const b of S.bestand) {
     if (!b.geometri) continue;
     const lag = L.geoJSON(b.geometri, { style: () => stilFor(b) });
-    lag.on('click', (e) => { L.DomEvent.stopPropagation(e); if (kartKlikk) { kartKlikk(e.latlng); return; } if (deling) { leggTilDelepunkt(e.latlng); return; } if (tegning) { leggTilTegnepunkt(e.latlng); return; } if (valgModus && kartVelg(b)) return; hvaErHer(e.latlng); });
+    lag.on('click', (e) => { L.DomEvent.stopPropagation(e); if (kartKlikk) { kartKlikk(e.latlng); return; } if (deling) { leggTilDelepunkt(e.latlng); return; } if (tegning) { leggTilTegnepunkt(e.latlng); return; } if (utvalgVisning?.klikkBestand(b)) return; if (valgModus && kartVelg(b)) return; hvaErHer(e.latlng); });
     lag.on('mouseover', () => markerRader(b.id, true)); lag.on('mouseout', () => markerRader(b.id, false));
     lag.addTo(bestandLag);
     lagPerBestand.set(b.id, lag);
@@ -927,6 +929,7 @@ function angreDeling() {
 let kommuneVisning = null; let arcgisVisning = null;
 let veiVisning = null; let transportVisning = null; /* 🚛 tømmertransport (js/transport-ui.js) */ let sokVisning = null; /* 🔎 egenskapssøk (js/sok-ui.js) */ let egneLagVisning = null; // 📌 egne kartlag (GPX/KML/KMZ, js/egne-lag-ui.js)
 let pefcVisning = null;
+let utvalgVisning = null; // utvalgsbøtte i Bestand-fanen (utvalg-ui.js)
 let verdiVisning = null; let takstVisning = null; let sosialDeling = null; let skogkarakter = null; let tommerVisning = null; let ajourVisning = null; let hurtigTilbud = null; let maaling = null; let nettverk = null;
 let aiVisning = null;
 let skogbrandVisning = null;
@@ -1049,6 +1052,7 @@ function visFane(navn, { under = null } = {}) {
   if (kommuneVisning) { if (navn === 'kommune') kommuneVisning.vis(); else { kommuneVisning.skjul(); tegnLegend(); } }
   $('.kartverktoy').hidden = navn === 'kommune';
   $$('.fane').forEach((f) => { f.hidden = f.id !== `fane-${navn}`; });
+  if (utvalgVisning) { utvalgVisning.settSynlig(navn === 'bestand'); oppdaterStiler(); }
   if (navn !== 'tiltak' && navn !== 'karbon' && navn !== 'bestand' && uthevet.size) { uthevet = new Set(); oppdaterStiler(); } // bestand: treff fra egenskapssøket
   if (navn === 'tiltak' && !$('#oppdragPanel').hidden) oppdragVisning?.tegn();
   if (navn === 'data') { hprVisning?.tegn(); tegnAjourPanel(); }
@@ -1262,6 +1266,7 @@ function tegnOversikt() {
 }
 
 // ---------------------------------------------------------------- bestand
+let bestandRaderVist = [];
 function tegnBestandTabell() {
   const sok = $('#bestandSok').value.trim().toLowerCase();
   const fHk = $('#bestandFilterHk').value; const fTs = $('#bestandFilterTs').value;
@@ -1286,6 +1291,7 @@ function tegnBestandTabell() {
   });
   $('#bestandTabell tbody').innerHTML = rader.map((r) => `
     <tr data-id="${r.b.id}" class="${r.b.id === valgtId ? 'valgt' : ''}">
+      <td class="utv-kol"><input type="checkbox" data-utv-rad aria-label="I utvalget" ${utvalgVisning?.erMed(r.b.id) ? 'checked' : ''}></td>
       <td>${esc(r.nr)}${r.b.miljo ? ' 🦉' : ''}${r.b.geometri ? '' : ' <span title="Mangler kartgeometri">⚠️</span>'}</td>
       <td class="tall">${fmt(r.areal, 1)}</td>
       <td><span class="ts-prikk" style="background:var(--ts-${(r.treslag || 'g').toLowerCase()})"></span>${r.treslag || ''}</td>
@@ -1293,9 +1299,11 @@ function tegnBestandTabell() {
       <td class="tall">${r.alder !== null && r.alder !== undefined ? Math.round(r.alder) : ''}</td>
       <td class="tall">${fmt(r.volumDaa, 1)}</td><td class="tall">${fmt(r.volum)}</td>
       <td class="tall">${r.hogstmoden ? (r.hogstmoden <= IAAR ? 'Nå' : r.hogstmoden) : ''}</td>
-    </tr>`).join('') || '<tr><td colspan="9" class="tom">Ingen bestand å vise.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="10" class="tom">Ingen bestand å vise.</td></tr>';
+  utvalgVisning?.tegn(); bestandRaderVist = rader.map((r) => r.b.id);
+  const alleMed = rader.length && rader.every((r) => utvalgVisning?.erMed(r.b.id)); const hode = $('#utvAlle'); if (hode) hode.checked = !!alleMed;
   const sumA = rader.reduce((s, r) => s + (r.areal || 0), 0); const sumV = rader.reduce((s, r) => s + r.volum, 0);
-  $('#bestandTabell tfoot').innerHTML = rader.length ? `<tr><td>${rader.length} stk</td><td class="tall">${fmt(sumA, 1)}</td><td colspan="4"></td><td class="tall">${fmt(sumA ? sumV / sumA : 0, 1)}</td><td class="tall">${fmt(sumV)}</td><td></td></tr>` : '';
+  $('#bestandTabell tfoot').innerHTML = rader.length ? `<tr><td class="utv-kol"></td><td>${rader.length} stk</td><td class="tall">${fmt(sumA, 1)}</td><td colspan="4"></td><td class="tall">${fmt(sumA ? sumV / sumA : 0, 1)}</td><td class="tall">${fmt(sumV)}</td><td></td></tr>` : '';
   $$('#bestandTabell th').forEach((th) => { th.textContent = th.textContent.replace(/ [▲▼]$/, '') + (th.dataset.sort === felt ? (retning > 0 ? ' ▲' : ' ▼') : ''); });
 }
 
@@ -2886,6 +2894,7 @@ function visStanfordLag(gj) {
 }
 function settValgModus(paa, maal = null) {
   if (!paa && kartUtvalg && harEndringer(kartUtvalg)) { rullTilbake(kartUtvalg); endret({ kart: true }); }
+  if (paa && utvalgVisning?.plukker()) utvalgVisning.settPlukk(false);
   valgModus = paa; maalOppdrag = paa ? maal : null; if (!paa) valgteTiltak = new Set();
   kartUtvalg = paa ? nyttUtvalg({ type: maal?.type || ($('#tiltakFilterType').value ? oppdragstypeNokkel($('#tiltakFilterType').value) : null) }) : null;
   if (kartUtvalg) kartUtvalg.valgte = valgteTiltak;
@@ -3622,7 +3631,7 @@ async function aapnePlan(id) {
   S = { ...plan, innstillinger: { ...klon(STANDARD_INNSTILLINGER), ...plan.innstillinger } };
   fjernDodved(); framskrivPlanTilIAar(); rettHogdIPlan(); setTimeout(ryddLikeNaboerIPlan, 1200);
   valgtId = null; forslag = []; avsluttGrenseRedigering();
-  valgModus = false; valgteTiltak = new Set(); maalOppdrag = null; uthevet = new Set(); kartUtvalg = null; oppdragVisning?.lukk();
+  valgModus = false; valgteTiltak = new Set(); maalOppdrag = null; uthevet = new Set(); kartUtvalg = null; oppdragVisning?.lukk(); if (utvalgVisning?.plukker()) utvalgVisning.settPlukk(false);
   tegnEiendom(); tegnInnstillinger(); tegnRegistreringer();
   endret({ kart: true, zoom: true });
   visStart();
@@ -3917,6 +3926,10 @@ function kobleHendelser() {
     erAktiv: () => aktivFaneNavn() === 'veier',
     visBestand: (id) => { velgBestand(id); visFane('bestand'); },
   });
+  utvalgVisning = lagUtvalgUi({
+    hentPlan: () => S, endret, melding, inn, iAar: IAAR, oppdaterKart: oppdaterStiler, lastNed, filnavn: (n) => filnavn(n),
+    velgBestand: (id) => velgBestand(id), visFane: (n) => visFane(n),
+  });
   pefcVisning = initPefc({
     kart, hentPlan: () => S, endret, melding, nyId,
     settKartKlikk: (fn) => { kartKlikk = fn; },
@@ -4164,7 +4177,12 @@ function kobleHendelser() {
     sortering = { felt: f, retning: sortering.felt === f ? -sortering.retning : 1 };
     tegnBestandTabell();
   });
-  $('#bestandTabell tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) velgBestand(tr.dataset.id); });
+  $('#bestandTabell tbody').addEventListener('click', (e) => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    if (e.target.closest('.utv-kol')) { const cb = e.target.matches('[data-utv-rad]') ? e.target : null; if (cb) utvalgVisning?.sett([tr.dataset.id], cb.checked); return; }
+    velgBestand(tr.dataset.id);
+  });
+  $('#bestandTabell thead').addEventListener('change', (e) => { if (e.target.id === 'utvAlle') utvalgVisning?.sett(bestandRaderVist, e.target.checked); });
   // Lister og tabeller ↔ kart (se BESTAND_ATTR). Bare med mus – på berøringsskjerm brukes «Kart»-knappene.
   document.addEventListener('mouseover', (e) => { if (e.pointerType === 'touch' || !lagPerBestand.size) return; settHover(bestandIdFra(e.target)); });
   document.addEventListener('mouseleave', () => settHover(null));

@@ -592,6 +592,32 @@ test('PEFC 2.105: registrering av drivstoff, drikkevann, sprøyting, reinbeite, 
   assert.ok(k27); { assert.equal(k27.tiltakId, 'kt'); P.klareringer.kt = { begrunnelseKantsone: 'Ensjiktet, ustabil granskog' }; assert.ok(har(f(plan([kb]), P), 27, 'ok', /begrunnet/)); }
 });
 
+test('Utvalgsbøtte: navngitte utvalg, summer per treslag, hogstklasse og verdi, CSV og tekst', async () => {
+  const U = await import('../js/utvalg.js');
+  const S = { bestand: [best('a', 280000, 6680000, { areal: 10, volum_daa: 30, treslag: 'G', treslagAndel: { G: 0.6, F: 0.4, L: 0 } }), best('b', 280200, 6680000, { areal: 20, treslag: 'F' }), best('c', 280400, 6680000, { areal: 5 })] };
+  S.bestand[1].volumDaa = 10; S.bestand[0].volumDaa = 30; S.bestand[2].volumDaa = 20;
+  for (const b of S.bestand) b.takstAar = 2026;
+  const ut = U.nyttUtvalg(S, 'Hogst vinter 2027', new Date('2026-12-26'));
+  assert.equal(S.utvalg.aktiv, ut.id); assert.equal(U.aktivtUtvalg(S).navn, 'Hogst vinter 2027');
+  assert.equal(U.veksle(ut, 'a'), true); U.veksle(ut, 'b'); U.veksle(ut, 'x');
+  assert.equal(U.veksle(ut, 'x'), false, 'trykk igjen tar ut');
+  const liste = U.bestandI(S, ut); assert.deepEqual(liste.map((b) => b.id), ['a', 'b']);
+  const inn = { ...STANDARD_INNSTILLINGER, pris: { G: 600, F: 500, L: 400 }, drift: { G: 200, F: 200, L: 200 } };
+  const s = U.oppsummer(liste, { inn, iAar: 2026 });
+  assert.equal(s.antall, 2); assert.equal(s.areal, 30); assert.equal(Math.round(s.volum), 500); assert.ok(!s.framskrevet);
+  assert.equal(Math.round(s.perTreslag.G), 180); assert.equal(Math.round(s.perTreslag.F), 320, '40 % av 300 + 200');
+  assert.equal(Math.round(s.brutto), 180 * 600 + 320 * 500); assert.equal(Math.round(s.netto), 180 * 600 + 320 * 500 - 500 * 200);
+  assert.equal(s.arealTreslag.G, 10); assert.equal(s.arealTreslag.F, 20);
+  assert.equal(Object.values(s.perHk).reduce((a, b) => a + b, 0) + s.utenHk, 30);
+  // Eldre takst skrives fram
+  const gammel = { ...S.bestand[2], takstAar: 2016, alder: 40, ekstra: {} };
+  const sf = U.oppsummer([gammel], { inn, iAar: 2026 }); assert.ok(sf.framskrevet && sf.fram > sf.volum); assert.equal(gammel.takstAar, 2016, 'bestandet endres ikke');
+  U.settMange(ut, ['a', 'b', 'c'], true); assert.equal(U.bestandI(S, ut).length, 3); U.settMange(ut, ['c'], false); assert.equal(U.bestandI(S, ut).length, 2);
+  const csv = U.somCsv(liste, { inn, iAar: 2026 }).split('\n'); assert.equal(csv.length, 4); assert.match(csv[0], /Bestand;Teig;Areal daa/); assert.match(csv[3], /^Sum;;30;/);
+  assert.match(U.somTekst(ut, liste, s, { eiendom: 'Test', iAar: 2026 }), /Hogst vinter 2027 – Test\n2 bestand, 30,0 daa[\s\S]*Gran 180 m³ \(36 %\)/);
+  U.slettUtvalg(S, ut.id); assert.equal(U.aktivtUtvalg(S), null);
+});
+
 test('PEFC: minstealder for sluttavvirkning (K15)', () => {
   const ung = best('ung', 280000, 6680000, { alder: 50 });
   ung.tiltak = [{ id: 't1', type: 'sluttavvirkning', aar: 2026, status: 'planlagt' }];
