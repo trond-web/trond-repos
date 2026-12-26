@@ -58,6 +58,9 @@ export const KAPITLER = [
         'Gå gjennom forslagene og trykk <b>＋ Legg til i planen</b> på dem du vil ha – eller <b>Legg til alle</b>.',
         'Eller legg til tiltak for hånd fra bestandsvisningen.',
       ])}
+      <h4>🧺 Tiltaksbøtte</h4>
+      <p>Samle tiltak i en navngitt bøtte, f.eks. «Kulturarbeid 2027». Trykk <b>＋ Nytt</b> i Tiltaksbøtte over tiltakslisten – da får hvert tiltak en avkrysningsboks. Med <b>🖱 Plukk i kartet</b> legger et trykk på et bestand alle planlagte tiltak der i bøtta (bare typen i filteret over listen, hvis du har valgt en); trykk igjen for å ta dem ut.</p>
+      <p>Bøtta summerer areal, hogstvolum per treslag, netto, kostnad per tiltakstype, fordeling per år, avsetning til skogfond og anslått tilskudd. Under <b>Endre alle og lag oppdrag</b> kan du flytte alle til et annet år, merke dem utført eller lage oppdrag. Den kan også lastes ned som Excel/CSV, kopieres som tekst og skrives ut med kart. Tiltaksbøtta finnes også i SkogIQ Felt (Tiltak eller Mer).</p>
       <h4>Knappene på hvert tiltak</h4>
       <ul><li><b>✓ Marker utført</b> – når tiltaket er gjort (trykk igjen for å angre).</li>
       <li><b>＋ Oppdrag</b> – lag et oppdrag med dette ene tiltaket.</li>

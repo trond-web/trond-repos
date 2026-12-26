@@ -632,6 +632,42 @@ test('Utvalgsbøtte: navngitte utvalg, summer per treslag, hogstklasse og verdi,
   U.slettUtvalg(S, ut.id); assert.equal(U.aktivtUtvalg(S), null);
 });
 
+test('Tiltaksbøtte: plukk tiltak, summer per type, år og treslag, skogfond og tilskudd, flytt, utført og oppdrag', async () => {
+  const T = await import('../js/tiltaksutvalg.js');
+  const S = { bestand: [best('a', 280000, 6680000, { areal: 10, treslag: 'G' }), best('b', 280200, 6680000, { areal: 20, treslag: 'F' }), best('m', 280400, 6680000, { areal: 5, miljo: true })], oppdrag: [], utvalg: { liste: [{ id: 'u1', navn: 'Bestand', ider: ['a'] }], aktiv: 'u1' } };
+  S.bestand[0].volumDaa = 30; S.bestand[0].alder = 90;
+  S.bestand[0].tiltak = [{ id: 'h1', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }, { id: 'p1', type: 'planting', aar: 2028, status: 'planlagt' }];
+  S.bestand[1].tiltak = [{ id: 'u2', type: 'ungskogpleie', aar: 2027, status: 'planlagt' }, { id: 'x', type: 'tynning', aar: 2020, status: 'utfort' }];
+  S.bestand[2].tiltak = [{ id: 'hm', type: 'sluttavvirkning', aar: 2027, status: 'planlagt' }];
+  const ut = T.nyttUtvalg(S, 'Vinter', new Date('2026-12-26'));
+  assert.equal(S.tiltaksutvalg.aktiv, ut.id); assert.equal(S.utvalg.liste.length, 1, 'bestandsbøtta påvirkes ikke');
+  assert.deepEqual(T.trykkBestand(ut, S.bestand[0]), { handling: 'lagt-til', antall: 2 });
+  assert.deepEqual(T.trykkBestand(ut, S.bestand[1], { type: 'ungskogpleie' }), { handling: 'lagt-til', antall: 1 }, 'filter på type, utført tas ikke med');
+  assert.equal(T.trykkBestand(ut, S.bestand[0]).handling, 'fjernet'); T.trykkBestand(ut, S.bestand[0]);
+  ut.ider.push('hm');
+  const liste = T.tiltakI(S, ut); assert.deepEqual(liste.map(({ t }) => t.id), ['h1', 'u2', 'hm', 'p1'], 'etter år og bestand');
+  const inn = { ...STANDARD_INNSTILLINGER, kostPerDaa: { ...STANDARD_INNSTILLINGER.kostPerDaa, planting: 300, ungskogpleie: 200 } };
+  const s = T.oppsummer(liste, { inn, iAar: 2026, satser: { skogkultur: 50 } });
+  assert.equal(s.antall, 4); assert.equal(s.antallBestand, 3);
+  assert.equal(s.perType.planting.kostnad, 3000); assert.equal(s.perType.ungskogpleie.kostnad, 4000); assert.equal(s.kostnad, 7000);
+  assert.ok(s.m3 > 0 && Math.abs(s.perTreslag.G + s.perTreslag.F + s.perTreslag.L - s.m3) < 0.01);
+  assert.ok(Math.abs(s.skogfond - (s.brutto * inn.skogfondProsent) / 100) < 0.01);
+  assert.equal(Math.round(s.netto), Math.round(s.nettoHogst - 7000));
+  assert.deepEqual(Object.keys(s.perAar), ['2027', '2028']); assert.equal(s.perAar[2027].antall, 3);
+  const nmsk = s.tilskudd.poster.find((p) => /Skogkultur/.test(p.navn)); assert.equal(nmsk.kr, 3500, '50 % av 7000');
+  assert.ok(s.tilskudd.poster.some((p) => /Tettere planting/.test(p.navn) && p.mulig === 900));
+  assert.ok(T.oppsummer(liste, { inn, iAar: 2026 }).tilskudd.manglerSats, 'uten kommunens sats');
+  // Oppdrag: miljøfigur med hogst hoppes over
+  const o = T.tilOppdrag(S, liste); assert.equal(o.valgte.length, 3); assert.equal(o.hopp.miljo, 1);
+  // Flytt år og marker utført
+  assert.equal(T.flyttAar(liste, 2029), 4); assert.ok(liste.every(({ t }) => t.aar === 2029));
+  assert.equal(T.markerUtfort(liste.slice(0, 1), { idag: '2026-12-26', nullstillHogst: true }), 1);
+  assert.equal(S.bestand[0].tiltak[0].status, 'utfort'); assert.equal(S.bestand[0].alder, 0);
+  assert.equal(T.flyttAar(liste, 2030), 3, 'utførte flyttes ikke');
+  const csv = T.somCsv(liste, { inn, iAar: 2026 }).split('\n'); assert.equal(csv.length, 6); assert.match(csv[0], /^\ufeffÅr;Bestand;Tiltak/);
+  assert.match(T.somTekst(ut, liste, s), /Vinter\n4 tiltak i 3 bestand/);
+});
+
 test('PEFC: minstealder for sluttavvirkning (K15)', () => {
   const ung = best('ung', 280000, 6680000, { alder: 50 });
   ung.tiltak = [{ id: 't1', type: 'sluttavvirkning', aar: 2026, status: 'planlagt' }];

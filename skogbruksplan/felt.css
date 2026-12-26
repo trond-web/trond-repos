@@ -478,3 +478,9 @@ body.flate-aktiv .fab, body.flate-aktiv .gpsstripe, body.flate-aktiv .sporstatus
 .utvalg-flyt button { flex: none; }
 .utvalg-panel .tabell td.tall { background: none; border-radius: 0; padding: 5px 6px; }
 .ark .utvalg-panel h3 { margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text); }
+/* Tiltaksbøtte */
+body:not(.med-tiltaksutvalg) .tutv-boks { display: none; }
+.tutv-boks { width: 26px; height: 26px; accent-color: #0e7c86; margin: 0 4px 0 0; align-self: center; }
+.utvalg-brikke.tiltak { border-color: #0e7c86; }
+.utvalg-brikke.utfort { opacity: .65; }
+.utvalg-flyt.tiltak { border-color: #0e7c86; }

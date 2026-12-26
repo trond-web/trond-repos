@@ -2376,3 +2376,11 @@ a.omr-snarvei { text-decoration: none; }
 .utvalg-flyt[hidden] { display: none; }
 .utvalg-flyt { background: var(--surface, #fff); color: var(--text, #111); }
 @media (max-width: 600px) { .utvalg-tall { grid-template-columns: repeat(2, 1fr); } .utvalg-to { grid-template-columns: 1fr; } }
+/* Tiltaksbøtte (tiltaksutvalg-ui.js) */
+body:not(.med-tiltaksutvalg) .tutv-boks { display: none; }
+body.med-tiltaksutvalg .tiltak-rad.tr.tutv { grid-template-columns: auto minmax(0, 1fr); }
+.tutv-boks { width: 20px; height: 20px; accent-color: #0e7c86; margin: 3px 0 0; }
+.utvalg-brikke.tiltak { border-color: #0e7c86; }
+.utvalg-brikke.utfort { opacity: .65; }
+.utvalg-flyt.tiltak { border-color: #0e7c86; }
+.utvalg-tall b { overflow-wrap: anywhere; }
