@@ -184,7 +184,23 @@ Versjonen og endringsloggen står i `endringer.js`, med nyeste versjon øverst. 
 Nederst på siden vises «Versjon X · Hva er nytt?», som åpner loggen. Kommer en ny versjon siden sist besøk, vises
 merket «Nytt». En test sjekker at versjonene er gyldige og står i riktig rekkefølge.
 
-### Smøretips
+### Resultatsidene
+
+Et avsluttet renn (fanen «Løp») viser pallen med medaljer, lag og laglogo, nøkkeltall (fullførte, brøt,
+vinnertid og snittfart), været under rennet, «Visste du at …» og saker i media med bilde. Dataene ligger i
+`data/lopinfo-<sesong>.json` og lages av `innsamling/resultatinfo.mjs`:
+
+| Del | Kilde |
+|---|---|
+| Brøt | EQ Timing (status DNF per løper). Andre kilder oppgir ikke brutte, så da vises bare fullførte |
+| Været | Open-Meteo, historiske modelldata for startstedet (fra `vaer-steder.json` eller stedsnavnet), time for time fra en time før start. Starttiden er anslått til kl. 10 hvis den ikke står i `vaer-steder.json`. Renn uten stedsnavn (Ski Classics) får ikke vær |
+| Visste du at | Regnet ut fra resultatene: avstand mellom nummer én og to, snittfart, nasjoner, største klubb, eldste i mål, km til sammen |
+| I media | Bing Nyheter (RSS), saker fra to dager før til tre uker etter rennet som nevner rennet i tittelen. Bildet er sakens forsidebilde (`og:image`), vist fra mediets egen adresse og lenket til saken. Det er ofte fra pallen eller målgangen, men ikke alltid |
+
+Vær og saker mellomlagres i `DATA/resultat-lager.json`. Renn som er over tre uker gamle hentes ikke på nytt.
+Per kjøring hentes vær for høyst 60 og saker for høyst 40 renn, så eldre renn fylles på over noen kjøringer.
+
+## Smøretips
 
 Renn som har værmelding, får forslag til glid og feste i `innsamling/smoring.mjs`, med to eller tre alternativer
 for hver. Tipsene vises i rennvisningen og på delingssidene.

@@ -34,7 +34,7 @@ function iTittel(tittel, ord) {
 
 // Ett ord: må stå i tittelen. Flere ord («Marka Rundt»): alle ordene må stå der, eller første ord hvis det
 // er særpreget nok (minst 8 bokstaver, som «Romjulsrennet»).
-function treffer(tittel, ord) {
+export function treffer(tittel, ord) {
   if (ord.length === 1) return iTittel(tittel, ord[0]);
   return ord.every((o) => iTittel(tittel, o)) || (ord[0].length >= 8 && iTittel(tittel, ord[0]));
 }

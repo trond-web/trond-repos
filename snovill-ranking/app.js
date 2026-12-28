@@ -309,21 +309,97 @@ function visLop() {
   $("#lopliste").innerHTML = html.join("");
 }
 
-function visLopDetalj(i, kjonn = tilstand.kjonn) {
+// Oppsummering av avsluttede renn (brutte, vær, fakta, media), lastes per sesong ved behov
+const lopinfoLager = new Map();
+function lopinfoFor(sesong) {
+  if (!lopinfoLager.has(sesong)) lopinfoLager.set(sesong, hentJson(`data/lopinfo-${sesong}.json`).catch(() => ({})));
+  return lopinfoLager.get(sesong);
+}
+
+const MEDALJE = { 1: "🥇", 2: "🥈", 3: "🥉" };
+const MEDALJE_NAVN = { 1: "Gull", 2: "Sølv", 3: "Bronse" };
+
+function resultatVaerHtml(v) {
+  const grad = (t) => `${Math.round(t) === 0 ? 0 : Math.round(t)}°`.replace("-", "−");
+  const mm = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  return `<section class="vaer" aria-label="Været under rennet">
+    <div class="vaer-hoved"><span class="vaer-ikon" aria-hidden="true">${esc(v.ikon)}</span><span class="vaer-temp${v.temp < 0 ? " kald" : " varm"}">${grad(v.temp)}</span><span class="vaer-info"><b>${esc(v.tekst)}</b><span>${esc([`${Math.round(v.vind)} m/s`, v.snofall >= 0.1 ? `${mm(v.snofall)} cm snø` : v.nedbor >= 0.1 ? `${mm(v.nedbor)} mm` : "Opphold"].join(" · "))}</span><span class="liten">${esc(v.sted)}, kl. ${esc(v.start)} · ${grad(v.min)} til ${grad(v.maks)} under rennet</span></span></div>
+    ${v.timer?.length ? `<div class="vaer-timer" aria-label="Time for time">${v.timer.map((t) => `<div class="vaer-time${t.klokke === v.start ? " na" : ""}"><span class="liten">${esc(t.klokke)}</span><span aria-hidden="true">${esc(t.ikon)}</span><b>${grad(t.temp)}</b><span class="liten">${Math.round(t.vind)} m/s</span></div>`).join("")}</div>` : ""}
+    <p class="vaer-tips">${esc(v.oppsummering)}</p>
+    <p class="hint">Modellberegnet vær fra <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> for ${esc(v.sted)}. Starttiden er anslått${v.start === "10:00" ? " til kl. 10" : ""}, og forholdene i løypa kan ha vært annerledes.</p>
+  </section>`;
+}
+
+function mediebilderHtml(media) {
+  const medBilde = (media ?? []).filter((m) => m.bilde);
+  if (!medBilde.length) return "";
+  const dag = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", timeZone: "Europe/Oslo" });
+  return `<div class="mediebilder" aria-label="Bilder fra media">${medBilde
+    .map(
+      (m) => `<a class="mediekort" href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow"><img src="${esc(m.bilde)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.mediekort').remove()"><span class="mediekort-tekst"><b>${esc(m.tittel)}</b><span class="liten-tekst">${esc([m.kilde, dag(m.dato)].filter(Boolean).join(" · "))}</span></span></a>`,
+    )
+    .join("")}</div>`;
+}
+
+function mediaListeHtml(media) {
+  const dag = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" });
+  return `<section class="media"><ul>${media
+    .map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dag(m.dato)].filter(Boolean).join(" · "))}</span></li>`)
+    .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet. Bildene er fra sakene og tilhører mediene.</p></section>`;
+}
+
+async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   const l = tilstand.data.lop[i];
   const liste = lopIndeks()[kjonn][i];
   const vekt = l.vekt[kjonn];
-  $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""} · ${esc([l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
+  const info = (await lopinfoFor(tilstand.sesong))[l.id] ?? {};
+  $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${esc([`${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""}`, l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
+  const plassCelle = (p) => (MEDALJE[p] ? `<span class="medalje" role="img" aria-label="${MEDALJE_NAVN[p]}, ${p}. plass">${MEDALJE[p]}</span>` : `${p}.`);
   const rader = liste
     .slice(0, 1000)
     .map(([nr, p, r]) => `<tr class="klikk" data-nr="${nr}" data-kjonn="${kjonn}">
-        <td class="tall ${plassKlasse(r[1])}">${r[1]}.</td>
-        <td><div class="navn">${esc(p[0])}</div><div class="liten-tekst">${esc(p[1])}</div></td>
+        <td class="tall ${plassKlasse(r[1])}">${plassCelle(r[1])}</td>
+        <td><div class="navn"><span class="nt">${folgerMerke(kjonn, p)}${esc(p[0])}</span>${laglogo(rankingLag(kjonn, nr))}</div><div class="liten-tekst nt">${esc([p[1], p[2]].filter(Boolean).join(" · "))}</div></td>
         <td class="tall">${tid(r[2])}</td>
         <td class="tall poeng">${tallFormat.format(r[3])}</td>
         <td class="tall skjul-smal">${nr}.</td>
       </tr>`)
     .join("");
+
+  // Pallen
+  const pall = liste.slice(0, 3);
+  const vinnertid = pall[0]?.[2][2];
+  const pallHtml = pall.length
+    ? `<div class="pall" aria-label="Pallen">${pall
+        .map(([nr, p, r]) => {
+          const kode = rankingLag(kjonn, nr);
+          return `<button class="pall-kort p${r[1]}" data-nr="${nr}" data-kjonn="${kjonn}"><span class="pall-medalje" aria-hidden="true">${MEDALJE[r[1]] ?? ""}</span><span class="pall-navn">${esc(p[0])}</span>${kode ? `<span class="pall-lag">${laglogo(kode)}</span>` : ""}<span class="pall-klubb">${esc(kode ? laginfo.data?.lag?.[kode]?.navn ?? p[1] : p[1])}</span><span class="pall-tid">${r[1] === 1 || !vinnertid ? tid(r[2]) : `+${tid(r[2] - vinnertid)}`}</span></button>`;
+        })
+        .join("")}</div>`
+    : "";
+
+  // Nøkkeltall
+  const iMal = l.antall.M + l.antall.K;
+  const brutt = info.brutt ? info.brutt.M + info.brutt.K : null;
+  const fordeling = (m, k) => `${heltall.format(m)} menn · ${heltall.format(k)} kvinner`;
+  const fart = l.km && vinnertid ? l.km / (vinnertid / 36000) : null;
+  const tall = [
+    { ikon: "🏁", tall: heltall.format(iMal), tekst: "fullførte", detalj: fordeling(l.antall.M, l.antall.K) },
+    brutt != null ? { ikon: "🚫", tall: heltall.format(brutt), tekst: "brøt", detalj: iMal + brutt ? `${String(Math.round((1000 * brutt) / (iMal + brutt)) / 10).replace(".", ",")} % av dem som startet` : "" } : null,
+    vinnertid ? { ikon: "⏱️", tall: tid(vinnertid), tekst: `vinnertid ${kjonn === "M" ? "menn" : "kvinner"}`, detalj: fart ? `${tallFormat.format(fart)} km/t i snitt` : "" } : null,
+    info.vaer ? { ikon: info.vaer.ikon, tall: `${Math.round(info.vaer.temp)}°`.replace("-", "−"), tekst: info.vaer.tekst.toLowerCase(), detalj: `ved start, ${Math.round(info.vaer.vind)} m/s` } : null,
+  ].filter(Boolean);
+  const tallHtml = `<div class="nokkeltall">${tall.map((t) => `<div><span class="nk-tall"><span aria-hidden="true">${esc(t.ikon)}</span> ${esc(t.tall)}</span><span class="nk-tekst">${esc(t.tekst)}</span>${t.detalj ? `<span class="nk-detalj">${esc(t.detalj)}</span>` : ""}</div>`).join("")}</div>`;
+
+  // Mer om rennet: vær, fakta og media
+  const deler = [];
+  if (info.vaer) deler.push({ id: "vaer", ikon: info.vaer.ikon, navn: "Været under rennet", teaser: info.vaer.oppsummering, html: resultatVaerHtml(info.vaer) });
+  if (info.fakta?.length) deler.push({ id: "fakta", ikon: "💡", navn: "Visste du at …", teaser: info.fakta[0].tekst, html: faktaHtml(info.fakta).replace(/<h3>.*?<\/h3>/, "") });
+  if (info.media?.length) deler.push({ id: "media", ikon: "📰", navn: "I media", teaser: `${info.media.length} ${info.media.length === 1 ? "sak" : "saker"} om rennet`, html: mediaListeHtml(info.media) });
+  const merHtml = deler.length
+    ? `<div class="mer-om">${deler.map((d, n) => `<details class="mer-del" data-del="${d.id}"${n === 0 && innerWidth > 900 ? " open" : ""}><summary><span class="mer-ikon" aria-hidden="true">${esc(d.ikon)}</span><span class="mer-tekst"><b>${esc(d.navn)}</b><span>${esc(d.teaser)}</span></span></summary><div class="mer-innhold">${d.html}</div></details>`).join("")}</div>`
+    : "";
+
   $("#detalj-innhold").innerHTML = `
     <div class="kontroller">
       <div class="kjonn" role="group" aria-label="Kjønn">
@@ -332,12 +408,16 @@ function visLopDetalj(i, kjonn = tilstand.kjonn) {
       </div>
       ${merke(l.niva)}
     </div>
-    <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Siste kolonne er plassering i sesongrankingen.</p>
+    ${pallHtml}
+    ${tallHtml}
+    ${mediebilderHtml(info.media)}
+    ${merHtml}
     <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
-    ${liste.length ? `<div class="tabellramme"><table class="tabell">
+    ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3><div class="tabellramme"><table class="tabell resultattabell">
       <thead><tr><th class="tall">Plass</th><th>Løper</th><th class="tall">Tid</th><th class="tall">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
       <tbody>${rader}</tbody>
-    </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}`;
+    </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}
+    <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Rank er plassering i sesongrankingen. Trykk på en løper for å se alle løpene.</p>`;
   apneDetalj();
 }
 
@@ -999,7 +1079,7 @@ $("#detalj").addEventListener("click", (e) => {
   if (kjonnKnapp) return visLopDetalj(Number(kjonnKnapp.dataset.lop), kjonnKnapp.dataset.lopkjonn);
   const lopRad = e.target.closest("tr[data-lop]");
   if (lopRad) return visLopDetalj(Number(lopRad.dataset.lop));
-  const loperRad = e.target.closest("tr[data-nr]");
+  const loperRad = e.target.closest("tr[data-nr], .pall-kort[data-nr]");
   if (loperRad) {
     if (loperRad.dataset.kjonn && loperRad.dataset.kjonn !== tilstand.kjonn) settKjonn(loperRad.dataset.kjonn);
     visLoper(Number(loperRad.dataset.nr));

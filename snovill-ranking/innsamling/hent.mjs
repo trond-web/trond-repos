@@ -23,6 +23,7 @@ import { leggTilSno } from "./snodybde.mjs";
 import { leggTilOmtale } from "./omtale.mjs";
 import { leggTilLoype, lastNedLoypebilder } from "./loypekart.mjs";
 import { leggTilSmoring } from "./smoring.mjs";
+import { lagResultatinfo } from "./resultatinfo.mjs";
 import { sjekkKilder, blokkerteDomener, erBlokkert } from "./sikkerhet.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
@@ -83,12 +84,14 @@ async function samleSesong(sesong) {
     await iParallell(arrangementer, 4, async (arr) => {
       const nokkel = `eq-${arr.eqId}`;
       const kjent = indeks[nokkel];
-      if (kjent && erFerdig(arr.dato, kjent.hentet) && (await Promise.all(kjent.lop.map(ferdigLagret))).every(Boolean)) return;
+      // Løp lagret før antall brutte ble tatt med (status), hentes én gang til
+      const medStatus = async (id) => (await ferdigLagret(id)) && "status" in ((await lesJson(path.join(mappe, `${id}.json`))) ?? {});
+      if (kjent && erFerdig(arr.dato, kjent.hentet) && (await Promise.all(kjent.lop.map(medStatus))).every(Boolean)) return;
       try {
         const etapper = await eq.langeEtapper(arr);
         const ider = [];
         for (const et of etapper) {
-          const res = await eq.hentResultater(arr, et);
+          const { status, ...res } = await eq.hentResultater(arr, et);
           if (res.M.length + res.K.length === 0 || !eq.langNok(et, res)) continue;
           const id = eq.lopId(arr, et);
           ider.push(id);
@@ -104,6 +107,7 @@ async function samleSesong(sesong) {
             fis: arr.fis,
             url: eq.lopUrl(arr),
             hentet: I_DAG,
+            status,
             res,
           });
           nyttFraKilde.push(id);
@@ -167,6 +171,7 @@ async function lagSesongRanking(sesong) {
   if (!existsSync(mappe)) return null;
   const filer = (await readdir(mappe)).filter((f) => f.endsWith(".json") && !f.startsWith("_"));
   const lop = (await Promise.all(filer.map((f) => lesJson(path.join(mappe, f))))).filter(Boolean);
+  for (const l of lop) if (l.status) lagretStatus.set(l.id, { status: l.status });
   const ranking = lagRanking(lop, { sesong, sesongNavn: sesongNavn(sesong), oppdatert: new Date().toISOString() });
   await skrivJson(path.join(UT, `ranking-${sesong}.json`), ranking);
   logg(`${sesongNavn(sesong)}: ${ranking.lop.length} løp, ${ranking.M.length} menn og ${ranking.K.length} kvinner rangert`);
@@ -175,6 +180,7 @@ async function lagSesongRanking(sesong) {
 }
 
 const rankinger = new Map();
+const lagretStatus = new Map(); // løps-id -> { status } (antall brutte m.m. fra EQ Timing)
 
 // Laglogoer lastes ned fra Ski Classics (lagres mellom kjøringene) og publiseres i data/lag/.
 // Skriver data/lag.json og returnerer FIS-kode -> lagkode.
@@ -464,4 +470,21 @@ if (existsSync(path.join(DATA, "lop"))) {
 }
 oversikt.sort((a, b) => b.sesong.localeCompare(a.sesong));
 await lagKommendeRenn();
+
+// Oppsummering av avsluttede renn: brutte, været under rennet, fakta og saker i media (data/lopinfo-<sesong>.json)
+{
+  const lagerFil = path.join(DATA, "resultat-lager.json");
+  const lager = await lesJson(lagerFil, {});
+  const vaerFil = path.join(DATA, "kommende", "vaer-lager.json");
+  const vaerLager = await lesJson(vaerFil, {});
+  const steder = await lesJson(path.join(HER, "vaer-steder.json"), {});
+  const { info, nyeVaer, nyeMedia } = await lagResultatinfo(rankinger, { lagret: lagretStatus, lager, vaerLager, steder, nett: !UTEN_NETT });
+  for (const [sesong, data] of info) await skrivJson(path.join(UT, `lopinfo-${sesong}.json`), data);
+  if (!UTEN_NETT) {
+    await skrivJson(lagerFil, lager);
+    await skrivJson(vaerFil, vaerLager);
+  }
+  const alle = [...info.values()].flatMap((d) => Object.values(d));
+  logg(`Resultatinfo: ${alle.length} renn, ${alle.filter((x) => x.vaer).length} med vær, ${alle.filter((x) => x.media).length} med saker i media (${nyeVaer} værsøk, ${nyeMedia} mediesøk nå)`);
+}
 await skrivJson(path.join(UT, "sesonger.json"), { oppdatert: new Date().toISOString(), sesonger: oversikt.filter((o) => o.lop > 0) });

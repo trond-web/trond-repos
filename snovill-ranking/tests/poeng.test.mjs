@@ -582,3 +582,35 @@ test("endringslogg: gyldige versjoner, nyeste først og datoer i rekkefølge", a
   }
   assert.equal(new Set(ENDRINGSLOGG.map((v) => v.versjon)).size, ENDRINGSLOGG.length);
 });
+
+test("resultatinfo: fakta, vær og saker i media", async () => {
+  const { resultatfakta, oppsummerVaer, lesBing, lesForsidebilde, wmoInfo } = await import("../innsamling/resultatinfo.mjs");
+  const p = (navn, klubb, tid, fodt = 1990) => [navn, klubb, "NOR", fodt, tid];
+  const M = Array.from({ length: 25 }, (_, i) => p(`Ola Nr${i}`, i % 2 ? "IL Fram" : "Ski IL", 30000 + i * 30, i === 24 ? 1950 : 1990));
+  const fakta = resultatfakta({ dato: "2026-12-30", km: 30 }, { M, K: [] });
+  assert.ok(fakta.length >= 3 && fakta.length <= 5);
+  assert.match(fakta[0].tekst, /Spurt! Ola Nr0 vant blant herrene, 3 sekunder foran Nr1/);
+  assert.ok(fakta.some((f) => /eldst i mål/.test(f.tekst) && f.tall === "76 år"));
+
+  const serie = Array.from({ length: 24 }, (_, h) => ({ t: `2026-12-30T${String(h).padStart(2, "0")}:00`, temp: -8 + h * 0.2, nedbor: h === 11 ? 1 : 0, snofall: h === 11 ? 0.7 : 0, vind: 3, symbol: 3 }));
+  const v = oppsummerVaer({ serie, tz: "Europe/Oslo" }, { start: "10:00", varighetTimer: 1.5, sted: "Sjusjøen" });
+  assert.equal(v.temp, -6);
+  assert.equal(v.timer[0].klokke, "09:00");
+  assert.equal(v.snofall, 0.7);
+  assert.equal(v.oppsummering, "Kaldt og overskyet: −6 °C ved start, lite vind og 0,7 cm nysnø underveis.");
+  assert.equal(wmoInfo(73).tekst, "Snø");
+
+  const xml = `<rss><channel>
+    <item><title>Romjulsrennet: Hoel vant</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fwww.ostlendingen.no%2fsak%2f1</link><pubDate>Wed, 30 Dec 2026 15:00:00 GMT</pubDate><News:Source>Østlendingen</News:Source></item>
+    <item><title>Romjulsrennet 2008</title><link>https://www.fjordingen.no/a</link><pubDate>Sun, 28 Dec 2008 07:46:00 GMT</pubDate></item>
+    <item><title>Annet renn</title><link>https://example.no/b</link><pubDate>Wed, 30 Dec 2026 15:00:00 GMT</pubDate></item>
+  </channel></rss>`;
+  const saker = lesBing(xml, ["Romjulsrennet"], "2026-12-30");
+  assert.equal(saker.length, 1);
+  assert.equal(saker[0].lenke, "https://www.ostlendingen.no/sak/1");
+  assert.equal(saker[0].kilde, "Østlendingen");
+
+  assert.equal(lesForsidebilde('<meta property="og:image" content="https://img.no/pall.jpg">', "https://x.no/"), "https://img.no/pall.jpg");
+  assert.equal(lesForsidebilde('<meta content="/bilder/a.jpg" property="og:image">', "https://x.no/sak"), "https://x.no/bilder/a.jpg");
+  assert.equal(lesForsidebilde('<meta property="og:image" content="https://x.no/logo-default.png">', "https://x.no/"), null);
+});

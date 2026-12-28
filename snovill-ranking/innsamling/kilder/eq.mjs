@@ -97,11 +97,16 @@ function rad(item) {
 
 async function kjonnsliste(eqId, etappeId, kjonn) {
   const data = await hent(`${API}/Result/Gender/${eqId}/${etappeId}/${kjonn}?count=20000`);
-  return (data?.Items ?? [])
+  const items = data?.Items ?? [];
+  // Antall per status (DNF = brøt, DNS = startet ikke, DSQ = disket), til oppsummeringen av rennet
+  const status = {};
+  for (const i of items) if (i.StatusTekst && i.StatusTekst !== "TIME") status[i.StatusTekst] = (status[i.StatusTekst] ?? 0) + 1;
+  const rader = items
     .filter((i) => i.StatusTekst === "TIME")
     .map(rad)
     .filter((r) => r[0] && r[3] > 0)
     .sort((a, b) => a[3] - b[3]);
+  return { rader, status };
 }
 
 // Klasser uten kjent distanse tas med når vinneren (herrer, ellers damer) brukte minst 50 minutter.
@@ -113,7 +118,7 @@ export function langNok(etappe, res) {
 
 export async function hentResultater(arr, etappe) {
   const [M, K] = [await kjonnsliste(arr.eqId, etappe.etappeId, "male"), await kjonnsliste(arr.eqId, etappe.etappeId, "female")];
-  return { M, K };
+  return { M: M.rader, K: K.rader, status: { M: M.status, K: K.status } };
 }
 
 // Alle langløp fra EQ i perioden, som løpsbeskrivelser (uten resultater).
