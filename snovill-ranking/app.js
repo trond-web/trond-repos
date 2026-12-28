@@ -193,7 +193,9 @@ function visRanking() {
   const rader = filtrertRanking();
   const tbody = $("#rankingtabell tbody");
   const filtrert = $("#sok").value || $("#nasjon").value || $("#alder").value;
-  $("#rankinghint").textContent = `${heltall.format(rader.length)} ${tilstand.kjonn === "M" ? "menn" : "kvinner"}${filtrert ? " i utvalget" : " rangert"}. # er plassering i hele rankingen. Trykk på en løper for alle resultatene.`;
+  $("#rankinghint").innerHTML = `${heltall.format(rader.length)} ${tilstand.kjonn === "M" ? "menn" : "kvinner"}${filtrert ? " i utvalget" : " rangert"}.<span class="skjul-smal"> # er plassering i hele rankingen.</span> Trykk på en løper for alle resultatene.`;
+  visFolger();
+  oppdaterFiltertall();
   if (rader.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="tom">Ingen løpere passer søket.</td></tr>`;
     $("#flere").hidden = true;
@@ -205,7 +207,7 @@ function visRanking() {
       const info = [l[2], l[3] ? `f. ${l[3]}` : null].filter(Boolean).join(" · ");
       return `<tr class="klikk" data-nr="${nr}">
         <td class="tall ${plassKlasse(nr)}">${nr}</td>
-        <td><div class="navn">${esc(l[0])}${laglogo(rankingLag(tilstand.kjonn, nr))}</div><div class="liten-tekst">${esc(info)}<span class="vis-smal"></span></div></td>
+        <td><div class="navn">${folgerMerke(tilstand.kjonn, l)}${esc(l[0])}${laglogo(rankingLag(tilstand.kjonn, nr))}</div><div class="liten-tekst">${esc(info)}</div></td>
         <td class="skjul-smal">${esc(l[1])}</td>
         <td class="tall">${l[5]}</td>
         <td class="tall skjul-smal ${plassKlasse(l[6])}">${l[6]}.</td>
@@ -223,7 +225,7 @@ function visLoper(nr) {
   const lop = tilstand.data.lop;
   const tellende = l[7].filter((r) => r[4]).length;
   const kode = rankingLag(tilstand.kjonn, nr);
-  $("#detalj-tittel").innerHTML = `<h2>${esc(l[0])}${laglogo(kode, "laglogo stor")}</h2><div class="liten-tekst">${esc([kode ? laginfo.data.lag[kode].navn : l[1], l[2], l[3] ? `født ${l[3]}` : null].filter(Boolean).join(" · "))}</div>`;
+  $("#detalj-tittel").innerHTML = `<h2>${esc(l[0])}${laglogo(kode, "laglogo stor")}</h2><div class="liten-tekst">${esc([kode ? laginfo.data.lag[kode].navn : l[1], l[2], l[3] ? `født ${l[3]}` : null].filter(Boolean).join(" · "))}</div>${folgKnapp(tilstand.kjonn, l)}`;
   const rader = l[7]
     .map((r) => {
       const lp = lop[r[0]];
@@ -404,7 +406,8 @@ function visKommende() {
   if (sortering === "pameldte") lop.sort((a, b) => b[1].antall[kj] - a[1].antall[kj]);
   const maks = Math.max(1, ...d.lop.map((l) => l.styrke[kj] ?? 0));
   const oppdatert = new Date(d.oppdatert);
-  $("#kommendehint").textContent = `${d.lop.length} kommende renn med påmeldte. Formpoeng fra ${d.sesonger.map((s) => s.navn).join(" og ")}. Påmeldingene ble hentet ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })}. Trykk på et renn for alle påmeldte.`;
+  $("#kommendehint").innerHTML = `${d.lop.length} kommende renn med påmeldte.<span class="skjul-smal"> Formpoeng fra ${esc(d.sesonger.map((s) => s.navn).join(" og "))}. Påmeldingene ble hentet ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })}.</span> Trykk på et renn for alle påmeldte.`;
+  oppdaterFiltertall();
   const html = [];
   if (treff.length) html.push(treffTabell(treff, sok));
   if (lop.length === 0) {
@@ -433,7 +436,7 @@ function visKommende() {
         ${l.antattListe ? `<div class="liten-tekst">Antatt startliste: registrerte Pro Team-løpere</div>` : ""}
         ${styrkeBar(l.styrke[kj], maks)}
       </div>
-      <div class="hoyre">${merke(l.niva)}<br>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}<br>${heltall.format(l.antall[kj])} ${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</div>
+      <div class="hoyre">${merke(l.niva)}${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).length ? `<span>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}</span>` : ""}<span>${heltall.format(l.antall[kj])} ${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</span></div>
     </button>`);
   }
   $("#kommendeliste").innerHTML = html.join("");
@@ -1011,6 +1014,9 @@ document.querySelectorAll(".faner button").forEach((knapp) =>
       b.setAttribute("aria-selected", String(b === knapp));
     });
     document.querySelectorAll(".fane").forEach((f) => f.classList.toggle("aktiv", f.id === `fane-${knapp.dataset.fane}`));
+    // Bytter man fane langt nede i en liste, starter den nye fanen øverst
+    const topp = document.querySelector("main").getBoundingClientRect().top + scrollY - 70;
+    if (scrollY > topp) scrollTo({ top: Math.max(0, topp), behavior: "instant" });
     if (knapp.dataset.fane === "kommende" || knapp.dataset.fane === "poeng") lastKommende();
     if (knapp.dataset.fane === "lag") lastLag();
   }),
@@ -1111,11 +1117,160 @@ async function visFunFacts() {
       })
       .join("");
     $("#funfacts").hidden = false;
+    let nr = 0;
+    const visKort = () => {
+      const f = fakta[nr % fakta.length];
+      const tall = Number.isInteger(f.tall) ? heltall.format(f.tall) : tallFormat.format(f.tall);
+      $("#ff-kort").innerHTML = `<b>${esc(f.ikon)} ${tall}${f.enhet ? ` ${esc(f.enhet)}` : ""}</b> ${esc(f.tekst)}`;
+    };
+    visKort();
+    $("#ff-neste").addEventListener("click", () => {
+      nr++;
+      visKort();
+    });
+    const veksle = () => {
+      const apen = $("#funfacts").classList.toggle("apen");
+      $("#ff-apne").setAttribute("aria-expanded", String(apen));
+      $("#ff-alle").setAttribute("aria-expanded", String(apen));
+      $("#ff-alle").textContent = apen ? "Vis færre" : `Vis alle (${fakta.length})`;
+    };
+    $("#ff-alle").textContent = `Vis alle (${fakta.length})`;
+    $("#ff-alle").hidden = fakta.length <= 5;
+    $("#ff-apne").addEventListener("click", veksle);
+    $("#ff-alle").addEventListener("click", veksle);
   } catch {
     // Boksen er bare pynt; uten data vises den ikke
   }
 }
 
+// ---------- Mobil: filterknapp, faste kontroller og «til toppen» ----------
+document.querySelectorAll(".filterknapp").forEach((k) =>
+  k.addEventListener("click", () => {
+    const apen = k.closest(".kontroller").classList.toggle("vis-filter");
+    k.setAttribute("aria-expanded", String(apen));
+  }),
+);
+
+function oppdaterFiltertall() {
+  const tell = (seksjon, antall) => {
+    const merke = document.querySelector(`${seksjon} .filtertall`);
+    if (!merke) return;
+    merke.hidden = antall === 0;
+    merke.textContent = antall;
+  };
+  tell("#fane-ranking", [$("#nasjon").value, $("#alder").value].filter(Boolean).length);
+  tell("#fane-kommende", $("#ksortering").value !== "dato" ? 1 : 0);
+}
+
+// Høyden på de faste kontrollene, så tabelloverskriften kan stå rett under dem
+const kontrollMaler = new ResizeObserver((oppføringer) => {
+  for (const o of oppføringer) o.target.closest(".fane")?.style.setProperty("--kontroll-h", `${Math.ceil(o.target.getBoundingClientRect().height)}px`);
+});
+document.querySelectorAll(".fane .kontroller").forEach((k) => kontrollMaler.observe(k));
+
+let tilToppenVent = false;
+addEventListener(
+  "scroll",
+  () => {
+    if (tilToppenVent) return;
+    tilToppenVent = true;
+    requestAnimationFrame(() => {
+      $("#til-toppen").hidden = scrollY < 1200;
+      tilToppenVent = false;
+    });
+  },
+  { passive: true },
+);
+$("#til-toppen").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+
+// ---------- Følg løpere (lagres i nettleseren) ----------
+const FOLG_NOKKEL = "snovill-ranking-folger";
+const folgNokkel = (kj, l) => `${kj}|${l[0]}|${l[3] ?? ""}`;
+function folgerListe() {
+  try {
+    const liste = JSON.parse(localStorage.getItem(FOLG_NOKKEL) ?? "[]");
+    return Array.isArray(liste) ? liste : [];
+  } catch {
+    return [];
+  }
+}
+const folgerMerke = (kj, l) => (folgerListe().includes(folgNokkel(kj, l)) ? `<span class="folger-stjerne" title="Du følger denne løperen">★</span>` : "");
+function folgKnapp(kj, l) {
+  const folger = folgerListe().includes(folgNokkel(kj, l));
+  return `<button class="folg${folger ? " aktiv" : ""}" data-folg="${esc(folgNokkel(kj, l))}" aria-pressed="${folger}">${folger ? "★ Følger" : "☆ Følg"}</button>`;
+}
+function visFolger() {
+  const boks = $("#folger");
+  const data = tilstand.data?.[tilstand.kjonn];
+  const mine = folgerListe().filter((n) => n.startsWith(`${tilstand.kjonn}|`));
+  if (!data || !mine.length) {
+    boks.hidden = true;
+    return;
+  }
+  const funnet = [];
+  data.forEach((l, i) => {
+    if (mine.includes(folgNokkel(tilstand.kjonn, l))) funnet.push([i + 1, l]);
+  });
+  boks.hidden = false;
+  boks.innerHTML = `<span class="folger-tittel">Du følger</span>${
+    funnet.length
+      ? funnet.map(([nr, l]) => `<button class="folger-chip" data-folgnr="${nr}"><b>${nr}.</b> ${esc(l[0])} <span class="tall">${tallFormat.format(l[4])}</span></button>`).join("")
+      : `<span class="liten-tekst">Ingen av dem du følger er rangert denne sesongen.</span>`
+  }`;
+}
+$("#folger").addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-folgnr]");
+  if (chip) visLoper(Number(chip.dataset.folgnr));
+});
+$("#detalj").addEventListener("click", (e) => {
+  const knapp = e.target.closest("[data-folg]");
+  if (!knapp) return;
+  const liste = folgerListe();
+  const n = knapp.dataset.folg;
+  const ny = liste.includes(n) ? liste.filter((x) => x !== n) : [...liste, n];
+  try {
+    localStorage.setItem(FOLG_NOKKEL, JSON.stringify(ny));
+  } catch {}
+  const folger = ny.includes(n);
+  knapp.classList.toggle("aktiv", folger);
+  knapp.setAttribute("aria-pressed", String(folger));
+  knapp.textContent = folger ? "★ Følger" : "☆ Følg";
+  visRanking();
+});
+
+// ---------- Versjon og endringslogg ----------
+const VERSJON_NOKKEL = "snovill-ranking-versjon";
+function visVersjon() {
+  if (typeof ENDRINGSLOGG === "undefined" || !ENDRINGSLOGG.length) return;
+  const naa = ENDRINGSLOGG[0].versjon;
+  $("#versjon").textContent = naa;
+  let sett = null;
+  try {
+    sett = localStorage.getItem(VERSJON_NOKKEL);
+    if (sett === null) localStorage.setItem(VERSJON_NOKKEL, naa); // første besøk: alt er nytt, ingen prikk
+  } catch {}
+  $("#ny-prikk").hidden = sett === null || sett === naa;
+}
+function visEndringslogg() {
+  const naa = ENDRINGSLOGG[0].versjon;
+  try {
+    localStorage.setItem(VERSJON_NOKKEL, naa);
+  } catch {}
+  $("#ny-prikk").hidden = true;
+  $("#detalj-tittel").innerHTML = `<h2>Hva er nytt?</h2><div class="liten-tekst">Snøvill-ranking versjon ${esc(naa)}</div>`;
+  $("#detalj-innhold").innerHTML = ENDRINGSLOGG.map(
+    (v) => `<section class="endring">
+      <h3><span class="endring-versjon">${esc(v.versjon)}</span> ${esc(v.tittel)} <span class="liten-tekst">${dato(v.dato)}</span></h3>
+      <ul>${v.endringer.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>
+    </section>`,
+  ).join("");
+  const d = $("#detalj");
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+$("#versjonknapp").addEventListener("click", visEndringslogg);
+
 start();
 visFunFacts();
+visVersjon();
 visBesok();

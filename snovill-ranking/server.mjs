@@ -31,7 +31,7 @@ const TIDER = (process.env.INNSAMLING_TIDER || "02:17,05:17,10:17,13:17,16:47,19
 const MAKS_TID = 40 * 60 * 1000;
 
 // Appfilene som publiseres (ikke innsamlingen, testene eller rådataene)
-const APPFILER = new Set(["/index.html", "/app.js", "/seeding.js", "/nasjoner.js", "/grunnlag.js", "/vaer.js", "/style.css", "/icon.svg", "/icon-180.png"]);
+const APPFILER = new Set(["/index.html", "/app.js", "/seeding.js", "/nasjoner.js", "/grunnlag.js", "/vaer.js", "/endringer.js", "/style.css", "/icon.svg", "/icon-180.png"]);
 const TYPER = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -142,7 +142,7 @@ async function lesFil(fil) {
   let raa = await readFile(fil);
   if (fil === path.join(ROT, "index.html")) {
     // Versjonsnummer på kode og stil, så nettlesere ikke blander ny HTML med gammel app.js
-    raa = Buffer.from(raa.toString("utf8").replace(/(app|seeding|nasjoner|grunnlag|vaer)\.js"/g, `$1.js?v=${VERSJON}"`).replace(/style\.css"/g, `style.css?v=${VERSJON}"`));
+    raa = Buffer.from(raa.toString("utf8").replace(/(app|seeding|nasjoner|grunnlag|vaer|endringer)\.js"/g, `$1.js?v=${VERSJON}"`).replace(/style\.css"/g, `style.css?v=${VERSJON}"`));
   }
   const ny = { mtime: info.mtimeMs, etag: `"${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}-${VERSJON}"`, raa, gz: KOMPRIMER.test(type) && raa.length > 1024 ? await gzip(raa) : null, type };
   if (raa.length < 8 * 1024 * 1024) hurtig.set(fil, ny);
