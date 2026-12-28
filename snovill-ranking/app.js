@@ -67,10 +67,21 @@ async function start() {
     valg.value = forvalgt.sesong;
     valg.addEventListener("change", () => lastSesong(valg.value));
     await lastSesong(forvalgt.sesong);
+    apneFraAdresse();
   } catch (feil) {
     $("#status").textContent = "klarte ikke å laste data";
     $("#rankingtabell tbody").innerHTML = `<tr><td colspan="6" class="tom">${esc(feil.message)}</td></tr>`;
   }
+}
+
+// ?renn=<id> åpner et kommende renn (brukes av delingssidene)
+async function apneFraAdresse() {
+  const id = new URLSearchParams(location.search).get("renn");
+  if (!id) return;
+  document.querySelector('.faner [data-fane="kommende"]').click();
+  await lastKommende();
+  const i = kommende.data?.lop.findIndex((l) => l.id === id) ?? -1;
+  if (i >= 0) visKommendeDetalj(i);
 }
 
 async function lastSesong(sesong) {
@@ -607,7 +618,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     </div>
     ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
     <p class="hint">Påmeldte sortert etter formpoeng (de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %). Det gir en forventet resultatliste.</p>
-    <div class="lenker"><a href="${esc(l.url)}" target="_blank" rel="noopener">Deltakerliste hos arrangøren</a>${l.pamelding ? `<a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}</div>
+    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}<a href="${esc(l.url)}" target="_blank" rel="noopener">Deltakerliste hos arrangøren</a>${l.pamelding ? `<a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}</div>
     <details class="seeding" id="seeding" data-renn="${i}"${seedOppsett.apen ? " open" : ""}>
       <summary>Seed i puljer</summary>
       <div class="seed-skjema">
