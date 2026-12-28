@@ -66,13 +66,48 @@ async function start() {
     if (!forvalgt) throw new Error("Ingen sesonger med resultater ennå");
     valg.value = forvalgt.sesong;
     valg.addEventListener("change", () => lastSesong(valg.value));
-    await lastLaglogoer();
+    await Promise.all([lastLaglogoer(), lastSikkerhet()]);
     await lastSesong(forvalgt.sesong);
     apneFraAdresse();
   } catch (feil) {
     $("#status").textContent = "klarte ikke å laste data";
     $("#rankingtabell tbody").innerHTML = `<tr><td colspan="6" class="tom">${esc(feil.message)}</td></tr>`;
   }
+}
+
+// ---------- Angrepne kildesider ----------
+// data/sikkerhet.json sier om en kildes nettside er angrepet (f.eks. EQ Timing med ClickFix i desember 2026).
+// Da skjules lenkene dit, og det vises en advarsel.
+const sikkerhet = { blokkert: [] };
+
+async function lastSikkerhet() {
+  try {
+    const data = await hentJson("data/sikkerhet.json");
+    sikkerhet.blokkert = Object.entries(data ?? {}).filter(([, v]) => v.blokkert).map(([d]) => d);
+  } catch {
+    sikkerhet.blokkert = [];
+  }
+  // Statiske lenker (bunnteksten) til blokkerte domener blir ren tekst
+  document.querySelectorAll("a[href]").forEach((a) => {
+    if (erBlokkertUrl(a.href)) a.replaceWith(document.createTextNode(a.textContent));
+  });
+}
+
+function erBlokkertUrl(url) {
+  try {
+    const host = new URL(url, location.href).hostname;
+    return sikkerhet.blokkert.some((d) => host === d || host.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
+}
+
+// Ekstern lenke, eller tom tekst hvis domenet er blokkert
+const ekstern = (url, tekst) => (url && !erBlokkertUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${tekst}</a>` : "");
+
+function sikkerhetsvarsel(...urler) {
+  if (!urler.some((u) => u && erBlokkertUrl(u))) return "";
+  return `<p class="advarsel">⚠️ Lenkene til arrangøren er skjult: nettsiden til EQ Timing er angrepet og viser en falsk «bekreft at du er et menneske»-side. Ikke lim inn kommandoer i PowerShell, Terminal eller Kjør-vinduet, uansett hva en nettside ber om.</p>`;
 }
 
 // ---------- Laglogoer (Ski Classics Pro Teams denne sesongen) ----------
@@ -298,7 +333,7 @@ function visLopDetalj(i, kjonn = tilstand.kjonn) {
       ${merke(l.niva)}
     </div>
     <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Siste kolonne er plassering i sesongrankingen.</p>
-    <div class="lenker"><a href="${esc(l.url)}" target="_blank" rel="noopener">Offisielle resultater</a>${l.scUrl ? `<a href="${esc(l.scUrl)}" target="_blank" rel="noopener">Ski Classics</a>` : ""}</div>
+    <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>${sikkerhetsvarsel(l.url)}
     ${liste.length ? `<div class="tabellramme"><table class="tabell">
       <thead><tr><th class="tall">Plass</th><th>Løper</th><th class="tall">Tid</th><th class="tall">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
       <tbody>${rader}</tbody>
@@ -705,7 +740,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     </div>
     ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
     <p class="hint">Påmeldte sortert etter formpoeng (snittet av de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
-    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}<a href="${esc(l.url)}" target="_blank" rel="noopener">Deltakerliste hos arrangøren</a>${l.pamelding ? `<a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}</div>
+    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}${ekstern(l.url, "Deltakerliste hos arrangøren")}${ekstern(l.pamelding, "Påmelding")}</div>${sikkerhetsvarsel(l.url, l.pamelding)}
     <details class="seeding" id="seeding" data-renn="${i}"${seedOppsett.apen ? " open" : ""}>
       <summary>Seed i puljer</summary>
       <div class="seed-skjema">

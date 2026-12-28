@@ -18,6 +18,7 @@ import { lagKommende } from "./kommende.mjs";
 import { lagLagRanking } from "./lagranking.mjs";
 import { lagFunFacts } from "./funfacts.mjs";
 import { lagDelesider, STANDARD_URL } from "./delesider.mjs";
+import { sjekkKilder, blokkerteDomener } from "./sikkerhet.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
 import * as vasaloppet from "./kilder/vasaloppet.mjs";
@@ -340,6 +341,17 @@ async function lagKommendeRenn() {
   const fisTilLag = await lagLaginfo(sc, iaar);
 
   const lagNavn = Object.fromEntries((sc.lag ?? []).map((l) => [l.kode, l.navn]));
+  // Er kildenes nettsider angrepet? Da skjules lenkene dit (data/sikkerhet.json)
+  const sikkerhetFil = path.join(DATA, "sikkerhet.json");
+  let sikkerhet = await lesJson(sikkerhetFil, {});
+  if (!UTEN_NETT) {
+    sikkerhet = await sjekkKilder(sikkerhet);
+    await skrivJson(sikkerhetFil, sikkerhet);
+  }
+  await skrivJson(path.join(UT, "sikkerhet.json"), sikkerhet);
+  const blokkert = blokkerteDomener(sikkerhet);
+  if (blokkert.length) logg(`ADVARSEL: lenker skjules til ${blokkert.join(", ")} (siden er angrepet)`);
+
   const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG, fisTilLag, lagNavn });
   await skrivJson(path.join(UT, "kommende.json"), ut);
 
@@ -357,7 +369,7 @@ async function lagKommendeRenn() {
   }
   if (SIDER) {
     try {
-      await lagDelesider(ut, { mappe: path.resolve(SIDER), baseUrl: process.env.SIDE_URL || STANDARD_URL, lag: laginfo });
+      await lagDelesider(ut, { mappe: path.resolve(SIDER), baseUrl: process.env.SIDE_URL || STANDARD_URL, lag: laginfo, blokkert });
     } catch (feil) {
       logg(`Delingssider: ${feil.message}`);
     }

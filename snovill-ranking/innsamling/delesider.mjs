@@ -5,6 +5,7 @@
 //   renn/<adresse>/index.html  – siden (favoritter, feltstyrke, påmeldte, delingsknapper)
 //   renn/<adresse>/bilde.png   – delingsbilde 1200 × 630 (krever @resvg/resvg-js, se lastResvg)
 //   renn/index.html            – oversikt over alle delingssidene
+import { erBlokkert } from "./sikkerhet.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -250,6 +251,7 @@ tr:last-child td { border-bottom: 0; }
   .fakta-rad { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .fakta { flex: 0 0 72%; scroll-snap-align: start; }
 }
+.advarsel { background: #fff4e5; color: #5c3b00; border: 1px solid #f0c36d; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 14px; }
 tr.klikk { cursor: pointer; }
 tr.klikk:hover td, tr.klikk:focus td { background: var(--flate2); }
 dialog#grunnlag { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 32px); border: 0; border-radius: 16px; padding: 0; background: var(--bg); color: var(--tekst); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
@@ -328,7 +330,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 
   <div class="lenkeboks">
     <a href="${esc(`${hovedUrl}?renn=${encodeURIComponent(l.id)}`)}"><b>Se alle påmeldte, søk etter løpere og seed puljer</b></a>
-    ${l.pamelding ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""} · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>
+    ${l.pamelding && !erBlokkert(l.pamelding, BLOKKERT) ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}${l.url && !erBlokkert(l.url, BLOKKERT) ? ` · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>` : ""}
+    ${[l.url, l.pamelding].some((u) => u && erBlokkert(u, BLOKKERT)) ? `<p class="advarsel">⚠️ Lenkene til arrangørens påmelding og deltakerliste er skjult: nettsiden til EQ Timing er angrepet og viser en falsk «bekreft at du er et menneske»-side. Ikke lim inn kommandoer i PowerShell, Terminal eller Kjør-vinduet, uansett hva en nettside ber om.</p>` : ""}
   </div>
 
   <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
@@ -448,7 +451,9 @@ function oversikt(kommende, lop, hovedUrl) {
 
 // kommende: utdata fra lagKommende (med l.side). mappe: der renn/ skal ligge. baseUrl: sidens offentlige adresse.
 let SKRIFTER = [];
-export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL, lag = {} }) {
+let BLOKKERT = [];
+export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL, lag = {}, blokkert = [] }) {
+  BLOKKERT = blokkert;
   SKRIFTER = skriftfiler();
   LAG = lag;
   const Resvg = lastResvg();
