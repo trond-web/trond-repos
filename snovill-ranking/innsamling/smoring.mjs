@@ -32,7 +32,7 @@ export function lopstemperaturer(l) {
 export function teknikk(l) {
   const n = `${l.navn ?? ""} ${l.side ?? ""}`;
   if (/(^|[^a-zæøå])(fri|fritt|fristil|freestyle|skate|skating)([^a-zæøå]|$)/i.test(n) || /skøyt|skoyt/i.test(n)) return "fri";
-  if (/klassisk|classic|diagonal/i.test(n) || ["pro", "challengers"].includes(l.niva) || /birken|ski classics/i.test(`${n} ${l.arrangor ?? ""}`)) return "klassisk";
+  if (/klassisk|classic|diagonal/i.test(n) || ["pro", "challengers"].includes(l.niva) || /birken|birkebeiner|ski classics/i.test(`${n} ${l.arrangor ?? ""}`)) return "klassisk";
   return null;
 }
 
