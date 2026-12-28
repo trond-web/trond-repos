@@ -26,6 +26,20 @@ const datoTekst = (iso) => {
 const kort = (s, n) => (String(s).length > n ? `${String(s).slice(0, n - 1).trimEnd()}…` : String(s));
 
 // SVG -> PNG. resvg installeres i publiseringen (npm). Uten den lages sidene med logoen som bilde.
+// Skrifttyper til delingsbildet. Servere uten skrifttyper (f.eks. Railway) får DejaVu fra npm-pakken dejavu-fonts-ttf.
+function skriftfiler() {
+  const filer = [];
+  for (const sted of [process.env.RESVG_DIR, HER].filter(Boolean)) {
+    for (const navn of ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"]) {
+      try {
+        filer.push(createRequire(path.join(sted, "noop.js")).resolve(`dejavu-fonts-ttf/ttf/${navn}`));
+      } catch {}
+    }
+    if (filer.length) break;
+  }
+  return filer;
+}
+
 function lastResvg() {
   const steder = [process.env.RESVG_DIR, HER].filter(Boolean);
   for (const sted of steder) {
@@ -120,6 +134,18 @@ function bildeSvg(kommende, l, logo) {
 
 // ---------- Siden ----------
 
+// «Visste du at …» for rennet (ferdig HTML, så den også vises uten JavaScript)
+function faktaSeksjon(fakta) {
+  if (!fakta?.length) return "";
+  const tall = (x) => (typeof x === "number" ? x.toLocaleString("nb-NO") : x);
+  return `<section class="fakta-seksjon" aria-label="Visste du at">
+    <h2>Visste du at …</h2>
+    <div class="fakta-rad">${fakta
+      .map((f) => `<div class="fakta"><span class="ff-tall"><span aria-hidden="true">${esc(f.ikon)}</span> ${esc(tall(f.tall))}</span><span class="ff-tekst">${esc(f.tekst)}</span>${f.detalj ? `<span class="ff-detalj">${esc(f.detalj)}</span>` : ""}</div>`)
+      .join("")}</div>
+  </section>`;
+}
+
 // Laglogo fra data/lag/ (lastet ned fra Ski Classics ved publisering)
 let LAG = {};
 function logoHtml(kode) {
@@ -213,6 +239,17 @@ tr:last-child td { border-bottom: 0; }
 .bryter button.aktiv { background: var(--flate); color: var(--tekst); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 .knapp { font: inherit; font-weight: 600; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; }
 .uten td { color: var(--dempet); }
+.fakta-seksjon { margin: 22px 0 8px; }
+.fakta-seksjon h2 { margin: 0 0 10px; }
+.fakta-rad { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.fakta { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.fakta .ff-tall { display: block; font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.fakta .ff-tekst { display: block; font-size: 14px; margin-top: 2px; }
+.fakta .ff-detalj { display: block; font-size: 12.5px; color: var(--dempet); margin-top: 4px; }
+@media (max-width: 560px) {
+  .fakta-rad { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+  .fakta { flex: 0 0 72%; scroll-snap-align: start; }
+}
 tr.klikk { cursor: pointer; }
 tr.klikk:hover td, tr.klikk:focus td { background: var(--flate2); }
 dialog#grunnlag { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 32px); border: 0; border-radius: 16px; padding: 0; background: var(--bg); color: var(--tekst); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
@@ -260,6 +297,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   </div>
 
   ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
+
+  ${faktaSeksjon(l.fakta)}
 
   <div class="kolonner" id="statisk">
     <section><h2>Favoritter menn</h2>${tabell(favoritter(kommende, l, "M", 20), "M")}</section>
@@ -408,7 +447,9 @@ function oversikt(kommende, lop, hovedUrl) {
 }
 
 // kommende: utdata fra lagKommende (med l.side). mappe: der renn/ skal ligge. baseUrl: sidens offentlige adresse.
+let SKRIFTER = [];
 export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL, lag = {} }) {
+  SKRIFTER = skriftfiler();
   LAG = lag;
   const Resvg = lastResvg();
   const logo = await readFile(path.join(HER, "..", "icon.svg"), "utf8");
@@ -420,7 +461,7 @@ export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL, la
     let harBilde = false;
     if (Resvg) {
       try {
-        const png = new Resvg(bildeSvg(kommende, l, logo), { font: { loadSystemFonts: true, defaultFontFamily: "DejaVu Sans" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
+        const png = new Resvg(bildeSvg(kommende, l, logo), { font: { loadSystemFonts: true, fontFiles: SKRIFTER, defaultFontFamily: "DejaVu Sans" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
         await writeFile(path.join(dir, "bilde.png"), png);
         harBilde = true;
       } catch (feil) {

@@ -245,3 +245,10 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .grunnlag .teller-ikke td { color: var(--dempet); }
 .grunnlag .teller-ikke td:last-child b { text-decoration: line-through; font-weight: 400; }
 .grunnlag tfoot td { border-top: 2px solid var(--linje); border-bottom: 0; }
+
+/* «Visste du at …» i rennvisningen */
+.rennfakta { margin: 4px 0 14px; }
+.rennfakta h3 { font-size: 14px; margin: 0 0 8px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.rennfakta .funfacts-rad { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px; padding-bottom: 6px; }
+.rennfakta .fakta { flex: 0 0 200px; scroll-snap-align: start; }
+@media (max-width: 640px) { .rennfakta .fakta { flex-basis: 72%; } }

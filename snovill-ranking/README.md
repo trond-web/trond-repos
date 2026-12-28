@@ -69,6 +69,13 @@ Trykk på en påmeldt løper (påmeldingslisten, seedingen eller delingssiden) f
 alle løpspoeng i fjor og i år, vektingen (fjoråret 75 %), hvilke 4 som teller og snittet. Utregningen ligger i
 `grunnlag.js`, som brukes både av forsiden og delingssidene. Sesongrankingene hentes først når noen trykker.
 
+## «Visste du at …» for hvert kommende renn
+
+Hvert kommende renn får egne fakta (`innsamling/rennfakta.mjs`), som vises i rennvisningen og på delingssiden:
+påmeldte og kjønnsfordeling, fjorårsvinnere som stiller igjen, hvor mange som gikk i fjor, storfavoritt eller tett
+i toppen, løpere fra topp 100 i formrankingen, eldste, yngste og snittalder, nasjoner, største klubb, Pro Team-løpere,
+kilometer til sammen, største klasse og vanligste fornavn. Fakta uten nok grunnlag utelates.
+
 ## Delingssider for kommende renn
 
 Hvert kommende renn får en egen side som kan deles på sosiale medier, for eksempel
