@@ -31,7 +31,7 @@ const TIDER = (process.env.INNSAMLING_TIDER || "02:17,05:17,10:17,13:17,16:47,19
 const MAKS_TID = 40 * 60 * 1000;
 
 // Appfilene som publiseres (ikke innsamlingen, testene eller rådataene)
-const APPFILER = new Set(["/index.html", "/app.js", "/seeding.js", "/nasjoner.js", "/grunnlag.js", "/vaer.js", "/endringer.js", "/style.css", "/icon.svg", "/icon-180.png"]);
+const APPFILER = new Set(["/index.html", "/app.js", "/seeding.js", "/nasjoner.js", "/grunnlag.js", "/vaer.js", "/endringer.js", "/style.css", "/icon.svg", "/icon-180.png", "/icon-192.png", "/icon-512.png", "/icon-maskert-512.png", "/manifest.webmanifest", "/sw.js"]);
 const TYPER = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -43,6 +43,7 @@ const TYPER = {
   ".webp": "image/webp",
   ".gif": "image/gif",
   ".avif": "image/avif",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 const KOMPRIMER = /^(text\/|application\/json|image\/svg)/;
 const SIKKERHET = {
@@ -202,7 +203,7 @@ const server = http.createServer(async (req, res) => {
       "Content-Type": f.type,
       ETag: f.etag,
       // Data og sider endres ved hver innsamling; kode og ikoner har versjonsnummer
-      "Cache-Control": /\.(html|json)$/.test(fil) ? "no-cache" : url.searchParams.has("v") ? "public, max-age=31536000, immutable" : "public, max-age=3600",
+      "Cache-Control": /\.(html|json|webmanifest)$|sw\.js$/.test(fil) ? "no-cache" : url.searchParams.has("v") ? "public, max-age=31536000, immutable" : "public, max-age=3600",
       Vary: "Accept-Encoding",
       ...SIKKERHET,
     };

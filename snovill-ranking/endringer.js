@@ -3,6 +3,17 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "2.1.0",
+    dato: "2026-12-28",
+    tittel: "Installer som app",
+    endringer: [
+      "Snøvill-ranking kan installeres som app (PWA) på mobil, nettbrett og PC, med eget ikon på hjemskjermen",
+      "Installer-knapp øverst, og veiledning for iPhone, Android og PC nederst på siden",
+      "Appen viser siste lagrede data uten nett, for eksempel på fjellet",
+      "Snarveier til «Kommende renn» og «Nasjoner» ved å holde inne app-ikonet",
+    ],
+  },
+  {
     versjon: "2.0.0",
     dato: "2026-12-28",
     tittel: "Ny mobilopplevelse",

@@ -6,7 +6,13 @@
 <title>Snøvill-ranking</title>
 <meta name="description" content="Rangering av løpere i turrenn og langløp på ski, for menn og kvinner. Resultatene samles inn automatisk fra EQ Timing, Birken, Vasaloppet og Ski Classics.">
 <meta name="author" content="Trond Harald Sand">
-<meta name="theme-color" content="#0e1a24">
+<meta name="theme-color" content="#f3f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1a24" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snøvill">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +27,7 @@
       <h1><img class="logo" src="icon.svg" alt="" width="40" height="40">Snøvill-ranking</h1>
       <p class="under"><span class="skjul-smal">Turrenn og langløp på ski · </span><span id="status">laster …</span></p>
     </div>
+    <button class="installer" id="installer" type="button" hidden aria-label="Installer som app"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3zM5 19h14v2H5z"/></svg><span>Installer</span></button>
     <label class="sesongvalg">Sesong
       <select id="sesong" aria-label="Velg sesong"></select>
     </label>
@@ -217,6 +224,7 @@
     Data fra <a href="https://live.eqtiming.com" rel="noopener">EQ Timing</a>, <a href="https://birken.no/no/resultatservice" rel="noopener">Birken</a>, <a href="https://results.vasaloppet.se" rel="noopener">Vasaloppet</a> og <a href="https://skiclassics.com/results/" rel="noopener">Ski Classics</a>. Rankingen er laget her og er ikke offisiell.
     <p class="signatur">Utviklet av Trond Harald Sand</p>
     <p class="besok" id="besok" hidden></p>
+    <p class="installer-lenke" id="installer-lenke" hidden><button class="versjonknapp" id="installer-hjelp" type="button">Installer som app på mobil eller PC</button></p>
     <p class="versjon"><button class="versjonknapp" id="versjonknapp" type="button">Versjon <span id="versjon"></span> · Hva er nytt?<span class="ny-prikk" id="ny-prikk" hidden>Nytt</span></button></p>
   </footer>
 </div>
