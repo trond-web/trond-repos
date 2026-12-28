@@ -128,6 +128,9 @@ const rankingLag = (kj, nr) => tilstand.data?.lag?.[kj]?.[nr - 1] ?? null;
 
 // ?renn=<id> åpner et kommende renn (brukes av delingssidene)
 async function apneFraAdresse() {
+  // Snarveier fra app-ikonet (?fane=kommende)
+  const fane = new URLSearchParams(location.search).get("fane");
+  if (fane) document.querySelector(`.faner [data-fane="${CSS.escape(fane)}"]`)?.click();
   const id = new URLSearchParams(location.search).get("renn");
   if (!id) return;
   document.querySelector('.faner [data-fane="kommende"]').click();
@@ -1269,6 +1272,72 @@ function visEndringslogg() {
   d.scrollTop = 0;
 }
 $("#versjonknapp").addEventListener("click", visEndringslogg);
+
+// ---------- App (PWA): installering, snarvei og bruk uten nett ----------
+const somApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const erIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installerHendelse = null;
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
+function oppdaterInstaller() {
+  // Knappen øverst vises når nettleseren kan installere direkte, eller på iPhone/iPad (der det gjøres fra Del-menyen)
+  $("#installer").hidden = somApp || !(installerHendelse || erIos);
+  $("#installer-lenke").hidden = somApp;
+}
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installerHendelse = e;
+  oppdaterInstaller();
+});
+addEventListener("appinstalled", () => {
+  installerHendelse = null;
+  $("#installer").hidden = true;
+});
+
+function visInstallerHjelp() {
+  $("#detalj-tittel").innerHTML = `<h2>Installer som app</h2><div class="liten-tekst">Snøvill-ranking på hjemskjermen, uten adressefelt, og med siste data også uten nett</div>`;
+  const steg = (tittel, liste, aktiv) => `<section class="installsteg${aktiv ? " aktiv" : ""}"><h3>${tittel}</h3><ol>${liste.map((s) => `<li>${s}</li>`).join("")}</ol></section>`;
+  const android = /android/i.test(navigator.userAgent);
+  $("#detalj-innhold").innerHTML = `
+    ${installerHendelse ? `<p><button class="knapp" id="installer-na" type="button">Installer nå</button></p>` : ""}
+    ${steg("iPhone og iPad (Safari)", ["Trykk på <b>Del</b>-knappen (firkanten med pil opp) nederst eller øverst i Safari.", "Bla ned og velg <b>Legg til på Hjem-skjerm</b>.", "Trykk <b>Legg til</b>. Snøvill-ikonet ligger nå på hjemskjermen."], erIos)}
+    ${steg("Android (Chrome, Edge, Samsung Internett)", ["Trykk på menyen <b>⋮</b> øverst til høyre.", "Velg <b>Installer app</b> eller <b>Legg til på startsiden</b>.", "Bekreft. Appen ligger nå blant appene og på startskjermen."], android)}
+    ${steg("PC og Mac (Chrome og Edge)", ["Klikk på installer-ikonet til høyre i adressefeltet, eller åpne menyen <b>⋮</b>.", "Velg <b>Installer Snøvill-ranking</b>.", "Appen åpnes i eget vindu og kan festes til oppgavelinjen eller Dock."], !erIos && !android)}
+    <p class="hint">Holder du inne app-ikonet, får du snarveier rett til «Kommende renn» og «Nasjoner» (Android og PC).</p>`;
+  const d = $("#detalj");
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+
+async function installer() {
+  if (!installerHendelse) return visInstallerHjelp();
+  installerHendelse.prompt();
+  const { outcome } = await installerHendelse.userChoice.catch(() => ({}));
+  if (outcome === "accepted") installerHendelse = null;
+  oppdaterInstaller();
+}
+$("#installer").addEventListener("click", installer);
+$("#installer-hjelp").addEventListener("click", visInstallerHjelp);
+$("#detalj").addEventListener("click", (e) => {
+  if (e.target.closest("#installer-na")) {
+    $("#detalj").close();
+    installer();
+  }
+});
+oppdaterInstaller();
+
+// Uten nett: vis det, siden dataene da er siste lagrede versjon
+function visNettstatus() {
+  document.body.classList.toggle("uten-nett", !navigator.onLine);
+}
+addEventListener("online", visNettstatus);
+// Som app: hent kommende renn i bakgrunnen, så de også er lagret til man er uten nett
+if (somApp && navigator.onLine) (window.requestIdleCallback ?? ((f) => setTimeout(f, 3000)))(() => lastKommende().catch(() => {}));
+addEventListener("offline", visNettstatus);
+visNettstatus();
 
 start();
 visFunFacts();

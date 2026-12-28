@@ -372,7 +372,7 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
   /* 3. Tettere lister */
   #rankingtabell td { padding: 6px 8px; line-height: 1.3; }
   #rankingtabell .navn, #rankingtabell .liten-tekst { display: inline; }
-  #rankingtabell .liten-tekst { white-space: nowrap; }
+  #rankingtabell .liten-tekst { white-space: nowrap; margin-left: 5px; }
   #rankingtabell .laglogo { height: 15px; max-width: 44px; margin-left: 5px; }
   .hint { font-size: 12px; margin-bottom: 6px; }
 
@@ -419,3 +419,21 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .endring ul { margin: 0; padding-left: 20px; }
 .endring li { margin: 2px 0; }
 .endring h3 .liten-tekst { display: block; font-weight: 400; margin-top: 2px; }
+
+/* App (PWA) */
+.installer { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 13px; font-weight: 600; color: var(--aksent); background: var(--flate); border: 1px solid var(--linje); border-radius: 999px; padding: 5px 11px; min-height: 34px; cursor: pointer; margin-left: auto; align-self: center; }
+.installer[hidden], .installer-lenke[hidden] { display: none; }
+.bunn .installer-lenke { margin: 8px 0 0; }
+.installsteg { background: var(--flate2); border-radius: 12px; padding: 10px 14px; margin: 0 0 10px; }
+.installsteg.aktiv { outline: 2px solid var(--aksent); }
+.installsteg h3 { margin: 0 0 4px; }
+.installsteg ol { margin: 0; padding-left: 20px; }
+.installsteg li { margin: 3px 0; }
+body.uten-nett .under::after { content: " · uten nett, viser siste lagrede data"; color: var(--bronse); font-weight: 600; }
+@media (max-width: 640px) {
+  .installer { padding: 5px 8px; }
+  .installer span { display: none; }
+}
+@media (display-mode: standalone) {
+  .app { padding-top: calc(10px + env(safe-area-inset-top)); }
+}

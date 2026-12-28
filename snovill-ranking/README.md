@@ -159,6 +159,20 @@ lisens CC BY 4.0). Den viser været ved start, time for time rundt starten, og e
 - **Følg løpere:** Trykk «☆ Følg» på en løper. Løperne man følger, vises øverst i rankingen. Valget lagres bare i
   nettleseren (`localStorage`).
 
+### App (PWA)
+
+Siden kan installeres som app med `manifest.webmanifest` og `sw.js`. Ikonene `icon-192.png`, `icon-512.png` og
+`icon-maskert-512.png` lages fra `icon.svg`.
+
+- **Installering:**
+  - På Android og PC vises «Installer» øverst når nettleseren tilbyr det.
+  - På iPhone og iPad installeres appen fra Del-menyen. Knappen åpner en veiledning.
+  - Nederst på siden ligger en veiledning for alle plattformer.
+- **Uten nett:** Service workeren henter side og data fra nettet først, og bruker siste lagrede versjon når det
+  ikke er dekning. Filer med versjonsnummer (`?v=`) hentes fra lageret. Høyst 400 filer lagres. Teksten under
+  tittelen viser når appen er uten nett.
+- **Snarveier:** `?fane=kommende` og `?fane=nasjoner` åpner riktig fane. De ligger også som snarveier på app-ikonet.
+
 ### Versjon og endringslogg
 
 Versjonen og endringsloggen står i `endringer.js`, med nyeste versjon øverst. Versjonsnummeret har tre deler:

@@ -1,0 +1,25 @@
+{
+  "name": "Snøvill-ranking",
+  "short_name": "Snøvill",
+  "description": "Rangering av løpere i turrenn og langløp på ski, kommende renn med påmeldte, vær og smøretips.",
+  "id": "./",
+  "start_url": "./?kilde=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "no",
+  "dir": "ltr",
+  "background_color": "#f3f6f9",
+  "theme_color": "#1546a6",
+  "categories": ["sports"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskert-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Kommende renn", "short_name": "Kommende", "url": "./?fane=kommende", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Nasjoner", "url": "./?fane=nasjoner", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
