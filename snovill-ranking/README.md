@@ -104,6 +104,14 @@ nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (fe
   kapasitet. Puljene fylles i rekkefølge, de sterkeste først. Puljer uten eget antall deler resten likt.
 - Puljene kan lastes ned som CSV (semikolon, åpnes direkte i Excel), med puljenavnene.
 
+## Laglogoer
+
+Løpere som er på et Ski Classics Pro Team denne sesongen, vises med lagets logo (rangering, løperprofil,
+kommende renn, lagfanen, nasjonsdetaljer og delingssidene). Logoene lastes ned fra lagsidene hos Ski Classics
+ved publisering og legges i `data/lag/` (lagres mellom kjøringene, og hentes bare på nytt når adressen endres).
+`data/lag.json` har lagene, og løperne kobles til lagene med FIS-kode. Bare inneværende sesong får logoer, siden
+lagene endres fra sesong til sesong.
+
 ## Lagranking for Ski Classics
 
 Fanen «Ski Classics-lag» rangerer Pro Teamene før sesongen etter Ski Classics' egen modell for Pro Team-

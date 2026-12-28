@@ -43,7 +43,7 @@ function favoritter(kommende, l, kj, antall) {
     .slice(0, antall)
     .map((p) => {
       const [navn, klubb, nasjon, fodt, form] = kommende[kj][p];
-      return { navn, klubb, nasjon, fodt, form };
+      return { navn, klubb, nasjon, fodt, form, lag: kommende.lag?.[kj]?.[p] ?? null };
     });
 }
 
@@ -55,9 +55,9 @@ function sidedata(kommende, l) {
       const klasse = l.klasser?.[kj]?.[i] || "";
       if (typeof p === "number") {
         const [navn, klubb, nasjon, , form] = kommende[kj][p];
-        return [navn, klubb, nasjon, form, klasse];
+        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null];
       }
-      return [p[0], p[1], null, 0, klasse];
+      return [p[0], p[1], null, 0, klasse, null];
     });
   }
   return ut;
@@ -117,13 +117,20 @@ function bildeSvg(kommende, l, logo) {
 
 // ---------- Siden ----------
 
+// Laglogo fra data/lag/ (lastet ned fra Ski Classics ved publisering)
+let LAG = {};
+function logoHtml(kode) {
+  const l = kode && LAG[kode];
+  return l?.logo ? `<img class="laglogo" src="../../data/${esc(l.logo)}" alt="${esc(l.navn)}" title="${esc(l.navn)}" loading="lazy">` : "";
+}
+
 function tabell(liste, kj) {
   if (!liste.length) return `<p class="tom">Ingen påmeldte ${kj === "M" ? "menn" : "kvinner"} med resultater ennå.</p>`;
   return `<table>
     <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th></tr></thead>
     <tbody>${liste
       .map(
-        (f, i) => `<tr><td class="tall${i < 3 ? ` p${i + 1}` : ""}">${i + 1}.</td><td><span class="navn">${esc(f.navn)}</span><span class="liten">${esc([f.klubb, f.nasjon].filter(Boolean).join(" · "))}</span></td><td class="tall"><b>${tall(f.form)}</b></td></tr>`,
+        (f, i) => `<tr><td class="tall${i < 3 ? ` p${i + 1}` : ""}">${i + 1}.</td><td><span class="navn">${esc(f.navn)}${logoHtml(f.lag)}</span><span class="liten">${esc([f.klubb, f.nasjon].filter(Boolean).join(" · "))}</span></td><td class="tall"><b>${tall(f.form)}</b></td></tr>`,
       )
       .join("")}</tbody>
   </table>`;
@@ -203,6 +210,7 @@ tr:last-child td { border-bottom: 0; }
 .bryter button.aktiv { background: var(--flate); color: var(--tekst); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 .knapp { font: inherit; font-weight: 600; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; }
 .uten td { color: var(--dempet); }
+.laglogo { height: 18px; width: auto; max-width: 54px; object-fit: contain; vertical-align: -3px; margin-left: 6px; background: #fff; border-radius: 4px; padding: 1px 3px; box-shadow: 0 0 0 1px var(--linje); }
 .lenkeboks { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 14px; margin-top: 18px; }
 footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 </style>
@@ -257,6 +265,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     </table>
   </section>
   <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
+  <script type="application/json" id="lagdata">${JSON.stringify(Object.fromEntries(Object.entries(LAG).filter(([, v]) => v.logo).map(([k, v]) => [k, { navn: v.navn, logo: `../../data/${v.logo}` }]))).replace(/</g, "\\u003c")}</script>
 
   <div class="lenkeboks">
     <a href="${esc(`${hovedUrl}?renn=${encodeURIComponent(l.id)}`)}"><b>Se alle påmeldte, søk etter løpere og seed puljer</b></a>
@@ -271,6 +280,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 // Klassefilter, søk og «Vis alle». Uten JavaScript vises topp 20 (det delingstjenestene leser).
 (function () {
   var data = JSON.parse(document.getElementById("data").textContent);
+  var lag = JSON.parse(document.getElementById("lagdata").textContent);
+  var logo = function (kode) { var l = kode && lag[kode]; return l ? '<img class="laglogo" src="' + esc(l.logo) + '" alt="' + esc(l.navn) + '" title="' + esc(l.navn) + '" loading="lazy">' : ""; };
   var kj = "M", klasse = "", alle = false, TOPP = 20;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -298,7 +309,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
       var p = x.forv && x.forv <= 3 && !klasse ? " p" + x.forv : x.iKlasse && x.iKlasse <= 3 && klasse ? " p" + x.iKlasse : "";
       return '<tr class="' + (x.forv ? "" : "uten") + '"><td class="tall' + (klasse ? "" : p) + '">' + (x.forv ? x.forv + "." : "–") + "</td>" +
         (klasse ? '<td class="tall' + p + '">' + (x.iKlasse ? x.iKlasse + "." : "–") + "</td>" : "") +
-        '<td><span class="navn">' + esc(x.r[0]) + '</span><span class="liten">' + esc([x.r[1], x.r[2], klasse ? null : x.r[4]].filter(Boolean).join(" · ")) + "</span></td>" +
+        '<td><span class="navn">' + esc(x.r[0]) + logo(x.r[5]) + '</span><span class="liten">' + esc([x.r[1], x.r[2], klasse ? null : x.r[4]].filter(Boolean).join(" · ")) + "</span></td>" +
         '<td class="tall">' + (x.r[3] > 0 ? "<b>" + fmt(x.r[3]) + "</b>" : "–") + "</td></tr>";
     }).join("") : '<tr><td colspan="4" class="tom">Ingen påmeldte passer filteret.</td></tr>';
     var totalt = rader.length, rangert = rader.filter(function (x) { return x.forv; }).length;
@@ -358,7 +369,8 @@ function oversikt(kommende, lop, hovedUrl) {
 }
 
 // kommende: utdata fra lagKommende (med l.side). mappe: der renn/ skal ligge. baseUrl: sidens offentlige adresse.
-export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL }) {
+export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL, lag = {} }) {
+  LAG = lag;
   const Resvg = lastResvg();
   const logo = await readFile(path.join(HER, "..", "icon.svg"), "utf8");
   const lop = kommende.lop.filter((l) => l.side && (l.antall.M ?? 0) + (l.antall.K ?? 0) > 0);

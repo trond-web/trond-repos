@@ -29,7 +29,7 @@ function nivaFraTidligere(lop, rankinger) {
 
 // rankinger: [{ sesong, data }] (forrige og inneværende sesong, eldst først). data = lagRanking(...)
 // kommendeLop: [{ id, kilde: "eq", navn, arrangement, dato, km, ..., res: { M: [rad...], K: [rad...] } }]
-export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
+export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map() }) {
   const iaar = rankinger.at(-1)?.sesong;
   const lop = slaSammenKlasser(kommendeLop)
     .filter((l) => (l.res.M?.length ?? 0) + (l.res.K?.length ?? 0) > 0 && l.dato >= iDag)
@@ -121,6 +121,11 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
         fodt: nyeste?.person[3] ?? pr?.aar ?? null,
         sesong: perSesong.map((s) => (s ? [s.person[4], s.rank] : null)),
         klasser: p.klasser,
+        // Pro Team denne sesongen (via FIS-kode fra påmeldingen eller rankingen)
+        lag: [...p.sesonger.flatMap((s) => s.person.intern?.fis ?? []), pr?.fis]
+          .filter(Boolean)
+          .map((f) => fisTilLag.get(String(f)))
+          .find(Boolean) ?? null,
       });
     }
     liste.sort((a, b) => b.form - a.form || a.navn.localeCompare(b.navn, "nb"));
@@ -132,6 +137,12 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
     const indeks = new Map(medIUt.map((p, i) => [p, i]));
     const formRank = new Map(rangert.map((p, i) => [p, i + 1]));
     ut[kj] = medIUt.map((p) => [p.navn, p.klubb, p.nasjon, p.fodt, p.form, formRank.get(p), ...p.sesong.flatMap((s) => s ?? [null, null])]);
+    // Lagkode for løpere på et Pro Team: { indeks i løperlisten: kode }
+    ut.lag ??= {};
+    ut.lag[kj] = {};
+    medIUt.forEach((p, i) => {
+      if (p.lag) ut.lag[kj][i] = p.lag;
+    });
 
     // Per renn: påmeldte sortert etter formpoeng; ukjente til slutt som [navn, klubb, født]
     utLop.forEach((l, li) => {

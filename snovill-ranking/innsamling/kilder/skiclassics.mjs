@@ -1,7 +1,7 @@
 // Ski Classics (skiclassics.com): Pro Tour (SC World Championship) og Challengers.
 // Dekker de store langløpene ute i verden (Marcialonga, Jizerská, La Diagonela, König Ludwig Lauf ...).
 // Løper-ID-en hos Ski Classics er FIS-koden, som også EQ Timing oppgir. Dermed kan løpere kobles sikkert.
-import { hent, avkodHtml, tidTilTideler, logg } from "../felles.mjs";
+import { hent, avkodHtml, tidTilTideler, logg, NETTLESER } from "../felles.mjs";
 
 const ROT = "https://skiclassics.com";
 const AJAX = `${ROT}/wp-admin/admin-ajax.php`;
@@ -146,10 +146,11 @@ export async function hentProTeamLopere(kjonnLager = {}) {
     const html = await sideRolig(url);
     if (!html) continue;
     const lagnavn = avkodHtml(html.match(/<title>([^<]+?)\s*(?:&ndash;|–|-)\s*Ski Classics<\/title>/)?.[1] ?? "");
+    const logo = html.match(/team-logo-field"><img[^>]*src="([^"]+)"/)?.[1] ?? null;
     const del = html.split("PRO TEAM ATHLETES")[1] ?? "";
     for (const m of del.matchAll(/href="https:\/\/skiclassics\.com\/skiers\/(\d+)\/?"[\s\S]*?<h3>([\s\S]*?)<\/h3>[\s\S]*?class="flag"[^>]*alt="([A-Z]{3})"/g)) {
       if (!lopere.has(m[1])) lopere.set(m[1], { fis: m[1], navn: avkodHtml(m[2]), nasjon: m[3], lag: lagnavn });
-      lagsider.set(lagnavn, url);
+      lagsider.set(lagnavn, { url, logo });
     }
     await vent(1500);
   }
@@ -164,7 +165,7 @@ export async function hentProTeamLopere(kjonnLager = {}) {
       await vent(1500);
     }
   }
-  const res = { M: [], K: [], lag: [...lagsider].map(([navn, url]) => ({ navn, url, kode: url.split("/").at(-2).toUpperCase() })) };
+  const res = { M: [], K: [], lag: [...lagsider].map(([navn, { url, logo }]) => ({ navn, url, logo, kode: url.split("/").at(-2).toUpperCase() })) };
   for (const l of lopere.values()) {
     const kj = kjonnLager[l.fis];
     if (kj) res[kj].push([l.navn, l.lag, l.nasjon, 0, null, null, l.fis, null]);
@@ -183,5 +184,42 @@ export async function hentLagstilling(sesongAr) {
       ut.push({ plass: Number(celler[0]), navn: celler[1], kode: celler[2], poeng: Number(celler.at(-1)) });
     }
   }
+  return ut;
+}
+
+// Laster ned lagenes logoer til mappe/<KODE>.<filtype>. Allerede nedlastede logoer (samme adresse) hentes ikke
+// på nytt. Returnerer { KODE: filnavn } for lagene som har logo.
+export async function hentLaglogoer(lag, mappe) {
+  const { mkdir, readFile, writeFile } = await import("node:fs/promises");
+  const pathMod = await import("node:path");
+  await mkdir(mappe, { recursive: true });
+  const kildeFil = pathMod.join(mappe, "kilder.json");
+  let kilder = {};
+  try {
+    kilder = JSON.parse(await readFile(kildeFil, "utf8"));
+  } catch {}
+  const ut = {};
+  for (const l of lag) {
+    if (!l.logo || !l.kode) continue;
+    const filtype = (l.logo.match(/\.(png|jpe?g|webp|svg|gif)(?:\?|$)/i)?.[1] ?? "png").toLowerCase().replace("jpeg", "jpg");
+    const fil = `${l.kode}.${filtype}`;
+    if (kilder[l.kode]?.logo === l.logo && kilder[l.kode]?.fil === fil) {
+      ut[l.kode] = fil;
+      continue;
+    }
+    try {
+      const svar = await fetch(l.logo, { headers: { "User-Agent": NETTLESER }, signal: AbortSignal.timeout(30_000) });
+      const type = svar.headers.get("content-type") ?? "";
+      if (!svar.ok || !type.startsWith("image/")) throw new Error(`HTTP ${svar.status} ${type}`);
+      await writeFile(pathMod.join(mappe, fil), Buffer.from(await svar.arrayBuffer()));
+      kilder[l.kode] = { logo: l.logo, fil };
+      ut[l.kode] = fil;
+      await vent(500);
+    } catch (feil) {
+      if (kilder[l.kode]?.fil) ut[l.kode] = kilder[l.kode].fil; // behold forrige logo
+      logg(`  feil: logo for ${l.navn}: ${feil.message}`);
+    }
+  }
+  await writeFile(kildeFil, JSON.stringify(kilder));
   return ut;
 }
