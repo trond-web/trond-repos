@@ -12,7 +12,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@resvg/resvg-js": "2.6.2"
+    "@resvg/resvg-js": "2.6.2",
+    "dejavu-fonts-ttf": "2.37.3"
   },
   "author": "Trond Harald Sand"
 }

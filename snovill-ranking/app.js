@@ -450,6 +450,16 @@ function treffTabell(treff, sok) {
     </table></div>${treff.length > vis.length ? `<p class="hint">Viser de ${vis.length} første. Skriv mer av navnet for å snevre inn.</p>` : ""}`;
 }
 
+// «Visste du at …» for ett renn (samme kort som fun facts-boksen)
+function faktaHtml(fakta) {
+  if (!fakta?.length) return "";
+  return `<section class="rennfakta" aria-label="Visste du at"><h3>Visste du at …</h3><div class="funfacts-rad">${fakta
+    .map(
+      (f) => `<div class="fakta"><span class="ff-tall"><span class="ff-ikon" aria-hidden="true">${esc(f.ikon)}</span>${esc(typeof f.tall === "number" ? heltall.format(f.tall) : f.tall)}</span><span class="ff-tekst">${esc(f.tekst)}</span>${f.detalj ? `<span class="ff-detalj">${esc(f.detalj)}</span>` : ""}</div>`,
+    )
+    .join("")}</div></section>`;
+}
+
 // ---------- Grunnlaget for formpoeng og seeding ----------
 
 const rankingLager = new Map();
@@ -713,6 +723,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <p class="hint">Løperne sorteres etter formpoeng og fordeles i puljene med de sterkeste i pulje 1. Puljene blir like store, med mindre du setter eget navn og antall per pulje. Påmeldte uten resultater i fjor og i år kan ikke seedes og kommer i de siste puljene. Formpoengene er regnet mot vinneren av eget kjønn, så menn og kvinner kan seedes sammen.</p>
       <div id="seed-resultat"></div>
     </details>
+    ${faktaHtml(l.fakta)}
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
     ${kjente.length ? `<div class="tabellramme"><table class="tabell">

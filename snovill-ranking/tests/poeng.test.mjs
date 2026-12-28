@@ -335,3 +335,18 @@ test("kobling: mellomnavn som forbokstav med samme fødselsår er samme person",
   assert.notEqual(k[2], k[1]);
   assert.notEqual(k[3], k[1]);
 });
+
+test("rennfakta: fjorårsvinner, eldste, klubb og kilometer", async () => {
+  const { lagRennfakta } = await import("../innsamling/rennfakta.mjs");
+  const fjor = { sesong: "2025-26", data: { lop: [{ navn: "Testrennet", dato: "2026-01-10", km: 30 }] } };
+  const person = (navn, fodt, klubb, plass) => ({ navn, fodt, klubb, nasjon: "NOR", form: plass ? 100 - plass : 0, historikk: plass ? [{ sesong: 0, person: [navn, klubb, "NOR", fodt, 0, 1, 1, [[0, plass, 36000, 50, 1]]] }] : [] });
+  const M = [person("Ola Vinner", 1990, "IL Test", 1), person("Per Andre", 1950, "IL Test", 2), person("Ola Tredje", 2010, "IL Test", 0)];
+  const l = { navn: "Testrennet", dato: "2027-01-09", km: 30, land: "NOR" };
+  const fakta = lagRennfakta(l, { M, K: [] }, { rankinger: [fjor] });
+  const tekst = fakta.map((f) => `${f.tall} ${f.tekst} ${f.detalj}`).join(" | ");
+  assert.ok(tekst.includes("Ola Vinner vant i fjor"), tekst);
+  assert.ok(tekst.includes("77 år eldste påmeldte: Per Andre"), tekst);
+  assert.ok(tekst.includes("3 påmeldte fra IL Test"), tekst);
+  assert.ok(tekst.includes("90 km går feltet til sammen"), tekst);
+  assert.equal(lagRennfakta(l, { M: [], K: [] }, { rankinger: [] }).length, 0);
+});

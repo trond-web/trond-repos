@@ -8,6 +8,7 @@
 //             i prosent av formpoengene til de 10 beste i hele rankingen (100 = hele toppen stiller).
 import { kobleLopere, slaSammenKlasser, sammeNavn, pentLopsnavn, REGLER } from "./poeng.mjs";
 import { foldTekst } from "./felles.mjs";
+import { lagRennfakta } from "./rennfakta.mjs";
 
 // Fast adresse for delingssiden: "Romjulsrennet Sjusjøen", 2026-12-30 -> "romjulsrennet-sjusjoen-2026-12-30"
 export function sidenavn(navn, dato) {
@@ -31,7 +32,7 @@ function nivaFraTidligere(lop, rankinger) {
 
 // rankinger: [{ sesong, data }] (forrige og inneværende sesong, eldst først). data = lagRanking(...)
 // kommendeLop: [{ id, kilde: "eq", navn, arrangement, dato, km, ..., res: { M: [rad...], K: [rad...] } }]
-export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map() }) {
+export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map(), lagNavn = {} }) {
   const iaar = rankinger.at(-1)?.sesong;
   const lop = slaSammenKlasser(kommendeLop)
     .filter((l) => (l.res.M?.length ?? 0) + (l.res.K?.length ?? 0) > 0 && l.dato >= iDag)
@@ -66,6 +67,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
 
   const ut = { oppdatert, regler: KOMMENDE_REGLER, sesonger: rankinger.map((r) => ({ sesong: r.sesong, navn: r.data.navn })), lop: utLop };
 
+  const herPerLop = utLop.map(() => ({}));
   for (const kj of ["M", "K"]) {
     // Én rad per kjent person og sesong (med alle ID-ene), og én per påmeldt
     const rader = [];
@@ -124,6 +126,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
         fodt: nyeste?.person[3] ?? pr?.aar ?? null,
         sesong: perSesong.map((s) => (s ? [s.person[4], s.rank] : null)),
         klasser: p.klasser,
+        historikk: p.sesonger,
         // Pro Team denne sesongen (via FIS-kode fra påmeldingen eller rankingen)
         lag: [...p.sesonger.flatMap((s) => s.person.intern?.fis ?? []), pr?.fis]
           .filter(Boolean)
@@ -133,6 +136,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
     }
     liste.sort((a, b) => b.form - a.form || a.navn.localeCompare(b.navn, "nb"));
     const rangert = liste.filter((p) => p.form > 0);
+    rangert.forEach((p, i) => (p.formrank = i + 1));
     const toppSum = rangert.slice(0, KOMMENDE_REGLER.styrkeTopp).reduce((s, p) => s + p.form, 0) || 1;
 
     // Løperlisten: alle påmeldte med formpoeng, og de beste ellers
@@ -152,6 +156,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
       const her = liste.filter((p) => p.pameldt.has(li));
       const kjente = her.filter((p) => p.form > 0);
       const ukjente = her.filter((p) => p.form === 0).sort((a, b) => a.navn.localeCompare(b.navn, "nb"));
+      herPerLop[li][kj] = her;
       l.antall[kj] = her.length;
       l.rangerte[kj] = kjente.length;
       l.styrke[kj] = runde1((100 * kjente.slice(0, KOMMENDE_REGLER.styrkeTopp).reduce((s, p) => s + p.form, 0)) / toppSum);
@@ -161,6 +166,14 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
       l.klasser[kj] = [...kjente, ...ukjente].map((p) => p.klasser.get(li) ?? "");
     });
   }
+  // «Visste du at …» for hvert renn
+  utLop.forEach((l, li) => {
+    try {
+      l.fakta = lagRennfakta(l, herPerLop[li], { rankinger, lagNavn, klasser: l.klasser });
+    } catch {
+      l.fakta = [];
+    }
+  });
   ut.felter = {
     lopere: ["navn", "klubb", "nasjon", "fodt", "formpoeng", "formrank", ...ut.sesonger.flatMap((s) => [`poeng ${s.navn}`, `rank ${s.navn}`])],
     pameldte: "indeks i løperlisten, eller [navn, klubb, født] for påmeldte uten resultater",

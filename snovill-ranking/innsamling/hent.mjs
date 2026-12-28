@@ -299,7 +299,8 @@ async function lagKommendeRenn() {
   const sc = await lesJson(path.join(DATA, "kommende", "sc-lopere.json"), { lag: [] });
   const fisTilLag = await lagLaginfo(sc, iaar);
 
-  const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG, fisTilLag });
+  const lagNavn = Object.fromEntries((sc.lag ?? []).map((l) => [l.kode, l.navn]));
+  const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG, fisTilLag, lagNavn });
   await skrivJson(path.join(UT, "kommende.json"), ut);
 
   // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)
