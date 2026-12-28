@@ -3,6 +3,17 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "2.2.0",
+    dato: "2026-12-28",
+    tittel: "Kortere rennsider",
+    endringer: [
+      "Favorittene kommer rett under tittelen på delingssidene, og de 10 beste vises først på mobil",
+      "Vær og snø, smøretips, løypa, fakta og media er sammenleggbare bokser med en kort oppsummering",
+      "Det samme i rennvisningen på forsiden",
+      "Mer kompakt topp og talltavle på mobil",
+    ],
+  },
+  {
     versjon: "2.1.0",
     dato: "2026-12-28",
     tittel: "Installer som app",

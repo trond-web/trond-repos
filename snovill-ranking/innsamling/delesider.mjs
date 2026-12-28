@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logg } from "./felles.mjs";
 
-const { vaerHtml, snoHtml, mediaHtml, loypeHtml, smoreHtml } = createRequire(import.meta.url)("../vaer.js");
+const { merOmRennetHtml } = createRequire(import.meta.url)("../vaer.js");
 
 const HER = path.dirname(fileURLToPath(import.meta.url));
 export const STANDARD_URL = "https://trond-web.github.io/trond-repos/snovill-ranking/";
@@ -322,6 +322,30 @@ dialog#grunnlag::backdrop { background: rgba(10, 20, 35, 0.55); }
 .grunnlag .teller-ikke td:last-child b { text-decoration: line-through; font-weight: 400; }
 .grunnlag tfoot td { border-bottom: 0; }
 .laglogo { height: 18px; width: auto; max-width: 54px; object-fit: contain; vertical-align: -3px; margin-left: 6px; background: #fff; border-radius: 4px; padding: 1px 3px; box-shadow: 0 0 0 1px var(--linje); }
+.mer-om { display: grid; gap: 8px; margin: 12px 0 14px; }
+.mer-del { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; }
+.mer-del > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; min-height: 52px; }
+.mer-del > summary::-webkit-details-marker { display: none; }
+.mer-del > summary::after { content: "›"; margin-left: auto; font-size: 22px; color: var(--dempet); transition: transform 0.15s; }
+.mer-del[open] > summary::after { transform: rotate(90deg); }
+.mer-ikon { font-size: 22px; flex: none; }
+.mer-tekst { display: flex; flex-direction: column; min-width: 0; }
+.mer-tekst b { font-size: 15px; }
+.mer-tekst span { font-size: 13px; color: var(--dempet); overflow-wrap: anywhere; }
+.mer-innhold { padding: 0 12px 12px; }
+.mer-innhold > section { margin: 0; }
+.mer-innhold > section + section { margin-top: 12px; }
+.mer-innhold > section > :is(h2, h3):first-child { display: none; }
+.mer-innhold > section.sno > :is(h2, h3):first-child { display: block; }
+.mer-tittel { font-size: 18px; margin: 22px 0 0; }
+@media (max-width: 640px) {
+  .helt { padding: 14px 16px; margin: 10px 0; border-radius: 14px; }
+  .tall-rad { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+  .tall-rad div { padding: 8px 6px; border-radius: 10px; }
+  .tall-rad b { font-size: 17px; }
+  .tall-rad span { display: block; font-size: 11px; line-height: 1.25; }
+  .del a, .del button { min-height: 36px; padding: 6px 11px; font-size: 13px; }
+}
 .lenkeboks { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 14px; margin-top: 18px; }
 footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 </style>
@@ -342,27 +366,6 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     <div><b>${tall(l.styrke?.M ?? 0)}</b><span>feltstyrke menn</span></div>
     <div><b>${tall(l.styrke?.K ?? 0)}</b><span>feltstyrke kvinner</span></div>
   </div>
-
-  <div class="del" aria-label="Del rennet">
-    <button type="button" class="hoved" id="del-native" hidden>Del</button>
-    <a href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener">Facebook</a>
-    <a href="https://wa.me/?text=${encodeURIComponent(`${delTekst} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a>
-    <a href="https://twitter.com/intent/tweet?url=${u}&amp;text=${t}" target="_blank" rel="noopener">X</a>
-    <a href="https://www.linkedin.com/sharing/share-offsite/?url=${u}" target="_blank" rel="noopener">LinkedIn</a>
-    <button type="button" id="kopier">Kopier lenke</button>
-  </div>
-
-  ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
-
-  ${vaerHtml(l.vaer, esc, { tittel: "h2" })}
-  ${snoHtml(l.sno, esc, { tittel: "h2" })}
-  ${smoreHtml(l.smoring, esc, { tittel: "h2" })}
-
-  ${faktaSeksjon(l.fakta)}
-
-  ${loypeHtml(l.loype, esc, { tittel: "h2", prefiks: "../../data/" })}
-
-  ${mediaHtml(l.media, esc, { tittel: "h2" })}
 
   <div class="kolonner" id="statisk">
     <section><h2>Favoritter menn</h2>${tabell(favoritter(kommende, l, "M", 20), "M")}</section>
@@ -385,6 +388,21 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
       <tbody id="liste"></tbody>
     </table>
   </section>
+
+  <h2 class="mer-tittel">Mer om rennet</h2>
+  ${merOmRennetHtml(l, esc, { tittel: "h2", prefiks: "../../data/", fakta: faktaSeksjon(l.fakta) })}
+
+  <div class="del" aria-label="Del rennet">
+    <button type="button" class="hoved" id="del-native" hidden>Del</button>
+    <a href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener">Facebook</a>
+    <a href="https://wa.me/?text=${encodeURIComponent(`${delTekst} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="https://twitter.com/intent/tweet?url=${u}&amp;text=${t}" target="_blank" rel="noopener">X</a>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url=${u}" target="_blank" rel="noopener">LinkedIn</a>
+    <button type="button" id="kopier">Kopier lenke</button>
+  </div>
+
+  ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
+
   <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
   <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8, fisVekt: kommende.regler?.fisVekt ?? 0.7, fisListe: kommende.fisListe?.navn ?? null } }).replace(/</g, "\\u003c")}</script>
   <dialog id="grunnlag"><div class="dialoghode"><div id="grunnlag-tittel"></div><button type="button" class="knapp" id="grunnlag-lukk" aria-label="Lukk">✕</button></div><div id="grunnlag-innhold"></div></dialog>
@@ -419,7 +437,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   var data = JSON.parse(document.getElementById("data").textContent);
   var lag = JSON.parse(document.getElementById("lagdata").textContent);
   var logo = function (kode) { var l = kode && lag[kode]; return l ? '<img class="laglogo" src="' + esc(l.logo) + '" alt="' + esc(l.navn) + '" title="' + esc(l.navn) + '" loading="lazy">' : ""; };
-  var kj = "M", klasse = "", alle = false, TOPP = 20;
+  var kj = "M", klasse = "", alle = false, TOPP = window.matchMedia("(max-width: 640px)").matches ? 10 : 20;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var fmt = function (x) { return Number(x).toLocaleString("nb-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
