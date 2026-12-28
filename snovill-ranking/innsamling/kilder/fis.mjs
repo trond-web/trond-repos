@@ -79,6 +79,22 @@ export function navnenokkel(kj, navn, ar) {
   return `${kj}|${fold}|${ar}`;
 }
 
+// Listene heter CCFP<nummer><sesong>F.zip, der sesong er de to siste sifrene i året sesongen slutter (2026/27 -> 27).
+// Ny sesong starter i juni.
+async function finnNyesteListe(iDag) {
+  const ar = Number(iDag.slice(0, 4)) + (Number(iDag.slice(5, 7)) >= 6 ? 1 : 0);
+  for (const sesong of [ar % 100, (ar - 1) % 100]) {
+    for (let n = 12; n >= 1; n--) {
+      const url = `https://assets.fis-ski.com/DB/v2/download/fis-list/CCFP${n}${String(sesong).padStart(2, "0")}F.zip`;
+      try {
+        const svar = await fetch(url, { method: "HEAD", headers: { "User-Agent": NETTLESER }, signal: AbortSignal.timeout(15_000) });
+        if (svar.ok && Number(svar.headers.get("content-length") ?? 1e6) > 500_000) return url;
+      } catch {}
+    }
+  }
+  return null;
+}
+
 // Henter gjeldende liste (en gang i døgnet), og bruker forrige ved feil. Returnerer lista eller null.
 export async function hentFisPoeng(mappe, { iDag, nett = true } = {}) {
   const fil = path.join(mappe, "fis-poeng.json");
@@ -88,8 +104,13 @@ export async function hentFisPoeng(mappe, { iDag, nett = true } = {}) {
   } catch {}
   if (!nett || lagret?.sjekket === iDag) return lagret;
   try {
-    const side = await (await fetch(SIDE, { headers: { "User-Agent": NETTLESER }, signal: AbortSignal.timeout(30_000) })).text();
-    const url = side.match(/https:\/\/assets\.fis-ski\.com\/DB\/v2\/download\/fis-list\/CCFP\d+F\.zip/)?.[0];
+    let url = null;
+    try {
+      const side = await (await fetch(SIDE, { headers: { "User-Agent": NETTLESER }, signal: AbortSignal.timeout(30_000) })).text();
+      url = side.match(/https:\/\/assets\.fis-ski\.com\/DB\/v2\/download\/fis-list\/CCFP\d+F\.zip/)?.[0] ?? null;
+    } catch {}
+    // Siden kan vise en sjekk i stedet for lista (f.eks. fra servere): prøv filadressene direkte, nyeste først
+    url ??= await finnNyesteListe(iDag);
     if (!url) throw new Error("fant ingen poengliste");
     if (lagret?.url !== url) {
       const svar = await fetch(url, { headers: { "User-Agent": NETTLESER }, signal: AbortSignal.timeout(120_000) });
