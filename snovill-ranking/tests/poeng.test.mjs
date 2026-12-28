@@ -383,3 +383,55 @@ test("sikkerhet: angrepet side holdes i karantene i 12 timer etter at den er ren
     globalThis.fetch = orig;
   }
 });
+
+test("vær: lokal starttid, punkter langs løypa og visning", async () => {
+  const { lokalTilUtc, leggTilVaer, symbolInfo, foretips } = await import("../innsamling/vaer.mjs");
+  const { createRequire } = await import("node:module");
+  const { vaerHtml } = createRequire(import.meta.url)("../vaer.js");
+  // Vintertid i Norge er UTC+1, sommertid UTC+2
+  assert.equal(new Date(lokalTilUtc("2027-03-20T08:00", "Europe/Oslo")).toISOString(), "2027-03-20T07:00:00.000Z");
+  assert.equal(new Date(lokalTilUtc("2027-04-17T10:00", "Europe/Oslo")).toISOString(), "2027-04-17T08:00:00.000Z");
+  assert.equal(symbolInfo("lightsnow").tekst, "Lett snø");
+  assert.equal(symbolInfo("fair_day").tekst, "Lettskyet");
+  assert.match(foretips(2, 0, "rain"), /klister/);
+
+  // Prognose time for time: temperaturen synker 1 grad per time fra 0 grader kl. 06 UTC
+  const serie = Array.from({ length: 24 }, (_, i) => ({
+    time: new Date(Date.UTC(2027, 2, 20, i)).toISOString(),
+    data: { instant: { details: { air_temperature: 6 - i, wind_speed: 3, wind_from_direction: 90 } }, next_1_hours: { summary: { symbol_code: "cloudy" }, details: { precipitation_amount: 0 } } },
+  }));
+  const orig = globalThis.fetch;
+  let kall = 0;
+  globalThis.fetch = async (url) => {
+    kall++;
+    assert.match(String(url), /api\.met\.no/);
+    return new Response(JSON.stringify({ properties: { meta: { updated_at: "2027-03-19T10:00:00Z" }, timeseries: serie } }), { headers: { expires: new Date(Date.now() + 3_600_000).toUTCString() } });
+  };
+  try {
+    const lop = [{ navn: "Birkebeinerrennet", side: "birkebeinerrennet-2027-03-20", dato: "2027-03-20", km: 54 }];
+    const steder = { birkebeinerrennet: { start: "08:00", punkter: [{ navn: "Rena", km: 0, lat: 61.13, lon: 11.37 }, { navn: "Lillehammer", km: 54, lat: 61.13, lon: 10.51 }] } };
+    const lager = {};
+    await leggTilVaer(lop, { lager, steder, naa: Date.parse("2027-03-18T12:00:00Z") });
+    const v = lop[0].vaer;
+    assert.equal(v.start, "08:00");
+    assert.equal(v.startAnslatt, false);
+    assert.equal(v.punkter[0].temp, -1); // kl. 07 UTC
+    assert.equal(v.punkter[1].klokke, "11:36"); // 54 km i 15 km/t
+    assert.equal(v.punkter[1].temp, -5); // nærmeste time 11 UTC (10:36 UTC)
+    assert.ok(v.timer.length >= 5);
+    // Lagret prognose brukes til den går ut
+    const for_ = kall;
+    await leggTilVaer([{ ...lop[0], vaer: undefined }], { lager, steder, naa: Date.parse("2027-03-18T12:00:00Z") });
+    assert.equal(kall, for_);
+    // Renn mer enn 10 dager fram får ingen værmelding
+    const langt = [{ ...lop[0], vaer: undefined }];
+    await leggTilVaer(langt, { lager, steder, naa: Date.parse("2027-03-01T12:00:00Z") });
+    assert.equal(langt[0].vaer, undefined);
+    const html = vaerHtml(v, (s) => String(s));
+    assert.match(html, /Langs løypa/);
+    assert.match(html, /Lillehammer/);
+    assert.match(vaerHtml(null, String, { dato: "2027-03-20" }), /under 10 dager/);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});

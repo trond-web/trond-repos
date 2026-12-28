@@ -753,6 +753,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <p class="hint">Løperne sorteres etter formpoeng og fordeles i puljene med de sterkeste i pulje 1. Puljene blir like store, med mindre du setter eget navn og antall per pulje. Påmeldte uten resultater i fjor og i år kan ikke seedes og kommer i de siste puljene. Formpoengene er regnet mot vinneren av eget kjønn, så menn og kvinner kan seedes sammen.</p>
       <div id="seed-resultat"></div>
     </details>
+    ${typeof vaerHtml === "function" ? vaerHtml(l.vaer, esc, { dato: l.dato }) : ""}
     ${faktaHtml(l.fakta)}
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
