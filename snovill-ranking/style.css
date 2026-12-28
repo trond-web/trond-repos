@@ -455,3 +455,48 @@ body.uten-nett .under::after { content: " · uten nett, viser siste lagrede data
 .mer-innhold > section + section { margin-top: 12px; }
 .mer-innhold > section > :is(h2, h3):first-child { display: none; }
 .mer-innhold > section.sno > :is(h2, h3):first-child { display: block; }
+
+/* ---------- Resultater for et avsluttet renn ---------- */
+.pall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 10px; }
+.pall-kort { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 6px 9px; background: var(--flate); color: var(--tekst); border: 1px solid var(--linje); border-top: 4px solid var(--linje); border-radius: 12px; font: inherit; text-align: center; cursor: pointer; }
+.pall-kort:hover { background: var(--flate2); }
+.pall-kort.p1 { border-top-color: var(--gull); }
+.pall-kort.p2 { border-top-color: var(--solv); }
+.pall-kort.p3 { border-top-color: var(--bronse); }
+.pall-medalje { font-size: 30px; line-height: 1.1; }
+.pall-navn { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.pall-lag .laglogo { margin: 2px 0 0; height: 22px; }
+.pall-klubb { font-size: 12px; color: var(--dempet); line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pall-tid { margin-top: auto; padding-top: 3px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.nokkeltall { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0 0 12px; }
+.nokkeltall > div { display: flex; flex-direction: column; min-width: 0; padding: 8px 10px; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; }
+.nk-tall { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nk-tekst { font-size: 14px; }
+.nk-detalj { font-size: 12px; color: var(--dempet); }
+.mediebilder { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 46%); gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; margin: 0 0 12px; }
+.mediekort { display: flex; flex-direction: column; scroll-snap-align: start; min-width: 0; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; overflow: hidden; color: var(--tekst); text-decoration: none; }
+.mediekort img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--flate2); display: block; }
+.mediekort-tekst { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 10px; }
+.mediekort-tekst b { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mediekort:hover b { text-decoration: underline; }
+.resultat-tittel { margin: 16px 0 6px; font-size: 14px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.medalje { font-size: 20px; line-height: 1; }
+.resultattabell { table-layout: fixed; width: 100%; }
+.resultattabell th:nth-child(1) { width: 3.4em; }
+.resultattabell th:nth-child(3) { width: 5.6em; }
+.resultattabell th:nth-child(4) { width: 4.4em; }
+.resultattabell th:nth-child(5) { width: 4em; }
+.resultattabell .navn { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.resultattabell .nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resultattabell div.nt { display: block; }
+.resultattabell .navn .laglogo { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .mediebilder { grid-auto-columns: 78%; }
+  .resultattabell th:nth-child(1) { width: 2.6em; }
+  .resultattabell th:nth-child(3) { width: 4.9em; }
+  .resultattabell th:nth-child(4) { width: 3.6em; }
+  .resultattabell th, .resultattabell td { padding-left: 4px; padding-right: 4px; }
+  .nokkeltall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pall-medalje { font-size: 26px; }
+  .pall-navn { font-size: 14px; }
+}
