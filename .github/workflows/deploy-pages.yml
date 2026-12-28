@@ -101,12 +101,16 @@ jobs:
           key: langlop-data-v3-${{ github.run_id }}
           restore-keys: langlop-data-v3-
 
-      # Henter nye resultater fra EQ Timing, Birken, Vasaloppet og Ski Classics og regner ut rankingen.
-      # Feiler det, publiseres rankingen som ligger i repoet.
+      # Railway-serveren samler inn resultatene (sju ganger i døgnet). Pages speiler de ferdige filene derfra, så kildene
+      # (EQ Timing, Birken, Vasaloppet, Ski Classics) bare får kall fra ett sted. Er Railway nede eller dataene eldre enn
+      # 12 timer, samles det inn her som før. Feiler også det, publiseres rankingen som ligger i repoet.
       - name: Snøvill-ranking
         continue-on-error: true
         timeout-minutes: 30
         run: |
+          if node snovill-ranking/innsamling/speil.mjs --fra https://snovill-ranking-production.up.railway.app --ut _site/snovill-ranking; then
+            exit 0
+          fi
           mkdir -p .langlop-data/lop
           cp -rn snovill-ranking/data/lop/. .langlop-data/lop/
           # Delingsbilder for kommende renn lages med resvg (SVG -> PNG). Feiler installasjonen, lages sidene uten bilde.

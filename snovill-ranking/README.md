@@ -198,6 +198,13 @@ nye resultater selv, i tillegg til publiseringen på GitHub Pages:
   `@resvg/resvg-js`, som installeres fra `package.json`.
 - `/status.json` viser når innsamlingen sist gikk, hvor lang tid den tok og når den går neste gang. Helsesjekk: `/healthz`.
 
+**Bare Railway henter fra kildene.** GitHub Pages speiler de ferdige filene fra Railway (`innsamling/speil.mjs`, via
+`/filer.json`). Er Railway nede eller dataene eldre enn 12 timer, samler Pages inn selv som før.
+
+**EQ Timing skånes:** etappene for et kommende renn hentes én gang i døgnet, og påmeldingslistene etter hvor nært rennet
+er: hver gang den siste uka, hver 6. time inntil en måned unna, ellers én gang i døgnet (`kommende/eq-lager.json`).
+En vanlig innsamling bruker da rundt 7 kall mot EQ Timing, mot 92 før.
+
 Oppsett: tjeneste fra GitHub-repoet `trond-web/trond-repos` med **Root Directory** `/snovill-ranking`, et volum montert
 på `/data` og miljøvariabelen `DATA_DIR=/data`. Railway bygger med Railpack og starter `node server.mjs` (`railway.json`).
 
