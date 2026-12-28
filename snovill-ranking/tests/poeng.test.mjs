@@ -562,3 +562,23 @@ test("smøretips: føre, teknikk, glid og feste", async () => {
   assert.match(smoreHtml(fri, String), /Fri teknikk: bare glid/);
   assert.equal(lagSmoretips({ navn: "Uten vær" }), null);
 });
+
+test("endringslogg: gyldige versjoner, nyeste først og datoer i rekkefølge", async () => {
+  const { createRequire } = await import("node:module");
+  const { ENDRINGSLOGG } = createRequire(import.meta.url)("../endringer.js");
+  assert.ok(ENDRINGSLOGG.length > 0);
+  const tall = (v) => v.split(".").map(Number);
+  for (let i = 0; i < ENDRINGSLOGG.length; i++) {
+    const v = ENDRINGSLOGG[i];
+    assert.match(v.versjon, /^\d+\.\d+\.\d+$/);
+    assert.match(v.dato, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(v.tittel && v.endringer.length > 0);
+    if (i > 0) {
+      const [a, b] = [tall(ENDRINGSLOGG[i - 1].versjon), tall(v.versjon)];
+      const storre = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
+      assert.ok(storre, `${ENDRINGSLOGG[i - 1].versjon} skal være nyere enn ${v.versjon}`);
+      assert.ok(ENDRINGSLOGG[i - 1].dato >= v.dato);
+    }
+  }
+  assert.equal(new Set(ENDRINGSLOGG.map((v) => v.versjon)).size, ENDRINGSLOGG.length);
+});

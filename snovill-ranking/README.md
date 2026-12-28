@@ -145,6 +145,31 @@ lisens CC BY 4.0). Den viser været ved start, time for time rundt starten, og e
 - **Langs løypa:** tidspunktet er regnet med et snittempo på 15 km/t.
 - **Mellomlagring:** prognoser lagres i `DATA/kommende/vaer-lager.json` til MET sier at de går ut. Stedsoppslag lagres for godt.
 
+### Mobil, nettbrett og PC
+
+- **Mobil (opptil 640 px):**
+  - Kompakt topp.
+  - «Visste du at» på én linje, med knapp til neste fakta og trykk for å vise alle.
+  - Fast fanelinje nederst og knapp for å gå til toppen.
+  - Søk, kjønn og filterknapp står fast øverst når man scroller, sammen med kolonneoverskriftene. Nasjon, alder
+    og sortering ligger bak filterknappen.
+  - Tettere rader i rankingen og kortere kort for kommende renn.
+- **Nettbrett (opptil 900 px):** «Visste du at» vises også som én linje.
+- **PC:** «Visste du at» viser én rad, med «Vis alle».
+- **Følg løpere:** Trykk «☆ Følg» på en løper. Løperne man følger, vises øverst i rankingen. Valget lagres bare i
+  nettleseren (`localStorage`).
+
+### Versjon og endringslogg
+
+Versjonen og endringsloggen står i `endringer.js`, med nyeste versjon øverst. Versjonsnummeret har tre deler:
+
+- første tall for store endringer
+- andre tall for nye funksjoner
+- tredje tall for rettelser
+
+Nederst på siden vises «Versjon X · Hva er nytt?», som åpner loggen. Kommer en ny versjon siden sist besøk, vises
+merket «Nytt». En test sjekker at versjonene er gyldige og står i riktig rekkefølge.
+
 ### Smøretips
 
 Renn som har værmelding, får forslag til glid og feste i `innsamling/smoring.mjs`, med to eller tre alternativer

@@ -1,0 +1,113 @@
+// Versjoner og endringslogg for Snøvill-ranking, nyeste først. Brukes i appen («Hva er nytt?» nederst på siden)
+// og av tests/poeng.test.mjs. Ny versjon: legg en ny oppføring øverst og øk tallet
+// (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
+const ENDRINGSLOGG = [
+  {
+    versjon: "2.0.0",
+    dato: "2026-12-28",
+    tittel: "Ny mobilopplevelse",
+    endringer: [
+      "Rankingen kommer opp på første skjerm: kompakt topp og «Visste du at» på én linje",
+      "Fast fanelinje nederst på mobil, og knapp for å gå til toppen",
+      "Søk, kjønn og filterknapp står fast øverst når du scroller, sammen med kolonneoverskriftene",
+      "Tettere lister for løpere og kommende renn",
+      "Følg løpere: trykk ☆ Følg på en løper for å se dem øverst i rankingen",
+      "Versjonsnummer og endringslogg",
+    ],
+  },
+  {
+    versjon: "1.10.0",
+    dato: "2026-12-28",
+    tittel: "Smøretips",
+    endringer: ["Smøretips for glid og feste i kommende renn, med flere alternativer, ut fra værmeldingen og snødata fra NVE"],
+  },
+  {
+    versjon: "1.9.0",
+    dato: "2026-12-28",
+    tittel: "Løypekart og sidevisninger",
+    endringer: ["Løypekart og løypeprofil fra arrangørens nettside", "Besøkstelleren viser også antall sidevisninger"],
+  },
+  {
+    versjon: "1.8.0",
+    dato: "2026-12-28",
+    tittel: "Snødybde, media og FIS-poeng",
+    endringer: [
+      "Snødybde fra NVE for kommende renn",
+      "Lenke til arrangørens nettside og omtale i media",
+      "FIS-poeng i distanse kan løfte formpoengene til løpere som mest går FIS-renn",
+    ],
+  },
+  {
+    versjon: "1.7.0",
+    dato: "2026-12-28",
+    tittel: "Værmelding",
+    endringer: ["Værmelding for starttidspunktet og steder langs løypa i kommende renn"],
+  },
+  {
+    versjon: "1.6.1",
+    dato: "2026-12-28",
+    tittel: "Drift og sikkerhet",
+    endringer: [
+      "Publisering fra egen server, og mindre last mot EQ Timing",
+      "Lenker til nettsteder som er angrepet, skjules automatisk",
+      "Påmeldingslenke til Romjulsrennet",
+    ],
+  },
+  {
+    versjon: "1.6.0",
+    dato: "2026-12-28",
+    tittel: "Delbare rennsider",
+    endringer: [
+      "Egen side for hvert kommende renn som kan deles",
+      "Klassefilter og «Vis alle» i påmeldingslistene",
+      "Laglogoer for løpere på Ski Classics Pro Teams",
+      "Grunnlaget for seedingen ved trykk på en løper",
+      "Formpoeng er snittet av de 4 beste resultatene",
+      "«Visste du at» for hvert kommende renn",
+    ],
+  },
+  {
+    versjon: "1.5.0",
+    dato: "2026-12-24",
+    tittel: "Nasjonsranking",
+    endringer: ["Nasjonsranking for alle, menn og kvinner"],
+  },
+  {
+    versjon: "1.4.1",
+    dato: "2026-12-13",
+    tittel: "Rettelser",
+    endringer: ["Ski Classics-renn tilbake i kommende renn", "Prolog teller med lav vekt", "Siden åpner på inneværende sesong"],
+  },
+  {
+    versjon: "1.4.0",
+    dato: "2026-12-05",
+    tittel: "Seeding",
+    endringer: ["Seeding av påmeldte i startpuljer, med eget navn og antall per pulje"],
+  },
+  {
+    versjon: "1.3.0",
+    dato: "2026-11-30",
+    tittel: "Ski Classics og «Visste du at»",
+    endringer: ["Ski Classics Pro Tour med", "Lagranking for Ski Classics Pro Teams", "«Visste du at …» øverst på siden"],
+  },
+  {
+    versjon: "1.2.0",
+    dato: "2026-11-25",
+    tittel: "Kommende renn",
+    endringer: ["Kommende renn med påmeldte og feltstyrke", "Startlisten til Birkebeinerrennet rangeres", "Søk etter navn i kommende renn", "Antall unike besøk"],
+  },
+  {
+    versjon: "1.1.0",
+    dato: "2026-11-21",
+    tittel: "Snøvill-ranking",
+    endringer: ["Nytt navn, ny adresse og ny logo", "Flere turrenn med"],
+  },
+  {
+    versjon: "1.0.0",
+    dato: "2026-11-21",
+    tittel: "Første versjon",
+    endringer: ["Automatisk rangering av turrenn og langløp på ski, for menn og kvinner"],
+  },
+];
+
+if (typeof module !== "undefined") module.exports = { ENDRINGSLOGG };

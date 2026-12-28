@@ -19,7 +19,7 @@
   <header class="topp">
     <div>
       <h1><img class="logo" src="icon.svg" alt="" width="40" height="40">Snøvill-ranking</h1>
-      <p class="under">Turrenn og langløp på ski · <span id="status">laster …</span></p>
+      <p class="under"><span class="skjul-smal">Turrenn og langløp på ski · </span><span id="status">laster …</span></p>
     </div>
     <label class="sesongvalg">Sesong
       <select id="sesong" aria-label="Velg sesong"></select>
@@ -27,17 +27,21 @@
   </header>
 
   <section class="funfacts" id="funfacts" aria-labelledby="funfacts-tittel" hidden>
-    <h2 id="funfacts-tittel">Visste du at …</h2>
+    <div class="ff-linje">
+      <button class="ff-apne" id="ff-apne" aria-expanded="false" aria-controls="funfacts-rad"><span class="ff-lys" aria-hidden="true">💡</span><span id="ff-kort"></span></button>
+      <button class="ff-neste" id="ff-neste" aria-label="Neste fakta">›</button>
+    </div>
+    <h2 id="funfacts-tittel">Visste du at … <button class="ff-alle" id="ff-alle" aria-expanded="false" aria-controls="funfacts-rad">Vis alle</button></h2>
     <div class="funfacts-rad" id="funfacts-rad"></div>
   </section>
 
   <nav class="faner" role="tablist">
-    <button role="tab" data-fane="ranking" class="aktiv" aria-selected="true">Rangering</button>
-    <button role="tab" data-fane="kommende" aria-selected="false">Kommende renn</button>
-    <button role="tab" data-fane="lag" aria-selected="false">Ski Classics-lag</button>
-    <button role="tab" data-fane="nasjoner" aria-selected="false">Nasjoner</button>
-    <button role="tab" data-fane="lop" aria-selected="false">Løp</button>
-    <button role="tab" data-fane="poeng" aria-selected="false">Poengsystemet</button>
+    <button role="tab" data-fane="ranking" class="aktiv" aria-selected="true"><span class="fane-ikon" aria-hidden="true">🏆</span><span class="fane-lang">Rangering</span><span class="fane-kort" aria-hidden="true">Ranking</span></button>
+    <button role="tab" data-fane="kommende" aria-selected="false"><span class="fane-ikon" aria-hidden="true">📅</span><span class="fane-lang">Kommende renn</span><span class="fane-kort" aria-hidden="true">Kommende</span></button>
+    <button role="tab" data-fane="lag" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🎽</span><span class="fane-lang">Ski Classics-lag</span><span class="fane-kort" aria-hidden="true">Lag</span></button>
+    <button role="tab" data-fane="nasjoner" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🌍</span><span class="fane-lang">Nasjoner</span><span class="fane-kort" aria-hidden="true">Nasjoner</span></button>
+    <button role="tab" data-fane="lop" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🏁</span><span class="fane-lang">Løp</span><span class="fane-kort" aria-hidden="true">Løp</span></button>
+    <button role="tab" data-fane="poeng" aria-selected="false"><span class="fane-ikon" aria-hidden="true">ℹ️</span><span class="fane-lang">Poengsystemet</span><span class="fane-kort" aria-hidden="true">Poeng</span></button>
   </nav>
 
   <main>
@@ -48,8 +52,9 @@
           <button data-kjonn="K" aria-pressed="false">Kvinner</button>
         </div>
         <input id="sok" type="search" placeholder="Søk etter navn eller klubb" aria-label="Søk etter navn eller klubb">
-        <select id="nasjon" aria-label="Nasjon"><option value="">Alle nasjoner</option></select>
-        <select id="alder" aria-label="Aldersgruppe">
+        <button class="filterknapp" type="button" aria-expanded="false" aria-label="Flere filtre"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="filtertall" hidden></span></button>
+        <select id="nasjon" class="ekstra-filter" aria-label="Nasjon"><option value="">Alle nasjoner</option></select>
+        <select id="alder" class="ekstra-filter" aria-label="Aldersgruppe">
           <option value="">Alle aldre</option>
           <option value="-22">Junior (til og med 22 år)</option>
           <option value="23-34">Senior 23–34 år</option>
@@ -59,6 +64,7 @@
         </select>
       </div>
       <p class="hint" id="rankinghint"></p>
+      <div class="folger" id="folger" hidden></div>
       <div class="tabellramme">
         <table class="tabell" id="rankingtabell">
           <thead>
@@ -83,12 +89,13 @@
           <button data-kkjonn="M" class="aktiv" aria-pressed="true">Menn</button>
           <button data-kkjonn="K" aria-pressed="false">Kvinner</button>
         </div>
-        <select id="ksortering" aria-label="Sortering">
+        <input id="ksok" type="search" placeholder="Søk etter navn, klubb eller renn" aria-label="Søk etter navn, klubb eller renn">
+        <button class="filterknapp" type="button" aria-expanded="false" aria-label="Sortering"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="filtertall" hidden></span></button>
+        <select id="ksortering" class="ekstra-filter" aria-label="Sortering">
           <option value="dato">Etter dato</option>
           <option value="styrke">Sterkeste felt først</option>
           <option value="pameldte">Flest påmeldte først</option>
         </select>
-        <input id="ksok" type="search" placeholder="Søk etter navn, klubb eller renn" aria-label="Søk etter navn, klubb eller renn">
       </div>
       <p class="hint" id="kommendehint">Laster påmeldte …</p>
       <div id="kommendeliste" class="lopliste"></div>
@@ -210,8 +217,11 @@
     Data fra <a href="https://live.eqtiming.com" rel="noopener">EQ Timing</a>, <a href="https://birken.no/no/resultatservice" rel="noopener">Birken</a>, <a href="https://results.vasaloppet.se" rel="noopener">Vasaloppet</a> og <a href="https://skiclassics.com/results/" rel="noopener">Ski Classics</a>. Rankingen er laget her og er ikke offisiell.
     <p class="signatur">Utviklet av Trond Harald Sand</p>
     <p class="besok" id="besok" hidden></p>
+    <p class="versjon"><button class="versjonknapp" id="versjonknapp" type="button">Versjon <span id="versjon"></span> · Hva er nytt?<span class="ny-prikk" id="ny-prikk" hidden>Nytt</span></button></p>
   </footer>
 </div>
+
+<button class="til-toppen" id="til-toppen" aria-label="Til toppen" hidden>↑</button>
 
 <dialog id="detalj" class="detalj">
   <div class="detalj-topp">
@@ -225,6 +235,7 @@
 <script src="nasjoner.js"></script>
 <script src="grunnlag.js"></script>
 <script src="vaer.js"></script>
+<script src="endringer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
