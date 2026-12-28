@@ -42,6 +42,7 @@ const TYPER = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".gif": "image/gif",
+  ".avif": "image/avif",
 };
 const KOMPRIMER = /^(text\/|application\/json|image\/svg)/;
 const SIKKERHET = {

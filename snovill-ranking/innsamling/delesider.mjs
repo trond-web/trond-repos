@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logg } from "./felles.mjs";
 
-const { vaerHtml, snoHtml, mediaHtml } = createRequire(import.meta.url)("../vaer.js");
+const { vaerHtml, snoHtml, mediaHtml, loypeHtml } = createRequire(import.meta.url)("../vaer.js");
 
 const HER = path.dirname(fileURLToPath(import.meta.url));
 export const STANDARD_URL = "https://trond-web.github.io/trond-repos/snovill-ranking/";
@@ -274,6 +274,15 @@ tr:last-child td { border-bottom: 0; }
 .media .hint { font-size: 12px; color: var(--dempet); margin: 4px 0 0; }
 .sno .vaer-temp { color: var(--aksent); }
 .media { margin: 22px 0 8px; }
+.loype { margin: 10px 0 14px; }
+.loype h3 { font-size: 14px; margin: 0 0 8px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.loype-bilder { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.loype figure { margin: 0; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 8px; }
+.loype img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 6px; background: #fff; }
+.loype figcaption { font-size: 13px; color: var(--dempet); margin-top: 4px; }
+.loype-pdf { display: flex; align-items: center; gap: 8px; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 12px; font-weight: 600; }
+.loype .hint { font-size: 12px; color: var(--dempet); margin: 6px 0 0; }
+.loype { margin: 22px 0 8px; }
 .fakta-seksjon { margin: 22px 0 8px; }
 .fakta-seksjon h2 { margin: 0 0 10px; }
 .fakta-rad { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
@@ -337,6 +346,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   ${snoHtml(l.sno, esc, { tittel: "h2" })}
 
   ${faktaSeksjon(l.fakta)}
+
+  ${loypeHtml(l.loype, esc, { tittel: "h2", prefiks: "../../data/" })}
 
   ${mediaHtml(l.media, esc, { tittel: "h2" })}
 

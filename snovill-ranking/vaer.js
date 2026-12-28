@@ -55,4 +55,24 @@ function mediaHtml(media, esc, { tittel = "h3" } = {}) {
     .join("")}</ul><p class="hint">Siste saker fra Google Nyheter som nevner rennet.</p></section>`;
 }
 
-if (typeof module !== "undefined") module.exports = { vaerHtml, snoHtml, mediaHtml };
+// Løypekart og løypeprofil fra arrangørens nettside: bilder vises, PDF-er som lenker
+function loypeHtml(loype, esc, { tittel = "h3", prefiks = "data/" } = {}) {
+  if (!loype || (!loype.kart && !loype.profil)) return "";
+  let kildeNavn = "";
+  try {
+    kildeNavn = new URL(loype.kilde).hostname.replace(/^www\./, "");
+  } catch {}
+  const del = (f, navn) => {
+    if (!f) return "";
+    // PDF, eller bilde vi ikke fikk lastet ned: lenke til arrangøren
+    if (f.pdf || !f.bilde) return `<a class="loype-pdf" href="${esc(f.url)}" target="_blank" rel="noopener"><span aria-hidden="true">${f.pdf ? "📄" : "🗺️"}</span> ${navn}${f.pdf ? " (PDF)" : ""}</a>`;
+    const src = esc(prefiks + f.bilde);
+    return `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${navn}" loading="lazy"></a><figcaption>${navn}</figcaption></figure>`;
+  };
+  return `<section class="loype" aria-label="Løypa"><${tittel}>Løypa</${tittel}>
+    <div class="loype-bilder">${del(loype.kart, "Løypekart")}${del(loype.profil, "Løypeprofil")}</div>
+    <p class="hint">Fra arrangørens nettside${kildeNavn ? ` (<a href="${esc(loype.kilde)}" target="_blank" rel="noopener">${esc(kildeNavn)}</a>)` : ""}. Trykk for full størrelse. Sjekk arrangøren for endringer.</p>
+  </section>`;
+}
+
+if (typeof module !== "undefined") module.exports = { vaerHtml, snoHtml, mediaHtml, loypeHtml };

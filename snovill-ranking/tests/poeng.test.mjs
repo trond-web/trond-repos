@@ -503,3 +503,28 @@ test("FIS-tillegg: omregning, navnenøkkel, zip og grunnlaget teller bare når d
   assert.equal(g2.sum, 80);
   assert.equal(g2.rader.find((r) => r.fis).teller, false);
 });
+
+test("løypekart: klassifisering, største bildestørrelse, gamle kart og visning", async () => {
+  const { velgLoypefiler } = await import("../innsamling/loypekart.mjs");
+  const { createRequire } = await import("node:module");
+  const { loypeHtml } = createRequire(import.meta.url)("../vaer.js");
+  const v = velgLoypefiler(
+    [
+      "https://a.no/wp-content/uploads/2026/06/Sparkarta_1080x1350-768x960.jpg",
+      "https://a.no/wp-content/uploads/2026/06/Sparkarta_1080x1350-240x300.jpg",
+      "https://a.no/wp-content/uploads/2026/06/Banprofil.jpg",
+      "https://a.no/wp-content/uploads/2014/01/Loypekart_2014.png",
+      "https://a.no/wp-content/uploads/logo-kart.png",
+      "https://a.no/wp-content/uploads/2026/flykt_birken_vasa_seed_2027.png",
+    ],
+    { iAar: 2026 },
+  );
+  assert.equal(v.kart.url, "https://a.no/wp-content/uploads/2026/06/Sparkarta_1080x1350-768x960.jpg");
+  assert.equal(v.profil.url, "https://a.no/wp-content/uploads/2026/06/Banprofil.jpg");
+  assert.equal(velgLoypefiler(["https://a.no/2014/Loypekart_2014.png"], { iAar: 2026 }).kart, null);
+  const html = loypeHtml({ kart: { url: "https://a.no/k.png", bilde: "loype/abc.png" }, profil: { url: "https://a.no/p.pdf", pdf: true }, kilde: "https://www.a.no/renn" }, String, { prefiks: "../../data/" });
+  assert.match(html, /src="\.\.\/\.\.\/data\/loype\/abc\.png"/);
+  assert.match(html, /Løypeprofil \(PDF\)/);
+  assert.match(html, />a\.no</);
+  assert.equal(loypeHtml(null, String), "");
+});

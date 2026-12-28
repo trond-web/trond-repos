@@ -145,6 +145,21 @@ lisens CC BY 4.0). Den viser været ved start, time for time rundt starten, og e
 - **Langs løypa:** tidspunktet er regnet med et snittempo på 15 km/t.
 - **Mellomlagring:** prognoser lagres i `DATA/kommende/vaer-lager.json` til MET sier at de går ut. Stedsoppslag lagres for godt.
 
+### Løypekart og løypeprofil
+
+Løypekart og løypeprofil hentes fra arrangørens nettside og undersider om løypa. Søket ser etter bilder og PDF-er
+med «kart», «profil», «løype» og lignende i filnavnet.
+
+- **Visning:** Bildene lastes ned og vises fra egen side, med kreditering og lenke til arrangøren. Mange
+  nettsteder blokkerer at bildene vises direkte fra andre sider. PDF-er vises som lenker.
+- **Utvalg:** Kart eldre enn seks år hoppes over. Finnes samme bilde i flere størrelser, brukes den største.
+- **Lagring:** Treff lagres en uke og søk uten treff ett døgn, i `DATA/kommende/loype-lager.json`. Bildene lagres i
+  `DATA/kommende/loype/`.
+- **Overstyring:** `loypekart` og `profil` i `innsamling/lenker.json` overstyrer søket, og `null` skjuler det som
+  ble funnet.
+- **Kilder som ikke brukes:** Strava har ikke åpne data for skiløyper, og OpenStreetMap har bare noen få av
+  rennløypene.
+
 ### Snødybde, nettside og medieomtale
 
 - **Snødybde:** beregnet snødybde fra NVE seNorge (1 km-rute) for steder i Norge, med prognose ca. 9 dager fram.
