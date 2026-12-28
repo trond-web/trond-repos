@@ -75,7 +75,8 @@ export async function langeEtapper(arr) {
     // km = null: ukjent distanse, avgjøres av vinnertiden når resultatene er hentet
     // Første start (lokal tid i arrangementets tidssone), til værmeldingen for kommende renn
     const forsteStart = /T\d{2}:\d{2}/.test(e.ForsteStart ?? "") && !/T00:00/.test(e.ForsteStart) ? e.ForsteStart.slice(0, 16) : null;
-    ut.push({ etappeId: e.UID, etappeNavn: (e.Navn ?? "").trim(), km: km || null, forsteStart, tidssone: ev.TidsSone || null });
+    const nettside = /^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(ev.Url ?? "") ? ev.Url.trim() : null;
+    ut.push({ etappeId: e.UID, etappeNavn: (e.Navn ?? "").trim(), km: km || null, forsteStart, tidssone: ev.TidsSone || null, nettside, arrangor: (ev.Arrangor ?? "").trim() || null });
   }
   return ut;
 }

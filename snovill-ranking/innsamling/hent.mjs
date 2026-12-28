@@ -19,6 +19,8 @@ import { lagLagRanking } from "./lagranking.mjs";
 import { lagFunFacts } from "./funfacts.mjs";
 import { lagDelesider, STANDARD_URL } from "./delesider.mjs";
 import { leggTilVaer } from "./vaer.mjs";
+import { leggTilSno } from "./snodybde.mjs";
+import { leggTilOmtale } from "./omtale.mjs";
 import { sjekkKilder, blokkerteDomener } from "./sikkerhet.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
@@ -233,14 +235,14 @@ async function lagKommendeRenn() {
       await iParallell(arrangementer, 4, async (arr) => {
         const lagret = eqLager[arr.eqId];
         // Ferske nok påmeldte fra forrige kjøring: brukes som de er
-        if (lagret?.rader?.every((r) => "start" in r) && lagret.dato === arr.dato && naa - lagret.tid < maksAlderTimer(arr.dato) * 3_600_000) {
+        if (lagret?.rader?.every((r) => "nettside" in r) && lagret.dato === arr.dato && naa - lagret.tid < maksAlderTimer(arr.dato) * 3_600_000) {
           for (const r of lagret.rader) nye.push({ ...r, pamelding: arr.pamelding });
           teller.gjenbrukt++;
           return;
         }
         try {
           // Etappene endres nesten aldri: hentes én gang i døgnet
-          let lange = lagret?.etapperDag === I_DAG && (lagret.etapper ?? []).every((e) => "forsteStart" in e) ? lagret.etapper : null;
+          let lange = lagret?.etapperDag === I_DAG && (lagret.etapper ?? []).every((e) => "nettside" in e) ? lagret.etapper : null;
           if (!lange) {
             lange = await eq.langeEtapper(arr);
             teller.etapper++;
@@ -263,6 +265,8 @@ async function lagKommendeRenn() {
               pamelding: arr.pamelding,
               start: et.forsteStart ?? null,
               tidssone: et.tidssone ?? null,
+              nettside: et.nettside ?? null,
+              arrangor: et.arrangor ?? null,
               res: { M: et.M, K: et.K },
             });
           }
@@ -362,14 +366,26 @@ async function lagKommendeRenn() {
     const fast = Object.entries(faste).find(([nokkel]) => !nokkel.startsWith("_") && l.side?.startsWith(nokkel))?.[1];
     if (fast?.pamelding) l.pamelding = fast.pamelding;
     if (fast?.url) l.url = fast.url;
+    if (fast?.nettside) l.nettside = fast.nettside;
   }
   // Værmelding for renn de neste dagene (MET Norway), med steder langs løypa fra innsamling/vaer-steder.json
   const vaerFil = path.join(DATA, "kommende", "vaer-lager.json");
   const vaerLager = await lesJson(vaerFil, {});
   const vaerSteder = await lesJson(path.join(HER, "vaer-steder.json"), {});
   const vaerPunkter = await leggTilVaer(ut.lop, { lager: vaerLager, steder: vaerSteder, nett: !UTEN_NETT });
+  // Snødybde (NVE seNorge i Norge, Open-Meteo ellers) for alle kommende renn
+  const snoFil = path.join(DATA, "kommende", "sno-lager.json");
+  const snoLager = await lesJson(snoFil, {});
+  const snoHentet = await leggTilSno(ut.lop, { lager: snoLager, vaerLager, steder: vaerSteder, iDag: I_DAG, nett: !UTEN_NETT });
   if (!UTEN_NETT) await skrivJson(vaerFil, vaerLager);
-  logg(`Værmelding: ${ut.lop.filter((l) => l.vaer).length} renn (${vaerPunkter} punkter)`);
+  if (!UTEN_NETT) await skrivJson(snoFil, snoLager);
+  logg(`Værmelding: ${ut.lop.filter((l) => l.vaer).length} renn (${vaerPunkter} punkter). Snødybde: ${ut.lop.filter((l) => l.sno).length} renn (${snoHentet} punkter hentet)`);
+  // Rennet i media (Google Nyheter)
+  const omtaleFil = path.join(DATA, "kommende", "omtale-lager.json");
+  const omtaleLager = await lesJson(omtaleFil, {});
+  const omtaleHentet = await leggTilOmtale(ut.lop, { lager: omtaleLager, nett: !UTEN_NETT });
+  if (!UTEN_NETT) await skrivJson(omtaleFil, omtaleLager);
+  logg(`Medieomtale: ${ut.lop.filter((l) => l.media).length} renn (${omtaleHentet} søk)`);
   await skrivJson(path.join(UT, "kommende.json"), ut);
 
   // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)

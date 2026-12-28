@@ -131,7 +131,7 @@ export async function finnKommende({ fra, til }) {
       .split(" ")
       .map((o) => (/^(ITT|SC|XC|TT)$/.test(o) ? o : o.charAt(0) + o.slice(1).toLowerCase()))
       .join(" ");
-    ut.push({ id: `sc-kommende-${url.split("/").at(-2)}`, kilde: "skiclassics", serie: "pro", navn, arrangement: navn, dato, km, land: null, sted: sted ? `${sted[1].trim()}, ${sted[2].trim()}` : null, url });
+    ut.push({ id: `sc-kommende-${url.split("/").at(-2)}`, kilde: "skiclassics", serie: "pro", navn, arrangement: navn, dato, km, land: null, sted: sted ? `${sted[1].trim()}, ${sted[2].trim()}` : null, url, nettside: url, arrangor: "Ski Classics" });
   }
   return ut.sort((a, b) => a.dato.localeCompare(b.dato));
 }

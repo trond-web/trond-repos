@@ -111,6 +111,8 @@ export async function finnKommende({ fra, til }) {
       sted: "Rena–Lillehammer",
       url: "https://birken.no/no/startlister",
       pamelding: "https://birken.no/no/pamelding",
+      nettside: "https://birken.no/",
+      arrangor: "Birkebeinerrennet",
     }))
     .filter((l) => l.dato >= fra && l.dato <= til);
 }
