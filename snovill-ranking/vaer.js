@@ -93,4 +93,33 @@ function smoreHtml(s, esc, { tittel = "h3" } = {}) {
   </section>`;
 }
 
-if (typeof module !== "undefined") module.exports = { vaerHtml, snoHtml, mediaHtml, loypeHtml, smoreHtml };
+// «Mer om rennet»: vær og snø, smøretips, løypa, fakta og media som sammenleggbare bokser, hver med en kort
+// oppsummering, så favorittene og påmeldte kommer høyt opp også på mobil (forsiden og delingssidene)
+function merOmRennetHtml(l, esc, { tittel = "h3", prefiks = "data/", fakta = "", dato = null } = {}) {
+  const grad = (t) => `${Math.round(t) > 0 ? "+" : ""}${Math.round(t)} °C`.replace("-", "−");
+  const deler = [];
+  const vaer = vaerHtml(l.vaer, esc, { tittel, dato }) + snoHtml(l.sno, esc, { tittel });
+  if (vaer.trim()) {
+    const s = l.vaer?.punkter?.[0];
+    const sno = l.sno ? (l.sno.renndag ?? l.sno.idag) : null;
+    const teaser = [s ? `${s.ikon} ${grad(s.temp)} kl. ${l.vaer.start}${s.tekst ? `, ${s.tekst.toLowerCase()}` : ""}` : "Kommer 10 dager før", sno != null ? `${sno} cm snø` : null].filter(Boolean).join(" · ");
+    deler.push({ id: "vaer", ikon: "🌤️", navn: "Vær og snø", teaser, html: vaer });
+  }
+  if (l.smoring) {
+    const s = l.smoring;
+    deler.push({ id: "smoring", ikon: "🎿", navn: "Smøretips", teaser: [s.glid.alternativer[0].navn.replace(" fluorfri glider", " glider"), s.feste ? s.feste[0].navn : "bare glid"].join(" · "), html: smoreHtml(s, esc, { tittel }) });
+  }
+  if (l.loype?.kart || l.loype?.profil) {
+    deler.push({ id: "loype", ikon: "🗺️", navn: "Løypa", teaser: l.loype.kart && l.loype.profil ? "Løypekart og profil" : l.loype.kart ? "Løypekart" : "Løypeprofil", html: loypeHtml(l.loype, esc, { tittel, prefiks }) });
+  }
+  if (fakta && l.fakta?.length) deler.push({ id: "fakta", ikon: "💡", navn: "Visste du at …", teaser: `${l.fakta.length} fakta om feltet`, html: fakta });
+  if (l.media?.length) deler.push({ id: "media", ikon: "📰", navn: "I media", teaser: `${l.media.length} ${l.media.length === 1 ? "sak" : "saker"}`, html: mediaHtml(l.media, esc, { tittel }) });
+  if (!deler.length) return "";
+  return `<div class="mer-om" aria-label="Mer om rennet">${deler
+    .map(
+      (d) => `<details class="mer-del" data-del="${d.id}"><summary><span class="mer-ikon" aria-hidden="true">${d.ikon}</span><span class="mer-tekst"><b>${esc(d.navn)}</b><span>${esc(d.teaser)}</span></span></summary><div class="mer-innhold">${d.html}</div></details>`,
+    )
+    .join("")}</div>`;
+}
+
+if (typeof module !== "undefined") module.exports = { vaerHtml, snoHtml, mediaHtml, loypeHtml, smoreHtml, merOmRennetHtml };

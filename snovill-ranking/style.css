@@ -437,3 +437,20 @@ body.uten-nett .under::after { content: " · uten nett, viser siste lagrede data
 @media (display-mode: standalone) {
   .app { padding-top: calc(10px + env(safe-area-inset-top)); }
 }
+
+/* Mer om rennet (sammenleggbare bokser) */
+.mer-om { display: grid; gap: 8px; margin: 12px 0 14px; }
+.mer-del { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; }
+.mer-del > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; min-height: 52px; }
+.mer-del > summary::-webkit-details-marker { display: none; }
+.mer-del > summary::after { content: "›"; margin-left: auto; font-size: 22px; color: var(--dempet); transition: transform 0.15s; }
+.mer-del[open] > summary::after { transform: rotate(90deg); }
+.mer-ikon { font-size: 22px; flex: none; }
+.mer-tekst { display: flex; flex-direction: column; min-width: 0; }
+.mer-tekst b { font-size: 15px; }
+.mer-tekst span { font-size: 13px; color: var(--dempet); overflow-wrap: anywhere; }
+.mer-innhold { padding: 0 12px 12px; }
+.mer-innhold > section { margin: 0; }
+.mer-innhold > section + section { margin-top: 12px; }
+.mer-innhold > section > :is(h2, h3):first-child { display: none; }
+.mer-innhold > section.sno > :is(h2, h3):first-child { display: block; }
