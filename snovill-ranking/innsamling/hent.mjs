@@ -21,7 +21,8 @@ import { lagDelesider, STANDARD_URL } from "./delesider.mjs";
 import { leggTilVaer } from "./vaer.mjs";
 import { leggTilSno } from "./snodybde.mjs";
 import { leggTilOmtale } from "./omtale.mjs";
-import { sjekkKilder, blokkerteDomener } from "./sikkerhet.mjs";
+import { leggTilLoype, lastNedLoypebilder } from "./loypekart.mjs";
+import { sjekkKilder, blokkerteDomener, erBlokkert } from "./sikkerhet.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
 import * as vasaloppet from "./kilder/vasaloppet.mjs";
@@ -391,6 +392,20 @@ async function lagKommendeRenn() {
   const omtaleHentet = await leggTilOmtale(ut.lop, { lager: omtaleLager, nett: !UTEN_NETT });
   if (!UTEN_NETT) await skrivJson(omtaleFil, omtaleLager);
   logg(`Medieomtale: ${ut.lop.filter((l) => l.media).length} renn (${omtaleHentet} søk)`);
+  // Løypekart og profil fra arrangørens nettside (overstyres i lenker.json)
+  const loypeFil = path.join(DATA, "kommende", "loype-lager.json");
+  const loypeLager = await lesJson(loypeFil, {});
+  const loypeHentet = await leggTilLoype(ut.lop, { lager: loypeLager, faste, nett: !UTEN_NETT });
+  if (!UTEN_NETT) await skrivJson(loypeFil, loypeLager);
+  logg(`Løypekart: ${ut.lop.filter((l) => l.loype?.kart).length} renn med kart, ${ut.lop.filter((l) => l.loype?.profil).length} med profil (${loypeHentet} nettsider sjekket)`);
+  // Lenker til angrepne nettsteder skjules også her
+  for (const l of ut.lop) {
+    if (!l.loype) continue;
+    for (const t of ["kart", "profil"]) if (l.loype[t] && erBlokkert(l.loype[t].url, blokkert)) l.loype[t] = null;
+    if (!l.loype.kart && !l.loype.profil) delete l.loype;
+  }
+  const loypeBilder = await lastNedLoypebilder(ut.lop, { mappe: path.join(DATA, "kommende", "loype"), ut: path.join(UT, "loype"), nett: !UTEN_NETT });
+  if (loypeBilder) logg(`Løypekart: ${loypeBilder} nye bilder lastet ned`);
   await skrivJson(path.join(UT, "kommende.json"), ut);
 
   // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)

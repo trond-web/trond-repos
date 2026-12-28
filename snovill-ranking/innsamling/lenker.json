@@ -1,4 +1,21 @@
 {
-  "_forklaring": "Faste lenker for kommende renn. Nøkkelen er starten på rennets adresse under renn/ (uten dato), så lenken gjelder hvert år. pamelding = påmeldingslenke, url = deltakerliste.",
-  "romjulsrennet-sjusjoen": { "pamelding": "https://signup.eqtiming.com/?Event=brottumil" }
+  "_forklaring": "Faste lenker for kommende renn. Nøkkelen er starten på rennets adresse under renn/ (uten dato), så lenken gjelder hvert år. pamelding = påmeldingslenke, url = deltakerliste. loypekart og profil = bilde eller PDF fra arrangøren (null skjuler det som ble funnet automatisk). nettside = arrangørens nettside.",
+  "romjulsrennet-sjusjoen": {
+    "pamelding": "https://signup.eqtiming.com/?Event=brottumil",
+    "loypekart": "https://www-static.brottumil.no/wp-content/uploads/2024/10/Loyprofil-full.png",
+    "profil": null
+  },
+  "vester-gyllen": {
+    "loypekart": "https://www.asker-skiklubb.no/wp-content/uploads/2026/11/Vestergyllen-loypekart-2027.pdf",
+    "profil": "https://www.asker-skiklubb.no/wp-content/uploads/2026/11/loypeprofil-Vester-Gyllen.pdf"
+  },
+  "stenfjellrunden": {
+    "loypekart": "https://stenfjellrunden.no/wp-content/uploads/loypekart_2027_bilde.webp"
+  },
+  "markatrimmen": {
+    "loypekart": null
+  },
+  "skarverennet": {
+    "profil": null
+  }
 }

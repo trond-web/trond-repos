@@ -755,6 +755,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     </details>
     ${typeof vaerHtml === "function" ? vaerHtml(l.vaer, esc, { dato: l.dato }) + snoHtml(l.sno, esc) : ""}
     ${faktaHtml(l.fakta)}
+    ${typeof loypeHtml === "function" ? loypeHtml(l.loype, esc) : ""}
     ${typeof mediaHtml === "function" ? mediaHtml(l.media, esc) : ""}
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
