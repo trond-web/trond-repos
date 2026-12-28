@@ -75,4 +75,22 @@ function loypeHtml(loype, esc, { tittel = "h3", prefiks = "data/" } = {}) {
   </section>`;
 }
 
-if (typeof module !== "undefined") module.exports = { vaerHtml, snoHtml, mediaHtml, loypeHtml };
+// Smøretips for glid og feste (fra innsamling/smoring.mjs)
+function smoreHtml(s, esc, { tittel = "h3" } = {}) {
+  if (!s) return "";
+  const liste = (alt) =>
+    `<ol>${alt.map((a, i) => `<li${i === 0 ? ' class="smore-forst"' : ""}><strong>${esc(a.navn)}</strong>${a.detalj ? `<span>${esc(a.detalj)}</span>` : ""}</li>`).join("")}</ol>`;
+  const festeDel = s.feste
+    ? `<div class="smore-del"><h4>Feste${s.teknikk === "klassisk" ? "" : " (klassisk)"}</h4>${liste(s.feste)}</div>`
+    : `<div class="smore-del"><h4>Feste</h4><p class="hint">Fri teknikk: bare glid.</p></div>`;
+  return `<section class="smoring" aria-label="Smøretips"><${tittel}>Smøretips</${tittel}>
+    <p class="smore-fore"><strong>${esc(s.foretekst)}</strong> · ${esc(s.grunnlag.join(", "))}</p>
+    <div class="smore-deler">
+      <div class="smore-del"><h4>Glid</h4>${liste(s.glid.alternativer)}<p class="hint">${esc(s.glid.struktur)}.</p></div>
+      ${festeDel}
+    </div>
+    <p class="hint">Automatiske tips fra værmeldingen og snødata fra NVE. Det første alternativet er hovedforslaget. Test alltid før start, og sjekk gjerne smøretipsene til arrangøren eller produsentene.</p>
+  </section>`;
+}
+
+if (typeof module !== "undefined") module.exports = { vaerHtml, snoHtml, mediaHtml, loypeHtml, smoreHtml };

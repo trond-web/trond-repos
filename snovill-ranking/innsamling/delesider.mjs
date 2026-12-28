@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logg } from "./felles.mjs";
 
-const { vaerHtml, snoHtml, mediaHtml, loypeHtml } = createRequire(import.meta.url)("../vaer.js");
+const { vaerHtml, snoHtml, mediaHtml, loypeHtml, smoreHtml } = createRequire(import.meta.url)("../vaer.js");
 
 const HER = path.dirname(fileURLToPath(import.meta.url));
 export const STANDARD_URL = "https://trond-web.github.io/trond-repos/snovill-ranking/";
@@ -283,6 +283,18 @@ tr:last-child td { border-bottom: 0; }
 .loype-pdf { display: flex; align-items: center; gap: 8px; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 12px; font-weight: 600; }
 .loype .hint { font-size: 12px; color: var(--dempet); margin: 6px 0 0; }
 .loype { margin: 22px 0 8px; }
+.smoring { margin: 10px 0 14px; }
+.smoring h3 { font-size: 14px; margin: 0 0 8px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.smore-fore { margin: 0 0 8px; font-size: 14px; }
+.smore-deler { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.smore-del { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 10px 12px; }
+.smore-del h4 { margin: 0 0 6px; font-size: 15px; }
+.smore-del ol { margin: 0; padding-left: 20px; }
+.smore-del li { margin: 0 0 6px; font-size: 14px; }
+.smore-del li span { display: block; font-size: 13px; color: var(--dempet); }
+.smore-del li.smore-forst strong { color: var(--aksent, inherit); }
+.smoring .hint { font-size: 12px; color: var(--dempet); margin: 6px 0 0; }
+.smoring { margin: 22px 0 8px; }
 .fakta-seksjon { margin: 22px 0 8px; }
 .fakta-seksjon h2 { margin: 0 0 10px; }
 .fakta-rad { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
@@ -344,6 +356,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 
   ${vaerHtml(l.vaer, esc, { tittel: "h2" })}
   ${snoHtml(l.sno, esc, { tittel: "h2" })}
+  ${smoreHtml(l.smoring, esc, { tittel: "h2" })}
 
   ${faktaSeksjon(l.fakta)}
 
