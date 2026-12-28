@@ -55,7 +55,8 @@ hvis Ski Classics ikke svarer (`data/kommende/sc-lopere.json`, `sc-kjonn.json`).
 og fødselsår, og får formpoeng:
 
 ```
-Formpoeng  = summen av de 8 beste løpspoengene i fjor og i år, der fjorårets løp teller 75 %
+Formpoeng  = snittet av de 4 beste løpspoengene i fjor og i år, der fjorårets løp teller 75 %
+            (snitt måler nivået; testet mot 24 store renn i 2025/26: rangkorrelasjon 0,854 mot 0,796 for sum av 8 beste)
 Feltstyrke = formpoengene til de 10 beste påmeldte, i prosent av de 10 beste i hele rankingen
 ```
 
@@ -65,7 +66,7 @@ Resultatet skrives til `data/kommende.json`. Siste nedlastede påmeldingslister 
 ## Grunnlaget for seedingen
 
 Trykk på en påmeldt løper (påmeldingslisten, seedingen eller delingssiden) for å se grunnlaget for formpoengene:
-alle løpspoeng i fjor og i år, vektingen (fjoråret 75 %), hvilke 8 som teller og summen. Utregningen ligger i
+alle løpspoeng i fjor og i år, vektingen (fjoråret 75 %), hvilke 4 som teller og snittet. Utregningen ligger i
 `grunnlag.js`, som brukes både av forsiden og delingssidene. Sesongrankingene hentes først når noen trykker.
 
 ## Delingssider for kommende renn

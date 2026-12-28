@@ -291,6 +291,38 @@ export function kobleLopere(rader) {
       }
     }
   }
+  // 3) Mellomnavn som forbokstav: "Kristian A Kjonerud" og "Kristian Andresen Kjonerud" med samme fødselsår
+  //    er samme person. Bare når forbokstaven passer med nøyaktig ett fullt navn.
+  const medForbokstav = new Map();
+  rader.forEach((r, i) => {
+    if (!r.aar) return;
+    const t = navnTokens(r.navn);
+    const forbokstaver = t.filter((x) => x.length === 1);
+    const hele = t.filter((x) => x.length > 1);
+    if (forbokstaver.length !== 1 || hele.length < 2) return;
+    const nokkel = `${hele.sort().join(" ")}|${forbokstaver[0]}|${r.aar}`;
+    if (!medForbokstav.has(nokkel)) medForbokstav.set(nokkel, []);
+    medForbokstav.get(nokkel).push(i);
+  });
+  if (medForbokstav.size) {
+    const treff = new Map(); // nøkkel -> røttene til fulle navn som passer
+    rader.forEach((r, i) => {
+      if (!r.aar) return;
+      const t = navnTokens(r.navn);
+      if (t.length < 3 || t.some((x) => x.length === 1)) return;
+      t.forEach((x, j) => {
+        const nokkel = `${t.filter((_, k) => k !== j).sort().join(" ")}|${x[0]}|${r.aar}`;
+        if (!medForbokstav.has(nokkel)) return;
+        if (!treff.has(nokkel)) treff.set(nokkel, new Set());
+        treff.get(nokkel).add(uf.finn(i));
+      });
+    });
+    for (const [nokkel, rotter] of treff) {
+      if (rotter.size !== 1) continue; // flere mulige personer: ikke gjett
+      const rot = [...rotter][0];
+      for (const i of medForbokstav.get(nokkel)) uf.slaSammen(rot, i);
+    }
+  }
   return rader.map((_, i) => uf.finn(i));
 }
 

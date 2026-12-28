@@ -292,7 +292,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     ${l.pamelding ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""} · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>
   </div>
 
-  <p class="hint">Favorittene er rangert etter formpoeng: summen av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
+  <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
 
   <footer>Snøvill-ranking · data fra EQ Timing, Birken, Vasaloppet og Ski Classics · rankingen er ikke offisiell · <a href="${esc(hovedUrl)}">til forsiden</a><br>Utviklet av Trond Harald Sand</footer>
 </div>

@@ -1,11 +1,12 @@
 "use strict";
 
 // Grunnlaget for formpoengene (og dermed seedingen) til en påmeldt løper: alle løpspoeng i fjor og i år,
-// vektet (fjorårets teller f.eks. 75 %), og hvilke som teller (de 8 beste). Brukes av forsiden og delingssidene.
+// vektet (fjorårets teller f.eks. 75 %), og hvilke som teller (de 4 beste; formpoeng = snittet av dem).
+// Brukes av forsiden og delingssidene.
 //
 // sesonger: [{ sesong: "2025-26", navn: "2025/26", data: rankingfil }], eldst først (sist = inneværende sesong)
 // rank: plassering i hver sesongs ranking for løperen ([rankFjor, rankIaar], null der løperen ikke er rangert)
-function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 8 } = {}) {
+function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4 } = {}) {
   const iaar = sesonger.at(-1)?.sesong;
   const rader = [];
   sesonger.forEach((s, si) => {
@@ -31,7 +32,8 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 8 } = {})
   });
   rader.sort((a, b) => b.vektet - a.vektet || b.dato.localeCompare(a.dato));
   rader.forEach((r, i) => (r.teller = i < beste));
-  const sum = Math.round(rader.filter((r) => r.teller).reduce((s, r) => s + r.poeng * r.vekt, 0) * 10) / 10;
+  const tellende = rader.filter((r) => r.teller);
+  const sum = tellende.length ? Math.round((tellende.reduce((s, r) => s + r.poeng * r.vekt, 0) / tellende.length) * 10) / 10 : 0;
   return { rader, sum, beste, fjorVekt };
 }
 
@@ -58,11 +60,11 @@ function grunnlagHtml(g, esc, tall) {
     )
     .join("");
   const tellende = g.rader.filter((r) => r.teller).length;
-  return `<p class="hint">Formpoeng = summen av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
+  return `<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. Snittet måler nivået, ikke hvor mange renn løperen har gått. ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
   <table class="grunnlag">
     <thead><tr><th>Renn</th><th class="tall">Løpspoeng</th><th class="tall">Teller</th></tr></thead>
     <tbody>${rader}</tbody>
-    <tfoot><tr><td colspan="2"><b>Formpoeng</b></td><td class="tall"><b>${tall(g.sum)}</b></td></tr></tfoot>
+    <tfoot><tr><td colspan="2"><b>Formpoeng</b> <span class="liten">snitt av ${tellende}</span></td><td class="tall"><b>${tall(g.sum)}</b></td></tr></tfoot>
   </table>`;
 }
 
