@@ -180,6 +180,7 @@ async function lagSesongRanking(sesong) {
 }
 
 const rankinger = new Map();
+let kommendeUt = null; // kommende.json fra denne kjøringen, til forsidens «Neste uke»
 const lagretStatus = new Map(); // løps-id -> { status } (antall brutte m.m. fra EQ Timing)
 
 // Laglogoer lastes ned fra Ski Classics (lagres mellom kjøringene) og publiseres i data/lag/.
@@ -415,6 +416,7 @@ async function lagKommendeRenn() {
   const loypeBilder = await lastNedLoypebilder(ut.lop, { mappe: path.join(DATA, "kommende", "loype"), ut: path.join(UT, "loype"), nett: !UTEN_NETT });
   if (loypeBilder) logg(`Løypekart: ${loypeBilder} nye bilder lastet ned`);
   await skrivJson(path.join(UT, "kommende.json"), ut);
+  kommendeUt = ut;
 
   // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)
   const iaarRanking = rankinger.get(iaar);
@@ -486,5 +488,37 @@ await lagKommendeRenn();
   }
   const alle = [...info.values()].flatMap((d) => Object.values(d));
   logg(`Resultatinfo: ${alle.length} renn, ${alle.filter((x) => x.vaer).length} med vær, ${alle.filter((x) => x.media).length} med saker i media (${nyeVaer} værsøk, ${nyeMedia} mediesøk nå)`);
+}
+
+// Forsiden: renn den neste uken og resultater fra de siste to ukene (data/aktuelt.json, liten fil)
+{
+  const dag = (n) => new Date(Date.parse(I_DAG) + n * 86_400_000).toISOString().slice(0, 10);
+  const neste = (kommendeUt?.lop ?? [])
+    .filter((l) => l.dato >= I_DAG && l.dato <= dag(7))
+    .map((l) => ({
+      id: l.id,
+      navn: l.navn,
+      dato: l.dato,
+      start: l.start?.slice(11, 16) ?? null,
+      sted: l.sted ?? null,
+      km: l.km ?? null,
+      niva: l.niva,
+      pameldte: (l.antall?.M ?? 0) + (l.antall?.K ?? 0),
+      antatt: !!l.antattListe,
+      vaer: l.vaer?.punkter?.[0] ? { ikon: l.vaer.punkter[0].ikon, temp: l.vaer.punkter[0].temp } : null,
+      side: l.side ?? null,
+    }));
+  const siste = [];
+  for (const [sesong, r] of rankinger) {
+    const vinner = {};
+    for (const kj of ["M", "K"]) for (const p of r[kj]) for (const x of p[7]) if (x[1] === 1) (vinner[x[0]] ??= {})[kj] = [p[0], x[2]];
+    r.lop.forEach((l, i) => {
+      if (l.dato < dag(-14) || l.dato > I_DAG) return;
+      siste.push({ id: l.id, sesong, navn: l.navn, dato: l.dato, km: l.km, sted: l.sted, niva: l.niva, fullforte: l.antall.M + l.antall.K, vinnere: vinner[i] ?? {} });
+    });
+  }
+  siste.sort((a, b) => b.dato.localeCompare(a.dato) || b.fullforte - a.fullforte);
+  await skrivJson(path.join(UT, "aktuelt.json"), { oppdatert: new Date().toISOString(), iDag: I_DAG, neste, siste });
+  logg(`Forsiden: ${neste.length} renn neste uke, ${siste.length} resultater siste to uker`);
 }
 await skrivJson(path.join(UT, "sesonger.json"), { oppdatert: new Date().toISOString(), sesonger: oversikt.filter((o) => o.lop > 0) });

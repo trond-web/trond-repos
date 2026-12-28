@@ -1108,7 +1108,7 @@ $("#detalj").addEventListener(
 $("#detalj").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) e.currentTarget.close();
   // Ny visning i samme vindu: husk den gamle, så «Tilbake» kan vise den igjen
-  if (e.target.closest("tr[data-lop], tr[data-nr], .pall-kort[data-nr], [data-kdetalj], tr[data-kperson]") && !e.target.closest("[data-lopkjonn], a")) lagreDetaljVisning();
+  if (e.target.closest("tr[data-lop], tr[data-nr], .pall-kort[data-nr], [data-kdetalj], tr[data-kperson]") && !e.target.closest("[data-lopkjonn], .kjonn, a")) lagreDetaljVisning();
   if (e.target.id === "seed-kjor") return kjorSeeding();
   if (e.target.id === "seed-csv") return lastNedSeeding();
   const tilbakeKnapp = e.target.closest("[data-tilbake]");
@@ -1223,6 +1223,73 @@ async function visBesok() {
 }
 
 // ---------- Visste du at ... ----------
+// ---------- Forsiden: neste uke og siste resultater (data/aktuelt.json) ----------
+
+async function visAktuelt() {
+  let d;
+  try {
+    d = await hentJson("data/aktuelt.json");
+  } catch {
+    return;
+  }
+  const iDag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
+  const dagTekst = (iso) => {
+    const dager = Math.round((Date.parse(iso) - Date.parse(iDag)) / 86_400_000);
+    if (dager === 0) return "I dag";
+    if (dager === 1) return "I morgen";
+    if (dager === -1) return "I går";
+    const t = new Date(`${iso}T12:00:00`).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  const grad = (t) => `${Math.round(t) === 0 ? 0 : Math.round(t)}°`.replace("-", "−");
+  const neste = d.neste.filter((l) => l.dato >= iDag).sort((a, b) => a.dato.localeCompare(b.dato) || b.pameldte - a.pameldte).slice(0, 12);
+  const siste = d.siste.filter((l) => l.dato <= iDag).slice(0, 12);
+  $("#akt-neste").innerHTML = neste
+    .map(
+      (l) => `<button class="akt-kort" data-akt-renn="${esc(l.id)}">
+        <span class="akt-dato">${esc(dagTekst(l.dato))}${l.start ? ` · kl. ${esc(l.start)}` : ""}${l.vaer ? `<span class="akt-vaer">${esc(l.vaer.ikon)} ${grad(l.vaer.temp)}</span>` : ""}</span>
+        <b class="akt-navn">${esc(l.navn)}</b>
+        <span class="akt-info">${esc([l.km ? `${l.km} km` : null, l.sted].filter(Boolean).join(" · "))}</span>
+        <span class="akt-bunn">${merke(l.niva)}${l.pameldte && !l.antatt ? `<span class="liten-tekst">${heltall.format(l.pameldte)} påmeldte</span>` : ""}</span>
+      </button>`,
+    )
+    .join("");
+  $("#akt-siste").innerHTML = siste
+    .map(
+      (l) => `<button class="akt-kort" data-akt-lop="${esc(l.id)}" data-akt-sesong="${esc(l.sesong)}">
+        <span class="akt-dato">${esc(dagTekst(l.dato))}</span>
+        <b class="akt-navn">${esc(l.navn)}</b>
+        ${["M", "K"].filter((kj) => l.vinnere[kj]).map((kj) => `<span class="akt-vinner"><span aria-hidden="true">🥇</span> ${esc(l.vinnere[kj][0])} <span class="liten-tekst">${tid(l.vinnere[kj][1])}</span></span>`).join("")}
+        <span class="akt-bunn">${merke(l.niva)}<span class="liten-tekst">${heltall.format(l.fullforte)} i mål</span></span>
+      </button>`,
+    )
+    .join("");
+  $("#akt-neste-blokk").hidden = !neste.length;
+  $("#akt-siste-blokk").hidden = !siste.length;
+  $("#aktuelt").hidden = !neste.length && !siste.length;
+}
+
+$("#aktuelt").addEventListener("click", async (e) => {
+  const fane = e.target.closest("[data-akt-fane]");
+  if (fane) return document.querySelector(`.faner [data-fane="${fane.dataset.aktFane}"]`).click();
+  const renn = e.target.closest("[data-akt-renn]");
+  if (renn) {
+    await lastKommende();
+    const i = kommende.data?.lop.findIndex((l) => l.id === renn.dataset.aktRenn) ?? -1;
+    if (i >= 0) visKommendeDetalj(i);
+    return;
+  }
+  const lop = e.target.closest("[data-akt-lop]");
+  if (lop) {
+    if (lop.dataset.aktSesong !== tilstand.sesong) {
+      $("#sesong").value = lop.dataset.aktSesong;
+      await lastSesong(lop.dataset.aktSesong);
+    }
+    const i = tilstand.data?.lop.findIndex((l) => l.id === lop.dataset.aktLop) ?? -1;
+    if (i >= 0) visLopDetalj(i);
+  }
+});
+
 async function visFunFacts() {
   try {
     const { fakta } = await hentJson("data/fun-facts.json");
@@ -1459,5 +1526,6 @@ visNettstatus();
 
 start();
 visFunFacts();
+visAktuelt();
 visVersjon();
 visBesok();

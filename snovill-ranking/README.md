@@ -184,7 +184,13 @@ Versjonen og endringsloggen står i `endringer.js`, med nyeste versjon øverst. 
 Nederst på siden vises «Versjon X · Hva er nytt?», som åpner loggen. Kommer en ny versjon siden sist besøk, vises
 merket «Nytt». En test sjekker at versjonene er gyldige og står i riktig rekkefølge.
 
-### Resultatsidene
+### Forsiden: neste uke og siste resultater
+
+Øverst på forsiden vises rennene den neste uken (dag, starttid, vær ved start, påmeldte) og resultatene fra de
+siste to ukene (vinnerne og antall i mål). Et trykk åpner rennet. Dataene ligger i den lille filen
+`data/aktuelt.json`, så forsiden slipper å laste hele `kommende.json`.
+
+## Resultatsidene
 
 Et avsluttet renn (fanen «Løp») viser pallen med medaljer, lag og laglogo, nøkkeltall (fullførte, brøt,
 vinnertid og snittfart), været under rennet, «Visste du at …» og saker i media. Dataene ligger i

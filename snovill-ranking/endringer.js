@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "2.5.0",
+    dato: "2026-12-29",
+    tittel: "Neste uke og siste resultater på forsiden",
+    endringer: [
+      "Forsiden viser rennene den neste uken, med dag, starttid, vær og antall påmeldte",
+      "Forsiden viser resultatene fra de siste to ukene, med vinnerne",
+      "Trykk på et renn for å åpne det direkte",
+    ],
+  },
+  {
     versjon: "2.4.0",
     dato: "2026-12-29",
     tittel: "Enklere å navigere på mobil",
