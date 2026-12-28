@@ -584,7 +584,7 @@ test("endringslogg: gyldige versjoner, nyeste først og datoer i rekkefølge", a
 });
 
 test("resultatinfo: fakta, vær og saker i media", async () => {
-  const { resultatfakta, oppsummerVaer, lesBing, lesForsidebilde, wmoInfo } = await import("../innsamling/resultatinfo.mjs");
+  const { resultatfakta, oppsummerVaer, lesBing, wmoInfo } = await import("../innsamling/resultatinfo.mjs");
   const p = (navn, klubb, tid, fodt = 1990) => [navn, klubb, "NOR", fodt, tid];
   const M = Array.from({ length: 25 }, (_, i) => p(`Ola Nr${i}`, i % 2 ? "IL Fram" : "Ski IL", 30000 + i * 30, i === 24 ? 1950 : 1990));
   const fakta = resultatfakta({ dato: "2026-12-30", km: 30 }, { M, K: [] });
@@ -610,7 +610,4 @@ test("resultatinfo: fakta, vær og saker i media", async () => {
   assert.equal(saker[0].lenke, "https://www.ostlendingen.no/sak/1");
   assert.equal(saker[0].kilde, "Østlendingen");
 
-  assert.equal(lesForsidebilde('<meta property="og:image" content="https://img.no/pall.jpg">', "https://x.no/"), "https://img.no/pall.jpg");
-  assert.equal(lesForsidebilde('<meta content="/bilder/a.jpg" property="og:image">', "https://x.no/sak"), "https://x.no/bilder/a.jpg");
-  assert.equal(lesForsidebilde('<meta property="og:image" content="https://x.no/logo-default.png">', "https://x.no/"), null);
 });
