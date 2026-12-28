@@ -46,6 +46,8 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
     km: l.km ?? null,
     land: l.land ?? null,
     sted: l.sted ?? null,
+    start: l.start ?? null, // lokal tid for første start ("2026-12-30T12:00"), når kilden oppgir den
+    tidssone: l.tidssone ?? null,
     niva: l.serie ?? nivaFraTidligere(l, [...rankinger].reverse()),
     antattListe: !!l.antattListe,
     url: l.url,

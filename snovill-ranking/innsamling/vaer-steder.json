@@ -1,0 +1,158 @@
+{
+  "_forklaring": "Steder langs løypa og starttid for renn der kilden ikke oppgir dem. Nøkkelen er starten på rennets adresse under renn/ (uten dato). km er omtrentlig avstand fra start. start er lokal klokkeslett for første start. Renn som ikke står her, får posisjon fra stedsnavnet (Kartverket i Norge, OpenStreetMap ellers).",
+  "birkebeinerrennet": {
+    "start": "08:00",
+    "punkter": [
+      {
+        "navn": "Rena",
+        "km": 0,
+        "lat": 61.1322,
+        "lon": 11.3716
+      },
+      {
+        "navn": "Skramstadsetra",
+        "km": 13,
+        "lat": 61.185,
+        "lon": 11.2
+      },
+      {
+        "navn": "Dambua",
+        "km": 24,
+        "lat": 61.1721,
+        "lon": 11.1107
+      },
+      {
+        "navn": "Raufjellet",
+        "km": 33,
+        "lat": 61.165,
+        "lon": 10.93
+      },
+      {
+        "navn": "Sjusjøen",
+        "km": 39,
+        "lat": 61.153,
+        "lon": 10.6918
+      },
+      {
+        "navn": "Midtfjellet",
+        "km": 46,
+        "lat": 61.15,
+        "lon": 10.6
+      },
+      {
+        "navn": "Lillehammer",
+        "km": 54,
+        "lat": 61.1344,
+        "lon": 10.5059
+      }
+    ]
+  },
+  "skoytebirken": {
+    "start": "08:00",
+    "punkter": [
+      {
+        "navn": "Rena",
+        "km": 0,
+        "lat": 61.1322,
+        "lon": 11.3716
+      },
+      {
+        "navn": "Dambua",
+        "km": 24,
+        "lat": 61.1721,
+        "lon": 11.1107
+      },
+      {
+        "navn": "Sjusjøen",
+        "km": 39,
+        "lat": 61.153,
+        "lon": 10.6918
+      },
+      {
+        "navn": "Lillehammer",
+        "km": 54,
+        "lat": 61.1344,
+        "lon": 10.5059
+      }
+    ]
+  },
+  "halvbirken-ski": {
+    "start": "10:00",
+    "punkter": [
+      {
+        "navn": "Sjusjøen",
+        "km": 0,
+        "lat": 61.153,
+        "lon": 10.6918
+      },
+      {
+        "navn": "Midtfjellet",
+        "km": 12,
+        "lat": 61.15,
+        "lon": 10.6
+      },
+      {
+        "navn": "Lillehammer",
+        "km": 28,
+        "lat": 61.1344,
+        "lon": 10.5059
+      }
+    ]
+  },
+  "romjulsrennet-sjusjoen": {
+    "punkter": [
+      {
+        "navn": "Sjusjøen",
+        "km": 0,
+        "lat": 61.153,
+        "lon": 10.6918
+      }
+    ]
+  },
+  "trysil-knut-rennet": {
+    "punkter": [
+      {
+        "navn": "Søre Osen",
+        "km": 0,
+        "lat": 61.1731,
+        "lon": 11.9159
+      }
+    ]
+  },
+  "valdresrennet": {
+    "punkter": [
+      {
+        "navn": "Vaset",
+        "km": 0,
+        "lat": 60.9956,
+        "lon": 8.9878
+      }
+    ]
+  },
+  "valdres-skimaraton-halvmaraton": {
+    "punkter": [
+      {
+        "navn": "Yddin",
+        "km": 0,
+        "lat": 61.1846,
+        "lon": 9.2172
+      },
+      {
+        "navn": "Beitostølen",
+        "km": 24,
+        "lat": 61.2486,
+        "lon": 8.9062
+      }
+    ]
+  },
+  "valdres-skimaraton-helmaraton": {
+    "punkter": [
+      {
+        "navn": "Beitostølen (mål)",
+        "km": 42,
+        "lat": 61.2486,
+        "lon": 8.9062
+      }
+    ]
+  }
+}

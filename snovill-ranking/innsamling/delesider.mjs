@@ -12,6 +12,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logg } from "./felles.mjs";
 
+const { vaerHtml } = createRequire(import.meta.url)("../vaer.js");
+
 const HER = path.dirname(fileURLToPath(import.meta.url));
 export const STANDARD_URL = "https://trond-web.github.io/trond-repos/snovill-ranking/";
 
@@ -240,6 +242,28 @@ tr:last-child td { border-bottom: 0; }
 .bryter button.aktiv { background: var(--flate); color: var(--tekst); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 .knapp { font: inherit; font-weight: 600; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; }
 .uten td { color: var(--dempet); }
+.vaer { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 12px 14px; margin: 10px 0 14px; }
+.vaer h2, .vaer h3 { margin: 0 0 8px; }
+.vaer h3 { font-size: 14px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.vaer .liten { font-size: 12px; color: var(--dempet); }
+.vaer-hoved { display: flex; align-items: center; gap: 12px; }
+.vaer-ikon { font-size: 40px; line-height: 1; }
+.vaer-temp { font-size: 38px; font-weight: 700; line-height: 1; }
+.vaer-temp.kald { color: #1d5fd1; } .vaer-temp.varm { color: #c0392b; }
+@media (prefers-color-scheme: dark) { .vaer-temp.kald { color: #6aa5ff; } .vaer-temp.varm { color: #ff8a7a; } }
+.vaer-info { display: flex; flex-direction: column; min-width: 0; }
+.vaer-timer { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0 2px; padding-bottom: 4px; }
+.vaer-time { flex: 0 0 58px; display: flex; flex-direction: column; align-items: center; background: var(--flate2); border-radius: 10px; padding: 6px 2px; font-size: 18px; }
+.vaer-time b { font-size: 15px; } .vaer-time.na { outline: 2px solid var(--aksent); }
+.vaer-langs { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; font-family: inherit; font-variant-numeric: tabular-nums; }
+.vaer-langs td, .vaer-langs th { font-family: inherit; }
+.vaer-langs caption { text-align: left; font-size: 13px; color: var(--dempet); padding-bottom: 4px; }
+.vaer-langs th, .vaer-langs td { padding: 5px 6px; border-bottom: 1px solid var(--linje); text-align: left; }
+.vaer-langs .tall { text-align: right; white-space: nowrap; }
+.vaer-tips { margin: 10px 0 4px; font-size: 14px; }
+.vaer .hint { margin: 4px 0 0; font-size: 12px; color: var(--dempet); }
+@media (max-width: 480px) { .vaer { padding: 10px; } .vaer-langs { font-size: 13px; } .vaer-langs th, .vaer-langs td { padding: 5px 2px; } .vaer-langs td:first-child { overflow-wrap: anywhere; } }
+.vaer { margin: 18px 0 8px; }
 .fakta-seksjon { margin: 22px 0 8px; }
 .fakta-seksjon h2 { margin: 0 0 10px; }
 .fakta-rad { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
@@ -298,6 +322,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   </div>
 
   ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
+
+  ${vaerHtml(l.vaer, esc, { tittel: "h2" })}
 
   ${faktaSeksjon(l.fakta)}
 

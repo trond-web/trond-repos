@@ -118,6 +118,18 @@ nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (fe
   kapasitet. Puljene fylles i rekkefølge, de sterkeste først. Puljer uten eget antall deler resten likt.
 - Puljene kan lastes ned som CSV (semikolon, åpnes direkte i Excel), med puljenavnene.
 
+## Værmelding
+
+Kommende renn som er under 10 dager unna, får værmelding fra MET Norway (api.met.no, samme data som yr.no,
+lisens CC BY 4.0). Den viser været ved start, time for time rundt starten, og et grovt smøretips.
+
+- **Starttid:** første start fra EQ Timing. Ellers brukes `start` i `innsamling/vaer-steder.json`, eller kl. 10 (vises som antatt).
+- **Sted:** punkter langs løypa fra `innsamling/vaer-steder.json`, for eksempel Birken fra Rena til Lillehammer.
+  - Ellers finnes stedet fra stedsnavnet, med Kartverket i Norge og OpenStreetMap ellers.
+  - «A–B» blir start og mål når det passer med distansen.
+- **Langs løypa:** tidspunktet er regnet med et snittempo på 15 km/t.
+- **Mellomlagring:** prognoser lagres i `DATA/kommende/vaer-lager.json` til MET sier at de går ut. Stedsoppslag lagres for godt.
+
 ## Angrepne kildesider
 
 `innsamling/sikkerhet.mjs` sjekker ved hver innsamling om kildenes nettsider er angrepet. EQ Timing ble i desember
