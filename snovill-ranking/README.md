@@ -175,3 +175,22 @@ python3 -m http.server -d snovill-ranking 8080           # åpne http://localhos
 Et løp hentes på nytt de første tre dagene etter løpsdagen (i tilfelle listene rettes). Deretter regnes
 det som ferdig og hentes ikke igjen. I GitHub Actions tas resultatene vare på i Actions-cachen mellom
 kjøringene, med resultatene i repoet som utgangspunkt.
+
+## Publisering på Railway
+
+Snøvill-ranking kan også kjøres på Railway med en liten Node-server uten avhengigheter (`server.mjs`). Serveren henter
+nye resultater selv, i tillegg til publiseringen på GitHub Pages:
+
+- Appen serveres fra denne mappen, rankingfilene fra `DATA_DIR/ut/data` og delingssidene fra `DATA_DIR/ut/renn`.
+  Innsamlingen, testene og rådataene publiseres ikke.
+- Innsamlingen (`innsamling/hent.mjs`) kjøres ved oppstart og kl. 02:17, 05:17, 10:17, 13:17, 16:47, 19:17 og 22:17 UTC
+  (`INNSAMLING_TIDER`, `INNSAMLING=av` slår den av). Løpsresultatene lagres i `DATA_DIR/lager`, så bare nye løp hentes.
+- Ny utgave bygges i en egen mappe og byttes inn når den er ferdig. Feiler innsamlingen, vises forrige utgave.
+- Til første innsamling er ferdig, sendes data og delingssider videre til GitHub Pages-utgaven.
+- Delingssidene får Railway-adressen (`RAILWAY_PUBLIC_DOMAIN`, eller `SIDE_URL`). Delingsbildene lages med
+  `@resvg/resvg-js`, som installeres fra `package.json`.
+- `/status.json` viser når innsamlingen sist gikk, hvor lang tid den tok og når den går neste gang. Helsesjekk: `/healthz`.
+
+Oppsett: tjeneste fra GitHub-repoet `trond-web/trond-repos` med **Root Directory** `/snovill-ranking`, et volum montert
+på `/data` og miljøvariabelen `DATA_DIR=/data`. Railway bygger med Railpack og starter `node server.mjs` (`railway.json`).
+
