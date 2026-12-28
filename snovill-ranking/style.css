@@ -439,7 +439,7 @@ body.uten-nett .under::after { content: " · uten nett, viser siste lagrede data
 }
 
 /* Mer om rennet (sammenleggbare bokser) */
-.mer-om { display: grid; gap: 8px; margin: 12px 0 14px; }
+.mer-om { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px 0 14px; }
 .mer-del { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; }
 .mer-del > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; min-height: 52px; }
 .mer-del > summary::-webkit-details-marker { display: none; }
@@ -449,7 +449,8 @@ body.uten-nett .under::after { content: " · uten nett, viser siste lagrede data
 .mer-tekst { display: flex; flex-direction: column; min-width: 0; }
 .mer-tekst b { font-size: 15px; }
 .mer-tekst span { font-size: 13px; color: var(--dempet); overflow-wrap: anywhere; }
-.mer-innhold { padding: 0 12px 12px; }
+.mer-innhold { padding: 0 12px 12px; min-width: 0; overflow-wrap: anywhere; }
+.mer-del, .mer-innhold > section { min-width: 0; max-width: 100%; }
 .mer-innhold > section { margin: 0; }
 .mer-innhold > section + section { margin-top: 12px; }
 .mer-innhold > section > :is(h2, h3):first-child { display: none; }

@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "2.2.1",
+    dato: "2026-12-28",
+    tittel: "Rettelse",
+    endringer: ["Boksene under «Mer om rennet» ble for brede på mobil når de ble åpnet, så siden ble zoomet ut"],
+  },
+  {
     versjon: "2.2.0",
     dato: "2026-12-28",
     tittel: "Kortere rennsider",
