@@ -1,6 +1,6 @@
 // Oppsummering av avsluttede renn (resultatsidene): antall i mål og brutte, været under rennet,
-// fakta om resultatene og saker i media med bilde. Skrives til data/lopinfo-<sesong>.json.
-// Været er fra Open-Meteo (historiske modelldata), saker og bilder fra Bing Nyheter og artiklenes forsidebilde (og:image).
+// fakta om resultatene og saker i media. Skrives til data/lopinfo-<sesong>.json.
+// Været er fra Open-Meteo (historiske modelldata), saker i media fra Bing Nyheter (bare tittel og lenke, ingen bilder).
 // Alt mellomlagres i DATA/resultat-lager.json; vær og saker for renn som er over tre uker gamle hentes ikke på nytt.
 import { avkodHtml, logg, NETTLESER } from "./felles.mjs";
 import { punkterFor } from "./vaer.mjs";
@@ -165,7 +165,7 @@ export function oppsummerVaer({ serie, tz }, { start, varighetTimer, sted }) {
   return v;
 }
 
-// ---------- I media (Bing Nyheter) med bilde fra artikkelen ----------
+// ---------- I media (Bing Nyheter) ----------
 
 const MARKED = { NOR: "nb-NO", SWE: "sv-SE", FIN: "fi-FI", ITA: "it-IT", AUT: "de-AT", SUI: "de-CH", GER: "de-DE", FRA: "fr-FR", USA: "en-US", CAN: "en-CA", AUS: "en-AU" };
 const vask = (s) => avkodHtml(String(s ?? "").replace(/<!\[CDATA\[|\]\]>/g, "")).trim();
@@ -192,34 +192,6 @@ export function lesBing(xml, ord, dato) {
   return ut.filter((s) => !sett.has(s.tittel.toLowerCase()) && sett.add(s.tittel.toLowerCase())).slice(0, 5);
 }
 
-// Artikkelens forsidebilde (og:image). Logoer og standardbilder hoppes over.
-export function lesForsidebilde(html, base) {
-  const meta = (navn) =>
-    html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${navn}["'][^>]*content=["']([^"']+)["']`, "i"))?.[1] ??
-    html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${navn}["']`, "i"))?.[1];
-  const src = meta("og:image") ?? meta("twitter:image");
-  if (!src) return null;
-  let url;
-  try {
-    url = new URL(avkodHtml(src), base).href;
-  } catch {
-    return null;
-  }
-  if (!url.startsWith("https://") || /logo|default|placeholder|fallback|favicon|share-image|og-default/i.test(url)) return null;
-  return url;
-}
-
-async function forsidebilde(url) {
-  try {
-    const svar = await fetch(url, { headers: { "User-Agent": NETTLESER, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(12_000) });
-    if (!svar.ok) return null;
-    const html = (await svar.text()).slice(0, 400_000);
-    return lesForsidebilde(html, svar.url || url);
-  } catch {
-    return null;
-  }
-}
-
 async function mediesaker(l) {
   const ord = sokeord(l.navn);
   if (!ord.length) return [];
@@ -231,7 +203,6 @@ async function mediesaker(l) {
   });
   if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
   const saker = lesBing(await svar.text(), ord, l.dato);
-  for (const s of saker.slice(0, 4)) s.bilde = await forsidebilde(s.lenke);
   return saker;
 }
 
@@ -305,7 +276,7 @@ export async function lagResultatinfo(rankinger, { lagret = new Map(), lager, va
         logg(`Resultatmedia for ${l.navn}: ${e.message}`);
       }
     }
-    if (m?.saker?.length) info.media = m.saker;
+    if (m?.saker?.length) info.media = m.saker.map(({ bilde, ...sak }) => sak);
 
     if (!ut.has(sesong)) ut.set(sesong, {});
     ut.get(sesong)[l.id] = info;

@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "2.3.1",
+    dato: "2026-12-29",
+    tittel: "Uten mediebilder",
+    endringer: ["Bildene fra mediesakene er fjernet fra resultatsidene. Sakene vises fortsatt som lenker"],
+  },
+  {
     versjon: "2.3.0",
     dato: "2026-12-29",
     tittel: "Bedre resultatsider",
@@ -11,7 +17,7 @@ const ENDRINGSLOGG = [
       "Nøkkeltall: hvor mange som fullførte og brøt, vinnertid og snittfart",
       "Været under rennet, time for time ved start",
       "«Visste du at …» om resultatene: tetteste spurt, eldste i mål, største klubb og mer",
-      "Saker i media fra dagene rundt rennet, med bildet fra saken",
+      "Saker i media fra dagene rundt rennet",
       "Kompakt resultatliste med lag og laglogo på mobil, nettbrett og PC",
     ],
   },

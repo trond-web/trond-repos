@@ -330,22 +330,11 @@ function resultatVaerHtml(v) {
   </section>`;
 }
 
-function mediebilderHtml(media) {
-  const medBilde = (media ?? []).filter((m) => m.bilde);
-  if (!medBilde.length) return "";
-  const dag = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", timeZone: "Europe/Oslo" });
-  return `<div class="mediebilder" aria-label="Bilder fra media">${medBilde
-    .map(
-      (m) => `<a class="mediekort" href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow"><img src="${esc(m.bilde)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.mediekort').remove()"><span class="mediekort-tekst"><b>${esc(m.tittel)}</b><span class="liten-tekst">${esc([m.kilde, dag(m.dato)].filter(Boolean).join(" · "))}</span></span></a>`,
-    )
-    .join("")}</div>`;
-}
-
 function mediaListeHtml(media) {
   const dag = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" });
   return `<section class="media"><ul>${media
     .map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dag(m.dato)].filter(Boolean).join(" · "))}</span></li>`)
-    .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet. Bildene er fra sakene og tilhører mediene.</p></section>`;
+    .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet.</p></section>`;
 }
 
 async function visLopDetalj(i, kjonn = tilstand.kjonn) {
@@ -410,7 +399,6 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     </div>
     ${pallHtml}
     ${tallHtml}
-    ${mediebilderHtml(info.media)}
     ${merHtml}
     <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3><div class="tabellramme"><table class="tabell resultattabell">
