@@ -162,8 +162,9 @@ export async function finnKommende({ fra, til }) {
 const UGYLDIG_STATUS = /avmeld|strøk|stryk|slett|kansell|ikke møtt|dns/i;
 
 // Påmeldte per lang etappe: { etappeId: { M: [...], K: [...] } }, rader som i resultatene men uten tid.
-export async function hentPameldte(arr) {
-  const etapper = await langeEtapper(arr);
+// etapper: ferdig hentede lange etapper (langeEtapper), så de ikke må hentes på nytt hver gang.
+export async function hentPameldte(arr, etapper = null) {
+  etapper ??= await langeEtapper(arr);
   if (etapper.length === 0) return [];
   const data = await hent(`${API}/Contestants/${arr.eqId}`);
   const deltakere = Array.isArray(data) ? data : Object.values(data ?? {});

@@ -198,7 +198,19 @@ async function lagLaginfo(sc, sesong) {
 }
 
 // Kommende renn med påmeldte (EQ Timing, Birken og Ski Classics Pro Teams), rangert ut fra rankingen i fjor og i år.
-// Listene hentes på nytt hver gang; siste versjon lagres så --uten-nett også virker.
+// Siste versjon lagres så --uten-nett også virker.
+//
+// EQ Timing skånes: etappene for et renn hentes én gang i døgnet, og påmeldingslistene etter hvor nært rennet er
+// (EQ_MAKS_ALDER). Den siste uka før rennet hentes listen hver gang, så de ferskeste påmeldingene kommer med.
+const EQ_MAKS_ALDER = [
+  { dager: 7, timer: 0 }, // den siste uka: hver gang
+  { dager: 30, timer: 6 }, // inntil en måned unna: hver 6. time
+  { dager: Infinity, timer: 24 }, // lenger unna: én gang i døgnet
+];
+const maksAlderTimer = (dato) => {
+  const dager = (Date.parse(dato) - Date.parse(I_DAG)) / 86_400_000;
+  return EQ_MAKS_ALDER.find((g) => dager <= g.dager).timer;
+};
 async function lagKommendeRenn() {
   const iaar = sesongFor(new Date());
   const forrigeAr = Number(iaar.slice(0, 4)) - 1;
@@ -212,11 +224,30 @@ async function lagKommendeRenn() {
       const { til } = sesongPeriode(iaar);
       const arrangementer = await eq.finnKommende({ fra: I_DAG, til });
       const nye = [];
+      const eqLagerFil = path.join(DATA, "kommende", "eq-lager.json");
+      const eqLager = await lesJson(eqLagerFil, {});
+      const naa = Date.now();
+      const teller = { hentet: 0, gjenbrukt: 0, etapper: 0 };
       await iParallell(arrangementer, 4, async (arr) => {
+        const lagret = eqLager[arr.eqId];
+        // Ferske nok påmeldte fra forrige kjøring: brukes som de er
+        if (lagret?.rader && lagret.dato === arr.dato && naa - lagret.tid < maksAlderTimer(arr.dato) * 3_600_000) {
+          for (const r of lagret.rader) nye.push({ ...r, pamelding: arr.pamelding });
+          teller.gjenbrukt++;
+          return;
+        }
         try {
-          const etapper = await eq.hentPameldte(arr);
+          // Etappene endres nesten aldri: hentes én gang i døgnet
+          let lange = lagret?.etapperDag === I_DAG ? lagret.etapper : null;
+          if (!lange) {
+            lange = await eq.langeEtapper(arr);
+            teller.etapper++;
+          }
+          const etapper = await eq.hentPameldte(arr, lange);
+          teller.hentet++;
+          const rader = [];
           for (const et of etapper) {
-            nye.push({
+            rader.push({
               id: eq.lopId(arr, et),
               kilde: "eq",
               navn: eq.lopNavn(arr, et, etapper.length),
@@ -231,10 +262,19 @@ async function lagKommendeRenn() {
               res: { M: et.M, K: et.K },
             });
           }
+          nye.push(...rader);
+          eqLager[arr.eqId] = { tid: naa, dato: arr.dato, etapperDag: I_DAG, etapper: lange, rader };
         } catch (feil) {
           logg(`  feil: påmeldte ${arr.navn}: ${feil.message}`);
+          // Forrige liste er bedre enn ingen
+          if (lagret?.rader) for (const r of lagret.rader) nye.push({ ...r, pamelding: arr.pamelding });
         }
       });
+      // Renn som er gått eller ikke lenger har påmelding, ryddes bort
+      const aktive = new Set(arrangementer.map((a) => String(a.eqId)));
+      for (const id of Object.keys(eqLager)) if (!aktive.has(id)) delete eqLager[id];
+      await skrivJson(eqLagerFil, eqLager);
+      logg(`EQ påmeldte: ${teller.hentet} hentet (${teller.etapper} med etapper), ${teller.gjenbrukt} ferske nok fra forrige kjøring`);
       // Birken: påmeldingslisten er også startlisten
       try {
         for (const l of await birken.finnKommende({ fra: I_DAG, til })) {

@@ -11,7 +11,7 @@
 // - Til første innsamling er ferdig, sendes data og delingssider videre til GitHub Pages-utgaven.
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { cp, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { gzip as gzipCb } from "node:zlib";
 import { promisify } from "node:util";
 import path from "node:path";
@@ -163,6 +163,20 @@ const server = http.createServer(async (req, res) => {
     if (sti.includes("..") || sti.includes("\0")) return svar(res, 400, "Ugyldig adresse");
     if (req.method !== "GET" && req.method !== "HEAD") return svar(res, 405, "Ikke tillatt");
     if (sti === "/healthz") return svar(res, 200, "ok");
+    // Filliste for speilingen til GitHub Pages (innsamling/speil.mjs), så bare Railway henter fra kildene
+    if (sti === "/filer.json") {
+      if (!status.klar) return svar(res, 503, "Ingen ferdig innsamling ennå");
+      const filer = [];
+      const gaa = async (mappe, rel) => {
+        for (const e of await readdir(mappe, { withFileTypes: true })) {
+          if (e.isDirectory()) await gaa(path.join(mappe, e.name), `${rel}${e.name}/`);
+          else filer.push(`${rel}${e.name}`);
+        }
+      };
+      await gaa(UT, "");
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SIKKERHET });
+      return res.end(JSON.stringify({ sist: status.sist, versjon: VERSJON, filer }));
+    }
     if (sti === "/status.json") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SIKKERHET });
       return res.end(JSON.stringify({ ...status, versjon: VERSJON }));
