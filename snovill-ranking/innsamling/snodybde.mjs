@@ -66,7 +66,8 @@ export async function leggTilSno(lop, { lager, vaerLager, steder = {}, iDag, net
         let s = lager.punkter[nokkel];
         if (nett && s?.dag !== iDag) {
           try {
-            s = { dag: iDag, ...(norsk ? await nveSerie(p, iDag) : await openMeteoSerie(p)) };
+            // NVE dekker fastlandet; utenfor (f.eks. Svalbard) brukes Open-Meteo
+            s = { dag: iDag, ...(norsk ? await nveSerie(p, iDag).catch(() => openMeteoSerie(p)) : await openMeteoSerie(p)) };
             lager.punkter[nokkel] = s;
             hentet++;
           } catch (e) {

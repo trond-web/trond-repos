@@ -260,7 +260,7 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .vaer .liten { font-size: 12px; color: var(--dempet); }
 .vaer-hoved { display: flex; align-items: center; gap: 12px; }
 .vaer-ikon { font-size: 40px; line-height: 1; }
-.vaer-temp { font-size: 38px; font-weight: 700; line-height: 1; }
+.vaer-temp { font-size: 38px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .vaer-temp.kald { color: #1d5fd1; } .vaer-temp.varm { color: #c0392b; }
 @media (prefers-color-scheme: dark) { .vaer-temp.kald { color: #6aa5ff; } .vaer-temp.varm { color: #ff8a7a; } }
 .vaer-info { display: flex; flex-direction: column; min-width: 0; }
@@ -275,3 +275,14 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .vaer-tips { margin: 10px 0 4px; font-size: 14px; }
 .vaer .hint { margin: 4px 0 0; font-size: 12px; color: var(--dempet); }
 @media (max-width: 480px) { .vaer { padding: 10px; } .vaer-langs { font-size: 13px; } .vaer-langs th, .vaer-langs td { padding: 5px 2px; } .vaer-langs td:first-child { overflow-wrap: anywhere; } }
+
+/* Snødybde og medieomtale */
+.media { margin: 10px 0 14px; }
+.media h3 { font-size: 14px; margin: 0 0 8px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.media ul { list-style: none; margin: 0; padding: 0; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; }
+.media li { padding: 8px 12px; border-bottom: 1px solid var(--linje); }
+.media li:last-child { border-bottom: 0; }
+.media li a { display: block; font-weight: 600; }
+.media .liten { font-size: 12px; color: var(--dempet); }
+.media .hint { font-size: 12px; color: var(--dempet); margin: 4px 0 0; }
+.sno .vaer-temp { color: var(--aksent); }

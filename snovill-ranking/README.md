@@ -130,6 +130,18 @@ lisens CC BY 4.0). Den viser været ved start, time for time rundt starten, og e
 - **Langs løypa:** tidspunktet er regnet med et snittempo på 15 km/t.
 - **Mellomlagring:** prognoser lagres i `DATA/kommende/vaer-lager.json` til MET sier at de går ut. Stedsoppslag lagres for godt.
 
+### Snødybde, nettside og medieomtale
+
+- **Snødybde:** beregnet snødybde fra NVE seNorge (1 km-rute) for steder i Norge, med prognose ca. 9 dager fram.
+  - Andre land, og Svalbard, bruker Open-Meteo.
+  - Viser snødybden i dag, endringen siste uke og snødybden ventet på renndagen. Har rennet punkter langs løypa, vises de også.
+  - Mellomlagres per punkt og døgn i `DATA/kommende/sno-lager.json`.
+- **Arrangør og nettside:** fra EQ Timing (`Arrangor`, `Url`), Birken og Ski Classics. Kan overstyres med `nettside` i `innsamling/lenker.json`.
+- **I media:** de siste fem sakene om rennet fra Google Nyheter, de siste 180 dagene.
+  - Alle ordene i navnet må stå i tittelen. Et særpreget første ord, som «Romjulsrennet», holder.
+  - Sykkel- og løpeutgaver og tomme resultatsider hoppes over.
+  - Søkene mellomlagres i 12 timer i `DATA/kommende/omtale-lager.json`.
+
 ## Angrepne kildesider
 
 `innsamling/sikkerhet.mjs` sjekker ved hver innsamling om kildenes nettsider er angrepet. EQ Timing ble i desember

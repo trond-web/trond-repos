@@ -735,7 +735,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     </div>
     ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
     <p class="hint">Påmeldte sortert etter formpoeng (snittet av de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
-    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}${ekstern(l.url, "Deltakerliste hos arrangøren")}${ekstern(l.pamelding, "Påmelding")}</div>
+    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}${ekstern(l.url, "Deltakerliste hos arrangøren")}${ekstern(l.pamelding, "Påmelding")}${ekstern(l.nettside, l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</div>
     <details class="seeding" id="seeding" data-renn="${i}"${seedOppsett.apen ? " open" : ""}>
       <summary>Seed i puljer</summary>
       <div class="seed-skjema">
@@ -753,8 +753,9 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <p class="hint">Løperne sorteres etter formpoeng og fordeles i puljene med de sterkeste i pulje 1. Puljene blir like store, med mindre du setter eget navn og antall per pulje. Påmeldte uten resultater i fjor og i år kan ikke seedes og kommer i de siste puljene. Formpoengene er regnet mot vinneren av eget kjønn, så menn og kvinner kan seedes sammen.</p>
       <div id="seed-resultat"></div>
     </details>
-    ${typeof vaerHtml === "function" ? vaerHtml(l.vaer, esc, { dato: l.dato }) : ""}
+    ${typeof vaerHtml === "function" ? vaerHtml(l.vaer, esc, { dato: l.dato }) + snoHtml(l.sno, esc) : ""}
     ${faktaHtml(l.fakta)}
+    ${typeof mediaHtml === "function" ? mediaHtml(l.media, esc) : ""}
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
     ${kjente.length ? `<div class="tabellramme"><table class="tabell">

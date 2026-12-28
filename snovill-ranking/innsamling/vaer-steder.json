@@ -154,5 +154,45 @@
         "lon": 8.9062
       }
     ]
+  },
+  "grenaderlopet": {
+    "punkter": [
+      {
+        "navn": "Ringkollen",
+        "km": 0,
+        "lat": 60.1663,
+        "lon": 10.4003
+      }
+    ]
+  },
+  "markatrimmen": {
+    "punkter": [
+      {
+        "navn": "Skistua, Bymarka",
+        "km": 0,
+        "lat": 63.4175,
+        "lon": 10.2613
+      }
+    ]
+  },
+  "marka-rundt": {
+    "punkter": [
+      {
+        "navn": "Skistua, Bymarka",
+        "km": 0,
+        "lat": 63.4175,
+        "lon": 10.2613
+      }
+    ]
+  },
+  "sirdalslami": {
+    "punkter": [
+      {
+        "navn": "Sinnes",
+        "km": 0,
+        "lat": 58.9153,
+        "lon": 6.8657
+      }
+    ]
   }
 }

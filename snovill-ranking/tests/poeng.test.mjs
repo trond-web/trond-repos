@@ -435,3 +435,34 @@ test("vær: lokal starttid, punkter langs løypa og visning", async () => {
     globalThis.fetch = orig;
   }
 });
+
+test("snødybde: UTM33 og NVE-serie; omtale: filtrering av nyhetssaker", async () => {
+  const { tilUtm33, leggTilSno } = await import("../innsamling/snodybde.mjs");
+  const { lesRss, sokeord, kjerne } = await import("../innsamling/omtale.mjs");
+  // Oslo sentrum i UTM33 (EUREF89): ca. 262 560 / 6 649 440
+  const u = tilUtm33(59.9139, 10.7522);
+  assert.ok(Math.abs(u.x - 262560) < 50 && Math.abs(u.y - 6649440) < 50, JSON.stringify(u));
+
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /gts\.nve\.no\/api\/GridTimeSeries\/\d+\/\d+\/2026-12-21\/2027-01-07\/sd\.json/);
+    return new Response(JSON.stringify({ NoDataValue: 65535, Altitude: 838, Data: Array.from({ length: 18 }, (_, i) => 20 + i) }));
+  };
+  try {
+    const lop = [{ navn: "Romjulsrennet", side: "romjulsrennet-sjusjoen-2026-12-30", dato: "2026-12-30", land: "NOR" }];
+    const steder = { "romjulsrennet-sjusjoen": { punkter: [{ navn: "Sjusjøen", km: 0, lat: 61.153, lon: 10.6918 }] } };
+    await leggTilSno(lop, { lager: {}, vaerLager: {}, steder, iDag: "2026-12-28" });
+    assert.deepEqual([lop[0].sno.idag, lop[0].sno.uke, lop[0].sno.renndag, lop[0].sno.hoyde], [27, 7, 29, 838]);
+  } finally {
+    globalThis.fetch = orig;
+  }
+
+  assert.equal(kjerne("Skeikampenrennet – 28 km"), "Skeikampenrennet");
+  assert.deepEqual(sokeord("Marka Rundt – Trim"), ["Marka", "Rundt"]);
+  const sak = (t, k = "Kondis") => `<item><title>${t} - ${k}</title><link>https://news.google.com/a</link><pubDate>${new Date().toUTCString()}</pubDate><source url="x">${k}</source></item>`;
+  const xml = `<rss>${sak("Alt ligger til rette for et skarpt Romjulsrenn")}${sak("Marka, Tryvann | Flytebrygger")}${sak("Marka Rundt flyttes")}${sak("Resultater HalvBirken sykkel 2026")}${sak("Gammel sak").replace(/<pubDate>[^<]+/, "<pubDate>Mon, 01 Jan 2024 10:00:00 GMT")}</rss>`;
+  assert.deepEqual(lesRss(xml, sokeord("Romjulsrennet Sjusjøen")).map((s) => s.tittel), ["Alt ligger til rette for et skarpt Romjulsrenn"]);
+  assert.deepEqual(lesRss(xml, sokeord("Marka Rundt – Trim")).map((s) => s.tittel), ["Marka Rundt flyttes"]);
+  assert.deepEqual(lesRss(xml, sokeord("HalvBirken ski")), []);
+  assert.equal(lesRss(xml, sokeord("Romjulsrennet"))[0].kilde, "Kondis");
+});

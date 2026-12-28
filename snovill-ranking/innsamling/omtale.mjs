@@ -23,6 +23,22 @@ export const sokeord = (navn) =>
 
 const vask = (s) => avkodHtml(String(s ?? "").replace(/<!\[CDATA\[|\]\]>/g, "")).trim();
 
+const stamme = (o) => o.toLowerCase().replace(/(et|en|a|ene|er)$/, "");
+function iTittel(tittel, ord) {
+  const s = stamme(ord);
+  return tittel
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}-]+/u)
+    .some((w) => w === ord.toLowerCase() || (s.length >= 5 && w.startsWith(s) && w.length <= ord.length + 2));
+}
+
+// Ett ord: må stå i tittelen. Flere ord («Marka Rundt»): alle ordene må stå der, eller første ord hvis det
+// er særpreget nok (minst 8 bokstaver, som «Romjulsrennet»).
+function treffer(tittel, ord) {
+  if (ord.length === 1) return iTittel(tittel, ord[0]);
+  return ord.every((o) => iTittel(tittel, o)) || (ord[0].length >= 8 && iTittel(tittel, ord[0]));
+}
+
 export function lesRss(xml, ord, naa = Date.now()) {
   const ut = [];
   for (const [, it] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
@@ -32,9 +48,13 @@ export function lesRss(xml, ord, naa = Date.now()) {
     const lenke = vask(it.match(/<link>([\s\S]*?)<\/link>/)?.[1]);
     const dato = Date.parse(vask(it.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]));
     if (!tittel || !/^https:\/\//.test(lenke) || !dato || naa - dato > DAGER * 86_400_000) continue;
-    // Minst ett av søkeordene i tittelen, så saken handler om rennet
-    if (!ord.some((o) => tittel.toLowerCase().includes(o.toLowerCase()))) continue;
-    ut.push({ tittel, kilde: kilde || null, lenke, dato: new Date(dato).toISOString() });
+    // Minst ett av søkeordene som eget ord i tittelen (bøyd form godtas: «Romjulsrenn» for «Romjulsrennet»),
+    // så saken handler om rennet. Sykkel- og løpeutgaver og tomme resultatsider hoppes over.
+    if (!treffer(tittel, ord)) continue;
+    if (/sykkel|terrengløp|\bløpet\b.*\bjogg|^resultater\b|startlister og resultater/i.test(tittel)) continue;
+    // «Sport, Flyktningerennet | Rennet ruster seg …» -> «Rennet ruster seg …»
+    const vist = tittel.replace(/^[^|]{1,40}\|\s*/, "") || tittel;
+    ut.push({ tittel: vist, kilde: kilde || null, lenke, dato: new Date(dato).toISOString() });
   }
   ut.sort((a, b) => b.dato.localeCompare(a.dato));
   const sett = new Set();
