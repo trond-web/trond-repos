@@ -127,7 +127,7 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .merke.challengers { color: var(--chal); background: var(--chal-bg); }
 .merke.fis { color: var(--fis); background: var(--fis-bg); }
 .merke.turrenn { color: var(--tur); background: var(--tur-bg); }
-.merke.kort { color: var(--dempet); background: var(--flate2); }
+.merke.kortrenn { color: var(--dempet); background: var(--flate2); }
 
 .flere { display: block; margin: 14px auto 0; font: inherit; font-weight: 600; padding: 9px 18px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; min-height: 40px; }
 
@@ -492,4 +492,31 @@ body.uten-nett .under::after { content: " · uten nett, viser siste lagrede data
   .nokkeltall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pall-medalje { font-size: 26px; }
   .pall-navn { font-size: 14px; }
+}
+
+/* ---------- Detaljvinduet: tilbake, fullskjerm på mobil, siden bak står stille ---------- */
+html.dialog-apen, html.dialog-apen body { overflow: hidden; }
+.detalj { overscroll-behavior: contain; }
+#detalj-tittel { flex: 1; min-width: 0; }
+.tilbake-knapp { flex: none; font: inherit; font-size: 15px; font-weight: 600; border: 0; background: var(--flate2); color: var(--aksent); height: 36px; padding: 0 12px 0 8px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.tilbake-knapp span { font-size: 22px; line-height: 1; vertical-align: -2px; }
+.lopertabell { table-layout: fixed; width: 100%; }
+.lopertabell th:nth-child(1) { width: 4.6em; }
+.lopertabell th:nth-child(3) { width: 3.6em; }
+.lopertabell th:nth-child(4) { width: 5.4em; }
+.lopertabell th:nth-child(5) { width: 4.6em; }
+.lopertabell td:nth-child(2) { overflow-wrap: break-word; }
+.lopertabell .tall { white-space: nowrap; }
+@media (max-width: 640px) {
+  .detalj { width: 100%; max-width: 100%; height: 100%; max-height: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .detalj-topp { flex-wrap: wrap; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; gap: 8px 10px; }
+  .detalj-topp:has(.tilbake-knapp:not([hidden])) #detalj-tittel { order: 3; flex-basis: 100%; }
+  .detalj-topp .lukk { margin-left: auto; width: 44px; height: 40px; }
+  .tilbake-knapp { height: 40px; }
+  #detalj-innhold { padding: 12px 12px calc(28px + env(safe-area-inset-bottom)); }
+  .lopertabell th:nth-child(1) { width: 6.2em; }
+  .lopertabell td:first-child { font-size: 13px; }
+  .lopertabell th:nth-child(3) { width: 3.6em; }
+  .lopertabell th:nth-child(5) { width: 4.6em; }
+  .lopertabell th, .lopertabell td { padding-left: 4px; padding-right: 4px; }
 }

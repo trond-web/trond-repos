@@ -32,7 +32,7 @@ function dato(iso, kort = false) {
 
 function merke(niva) {
   const tekst = { pro: "Pro Tour", challengers: "Challengers", fis: "FIS", turrenn: "Turrenn", kort: "Kort renn" }[niva] ?? niva;
-  return `<span class="merke ${esc(niva)}">${esc(tekst)}</span>`;
+  return `<span class="merke ${niva === "kort" ? "kortrenn" : esc(niva)}">${esc(tekst)}</span>`;
 }
 
 function plassKlasse(p) {
@@ -249,7 +249,7 @@ function visLoper(nr) {
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
     <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke. Trykk på et løp for hele resultatlisten.</p>
-    <div class="tabellramme"><table class="tabell">
+    <div class="tabellramme"><table class="tabell lopertabell">
       <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>`;
@@ -1012,12 +1012,64 @@ $("#nasjontabell tbody").addEventListener("click", (e) => {
 
 // ---------- Dialog og hendelser ----------
 
-function apneDetalj() {
-  const d = $("#detalj");
-  if (!d.open) d.showModal();
-  d.scrollTop = 0;
+// Navigering i detaljvinduet: «Tilbake» går til forrige visning (løp -> løper -> løp …), også med
+// telefonens tilbake-knapp eller sveip. Hver visning legges i nettleserhistorikken mens vinduet er åpent.
+const detaljStabel = [];
+let detaljHistorikk = 0; // oppføringer lagt i historikken mens vinduet er åpent
+let lukkerViaHistorikk = false;
+
+function visTilbakeKnapp() {
+  $("#detalj-tilbake").hidden = detaljStabel.length === 0;
 }
 
+// Kalles før en ny visning tegnes over den gamle i det åpne vinduet
+function lagreDetaljVisning() {
+  const d = $("#detalj");
+  if (!d.open) return;
+  detaljStabel.push({ tittel: $("#detalj-tittel").innerHTML, innhold: $("#detalj-innhold").innerHTML, scroll: d.scrollTop });
+  history.pushState({ detalj: detaljStabel.length }, "");
+  detaljHistorikk++;
+}
+
+function apneDetalj() {
+  const d = $("#detalj");
+  if (!d.open) {
+    detaljStabel.length = 0;
+    d.showModal();
+    document.documentElement.classList.add("dialog-apen");
+    history.pushState({ detalj: 0 }, "");
+    detaljHistorikk = 1;
+  }
+  d.scrollTop = 0;
+  visTilbakeKnapp();
+}
+
+addEventListener("popstate", () => {
+  const d = $("#detalj");
+  if (!d.open) return;
+  detaljHistorikk = Math.max(0, detaljHistorikk - 1);
+  const v = detaljStabel.pop();
+  if (v) {
+    $("#detalj-tittel").innerHTML = v.tittel;
+    $("#detalj-innhold").innerHTML = v.innhold;
+    d.scrollTop = v.scroll;
+    visTilbakeKnapp();
+  } else {
+    lukkerViaHistorikk = true;
+    d.close();
+  }
+});
+
+$("#detalj").addEventListener("close", () => {
+  document.documentElement.classList.remove("dialog-apen");
+  detaljStabel.length = 0;
+  // Lukket med krysset eller Esc: fjern vinduets oppføringer fra historikken
+  if (!lukkerViaHistorikk && detaljHistorikk > 0) history.go(-detaljHistorikk);
+  detaljHistorikk = 0;
+  lukkerViaHistorikk = false;
+});
+
+$("#detalj-tilbake").addEventListener("click", () => history.back());
 $("#lukk").addEventListener("click", () => $("#detalj").close());
 $("#detalj").addEventListener("input", (e) => {
   if (e.target.id === "kdsok") filtrerDetalj();
@@ -1055,6 +1107,8 @@ $("#detalj").addEventListener(
 );
 $("#detalj").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) e.currentTarget.close();
+  // Ny visning i samme vindu: husk den gamle, så «Tilbake» kan vise den igjen
+  if (e.target.closest("tr[data-lop], tr[data-nr], .pall-kort[data-nr], [data-kdetalj], tr[data-kperson]") && !e.target.closest("[data-lopkjonn], a")) lagreDetaljVisning();
   if (e.target.id === "seed-kjor") return kjorSeeding();
   if (e.target.id === "seed-csv") return lastNedSeeding();
   const tilbakeKnapp = e.target.closest("[data-tilbake]");
