@@ -450,6 +450,41 @@ function treffTabell(treff, sok) {
     </table></div>${treff.length > vis.length ? `<p class="hint">Viser de ${vis.length} første. Skriv mer av navnet for å snevre inn.</p>` : ""}`;
 }
 
+// ---------- Grunnlaget for formpoeng og seeding ----------
+
+const rankingLager = new Map();
+async function rankingFor(sesong) {
+  if (tilstand.sesong === sesong && tilstand.data) return tilstand.data;
+  if (!rankingLager.has(sesong)) rankingLager.set(sesong, hentJson(`data/ranking-${sesong}.json`));
+  return rankingLager.get(sesong);
+}
+
+// kj + indeks i kommende-løperlisten. tilbake: rennet dialogen skal tilbake til ({ i, kj })
+async function visGrunnlag(kj, idx, tilbake) {
+  const d = kommende.data;
+  const p = d[kj][idx];
+  if (!p) return;
+  const kode = d.lag?.[kj]?.[idx];
+  $("#detalj-tittel").innerHTML = `<h2>${esc(p[0])}${laglogo(kode, "laglogo stor")}</h2><div class="liten-tekst">${esc([kode ? laginfo.data?.lag?.[kode]?.navn : p[1], p[2], p[3] ? `født ${p[3]}` : null].filter(Boolean).join(" · "))}</div>`;
+  const tilbakeKnapp = tilbake ? `<button type="button" class="lenkeknapp" data-tilbake="${tilbake.i}" data-tkj="${tilbake.kj}">← Tilbake til påmeldingslisten</button>` : "";
+  $("#detalj-innhold").innerHTML = `${tilbakeKnapp}<p class="hint">Henter resultatene …</p>`;
+  apneDetalj();
+  try {
+    const sesonger = await Promise.all(d.sesonger.map(async (s) => ({ ...s, data: await rankingFor(s.sesong) })));
+    const rank = d.sesonger.map((_, si) => p[7 + si * 2] ?? null);
+    const g = beregnGrunnlag(sesonger, kj, rank, { fjorVekt: d.regler.fjorVekt, beste: d.regler.beste });
+    $("#detalj-innhold").innerHTML = `${tilbakeKnapp}
+      <div class="nokkeltall">
+        <div><b>${tallFormat.format(p[4])}</b><span>formpoeng</span></div>
+        <div><b>${p[5] ? `${p[5]}.` : "–"}</b><span>i formrankingen</span></div>
+        ${d.sesonger.map((s, si) => `<div><b>${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</b><span>i rankingen ${esc(s.navn)}</span></div>`).join("")}
+      </div>
+      <div class="tabellramme">${grunnlagHtml(g, esc, (x) => tallFormat.format(x))}</div>`;
+  } catch {
+    $("#detalj-innhold").innerHTML = `${tilbakeKnapp}<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>`;
+  }
+}
+
 // ---------- Seeding i puljer ----------
 
 // rader: eget navn og antall per pulje ({ navn, antall, endret }); endret = brukeren har satt antallet selv
@@ -511,7 +546,7 @@ function seedLopere(l, kjonn) {
     for (const p of l.pameldte[kj] ?? []) {
       if (typeof p === "number") {
         const [navn, klubb, nasjon, fodt, form, formRank] = d[kj][p];
-        ut.push({ navn, klubb, nasjon, fodt, form, formRank, kj, lag: d.lag?.[kj]?.[p] ?? null });
+        ut.push({ navn, klubb, nasjon, fodt, form, formRank, kj, lag: d.lag?.[kj]?.[p] ?? null, idx: p });
       } else ut.push({ navn: p[0], klubb: p[1], nasjon: null, fodt: p[2], form: 0, formRank: null, kj });
     }
   }
@@ -545,7 +580,7 @@ function kjorSeeding() {
   const rader = (pl) =>
     pl.lopere
       .map(
-        (x, j) => `<tr>
+        (x, j) => `<tr${x.idx !== undefined ? ` class="klikk" data-kperson="${x.idx}" data-kkjonn="${x.kj}" data-renn="${i}"` : ""}>
           <td class="tall">${j + 1}</td>
           <td><div class="navn">${esc(x.navn)}${laglogo(x.lag)}</div><div class="liten-tekst">${esc([kjonn === "MK" ? (x.kj === "M" ? "Mann" : "Kvinne") : null, x.klubb, x.fodt ? `f. ${x.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
           <td class="tall poeng">${x.form ? tallFormat.format(x.form) : "–"}</td>
@@ -637,7 +672,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
   const rader = kjente
     .map((p, n) => {
       const sesonger = d.sesonger.map((_, si) => `<td class="tall skjul-smal">${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</td>`).join("");
-      return `<tr data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[n] ?? "")}" data-forv="${n + 1}">
+      return `<tr class="klikk" data-kperson="${kjenteIdx[n]}" data-kkjonn="${kj}" data-renn="${i}" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[n] ?? "")}" data-forv="${n + 1}">
         <td class="tall ${plassKlasse(n + 1)}">${n + 1}.</td>
         <td><div class="navn">${esc(p[0])}${laglogo(d.lag?.[kj]?.[kjenteIdx[n]])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null, klasser[n]].filter(Boolean).join(" · "))}</div></td>
         <td class="tall poeng">${tallFormat.format(p[4])}</td>
@@ -659,7 +694,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <div><b>${heltall.format(l.rangerte[kj] ?? 0)}</b><span>med resultater</span></div>
     </div>
     ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
-    <p class="hint">Påmeldte sortert etter formpoeng (de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %). Det gir en forventet resultatliste.</p>
+    <p class="hint">Påmeldte sortert etter formpoeng (de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
     <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}<a href="${esc(l.url)}" target="_blank" rel="noopener">Deltakerliste hos arrangøren</a>${l.pamelding ? `<a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}</div>
     <details class="seeding" id="seeding" data-renn="${i}"${seedOppsett.apen ? " open" : ""}>
       <summary>Seed i puljer</summary>
@@ -907,6 +942,10 @@ $("#detalj").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) e.currentTarget.close();
   if (e.target.id === "seed-kjor") return kjorSeeding();
   if (e.target.id === "seed-csv") return lastNedSeeding();
+  const tilbakeKnapp = e.target.closest("[data-tilbake]");
+  if (tilbakeKnapp) return visKommendeDetalj(Number(tilbakeKnapp.dataset.tilbake), tilbakeKnapp.dataset.tkj);
+  const personRad = e.target.closest("tr[data-kperson]");
+  if (personRad) return visGrunnlag(personRad.dataset.kkjonn, Number(personRad.dataset.kperson), { i: Number(personRad.dataset.renn), kj: personRad.dataset.kkjonn });
   const kKnapp = e.target.closest("[data-kdetalj]");
   if (kKnapp) return visKommendeDetalj(Number(kKnapp.dataset.kdetalj), kKnapp.dataset.kkj, $("#kdsok")?.value ?? "");
   const kjonnKnapp = e.target.closest("[data-lopkjonn]");

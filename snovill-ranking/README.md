@@ -62,6 +62,12 @@ Feltstyrke = formpoengene til de 10 beste påmeldte, i prosent av de 10 beste i 
 De påmeldte sorteres etter formpoeng (forventet resultatliste), og rennene kan sorteres etter feltstyrke.
 Resultatet skrives til `data/kommende.json`. Siste nedlastede påmeldingslister lagres i `data/kommende/pameldte.json`.
 
+## Grunnlaget for seedingen
+
+Trykk på en påmeldt løper (påmeldingslisten, seedingen eller delingssiden) for å se grunnlaget for formpoengene:
+alle løpspoeng i fjor og i år, vektingen (fjoråret 75 %), hvilke 8 som teller og summen. Utregningen ligger i
+`grunnlag.js`, som brukes både av forsiden og delingssidene. Sesongrankingene hentes først når noen trykker.
+
 ## Delingssider for kommende renn
 
 Hvert kommende renn får en egen side som kan deles på sosiale medier, for eksempel
