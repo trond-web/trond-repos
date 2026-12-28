@@ -118,6 +118,14 @@ nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (fe
   kapasitet. Puljene fylles i rekkefølge, de sterkeste først. Puljer uten eget antall deler resten likt.
 - Puljene kan lastes ned som CSV (semikolon, åpnes direkte i Excel), med puljenavnene.
 
+## Angrepne kildesider
+
+`innsamling/sikkerhet.mjs` sjekker ved hver innsamling om kildenes nettsider er angrepet. EQ Timing ble i desember
+2026 rammet av ClickFix: et overlegg over hele siden med en falsk «Verify you are human»-side som ber brukeren lime inn en
+kommando i PowerShell. Så lenge kjennetegnene finnes, skjules alle lenker til eqtiming.com på forsiden og delingssidene,
+og det vises en advarsel (`data/sikkerhet.json`). Når siden er ren igjen, kommer lenkene tilbake av seg selv. Kan siden
+ikke hentes, beholdes forrige svar. Innsamlingen bruker bare JSON-API-et og kjører aldri noe fra sidene.
+
 ## Laglogoer
 
 Løpere som er på et Ski Classics Pro Team denne sesongen, vises med lagets logo (rangering, løperprofil,

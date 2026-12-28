@@ -350,3 +350,14 @@ test("rennfakta: fjorårsvinner, eldste, klubb og kilometer", async () => {
   assert.ok(tekst.includes("90 km går feltet til sammen"), tekst);
   assert.equal(lagRennfakta(l, { M: [], K: [] }, { rankinger: [] }).length, 0);
 });
+
+test("sikkerhet: lenker til angrepne domener (og underdomener) skjules", async () => {
+  const { erBlokkert, blokkerteDomener } = await import("../innsamling/sikkerhet.mjs");
+  const domener = blokkerteDomener({ "eqtiming.com": { blokkert: true }, "birken.no": { blokkert: false } });
+  assert.deepEqual(domener, ["eqtiming.com"]);
+  assert.ok(erBlokkert("https://live.eqtiming.com/81714#contestants", domener));
+  assert.ok(erBlokkert("https://signup.eqtiming.com/?Event=1", domener));
+  assert.ok(!erBlokkert("https://www.birken.no/", domener));
+  assert.ok(!erBlokkert("https://ikke-eqtiming.com/", domener));
+  assert.ok(!erBlokkert("ugyldig", domener));
+});
