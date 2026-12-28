@@ -574,14 +574,27 @@ function lastNedSeeding() {
 // Filtrerer påmeldingslisten i dialogen, men beholder forventet plassering
 function filtrerDetalj() {
   const sok = ($("#kdsok")?.value ?? "").trim().toLowerCase();
+  const klasse = $("#kdklasse")?.value ?? "";
   let synlige = 0;
+  let iKlasse = 0;
   document.querySelectorAll("#detalj-innhold [data-s]").forEach((el) => {
-    const vis = !sok || el.dataset.s.includes(sok);
+    const iRiktigKlasse = !klasse || el.dataset.k === klasse;
+    if (iRiktigKlasse && el.tagName === "TR") iKlasse++;
+    const vis = iRiktigKlasse && (!sok || el.dataset.s.includes(sok));
     el.hidden = !vis;
     if (vis && el.tagName === "TR") synlige++;
+    // Forventet plassering, og i klassen når en klasse er valgt
+    const celle = el.tagName === "TR" ? el.querySelector("td") : null;
+    if (celle) celle.textContent = klasse ? `${el.dataset.forv}. (${iKlasse}.)` : `${el.dataset.forv}.`;
   });
   const info = $("#kdinfo");
-  if (info) info.textContent = sok ? `${heltall.format(synlige)} med resultater passer søket.` : "";
+  if (info)
+    info.textContent = [
+      klasse ? `${klasse}: ${heltall.format(iKlasse)} med resultater. Tallet i parentes er forventet plassering i klassen.` : "",
+      sok ? `${heltall.format(synlige)} med resultater passer søket.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
 }
 
 function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
@@ -590,14 +603,19 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
   const pameldte = l.pameldte[kj] ?? [];
   const kjente = pameldte.filter((p) => typeof p === "number").map((p) => d[kj][p]);
   const ukjente = pameldte.filter((p) => typeof p !== "number");
+  // Klassen hos arrangøren, i samme rekkefølge som pameldte (kjente først, så ukjente)
+  const klasser = l.klasser?.[kj] ?? [];
+  const klasseTeller = new Map();
+  for (const k of klasser) if (k) klasseTeller.set(k, (klasseTeller.get(k) ?? 0) + 1);
+  const klasseValg = [...klasseTeller].sort((a, b) => a[0].localeCompare(b[0], "nb", { numeric: true }));
   $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""} · ${esc([l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
   const sesongKolonner = d.sesonger.map((s) => `<th class="tall skjul-smal">Rank ${esc(s.navn)}</th>`).join("");
   const rader = kjente
     .map((p, n) => {
       const sesonger = d.sesonger.map((_, si) => `<td class="tall skjul-smal">${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</td>`).join("");
-      return `<tr data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}">
+      return `<tr data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[n] ?? "")}" data-forv="${n + 1}">
         <td class="tall ${plassKlasse(n + 1)}">${n + 1}.</td>
-        <td><div class="navn">${esc(p[0])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null].filter(Boolean).join(" · "))}</div></td>
+        <td><div class="navn">${esc(p[0])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null, klasser[n]].filter(Boolean).join(" · "))}</div></td>
         <td class="tall poeng">${tallFormat.format(p[4])}</td>
         ${sesonger}
       </tr>`;
@@ -636,13 +654,13 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <p class="hint">Løperne sorteres etter formpoeng og fordeles i puljene med de sterkeste i pulje 1. Puljene blir like store, med mindre du setter eget navn og antall per pulje. Påmeldte uten resultater i fjor og i år kan ikke seedes og kommer i de siste puljene. Formpoengene er regnet mot vinneren av eget kjønn, så menn og kvinner kan seedes sammen.</p>
       <div id="seed-resultat"></div>
     </details>
-    <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}"></div>
+    <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
     ${kjente.length ? `<div class="tabellramme"><table class="tabell">
       <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th>${sesongKolonner}</tr></thead>
       <tbody>${rader}</tbody>
     </table></div>` : `<div class="tom">Ingen av de påmeldte har resultater fra i fjor eller i år.</div>`}
-    ${ukjente.length ? `<p class="ukjente"><b>Uten resultater i fjor og i år (${heltall.format(ukjente.length)}):</b> ${ukjente.map((p) => `<span class="uk" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}">${esc(p[0])}</span>`).join("")}</p>` : ""}`;
+    ${ukjente.length ? `<p class="ukjente"><b>Uten resultater i fjor og i år (${heltall.format(ukjente.length)}):</b> ${ukjente.map((p, j) => `<span class="uk" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[kjente.length + j] ?? "")}">${esc(p[0])}</span>`).join("")}</p>` : ""}`;
   apneDetalj();
   if (forhandsSok) filtrerDetalj();
   tegnPuljeOppsett();
@@ -845,6 +863,7 @@ $("#detalj").addEventListener("input", (e) => {
   if (["seed-puljer", "seed-maks"].includes(t.id) && seedOppsett.tilpass) tegnPuljeOppsett();
 });
 $("#detalj").addEventListener("change", (e) => {
+  if (e.target.id === "kdklasse") filtrerDetalj();
   if (e.target.id === "seed-tilpass" || (e.target.id === "seed-kjonn" && seedOppsett.tilpass)) tegnPuljeOppsett();
 });
 $("#detalj").addEventListener("keydown", (e) => {

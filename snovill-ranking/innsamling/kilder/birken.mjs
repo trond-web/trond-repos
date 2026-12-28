@@ -121,6 +121,8 @@ export async function hentPameldte(lop) {
   const { klasser, puljer } = await oppsett(START_ROT);
   const ar = lop.ar;
   const klasseIder = klasser.filter((k) => k.ArrId === lop.arr100 && k.fromYear <= ar && k.toYear >= ar).map((k) => k.ListeId);
+  // Klassenavn til visning: "M40" -> "Menn 40-44 år"
+  const klassenavn = new Map(klasser.filter((k) => k.ArrId === lop.arr100 && k.fromYear <= ar && k.toYear >= ar).map((k) => [k.ListeId, k.Navn]));
   const puljeIder = [...new Set(puljer.filter((p) => p.ArrId === lop.arr100 && p.fromYear <= ar && p.toYear >= ar).map((p) => p.ListeId))];
   const res = {};
   for (const kjonn of ["M", "K"]) {
@@ -133,7 +135,7 @@ export async function hentPameldte(lop) {
       if (!navn) continue;
       const aar = Number(r["_Født"]) || null;
       const nokkel = `${navn}|${aar}|${r.KlasseId}`;
-      sett.set(nokkel, [navn, String(r.Klubbnavn ?? "").trim(), r.Nat || null, 0, aar, null, null, null]);
+      sett.set(nokkel, [navn, String(r.Klubbnavn ?? "").trim(), r.Nat || null, 0, aar, null, null, null, klassenavn.get(r.KlasseId) ?? r.KlasseId ?? null]);
     }
     res[kjonn] = [...sett.values()];
   }
