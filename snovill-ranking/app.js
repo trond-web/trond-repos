@@ -66,6 +66,7 @@ async function start() {
     if (!forvalgt) throw new Error("Ingen sesonger med resultater ennå");
     valg.value = forvalgt.sesong;
     valg.addEventListener("change", () => lastSesong(valg.value));
+    await lastLaglogoer();
     await lastSesong(forvalgt.sesong);
     apneFraAdresse();
   } catch (feil) {
@@ -73,6 +74,27 @@ async function start() {
     $("#rankingtabell tbody").innerHTML = `<tr><td colspan="6" class="tom">${esc(feil.message)}</td></tr>`;
   }
 }
+
+// ---------- Laglogoer (Ski Classics Pro Teams denne sesongen) ----------
+const laginfo = { data: null };
+
+async function lastLaglogoer() {
+  try {
+    laginfo.data = await hentJson("data/lag.json");
+  } catch {
+    laginfo.data = null; // uten logoer virker alt som før
+  }
+}
+
+// <img> med lagets logo, eller tom tekst. kode = lagkoden (f.eks. "ENG").
+function laglogo(kode, klasse = "laglogo") {
+  const l = kode && laginfo.data?.lag?.[kode];
+  if (!l?.logo) return "";
+  return `<img class="${klasse}" src="data/${esc(l.logo)}" alt="${esc(l.navn)}" title="${esc(l.navn)}" loading="lazy" decoding="async">`;
+}
+
+// Lagkode for en løper i sesongrankingen (bare inneværende sesong har lag)
+const rankingLag = (kj, nr) => tilstand.data?.lag?.[kj]?.[nr - 1] ?? null;
 
 // ?renn=<id> åpner et kommende renn (brukes av delingssidene)
 async function apneFraAdresse() {
@@ -153,7 +175,7 @@ function visRanking() {
       const info = [l[2], l[3] ? `f. ${l[3]}` : null].filter(Boolean).join(" · ");
       return `<tr class="klikk" data-nr="${nr}">
         <td class="tall ${plassKlasse(nr)}">${nr}</td>
-        <td><div class="navn">${esc(l[0])}</div><div class="liten-tekst">${esc(info)}<span class="vis-smal"></span></div></td>
+        <td><div class="navn">${esc(l[0])}${laglogo(rankingLag(tilstand.kjonn, nr))}</div><div class="liten-tekst">${esc(info)}<span class="vis-smal"></span></div></td>
         <td class="skjul-smal">${esc(l[1])}</td>
         <td class="tall">${l[5]}</td>
         <td class="tall skjul-smal ${plassKlasse(l[6])}">${l[6]}.</td>
@@ -170,7 +192,8 @@ function visLoper(nr) {
   if (!l) return;
   const lop = tilstand.data.lop;
   const tellende = l[7].filter((r) => r[4]).length;
-  $("#detalj-tittel").innerHTML = `<h2>${esc(l[0])}</h2><div class="liten-tekst">${esc([l[1], l[2], l[3] ? `født ${l[3]}` : null].filter(Boolean).join(" · "))}</div>`;
+  const kode = rankingLag(tilstand.kjonn, nr);
+  $("#detalj-tittel").innerHTML = `<h2>${esc(l[0])}${laglogo(kode, "laglogo stor")}</h2><div class="liten-tekst">${esc([kode ? laginfo.data.lag[kode].navn : l[1], l[2], l[3] ? `født ${l[3]}` : null].filter(Boolean).join(" · "))}</div>`;
   const rader = l[7]
     .map((r) => {
       const lp = lop[r[0]];
@@ -398,7 +421,7 @@ function finnPameldte(sok) {
         const kjent = typeof p === "number";
         const [navn, klubb, fodt] = kjent ? [d[kj][p][0], d[kj][p][1], d[kj][p][3]] : p;
         if (!`${navn} ${klubb}`.toLowerCase().includes(sok)) return;
-        ut.push({ i, kj, navn, klubb, fodt, forv: kjent ? n + 1 : null, rangerte, antall: l.antall[kj], form: kjent ? d[kj][p][4] : 0 });
+        ut.push({ i, kj, navn, klubb, fodt, forv: kjent ? n + 1 : null, rangerte, antall: l.antall[kj], form: kjent ? d[kj][p][4] : 0, lag: kjent ? (d.lag?.[kj]?.[p] ?? null) : null });
       });
     });
   }
@@ -413,7 +436,7 @@ function treffTabell(treff, sok) {
       const l = d.lop[t.i];
       const plass = t.forv ? `<b class="${plassKlasse(t.forv)}">${t.forv}.</b> <span class="liten-tekst">av ${heltall.format(t.rangerte)}</span>` : `<span class="liten-tekst">uten resultater</span>`;
       return `<tr class="klikk" data-ktreff="${t.i}" data-kkj="${t.kj}" data-navn="${esc(t.navn)}">
-        <td><div class="navn">${esc(t.navn)}</div><div class="liten-tekst">${esc([t.kj === "M" ? "Menn" : "Kvinner", t.klubb, t.fodt ? `f. ${t.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
+        <td><div class="navn">${esc(t.navn)}${laglogo(t.lag)}</div><div class="liten-tekst">${esc([t.kj === "M" ? "Menn" : "Kvinner", t.klubb, t.fodt ? `f. ${t.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
         <td><div>${esc(l.navn)}</div><div class="liten-tekst">${dato(l.dato, true)}${l.datoAnslatt ? "*" : ""} · ${heltall.format(t.antall)} påmeldt</div></td>
         <td class="tall">${plass}</td>
         <td class="tall poeng skjul-smal">${t.form ? tallFormat.format(t.form) : "–"}</td>
@@ -488,7 +511,7 @@ function seedLopere(l, kjonn) {
     for (const p of l.pameldte[kj] ?? []) {
       if (typeof p === "number") {
         const [navn, klubb, nasjon, fodt, form, formRank] = d[kj][p];
-        ut.push({ navn, klubb, nasjon, fodt, form, formRank, kj });
+        ut.push({ navn, klubb, nasjon, fodt, form, formRank, kj, lag: d.lag?.[kj]?.[p] ?? null });
       } else ut.push({ navn: p[0], klubb: p[1], nasjon: null, fodt: p[2], form: 0, formRank: null, kj });
     }
   }
@@ -524,7 +547,7 @@ function kjorSeeding() {
       .map(
         (x, j) => `<tr>
           <td class="tall">${j + 1}</td>
-          <td><div class="navn">${esc(x.navn)}</div><div class="liten-tekst">${esc([kjonn === "MK" ? (x.kj === "M" ? "Mann" : "Kvinne") : null, x.klubb, x.fodt ? `f. ${x.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
+          <td><div class="navn">${esc(x.navn)}${laglogo(x.lag)}</div><div class="liten-tekst">${esc([kjonn === "MK" ? (x.kj === "M" ? "Mann" : "Kvinne") : null, x.klubb, x.fodt ? `f. ${x.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
           <td class="tall poeng">${x.form ? tallFormat.format(x.form) : "–"}</td>
         </tr>`,
       )
@@ -601,7 +624,8 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
   const d = kommende.data;
   const l = d.lop[i];
   const pameldte = l.pameldte[kj] ?? [];
-  const kjente = pameldte.filter((p) => typeof p === "number").map((p) => d[kj][p]);
+  const kjenteIdx = pameldte.filter((p) => typeof p === "number");
+  const kjente = kjenteIdx.map((p) => d[kj][p]);
   const ukjente = pameldte.filter((p) => typeof p !== "number");
   // Klassen hos arrangøren, i samme rekkefølge som pameldte (kjente først, så ukjente)
   const klasser = l.klasser?.[kj] ?? [];
@@ -615,7 +639,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       const sesonger = d.sesonger.map((_, si) => `<td class="tall skjul-smal">${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</td>`).join("");
       return `<tr data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[n] ?? "")}" data-forv="${n + 1}">
         <td class="tall ${plassKlasse(n + 1)}">${n + 1}.</td>
-        <td><div class="navn">${esc(p[0])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null, klasser[n]].filter(Boolean).join(" · "))}</div></td>
+        <td><div class="navn">${esc(p[0])}${laglogo(d.lag?.[kj]?.[kjenteIdx[n]])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null, klasser[n]].filter(Boolean).join(" · "))}</div></td>
         <td class="tall poeng">${tallFormat.format(p[4])}</td>
         ${sesonger}
       </tr>`;
@@ -715,7 +739,7 @@ function visLag() {
     .map(
       (l, i) => `<tr class="klikk" data-lag="${i}">
         <td class="tall ${plassKlasse(l.plass)}">${l.plass}</td>
-        <td><div class="navn">${esc(l.navn)}</div><div class="liten-tekst">${esc(l.lopere.filter((p) => p.roller.length).slice(0, 4).map((p) => p.navn).join(", "))}</div></td>
+        <td><div class="navn lagnavn">${laglogo(l.kode, "laglogo foran")}${esc(l.navn)}</div><div class="liten-tekst">${esc(l.lopere.filter((p) => p.roller.length).slice(0, 4).map((p) => p.navn).join(", "))}</div></td>
         <td class="tall poeng">${tallFormat.format(l.lagsum)}</td>
         <td class="tall skjul-smal">${l.proTeamPoeng}</td>
         <td class="tall">${l.fjor ? `${l.fjor.plass}.` : "ny"}</td>
@@ -728,7 +752,7 @@ function visLag() {
 function visLagDetalj(i) {
   const d = lagdata.data;
   const l = d.lag[i];
-  $("#detalj-tittel").innerHTML = `<h2>${l.plass}. ${esc(l.navn)}</h2><div class="liten-tekst">Lagsum ${tallFormat.format(l.lagsum)} · ${l.proTeamPoeng} Pro Team-poeng per renn${l.fjor ? ` · i fjor ${l.fjor.plass}. med ${heltall.format(l.fjor.poeng)} poeng` : " · nytt lag"}</div>`;
+  $("#detalj-tittel").innerHTML = `<h2>${laglogo(l.kode, "laglogo stor foran")}${l.plass}. ${esc(l.navn)}</h2><div class="liten-tekst">Lagsum ${tallFormat.format(l.lagsum)} · ${l.proTeamPoeng} Pro Team-poeng per renn${l.fjor ? ` · i fjor ${l.fjor.plass}. med ${heltall.format(l.fjor.poeng)} poeng` : " · nytt lag"}</div>`;
   const rader = l.lopere
     .map(
       (p) => `<tr>
@@ -806,7 +830,7 @@ function visNasjonDetalj(kode) {
       .map(
         (l, j) => `<tr class="klikk${j < NASJON_TOPP ? "" : " ikke-tellende-rad"}" data-nr="${l.rank}" data-kjonn="${kj}">
           <td class="tall">${l.rank}.</td>
-          <td><div class="navn">${esc(l.navn)}</div><div class="liten-tekst">${esc(l.klubb)}</div></td>
+          <td><div class="navn">${esc(l.navn)}${laglogo(rankingLag(kj, l.rank))}</div><div class="liten-tekst">${esc(l.klubb)}</div></td>
           <td class="tall poeng ${j < NASJON_TOPP ? "" : "ikke-tellende"}">${tallFormat.format(l.poeng)}</td>
         </tr>`,
       )

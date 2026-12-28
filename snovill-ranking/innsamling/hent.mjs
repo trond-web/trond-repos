@@ -8,7 +8,7 @@
 // --sesong Hvilke sesonger. Standard: 2025-26 og sesongen vi er i nå.
 // --uten-nett  Bare regn ut rankingen på nytt fra lagrede løp.
 // --sider  Mappe for delingssider for kommende renn (lages bare når den er gitt). SIDE_URL = sidens adresse.
-import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, writeFile, readdir, copyFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -169,6 +169,34 @@ async function lagSesongRanking(sesong) {
 
 const rankinger = new Map();
 
+// Laglogoer lastes ned fra Ski Classics (lagres mellom kjøringene) og publiseres i data/lag/.
+// Skriver data/lag.json og returnerer FIS-kode -> lagkode.
+let laginfo = {}; // { KODE: { navn, url, logo } } til delingssidene
+async function lagLaginfo(sc, sesong) {
+  const fisTilLag = new Map();
+  const navnTilKode = new Map((sc.lag ?? []).map((l) => [l.navn, l.kode]));
+  for (const kj of ["M", "K"]) for (const r of sc[kj] ?? []) if (r[6] && navnTilKode.has(r[1])) fisTilLag.set(String(r[6]), navnTilKode.get(r[1]));
+  if (!(sc.lag ?? []).length) return fisTilLag;
+  const logoMappe = path.join(DATA, "kommende", "logoer");
+  let filer = {};
+  try {
+    if (UTEN_NETT) {
+      const kilder = await lesJson(path.join(logoMappe, "kilder.json"), {});
+      for (const [kode, k] of Object.entries(kilder)) filer[kode] = k.fil;
+    } else filer = await skiclassics.hentLaglogoer(sc.lag, logoMappe);
+    await mkdir(path.join(UT, "lag"), { recursive: true });
+    for (const fil of Object.values(filer)) await copyFile(path.join(logoMappe, fil), path.join(UT, "lag", fil));
+  } catch (feil) {
+    logg(`Laglogoer: ${feil.message}`);
+  }
+  const lag = {};
+  for (const l of sc.lag) lag[l.kode] = { navn: l.navn, url: l.url, logo: filer[l.kode] ? `lag/${filer[l.kode]}` : null };
+  await skrivJson(path.join(UT, "lag.json"), { sesong, lag });
+  logg(`Laglogoer: ${Object.keys(filer).length} av ${sc.lag.length} lag, ${fisTilLag.size} løpere på Pro Teams`);
+  laginfo = lag;
+  return fisTilLag;
+}
+
 // Kommende renn med påmeldte (EQ Timing, Birken og Ski Classics Pro Teams), rangert ut fra rankingen i fjor og i år.
 // Listene hentes på nytt hver gang; siste versjon lagres så --uten-nett også virker.
 async function lagKommendeRenn() {
@@ -240,7 +268,8 @@ async function lagKommendeRenn() {
           for (const r of rankinger.values()) for (const kj of ["M", "K"]) for (const p of r[kj]) for (const f of p.intern?.fis ?? []) kjonn[f] ??= kj;
           // Pro Team-listen endres sjelden og hentes bare én gang i døgnet
           let lopere = await lesJson(loperFil, { M: [], K: [], lag: [] });
-          if (lopere.hentet !== I_DAG) {
+          // Hentes på nytt én gang i døgnet, og når den lagrede listen er fra før logoene ble tatt med
+          if (lopere.hentet !== I_DAG || !(lopere.lag ?? []).some((l) => "logo" in l)) {
             const ferske = await skiclassics.hentProTeamLopere(kjonn);
             if (ferske.M.length + ferske.K.length > 0) {
               lopere = { ...ferske, hentet: I_DAG };
@@ -266,18 +295,34 @@ async function lagKommendeRenn() {
       logg(`Kommende renn: ${feil.message} (bruker forrige liste)`);
     }
   }
-  const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG });
+  // Pro Teams denne sesongen: hvilke FIS-koder som hører til hvilket lag, og lagenes logoer
+  const sc = await lesJson(path.join(DATA, "kommende", "sc-lopere.json"), { lag: [] });
+  const fisTilLag = await lagLaginfo(sc, iaar);
+
+  const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG, fisTilLag });
   await skrivJson(path.join(UT, "kommende.json"), ut);
+
+  // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)
+  const iaarRanking = rankinger.get(iaar);
+  if (iaarRanking && fisTilLag.size) {
+    iaarRanking.lag = { M: {}, K: {} };
+    for (const kj of ["M", "K"]) {
+      iaarRanking[kj].forEach((p, i) => {
+        const kode = (p.intern?.fis ?? []).map((f) => fisTilLag.get(String(f))).find(Boolean);
+        if (kode) iaarRanking.lag[kj][i] = kode;
+      });
+    }
+    await skrivJson(path.join(UT, `ranking-${iaar}.json`), iaarRanking);
+  }
   if (SIDER) {
     try {
-      await lagDelesider(ut, { mappe: path.resolve(SIDER), baseUrl: process.env.SIDE_URL || STANDARD_URL });
+      await lagDelesider(ut, { mappe: path.resolve(SIDER), baseUrl: process.env.SIDE_URL || STANDARD_URL, lag: laginfo });
     } catch (feil) {
       logg(`Delingssider: ${feil.message}`);
     }
   }
 
   // Lagranking for Ski Classics Pro Teams (bruker den antatte startlisten med alle Pro Team-løpere)
-  const sc = await lesJson(path.join(DATA, "kommende", "sc-lopere.json"), { lag: [] });
   // Ski Classics nummererer sesongen etter vinteråret: sesongen 2025/26 er "2026"
   const scFjorAr = Number(iaar.slice(0, 4));
   const fjorStilling = await lesJson(path.join(DATA, "kommende", `sc-lagstilling-${scFjorAr}.json`), []);
