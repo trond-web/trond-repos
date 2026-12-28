@@ -118,6 +118,21 @@ nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (fe
   kapasitet. Puljene fylles i rekkefølge, de sterkeste først. Puljer uten eget antall deler resten likt.
 - Puljene kan lastes ned som CSV (semikolon, åpnes direkte i Excel), med puljenavnene.
 
+## FIS-poeng i formpoengene
+
+Løpere med FIS-poeng i distanse får dem regnet om til løpspoeng, som teller som ett av de 4 beste resultatene i
+formpoengene for seeding. Lista er den offisielle FIS-poenglista for langrenn. Sesongrankingen for langløp påvirkes ikke.
+
+- **Omregning:** formpoeng = a + b·ln(FIS-poeng), begrenset til 10–140.
+  - Menn: a = 159,9 og b = −16,4. Kvinner: a = 212,5 og b = −24,3.
+  - Kalibrert på løpere med både FIS-poeng og minst 3 langløp i 2025/26.
+- **Vekt:** 70 %. Tillegget teller bare når det løfter snittet, så ingen får lavere formpoeng.
+- **Kobling:** FIS-koden fra EQ Timing og Ski Classics, ellers navn og fødselsår.
+- **Backtest:** testet mot fasit med FIS-lista som gjaldt da hvert renn gikk.
+  - 2025/26 (103 renn): rangkorrelasjon 0,352 → 0,386, treff blant topp 50 66,1 % → 68,2 %, snittavvik for topp 100 44,4 → 41,1 plasser.
+  - 2026/27 hittil (12 renn): 0,462 → 0,470.
+- **Oppdatering:** lista sjekkes én gang i døgnet og lagres i `DATA/fis/fis-poeng.json`.
+
 ## Værmelding
 
 Kommende renn som er under 10 dager unna, får værmelding fra MET Norway (api.met.no, samme data som yr.no,
@@ -129,6 +144,18 @@ lisens CC BY 4.0). Den viser været ved start, time for time rundt starten, og e
   - «A–B» blir start og mål når det passer med distansen.
 - **Langs løypa:** tidspunktet er regnet med et snittempo på 15 km/t.
 - **Mellomlagring:** prognoser lagres i `DATA/kommende/vaer-lager.json` til MET sier at de går ut. Stedsoppslag lagres for godt.
+
+### Snødybde, nettside og medieomtale
+
+- **Snødybde:** beregnet snødybde fra NVE seNorge (1 km-rute) for steder i Norge, med prognose ca. 9 dager fram.
+  - Andre land, og Svalbard, bruker Open-Meteo.
+  - Viser snødybden i dag, endringen siste uke og snødybden ventet på renndagen. Har rennet punkter langs løypa, vises de også.
+  - Mellomlagres per punkt og døgn i `DATA/kommende/sno-lager.json`.
+- **Arrangør og nettside:** fra EQ Timing (`Arrangor`, `Url`), Birken og Ski Classics. Kan overstyres med `nettside` i `innsamling/lenker.json`.
+- **I media:** de siste fem sakene om rennet fra Google Nyheter, de siste 180 dagene.
+  - Alle ordene i navnet må stå i tittelen. Et særpreget første ord, som «Romjulsrennet», holder.
+  - Sykkel- og løpeutgaver og tomme resultatsider hoppes over.
+  - Søkene mellomlagres i 12 timer i `DATA/kommende/omtale-lager.json`.
 
 ## Angrepne kildesider
 

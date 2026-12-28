@@ -435,3 +435,71 @@ test("vær: lokal starttid, punkter langs løypa og visning", async () => {
     globalThis.fetch = orig;
   }
 });
+
+test("snødybde: UTM33 og NVE-serie; omtale: filtrering av nyhetssaker", async () => {
+  const { tilUtm33, leggTilSno } = await import("../innsamling/snodybde.mjs");
+  const { lesRss, sokeord, kjerne } = await import("../innsamling/omtale.mjs");
+  // Oslo sentrum i UTM33 (EUREF89): ca. 262 560 / 6 649 440
+  const u = tilUtm33(59.9139, 10.7522);
+  assert.ok(Math.abs(u.x - 262560) < 50 && Math.abs(u.y - 6649440) < 50, JSON.stringify(u));
+
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /gts\.nve\.no\/api\/GridTimeSeries\/\d+\/\d+\/2026-12-21\/2027-01-07\/sd\.json/);
+    return new Response(JSON.stringify({ NoDataValue: 65535, Altitude: 838, Data: Array.from({ length: 18 }, (_, i) => 20 + i) }));
+  };
+  try {
+    const lop = [{ navn: "Romjulsrennet", side: "romjulsrennet-sjusjoen-2026-12-30", dato: "2026-12-30", land: "NOR" }];
+    const steder = { "romjulsrennet-sjusjoen": { punkter: [{ navn: "Sjusjøen", km: 0, lat: 61.153, lon: 10.6918 }] } };
+    await leggTilSno(lop, { lager: {}, vaerLager: {}, steder, iDag: "2026-12-28" });
+    assert.deepEqual([lop[0].sno.idag, lop[0].sno.uke, lop[0].sno.renndag, lop[0].sno.hoyde], [27, 7, 29, 838]);
+  } finally {
+    globalThis.fetch = orig;
+  }
+
+  assert.equal(kjerne("Skeikampenrennet – 28 km"), "Skeikampenrennet");
+  assert.deepEqual(sokeord("Marka Rundt – Trim"), ["Marka", "Rundt"]);
+  const sak = (t, k = "Kondis") => `<item><title>${t} - ${k}</title><link>https://news.google.com/a</link><pubDate>${new Date().toUTCString()}</pubDate><source url="x">${k}</source></item>`;
+  const xml = `<rss>${sak("Alt ligger til rette for et skarpt Romjulsrenn")}${sak("Marka, Tryvann | Flytebrygger")}${sak("Marka Rundt flyttes")}${sak("Resultater HalvBirken sykkel 2026")}${sak("Gammel sak").replace(/<pubDate>[^<]+/, "<pubDate>Mon, 01 Jan 2024 10:00:00 GMT")}</rss>`;
+  assert.deepEqual(lesRss(xml, sokeord("Romjulsrennet Sjusjøen")).map((s) => s.tittel), ["Alt ligger til rette for et skarpt Romjulsrenn"]);
+  assert.deepEqual(lesRss(xml, sokeord("Marka Rundt – Trim")).map((s) => s.tittel), ["Marka Rundt flyttes"]);
+  assert.deepEqual(lesRss(xml, sokeord("HalvBirken ski")), []);
+  assert.equal(lesRss(xml, sokeord("Romjulsrennet"))[0].kilde, "Kondis");
+});
+
+test("FIS-tillegg: omregning, navnenøkkel, zip og grunnlaget teller bare når det løfter snittet", async () => {
+  const { fisTilForm } = await import("../innsamling/kommende.mjs");
+  const { navnenokkel, pakkUt } = await import("../innsamling/kilder/fis.mjs");
+  const { createRequire } = await import("node:module");
+  const { deflateRawSync } = await import("node:zlib");
+  const { beregnGrunnlag } = createRequire(import.meta.url)("../grunnlag.js");
+  assert.ok(fisTilForm(30, "M") > fisTilForm(100, "M") && fisTilForm(100, "M") > fisTilForm(800, "M"));
+  assert.equal(Math.round(fisTilForm(60, "M")), 93);
+  assert.equal(fisTilForm(0, "M"), fisTilForm(5, "M")); // 0 poeng gir ikke uendelig
+  assert.equal(navnenokkel("M", "SANDVIK Edvard", 2003), navnenokkel("M", "Edvard Sandvik", 2003));
+  assert.equal(navnenokkel("K", "Hedvig Ragnhild DOKSRØD", 2004), navnenokkel("K", "Doksrod Hedvig Ragnhild", 2004));
+
+  // Liten zip med én komprimert fil
+  const data = Buffer.from("Listid\tListname\n1\tTest\n");
+  const komp = deflateRawSync(data);
+  const navn = Buffer.from("CC1hdr.csv");
+  const lokal = Buffer.alloc(30);
+  lokal.writeUInt32LE(0x04034b50, 0); lokal.writeUInt16LE(8, 8); lokal.writeUInt32LE(komp.length, 18); lokal.writeUInt32LE(data.length, 22); lokal.writeUInt16LE(navn.length, 26);
+  const sentral = Buffer.alloc(46);
+  sentral.writeUInt32LE(0x02014b50, 0); sentral.writeUInt16LE(8, 10); sentral.writeUInt32LE(komp.length, 20); sentral.writeUInt32LE(data.length, 24); sentral.writeUInt16LE(navn.length, 28); sentral.writeUInt32LE(0, 42);
+  const katalogStart = lokal.length + navn.length + komp.length;
+  const slutt = Buffer.alloc(22);
+  slutt.writeUInt32LE(0x06054b50, 0); slutt.writeUInt16LE(1, 8); slutt.writeUInt16LE(1, 10); slutt.writeUInt32LE(sentral.length + navn.length, 12); slutt.writeUInt32LE(katalogStart, 16);
+  const zip = Buffer.concat([lokal, navn, komp, sentral, navn, slutt]);
+  assert.equal(pakkUt(zip)["CC1hdr.csv"].toString(), data.toString());
+
+  // Grunnlaget: tre resultater (100, 80, 60) og FIS-ekvivalent 90 som løfter snittet fra 80 til 82,5
+  const sesonger = [{ sesong: "2026-27", navn: "2026/27", data: { lop: [{ navn: "A", dato: "2026-12-01" }, { navn: "B", dato: "2026-12-02" }, { navn: "C", dato: "2026-12-03" }], M: [["X", "", "NOR", 2000, 0, 3, 0, [[0, 1, 1, 100, 1], [1, 1, 1, 80, 1], [2, 1, 1, 60, 1]]]] } }];
+  const g = beregnGrunnlag(sesonger, "M", [1], { fis: [40, 90, 1], fisVekt: 0.7 });
+  assert.equal(g.sum, 82.5);
+  assert.equal(g.rader.filter((r) => r.teller).length, 4);
+  // FIS som ville senket snittet, teller ikke
+  const g2 = beregnGrunnlag(sesonger, "M", [1], { fis: [900, 30, 0], fisVekt: 0.7 });
+  assert.equal(g2.sum, 80);
+  assert.equal(g2.rader.find((r) => r.fis).teller, false);
+});

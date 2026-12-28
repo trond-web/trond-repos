@@ -28,4 +28,31 @@ function vaerHtml(v, esc, { tittel = "h3", dato = null } = {}) {
   </section>`;
 }
 
-if (typeof module !== "undefined") module.exports = { vaerHtml };
+// Snødybde: i dag, endring siste uke og prognose for renndagen (NVE seNorge / Open-Meteo)
+function snoHtml(s, esc, { tittel = "h3" } = {}) {
+  if (!s || s.idag == null) return "";
+  const cm = (n) => (n == null ? "–" : `${n} cm`);
+  const endring = s.uke == null ? "" : s.uke === 0 ? "uendret siste uke" : `${s.uke > 0 ? "+" : "−"}${Math.abs(s.uke)} cm siste uke`;
+  const medRenndag = s.punkter?.some((p) => p.renndag != null);
+  const punkter = s.punkter?.length
+    ? `<table class="vaer-langs"><caption>Langs løypa</caption><thead><tr><th>Sted</th><th class="tall">km</th><th class="tall">moh.</th><th class="tall">I dag</th>${medRenndag ? '<th class="tall">Renndagen</th>' : ""}</tr></thead><tbody>${s.punkter
+        .map((p) => `<tr><td>${esc(p.navn)}</td><td class="tall">${esc(String(p.km))}</td><td class="tall">${p.hoyde == null ? "–" : esc(String(Math.round(p.hoyde)))}</td><td class="tall">${cm(p.idag)}</td>${medRenndag ? `<td class="tall">${p.renndag == null ? "–" : cm(p.renndag)}</td>` : ""}</tr>`)
+        .join("")}</tbody></table>`
+    : "";
+  return `<section class="vaer sno" aria-label="Snødybde"><${tittel}>Snødybde</${tittel}>
+    <div class="vaer-hoved"><span class="vaer-ikon" aria-hidden="true">❄️</span><span class="vaer-temp">${esc(cm(s.idag))}</span><span class="vaer-info"><b>i dag${endring ? `, ${esc(endring)}` : ""}</b>${s.renndag != null ? `<span>Ventet på renndagen: ${esc(cm(s.renndag))}</span>` : ""}<span class="liten">${esc(s.sted ?? "")}${s.hoyde != null ? `, ${esc(String(Math.round(s.hoyde)))} moh.` : ""}</span></span></div>
+    ${punkter}
+    <p class="hint">Beregnet snødybde fra ${s.kilde === "NVE seNorge" ? '<a href="https://www.senorge.no/" target="_blank" rel="noopener">NVE / seNorge</a> for en rute på 1 km' : "Open-Meteo (værmodell)"}. Løypa kan ha mer eller mindre snø, særlig der arrangøren lager kunstsnø eller løypa ligger høyere.</p>
+  </section>`;
+}
+
+// Rennet i media (Google Nyheter)
+function mediaHtml(media, esc, { tittel = "h3" } = {}) {
+  if (!media?.length) return "";
+  const dato = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" });
+  return `<section class="media" aria-label="I media"><${tittel}>I media</${tittel}><ul>${media
+    .map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dato(m.dato)].filter(Boolean).join(" · "))}</span></li>`)
+    .join("")}</ul><p class="hint">Siste saker fra Google Nyheter som nevner rennet.</p></section>`;
+}
+
+if (typeof module !== "undefined") module.exports = { vaerHtml, snoHtml, mediaHtml };

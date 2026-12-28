@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logg } from "./felles.mjs";
 
-const { vaerHtml } = createRequire(import.meta.url)("../vaer.js");
+const { vaerHtml, snoHtml, mediaHtml } = createRequire(import.meta.url)("../vaer.js");
 
 const HER = path.dirname(fileURLToPath(import.meta.url));
 export const STANDARD_URL = "https://trond-web.github.io/trond-repos/snovill-ranking/";
@@ -75,9 +75,9 @@ function sidedata(kommende, l) {
         const [navn, klubb, nasjon, , form] = rad;
         // plassering i hver sesongs ranking, til grunnlaget for formpoengene
         const rank = (kommende.sesonger ?? []).map((_, si) => rad[7 + si * 2] ?? null);
-        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null, rank, rad[3] ?? null];
+        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null, rank, rad[3] ?? null, kommende.fis?.[kj]?.[p] ?? null];
       }
-      return [p[0], p[1], null, 0, klasse, null, null, p[2] ?? null];
+      return [p[0], p[1], null, 0, klasse, null, null, p[2] ?? null, null];
     });
   }
   return ut;
@@ -248,7 +248,7 @@ tr:last-child td { border-bottom: 0; }
 .vaer .liten { font-size: 12px; color: var(--dempet); }
 .vaer-hoved { display: flex; align-items: center; gap: 12px; }
 .vaer-ikon { font-size: 40px; line-height: 1; }
-.vaer-temp { font-size: 38px; font-weight: 700; line-height: 1; }
+.vaer-temp { font-size: 38px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .vaer-temp.kald { color: #1d5fd1; } .vaer-temp.varm { color: #c0392b; }
 @media (prefers-color-scheme: dark) { .vaer-temp.kald { color: #6aa5ff; } .vaer-temp.varm { color: #ff8a7a; } }
 .vaer-info { display: flex; flex-direction: column; min-width: 0; }
@@ -264,6 +264,16 @@ tr:last-child td { border-bottom: 0; }
 .vaer .hint { margin: 4px 0 0; font-size: 12px; color: var(--dempet); }
 @media (max-width: 480px) { .vaer { padding: 10px; } .vaer-langs { font-size: 13px; } .vaer-langs th, .vaer-langs td { padding: 5px 2px; } .vaer-langs td:first-child { overflow-wrap: anywhere; } }
 .vaer { margin: 18px 0 8px; }
+.media { margin: 10px 0 14px; }
+.media h3 { font-size: 14px; margin: 0 0 8px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.media ul { list-style: none; margin: 0; padding: 0; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; }
+.media li { padding: 8px 12px; border-bottom: 1px solid var(--linje); }
+.media li:last-child { border-bottom: 0; }
+.media li a { display: block; font-weight: 600; }
+.media .liten { font-size: 12px; color: var(--dempet); }
+.media .hint { font-size: 12px; color: var(--dempet); margin: 4px 0 0; }
+.sno .vaer-temp { color: var(--aksent); }
+.media { margin: 22px 0 8px; }
 .fakta-seksjon { margin: 22px 0 8px; }
 .fakta-seksjon h2 { margin: 0 0 10px; }
 .fakta-rad { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
@@ -324,8 +334,11 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
 
   ${vaerHtml(l.vaer, esc, { tittel: "h2" })}
+  ${snoHtml(l.sno, esc, { tittel: "h2" })}
 
   ${faktaSeksjon(l.fakta)}
+
+  ${mediaHtml(l.media, esc, { tittel: "h2" })}
 
   <div class="kolonner" id="statisk">
     <section><h2>Favoritter menn</h2>${tabell(favoritter(kommende, l, "M", 20), "M")}</section>
@@ -349,16 +362,16 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     </table>
   </section>
   <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
-  <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8 } }).replace(/</g, "\\u003c")}</script>
+  <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8, fisVekt: kommende.regler?.fisVekt ?? 0.7, fisListe: kommende.fisListe?.navn ?? null } }).replace(/</g, "\\u003c")}</script>
   <dialog id="grunnlag"><div class="dialoghode"><div id="grunnlag-tittel"></div><button type="button" class="knapp" id="grunnlag-lukk" aria-label="Lukk">✕</button></div><div id="grunnlag-innhold"></div></dialog>
   <script type="application/json" id="lagdata">${JSON.stringify(Object.fromEntries(Object.entries(LAG).filter(([, v]) => v.logo).map(([k, v]) => [k, { navn: v.navn, logo: `../../data/${v.logo}` }]))).replace(/</g, "\\u003c")}</script>
 
   <div class="lenkeboks">
     <a href="${esc(`${hovedUrl}?renn=${encodeURIComponent(l.id)}`)}"><b>Se alle påmeldte, søk etter løpere og seed puljer</b></a>
-    ${l.pamelding && !erBlokkert(l.pamelding, BLOKKERT) ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}${l.url && !erBlokkert(l.url, BLOKKERT) ? ` · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>` : ""}
+    ${l.pamelding && !erBlokkert(l.pamelding, BLOKKERT) ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}${l.url && !erBlokkert(l.url, BLOKKERT) ? ` · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>` : ""}${l.nettside && !erBlokkert(l.nettside, BLOKKERT) ? ` · <a href="${esc(l.nettside)}" target="_blank" rel="noopener">${esc(l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</a>` : ""}
   </div>
 
-  <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
+  <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %${kommende.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
 
   <footer>Snøvill-ranking · data fra EQ Timing, Birken, Vasaloppet og Ski Classics · rankingen er ikke offisiell · <a href="${esc(hovedUrl)}">til forsiden</a><br>Utviklet av Trond Harald Sand</footer>
 </div>
@@ -425,7 +438,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     $("grunnlag-innhold").innerHTML = '<p class="hint">Henter resultatene …</p>';
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     Promise.all(gd.sesonger.map(function (s) { return hentRanking(s.sesong).then(function (data) { return { sesong: s.sesong, navn: s.navn, data: data }; }); }))
-      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], gd.regler), esc, fmt); })
+      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], Object.assign({}, gd.regler, { fis: r[8] || null })), esc, fmt); })
       .catch(function () { $("grunnlag-innhold").innerHTML = '<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>'; });
   }
   $("liste").addEventListener("click", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr) visGrunnlag(data[kj][Number(tr.dataset.i)]); });
