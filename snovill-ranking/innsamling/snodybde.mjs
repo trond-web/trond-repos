@@ -28,26 +28,51 @@ async function nveSerie(p, iDag) {
   const { x, y } = tilUtm33(p.lat, p.lon);
   const fra = dagStr(Date.parse(iDag) - 7 * DAG);
   const til = dagStr(Date.parse(iDag) + 10 * DAG);
-  const svar = await fetch(`https://gts.nve.no/api/GridTimeSeries/${x}/${y}/${nveDato(fra)}/${nveDato(til)}/sd.json`, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20_000) });
-  if (!svar.ok) throw new Error(`NVE HTTP ${svar.status}`);
-  const d = await svar.json();
-  const ut = {};
-  (d.Data ?? []).forEach((v, i) => {
-    if (v != null && v !== d.NoDataValue) ut[dagStr(Date.parse(fra) + i * DAG)] = Math.round(v);
-  });
-  return { serie: ut, hoyde: d.Altitude ?? null, kilde: "NVE seNorge" };
+  const hent = async (tema, runde = (v) => Math.round(v)) => {
+    const svar = await fetch(`https://gts.nve.no/api/GridTimeSeries/${x}/${y}/${nveDato(fra)}/${nveDato(til)}/${tema}.json`, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20_000) });
+    if (!svar.ok) throw new Error(`NVE HTTP ${svar.status}`);
+    const d = await svar.json();
+    const ut = {};
+    (d.Data ?? []).forEach((v, i) => {
+      if (v != null && v !== d.NoDataValue) ut[dagStr(Date.parse(fra) + i * DAG)] = runde(v);
+    });
+    return { ut, hoyde: d.Altitude ?? null };
+  };
+  const sd = await hent("sd");
+  // Til smøretipsene: døgntemperatur (°C), nysnødybde (cm) og snøtilstand (% fritt vann i snøen)
+  const en = (v) => Math.round(v * 10) / 10;
+  const [tm, nysno, vann] = await Promise.all([hent("tm", en), hent("sdfsw", en), hent("lwc", en)].map((p) => p.then((r) => r.ut).catch(() => null)));
+  return { serie: sd.ut, tm, nysno, vann, hoyde: sd.hoyde, kilde: "NVE seNorge" };
 }
 
 async function openMeteoSerie(p) {
-  const svar = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}&daily=snow_depth_max&past_days=7&forecast_days=16&timezone=UTC`, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20_000) });
+  const svar = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}&daily=snow_depth_max,temperature_2m_mean,snowfall_sum&past_days=7&forecast_days=16&timezone=UTC`, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20_000) });
   if (!svar.ok) throw new Error(`Open-Meteo HTTP ${svar.status}`);
   const d = await svar.json();
-  const ut = {};
+  const ut = {}, tm = {}, nysno = {};
   (d.daily?.time ?? []).forEach((t, i) => {
     const m = d.daily.snow_depth_max?.[i];
     if (m != null) ut[t] = Math.round(m * 100);
+    if (d.daily.temperature_2m_mean?.[i] != null) tm[t] = d.daily.temperature_2m_mean[i];
+    if (d.daily.snowfall_sum?.[i] != null) nysno[t] = d.daily.snowfall_sum[i];
   });
-  return { serie: ut, hoyde: d.elevation ?? null, kilde: "Open-Meteo" };
+  return { serie: ut, tm, nysno, vann: null, hoyde: d.elevation ?? null, kilde: "Open-Meteo" };
+}
+
+// Snøhistorikken fram til renndagen, til smøretipsene: nysnø siste tre døgn, døgn siden nysnø,
+// om det har vært mildt (over null eller våt snø) siste uke, og om snøen er våt på renndagen
+export function snohistorikk(s, dato) {
+  if (!s?.tm || !dato) return null;
+  const dag = (n) => dagStr(Date.parse(dato) - n * DAG);
+  if (s.tm[dato] == null) return null;
+  let nysno3 = 0, sidenNysno = null, mild = false;
+  for (let n = 0; n <= 7; n++) {
+    const ny = s.nysno?.[dag(n)] ?? 0;
+    if (n <= 2) nysno3 += ny;
+    if (sidenNysno == null && ny >= 1) sidenNysno = n;
+    if (n >= 1 && ((s.tm[dag(n)] ?? -99) > 0.5 || (s.vann?.[dag(n)] ?? 0) > 0)) mild = true;
+  }
+  return { tm: s.tm[dato], nysno3: Math.round(nysno3 * 10) / 10, sidenNysno, mild, vatRenndag: (s.vann?.[dato] ?? 0) > 0 };
 }
 
 // Legger l.sno på kommende renn: { idag, uke (endring siste 7 dager), renndag (prognose), punkter, hoyde, kilde }
@@ -64,7 +89,7 @@ export async function leggTilSno(lop, { lager, vaerLager, steder = {}, iDag, net
       for (const p of punkter) {
         const nokkel = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
         let s = lager.punkter[nokkel];
-        if (nett && s?.dag !== iDag) {
+        if (nett && (s?.dag !== iDag || !("tm" in s))) {
           try {
             // NVE dekker fastlandet; utenfor (f.eks. Svalbard) brukes Open-Meteo
             s = { dag: iDag, ...(norsk ? await nveSerie(p, iDag).catch(() => openMeteoSerie(p)) : await openMeteoSerie(p)) };
@@ -77,11 +102,12 @@ export async function leggTilSno(lop, { lager, vaerLager, steder = {}, iDag, net
         if (!s?.serie) continue;
         const idag = s.serie[iDag] ?? null;
         const forUke = s.serie[dagStr(Date.parse(iDag) - 7 * DAG)] ?? null;
-        ut.push({ navn: p.navn, km: p.km ?? 0, idag, uke: idag != null && forUke != null ? idag - forUke : null, renndag: s.serie[l.dato] ?? null, hoyde: s.hoyde, kilde: s.kilde });
+        ut.push({ navn: p.navn, km: p.km ?? 0, idag, uke: idag != null && forUke != null ? idag - forUke : null, renndag: s.serie[l.dato] ?? null, hoyde: s.hoyde, kilde: s.kilde, fore: snohistorikk(s, l.dato) });
       }
       const forste = ut.find((u) => u.idag != null);
       if (!forste) continue;
-      l.sno = { idag: forste.idag, uke: forste.uke, renndag: forste.renndag, sted: forste.navn, hoyde: forste.hoyde, kilde: forste.kilde, punkter: ut.length > 1 ? ut : [] };
+      l.sno = { idag: forste.idag, uke: forste.uke, renndag: forste.renndag, sted: forste.navn, hoyde: forste.hoyde, kilde: forste.kilde, punkter: ut.length > 1 ? ut.map(({ fore, ...u }) => u) : [] };
+      if (forste.fore) l.sno.fore = forste.fore;
     } catch (e) {
       logg(`Snødybde for ${l.navn}: ${e.message}`);
     }

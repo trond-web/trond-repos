@@ -528,3 +528,37 @@ test("løypekart: klassifisering, største bildestørrelse, gamle kart og visnin
   assert.match(html, />a\.no</);
   assert.equal(loypeHtml(null, String), "");
 });
+
+test("smøretips: føre, teknikk, glid og feste", async () => {
+  const { lagSmoretips, teknikk } = await import("../innsamling/smoring.mjs");
+  const { snohistorikk } = await import("../innsamling/snodybde.mjs");
+  const { createRequire } = await import("node:module");
+  const { smoreHtml } = createRequire(import.meta.url)("../vaer.js");
+  const vaer = (temp, symbol = "cloudy", nedbor = 0) => ({ start: "10:00", punkter: [{ temp, symbol, nedbor }], timer: [{ klokke: "11:00", temp, symbol, nedbor }] });
+  // Kald nysnø: blå/grønn festevoks
+  const kald = lagSmoretips({ navn: "Test klassisk", km: 30, vaer: vaer(-12, "snow", 1) });
+  assert.equal(kald.fore, "nysno");
+  assert.match(kald.feste[0].navn, /Grønn festevoks/);
+  assert.match(kald.glid.alternativer[0].navn, /Grønn/);
+  // Mildvær siste uke, nå kaldt uten nysnø: klister
+  const s = { tm: { "2027-01-10": -6, "2027-01-09": -4, "2027-01-08": 3 }, nysno: {}, vann: { "2027-01-08": 5 } };
+  const fore = snohistorikk(s, "2027-01-10");
+  assert.deepEqual(fore, { tm: -6, nysno3: 0, sidenNysno: null, mild: true, vatRenndag: false });
+  const frossen = lagSmoretips({ navn: "Birkebeinerrennet", km: 54, vaer: vaer(-7), sno: { fore } });
+  assert.equal(frossen.fore, "frossen");
+  assert.equal(frossen.teknikk, "klassisk");
+  assert.match(frossen.feste[0].navn, /Blå klister/);
+  // Regn: våt snø, universalklister og grov struktur
+  const vat = lagSmoretips({ navn: "Vårrenn", km: 20, vaer: vaer(3, "rain", 2) });
+  assert.equal(vat.fore, "vat");
+  assert.match(vat.feste[0].navn, /Universalklister/);
+  assert.match(vat.glid.struktur, /Grov/);
+  // Fri teknikk: ingen festetips
+  assert.equal(teknikk({ navn: "Sjusjøen Skimarathon – 40 km, fri" }), "fri");
+  assert.equal(teknikk({ navn: "SkøyteBirken" }), "fri");
+  assert.equal(teknikk({ navn: "Flyktningerennet" }), null);
+  const fri = lagSmoretips({ navn: "Hafjell Ski Marathon – Skøyting Helmaraton", km: 42, vaer: vaer(-3) });
+  assert.equal(fri.feste, null);
+  assert.match(smoreHtml(fri, String), /Fri teknikk: bare glid/);
+  assert.equal(lagSmoretips({ navn: "Uten vær" }), null);
+});

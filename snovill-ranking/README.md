@@ -145,6 +145,24 @@ lisens CC BY 4.0). Den viser været ved start, time for time rundt starten, og e
 - **Langs løypa:** tidspunktet er regnet med et snittempo på 15 km/t.
 - **Mellomlagring:** prognoser lagres i `DATA/kommende/vaer-lager.json` til MET sier at de går ut. Stedsoppslag lagres for godt.
 
+### Smøretips
+
+Renn som har værmelding, får forslag til glid og feste i `innsamling/smoring.mjs`, med to eller tre alternativer
+for hver. Tipsene vises i rennvisningen og på delingssidene.
+
+- **Grunnlag:** Temperaturen og nedbøren i løpstiden kommer fra værmeldingen. Snøhistorikken kommer fra NVE seNorge
+  (døgntemperatur, nysnø og hvor våt snøen er), eller fra Open-Meteo utenfor Norge.
+- **Føretype:** Snøen deles i tre typer:
+  - Ny eller finkornet snø gir festevoks.
+  - Gammel snø som har vært mild og frosset igjen, gir klister.
+  - Våt snø gir universalklister eller rødt klister.
+- **Glid og struktur:** Fluorfri glider velges etter temperaturen. Blir rennet både kaldt og mildt, foreslås en
+  blanding. Strukturen følger snøtypen.
+- **Teknikk:** Teknikken leses fra navnet. Fri teknikk får bare glidtips.
+- **Produkter:** Fargekodene er felles for produsentene. Swix-numrene er bare eksempler.
+
+Tipsene er veiledende. Teksten ber løperne teste før start.
+
 ### Løypekart og løypeprofil
 
 Løypekart og løypeprofil hentes fra arrangørens nettside og undersider om løypa. Søket ser etter bilder og PDF-er

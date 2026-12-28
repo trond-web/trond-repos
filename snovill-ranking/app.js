@@ -754,6 +754,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <div id="seed-resultat"></div>
     </details>
     ${typeof vaerHtml === "function" ? vaerHtml(l.vaer, esc, { dato: l.dato }) + snoHtml(l.sno, esc) : ""}
+    ${typeof smoreHtml === "function" ? smoreHtml(l.smoring, esc) : ""}
     ${faktaHtml(l.fakta)}
     ${typeof loypeHtml === "function" ? loypeHtml(l.loype, esc) : ""}
     ${typeof mediaHtml === "function" ? mediaHtml(l.media, esc) : ""}

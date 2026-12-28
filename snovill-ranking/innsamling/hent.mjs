@@ -22,6 +22,7 @@ import { leggTilVaer } from "./vaer.mjs";
 import { leggTilSno } from "./snodybde.mjs";
 import { leggTilOmtale } from "./omtale.mjs";
 import { leggTilLoype, lastNedLoypebilder } from "./loypekart.mjs";
+import { leggTilSmoring } from "./smoring.mjs";
 import { sjekkKilder, blokkerteDomener, erBlokkert } from "./sikkerhet.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
@@ -386,6 +387,7 @@ async function lagKommendeRenn() {
   if (!UTEN_NETT) await skrivJson(vaerFil, vaerLager);
   if (!UTEN_NETT) await skrivJson(snoFil, snoLager);
   logg(`Værmelding: ${ut.lop.filter((l) => l.vaer).length} renn (${vaerPunkter} punkter). Snødybde: ${ut.lop.filter((l) => l.sno).length} renn (${snoHentet} punkter hentet)`);
+  logg(`Smøretips: ${leggTilSmoring(ut.lop)} renn`);
   // Rennet i media (Google Nyheter)
   const omtaleFil = path.join(DATA, "kommende", "omtale-lager.json");
   const omtaleLager = await lesJson(omtaleFil, {});
