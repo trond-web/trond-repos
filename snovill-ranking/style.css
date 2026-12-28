@@ -252,6 +252,3 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .rennfakta .funfacts-rad { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px; padding-bottom: 6px; }
 .rennfakta .fakta { flex: 0 0 200px; scroll-snap-align: start; }
 @media (max-width: 640px) { .rennfakta .fakta { flex-basis: 72%; } }
-
-/* Advarsel når en kildes nettside er angrepet */
-.advarsel { background: #fff4e5; color: #5c3b00; border: 1px solid #f0c36d; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
