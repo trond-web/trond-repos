@@ -6,7 +6,8 @@
 //
 // sesonger: [{ sesong: "2025-26", navn: "2025/26", data: rankingfil }], eldst først (sist = inneværende sesong)
 // rank: plassering i hver sesongs ranking for løperen ([rankFjor, rankIaar], null der løperen ikke er rangert)
-function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4 } = {}) {
+// fis: [FIS-poeng, formpoeng-ekvivalent (vektet), teller 1/0] når løperen har FIS-poeng i distanse
+function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = null, fisVekt = 0.7, fisListe = null } = {}) {
   const iaar = sesonger.at(-1)?.sesong;
   const rader = [];
   sesonger.forEach((s, si) => {
@@ -30,15 +31,22 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4 } = {})
       });
     }
   });
+  // FIS-tillegget teller bare når det løfter snittet (som i innsamlingen)
+  if (fis) {
+    rader.push({ sesong: "", dato: "", lop: `FIS-poeng distanse: ${String(fis[0]).replace(".", ",")}`, niva: "fis", km: null, plass: null, tid: null, poeng: Math.round((fis[1] / fisVekt) * 10) / 10, vekt: fisVekt, vektet: fis[1], fis: true, fisListe });
+  }
   rader.sort((a, b) => b.vektet - a.vektet || b.dato.localeCompare(a.dato));
-  rader.forEach((r, i) => (r.teller = i < beste));
+  const kandidater = fis && !fis[2] ? rader.filter((r) => !r.fis) : rader;
+  kandidater.forEach((r, i) => (r.teller = i < beste));
+  rader.forEach((r) => (r.teller = !!r.teller));
   const tellende = rader.filter((r) => r.teller);
-  const sum = tellende.length ? Math.round((tellende.reduce((s, r) => s + r.poeng * r.vekt, 0) / tellende.length) * 10) / 10 : 0;
+  const sum = tellende.length ? Math.round((tellende.reduce((s, r) => s + (r.fis ? r.vektet : r.poeng * r.vekt), 0) / tellende.length) * 10) / 10 : 0;
   return { rader, sum, beste, fjorVekt };
 }
 
 // HTML-tabell for grunnlaget. esc: escape-funksjon, tall: formatering av desimaltall.
 function grunnlagHtml(g, esc, tall) {
+  const fisRad = g.rader.find((r) => r.fis);
   if (!g.rader.length) return '<p class="hint">Ingen resultater i fjor eller i år, så løperen kan ikke seedes og kommer sist.</p>';
   const tid = (t) => {
     const s = Math.round(t / 10);
@@ -53,14 +61,14 @@ function grunnlagHtml(g, esc, tall) {
   const rader = g.rader
     .map(
       (r) => `<tr class="${r.teller ? "teller" : "teller-ikke"}">
-        <td><span class="navn">${esc(r.lop)}</span><span class="liten">${esc([dato(r.dato), r.km ? `${r.km} km` : null, r.plass ? `${r.plass}. plass` : null, tid(r.tid)].filter(Boolean).join(" · "))}</span></td>
+        <td><span class="navn">${esc(r.lop)}</span><span class="liten">${esc(r.fis ? [r.fisListe, "regnet om til løpspoeng", r.teller ? null : "teller ikke, senker snittet"].filter(Boolean).join(" · ") : [dato(r.dato), r.km ? `${r.km} km` : null, r.plass ? `${r.plass}. plass` : null, tid(r.tid)].filter(Boolean).join(" · "))}</span></td>
         <td class="tall">${tall(r.poeng)}<span class="liten">× ${Math.round(r.vekt * 100)} %</span></td>
         <td class="tall"><b>${tall(r.vektet)}</b></td>
       </tr>`,
     )
     .join("");
   const tellende = g.rader.filter((r) => r.teller).length;
-  return `<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. Snittet måler nivået, ikke hvor mange renn løperen har gått. ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
+  return `<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
   <table class="grunnlag">
     <thead><tr><th>Renn</th><th class="tall">Løpspoeng</th><th class="tall">Teller</th></tr></thead>
     <tbody>${rader}</tbody>

@@ -75,9 +75,9 @@ function sidedata(kommende, l) {
         const [navn, klubb, nasjon, , form] = rad;
         // plassering i hver sesongs ranking, til grunnlaget for formpoengene
         const rank = (kommende.sesonger ?? []).map((_, si) => rad[7 + si * 2] ?? null);
-        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null, rank, rad[3] ?? null];
+        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null, rank, rad[3] ?? null, kommende.fis?.[kj]?.[p] ?? null];
       }
-      return [p[0], p[1], null, 0, klasse, null, null, p[2] ?? null];
+      return [p[0], p[1], null, 0, klasse, null, null, p[2] ?? null, null];
     });
   }
   return ut;
@@ -362,7 +362,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     </table>
   </section>
   <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
-  <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8 } }).replace(/</g, "\\u003c")}</script>
+  <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8, fisVekt: kommende.regler?.fisVekt ?? 0.7, fisListe: kommende.fisListe?.navn ?? null } }).replace(/</g, "\\u003c")}</script>
   <dialog id="grunnlag"><div class="dialoghode"><div id="grunnlag-tittel"></div><button type="button" class="knapp" id="grunnlag-lukk" aria-label="Lukk">✕</button></div><div id="grunnlag-innhold"></div></dialog>
   <script type="application/json" id="lagdata">${JSON.stringify(Object.fromEntries(Object.entries(LAG).filter(([, v]) => v.logo).map(([k, v]) => [k, { navn: v.navn, logo: `../../data/${v.logo}` }]))).replace(/</g, "\\u003c")}</script>
 
@@ -371,7 +371,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     ${l.pamelding && !erBlokkert(l.pamelding, BLOKKERT) ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}${l.url && !erBlokkert(l.url, BLOKKERT) ? ` · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>` : ""}${l.nettside && !erBlokkert(l.nettside, BLOKKERT) ? ` · <a href="${esc(l.nettside)}" target="_blank" rel="noopener">${esc(l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</a>` : ""}
   </div>
 
-  <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
+  <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %${kommende.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
 
   <footer>Snøvill-ranking · data fra EQ Timing, Birken, Vasaloppet og Ski Classics · rankingen er ikke offisiell · <a href="${esc(hovedUrl)}">til forsiden</a><br>Utviklet av Trond Harald Sand</footer>
 </div>
@@ -438,7 +438,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     $("grunnlag-innhold").innerHTML = '<p class="hint">Henter resultatene …</p>';
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     Promise.all(gd.sesonger.map(function (s) { return hentRanking(s.sesong).then(function (data) { return { sesong: s.sesong, navn: s.navn, data: data }; }); }))
-      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], gd.regler), esc, fmt); })
+      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], Object.assign({}, gd.regler, { fis: r[8] || null })), esc, fmt); })
       .catch(function () { $("grunnlag-innhold").innerHTML = '<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>'; });
   }
   $("liste").addEventListener("click", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr) visGrunnlag(data[kj][Number(tr.dataset.i)]); });

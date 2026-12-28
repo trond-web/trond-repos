@@ -9,6 +9,7 @@
 import { kobleLopere, slaSammenKlasser, sammeNavn, pentLopsnavn, REGLER } from "./poeng.mjs";
 import { foldTekst } from "./felles.mjs";
 import { lagRennfakta } from "./rennfakta.mjs";
+import { navnenokkel } from "./kilder/fis.mjs";
 
 // Fast adresse for delingssiden: "Romjulsrennet Sjusjøen", 2026-12-30 -> "romjulsrennet-sjusjoen-2026-12-30"
 export function sidenavn(navn, dato) {
@@ -16,7 +17,15 @@ export function sidenavn(navn, dato) {
   return `${grunn || "renn"}-${dato}`;
 }
 
-export const KOMMENDE_REGLER = { fjorVekt: 0.75, beste: 4, metode: "snitt", styrkeTopp: 10, maksUtenPamelding: 3000 };
+export const KOMMENDE_REGLER = { fjorVekt: 0.75, beste: 4, metode: "snitt", styrkeTopp: 10, maksUtenPamelding: 3000, fisVekt: 0.7 };
+
+// FIS-tillegg: FIS-poeng i distanse (lavere er bedre) regnet om til formpoeng, kalibrert på løpere med både
+// FIS-poeng og minst 3 langløp i 2025/26 (formpoeng = a + b·ln(FIS-poeng), begrenset til 10–140).
+// Teller med vekt fisVekt som ett av de 4 beste resultatene, men bare når det løfter snittet.
+// Backtest 2025/26 (103 renn): rangkorrelasjon 0,352 -> 0,386, treff blant topp 50 66,1 % -> 68,2 %;
+// 2026/27 hittil (12 renn): 0,462 -> 0,470.
+export const FIS_KART = { M: { a: 159.9, b: -16.4 }, K: { a: 212.5, b: -24.3 } };
+export const fisTilForm = (poeng, kj) => Math.max(10, Math.min(140, FIS_KART[kj].a + FIS_KART[kj].b * Math.log(Math.max(poeng, 5))));
 
 const runde1 = (x) => Math.round(x * 10) / 10;
 
@@ -32,7 +41,7 @@ function nivaFraTidligere(lop, rankinger) {
 
 // rankinger: [{ sesong, data }] (forrige og inneværende sesong, eldst først). data = lagRanking(...)
 // kommendeLop: [{ id, kilde: "eq", navn, arrangement, dato, km, ..., res: { M: [rad...], K: [rad...] } }]
-export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map(), lagNavn = {} }) {
+export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map(), lagNavn = {}, fisPoeng = null }) {
   const iaar = rankinger.at(-1)?.sesong;
   const lop = slaSammenKlasser(kommendeLop)
     .filter((l) => (l.res.M?.length ?? 0) + (l.res.K?.length ?? 0) > 0 && l.dato >= iDag)
@@ -117,10 +126,32 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
         // Samme person to ganger i samme sesong (navnebrødre slått sammen): behold den beste
         if (!perSesong[s.sesong] || perSesong[s.sesong].rank > s.rank) perSesong[s.sesong] = s;
       }
-      const beste = vektet.sort((a, b) => b - a).slice(0, KOMMENDE_REGLER.beste);
-      const form = beste.length ? runde1(beste.reduce((a, b) => a + b, 0) / beste.length) : 0;
+      const snitt = (v) => {
+        const b = [...v].sort((x, y) => y - x).slice(0, KOMMENDE_REGLER.beste);
+        return b.length ? b.reduce((x, y) => x + y, 0) / b.length : 0;
+      };
+      let form = runde1(snitt(vektet));
       const nyeste = [...p.sesonger].sort((a, b) => b.sesong - a.sesong)[0];
       const pr = p.pameldtRad;
+      // FIS-tillegg: FIS-kode fra rankingen eller påmeldingen, ellers navn og fødselsår
+      let fis = null;
+      if (fisPoeng) {
+        const koder = [...p.sesonger.flatMap((s) => s.person.intern?.fis ?? []), pr?.fis].filter(Boolean).map(String);
+        let kode = koder.find((k) => fisPoeng[kj][k] != null);
+        if (!kode) {
+          const navn = nyeste?.person[0] ?? pr?.navn;
+          const ar = nyeste?.person[3] ?? pr?.aar;
+          if (navn && ar) kode = fisPoeng.navn[navnenokkel(kj, navn, ar)];
+        }
+        const poeng = kode != null ? fisPoeng[kj][kode] : null;
+        if (poeng != null) {
+          const ekv = runde1(fisTilForm(poeng, kj) * KOMMENDE_REGLER.fisVekt);
+          const med = runde1(snitt([...vektet, ekv]));
+          const teller = med > form;
+          if (teller) form = med;
+          fis = [poeng, ekv, teller ? 1 : 0];
+        }
+      }
       liste.push({
         form,
         pameldt: p.pameldt,
@@ -131,6 +162,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
         sesong: perSesong.map((s) => (s ? [s.person[4], s.rank] : null)),
         klasser: p.klasser,
         historikk: p.sesonger,
+        fis,
         // Pro Team denne sesongen (via FIS-kode fra påmeldingen eller rankingen)
         lag: [...p.sesonger.flatMap((s) => s.person.intern?.fis ?? []), pr?.fis]
           .filter(Boolean)
@@ -153,6 +185,12 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
     ut.lag[kj] = {};
     medIUt.forEach((p, i) => {
       if (p.lag) ut.lag[kj][i] = p.lag;
+    });
+    // FIS-poeng for løpere som har det: { indeks: [FIS-poeng, formpoeng-ekvivalent (vektet), teller 1/0] }
+    ut.fis ??= {};
+    ut.fis[kj] = {};
+    medIUt.forEach((p, i) => {
+      if (p.fis) ut.fis[kj][i] = p.fis;
     });
 
     // Per renn: påmeldte sortert etter formpoeng; ukjente til slutt som [navn, klubb, født]
