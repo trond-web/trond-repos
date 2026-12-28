@@ -54,10 +54,13 @@ function sidedata(kommende, l) {
     ut[kj] = (l.pameldte[kj] ?? []).map((p, i) => {
       const klasse = l.klasser?.[kj]?.[i] || "";
       if (typeof p === "number") {
-        const [navn, klubb, nasjon, , form] = kommende[kj][p];
-        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null];
+        const rad = kommende[kj][p];
+        const [navn, klubb, nasjon, , form] = rad;
+        // plassering i hver sesongs ranking, til grunnlaget for formpoengene
+        const rank = (kommende.sesonger ?? []).map((_, si) => rad[7 + si * 2] ?? null);
+        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null, rank, rad[3] ?? null];
       }
-      return [p[0], p[1], null, 0, klasse, null];
+      return [p[0], p[1], null, 0, klasse, null, null, p[2] ?? null];
     });
   }
   return ut;
@@ -210,6 +213,21 @@ tr:last-child td { border-bottom: 0; }
 .bryter button.aktiv { background: var(--flate); color: var(--tekst); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 .knapp { font: inherit; font-weight: 600; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; }
 .uten td { color: var(--dempet); }
+tr.klikk { cursor: pointer; }
+tr.klikk:hover td, tr.klikk:focus td { background: var(--flate2); }
+dialog#grunnlag { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 32px); border: 0; border-radius: 16px; padding: 0; background: var(--bg); color: var(--tekst); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
+dialog#grunnlag::backdrop { background: rgba(10, 20, 35, 0.55); }
+.dialoghode { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 16px 18px 8px; position: sticky; top: 0; background: var(--bg); }
+.dialoghode h2 { margin: 0; font-size: 20px; }
+#grunnlag-innhold { padding: 0 18px 18px; }
+.grunnlag { width: 100%; border-collapse: collapse; background: var(--flate); border-radius: 12px; overflow: hidden; }
+.grunnlag th, .grunnlag td { padding: 7px 8px; border-bottom: 1px solid var(--linje); text-align: left; }
+.grunnlag th.tall, .grunnlag td.tall { text-align: right; white-space: nowrap; }
+.grunnlag .navn, .grunnlag .liten { display: block; }
+.grunnlag td.tall .liten { font-size: 12px; color: var(--dempet); display: block; }
+.grunnlag .teller-ikke td { color: var(--dempet); }
+.grunnlag .teller-ikke td:last-child b { text-decoration: line-through; font-weight: 400; }
+.grunnlag tfoot td { border-bottom: 0; }
 .laglogo { height: 18px; width: auto; max-width: 54px; object-fit: contain; vertical-align: -3px; margin-left: 6px; background: #fff; border-radius: 4px; padding: 1px 3px; box-shadow: 0 0 0 1px var(--linje); }
 .lenkeboks { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 14px; margin-top: 18px; }
 footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
@@ -265,6 +283,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     </table>
   </section>
   <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
+  <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8 } }).replace(/</g, "\\u003c")}</script>
+  <dialog id="grunnlag"><div class="dialoghode"><div id="grunnlag-tittel"></div><button type="button" class="knapp" id="grunnlag-lukk" aria-label="Lukk">✕</button></div><div id="grunnlag-innhold"></div></dialog>
   <script type="application/json" id="lagdata">${JSON.stringify(Object.fromEntries(Object.entries(LAG).filter(([, v]) => v.logo).map(([k, v]) => [k, { navn: v.navn, logo: `../../data/${v.logo}` }]))).replace(/</g, "\\u003c")}</script>
 
   <div class="lenkeboks">
@@ -276,6 +296,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 
   <footer>Snøvill-ranking · data fra EQ Timing, Birken, Vasaloppet og Ski Classics · rankingen er ikke offisiell · <a href="${esc(hovedUrl)}">til forsiden</a><br>Utviklet av Trond Harald Sand</footer>
 </div>
+<script src="../../grunnlag.js"></script>
 <script>
 // Klassefilter, søk og «Vis alle». Uten JavaScript vises topp 20 (det delingstjenestene leser).
 (function () {
@@ -301,20 +322,20 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
       if (klasse && r[4] !== klasse) return;
       if (r[3] > 0) iKlasse++;
       if (sok && (r[0] + " " + r[1]).toLowerCase().indexOf(sok) < 0) return;
-      rader.push({ r: r, forv: r[3] > 0 ? i + 1 : null, iKlasse: r[3] > 0 ? iKlasse : null });
+      rader.push({ r: r, i: i, forv: r[3] > 0 ? i + 1 : null, iKlasse: r[3] > 0 ? iKlasse : null });
     });
     var visRader = alle || sok ? rader : rader.filter(function (x) { return x.forv; }).slice(0, TOPP);
     $("klasse-kol").hidden = !klasse;
     $("liste").innerHTML = visRader.length ? visRader.map(function (x) {
       var p = x.forv && x.forv <= 3 && !klasse ? " p" + x.forv : x.iKlasse && x.iKlasse <= 3 && klasse ? " p" + x.iKlasse : "";
-      return '<tr class="' + (x.forv ? "" : "uten") + '"><td class="tall' + (klasse ? "" : p) + '">' + (x.forv ? x.forv + "." : "–") + "</td>" +
+      return '<tr class="' + (x.forv ? "klikk" : "uten") + '"' + (x.forv ? ' data-i="' + x.i + '" tabindex="0"' : "") + '><td class="tall' + (klasse ? "" : p) + '">' + (x.forv ? x.forv + "." : "–") + "</td>" +
         (klasse ? '<td class="tall' + p + '">' + (x.iKlasse ? x.iKlasse + "." : "–") + "</td>" : "") +
         '<td><span class="navn">' + esc(x.r[0]) + logo(x.r[5]) + '</span><span class="liten">' + esc([x.r[1], x.r[2], klasse ? null : x.r[4]].filter(Boolean).join(" · ")) + "</span></td>" +
         '<td class="tall">' + (x.r[3] > 0 ? "<b>" + fmt(x.r[3]) + "</b>" : "–") + "</td></tr>";
     }).join("") : '<tr><td colspan="4" class="tom">Ingen påmeldte passer filteret.</td></tr>';
     var totalt = rader.length, rangert = rader.filter(function (x) { return x.forv; }).length;
     $("info").textContent = (klasse ? klasse + ": " : "") + totalt + " påmeldte, " + rangert + " med resultater. " +
-      (alle || sok ? "Viser alle." : "Viser de " + Math.min(TOPP, rangert) + " beste.") + (klasse ? " «I klassen» er forventet plassering i klassen." : "") + " Forv. er forventet plassering blant alle " + (kj === "M" ? "menn." : "kvinner.");
+      (alle || sok ? "Viser alle." : "Viser de " + Math.min(TOPP, rangert) + " beste.") + " Trykk på en løper for grunnlaget." + (klasse ? " «I klassen» er forventet plassering i klassen." : "") + " Forv. er forventet plassering blant alle " + (kj === "M" ? "menn." : "kvinner.");
     $("alle").textContent = alle ? "Vis topp " + TOPP : "Vis alle";
   }
   document.querySelectorAll(".bryter button").forEach(function (b) {
@@ -327,6 +348,24 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   $("klasse").addEventListener("change", function () { klasse = this.value; vis(); });
   $("sok").addEventListener("input", vis);
   $("alle").addEventListener("click", function () { alle = !alle; vis(); });
+
+  // Grunnlaget for formpoengene: hentes fra sesongrankingene når noen trykker på en løper
+  var gd = JSON.parse(document.getElementById("grunnlagdata").textContent);
+  var lager = {};
+  var hentRanking = function (s) { return lager[s] || (lager[s] = fetch("../../data/ranking-" + s + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })); };
+  function visGrunnlag(r) {
+    var dlg = $("grunnlag");
+    $("grunnlag-tittel").innerHTML = "<h2>" + esc(r[0]) + logo(r[5]) + '</h2><div class="liten">' + esc([r[1], r[2], r[7] ? "født " + r[7] : null].filter(Boolean).join(" · ")) + "</div>";
+    $("grunnlag-innhold").innerHTML = '<p class="hint">Henter resultatene …</p>';
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    Promise.all(gd.sesonger.map(function (s) { return hentRanking(s.sesong).then(function (data) { return { sesong: s.sesong, navn: s.navn, data: data }; }); }))
+      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], gd.regler), esc, fmt); })
+      .catch(function () { $("grunnlag-innhold").innerHTML = '<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>'; });
+  }
+  $("liste").addEventListener("click", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr) visGrunnlag(data[kj][Number(tr.dataset.i)]); });
+  $("liste").addEventListener("keydown", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); visGrunnlag(data[kj][Number(tr.dataset.i)]); } });
+  $("grunnlag-lukk").addEventListener("click", function () { $("grunnlag").close(); });
+  $("grunnlag").addEventListener("click", function (e) { if (e.target === this) this.close(); });
   if (!data.M.length && data.K.length) document.querySelector('.bryter [data-kj="K"]').click();
   $("statisk").hidden = true;
   $("interaktiv").hidden = false;

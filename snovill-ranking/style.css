@@ -233,3 +233,15 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
 .laglogo.stor { height: 28px; max-width: 90px; vertical-align: -5px; margin-left: 10px; }
 .laglogo.foran { margin-left: 0; margin-right: 8px; }
 .lagnavn { display: flex; align-items: center; }
+
+/* Grunnlaget for formpoeng */
+.grunnlag { width: 100%; border-collapse: collapse; }
+.grunnlag th, .grunnlag td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--linje); }
+.grunnlag th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dempet); background: var(--flate2); }
+.grunnlag .tall { text-align: right; white-space: nowrap; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.grunnlag .navn { display: block; font-weight: 600; }
+.grunnlag .liten { display: block; font-size: 12px; color: var(--dempet); }
+.grunnlag td.tall .liten { font-size: 12px; color: var(--dempet); display: block; }
+.grunnlag .teller-ikke td { color: var(--dempet); }
+.grunnlag .teller-ikke td:last-child b { text-decoration: line-through; font-weight: 400; }
+.grunnlag tfoot td { border-top: 2px solid var(--linje); border-bottom: 0; }

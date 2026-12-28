@@ -307,3 +307,18 @@ test("delingssider: fast adresse, Open Graph-tagger og favoritter", async () => 
     await rm(mappe, { recursive: true, force: true });
   }
 });
+
+test("grunnlag: de 8 beste vektede løpspoengene gir formpoengene", async () => {
+  const { createRequire } = await import("node:module");
+  const { beregnGrunnlag, grunnlagHtml } = createRequire(import.meta.url)("../grunnlag.js");
+  const lop = Array.from({ length: 6 }, (_, i) => ({ navn: `Renn ${i}`, dato: `2026-0${i + 1}-01`, km: 50 }));
+  const fjor = { lop, M: [["A", "", "NOR", 1990, 0, 6, 1, lop.map((_, i) => [i, 1, 36000, 100 + i, 1])]] };
+  const iaar = { lop, M: [["A", "", "NOR", 1990, 0, 4, 1, [0, 1, 2, 3].map((i) => [i, 2, 36000, 90, 1])]] };
+  const g = beregnGrunnlag([{ sesong: "2025-26", navn: "2025/26", data: fjor }, { sesong: "2026-27", navn: "2026/27", data: iaar }], "M", [1, 1], { fjorVekt: 0.75, beste: 8 });
+  assert.equal(g.rader.length, 10);
+  assert.equal(g.rader.filter((r) => r.teller).length, 8);
+  // 4 × 90 i år + de 4 beste i fjor (105, 104, 103, 102) × 0,75
+  assert.equal(g.sum, 360 + 0.75 * (105 + 104 + 103 + 102));
+  assert.ok(grunnlagHtml(g, (x) => String(x), String).includes("teller-ikke"));
+  assert.ok(grunnlagHtml(beregnGrunnlag([], "M", []), String, String).includes("Ingen resultater"));
+});
