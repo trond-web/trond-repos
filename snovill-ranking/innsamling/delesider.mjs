@@ -322,7 +322,7 @@ dialog#grunnlag::backdrop { background: rgba(10, 20, 35, 0.55); }
 .grunnlag .teller-ikke td:last-child b { text-decoration: line-through; font-weight: 400; }
 .grunnlag tfoot td { border-bottom: 0; }
 .laglogo { height: 18px; width: auto; max-width: 54px; object-fit: contain; vertical-align: -3px; margin-left: 6px; background: #fff; border-radius: 4px; padding: 1px 3px; box-shadow: 0 0 0 1px var(--linje); }
-.mer-om { display: grid; gap: 8px; margin: 12px 0 14px; }
+.mer-om { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 12px 0 14px; }
 .mer-del { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; }
 .mer-del > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; min-height: 52px; }
 .mer-del > summary::-webkit-details-marker { display: none; }
@@ -332,7 +332,8 @@ dialog#grunnlag::backdrop { background: rgba(10, 20, 35, 0.55); }
 .mer-tekst { display: flex; flex-direction: column; min-width: 0; }
 .mer-tekst b { font-size: 15px; }
 .mer-tekst span { font-size: 13px; color: var(--dempet); overflow-wrap: anywhere; }
-.mer-innhold { padding: 0 12px 12px; }
+.mer-innhold { padding: 0 12px 12px; min-width: 0; overflow-wrap: anywhere; }
+.mer-del, .mer-innhold > section { min-width: 0; max-width: 100%; }
 .mer-innhold > section { margin: 0; }
 .mer-innhold > section + section { margin-top: 12px; }
 .mer-innhold > section > :is(h2, h3):first-child { display: none; }
