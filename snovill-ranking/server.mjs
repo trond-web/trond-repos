@@ -232,7 +232,11 @@ function videre(res, til) {
 server.listen(PORT, async () => {
   logg(`Snøvill-ranking på port ${PORT}, data i ${DATA_DIR}, offentlig adresse ${OFFENTLIG}`);
   // Forrige utgave fra volumet kan vises med en gang
-  if (await finnes(path.join(UT, "data", "kommende.json"))) status.klar = true;
+  try {
+    const info = await stat(path.join(UT, "data", "kommende.json"));
+    status.klar = true;
+    status.sist = new Date(info.mtimeMs).toISOString(); // tidspunktet for forrige utgave, til ny innsamling er ferdig
+  } catch {}
   if (process.env.INNSAMLING === "av") return;
   samleInn().then(planlegg);
 });
