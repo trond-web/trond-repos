@@ -123,8 +123,12 @@ nettleseren). Brukeren velger antall puljer, maks antall per pulje og kjønn (fe
 `innsamling/sikkerhet.mjs` sjekker ved hver innsamling om kildenes nettsider er angrepet. EQ Timing ble i desember
 2026 rammet av ClickFix: et overlegg over hele siden med en falsk «Verify you are human»-side som ber brukeren lime inn en
 kommando i PowerShell. Så lenge kjennetegnene finnes, skjules alle lenker til eqtiming.com på forsiden og delingssidene
-(`data/sikkerhet.json`). Når siden er ren igjen, kommer lenkene tilbake av seg selv. Kan siden
-ikke hentes, beholdes forrige svar. Innsamlingen bruker bare JSON-API-et og kjører aldri noe fra sidene.
+(`data/sikkerhet.json`). Lenkene kommer tilbake av seg selv når siden har vært ren i 12 timer (angrep kommer
+ofte tilbake). Kan siden ikke hentes, beholdes forrige svar. Påmeldingen (signup.eqtiming.com) er et eget system og
+sjekkes for seg.
+
+Faste lenker for kommende renn legges i `innsamling/lenker.json`. Nøkkelen er starten på rennets adresse under `renn/`
+uten dato, så lenken gjelder hvert år. Eksempel: `"romjulsrennet-sjusjoen": { "pamelding": "https://..." }`. Innsamlingen bruker bare JSON-API-et og kjører aldri noe fra sidene.
 
 ## Laglogoer
 
