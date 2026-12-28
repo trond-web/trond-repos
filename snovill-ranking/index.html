@@ -42,6 +42,17 @@
     <div class="funfacts-rad" id="funfacts-rad"></div>
   </section>
 
+  <section class="aktuelt" id="aktuelt" hidden aria-label="Neste uke og siste resultater">
+    <div class="akt-blokk" id="akt-neste-blokk" hidden>
+      <h2><span aria-hidden="true">📅</span> Neste uke <button class="akt-alle" data-akt-fane="kommende">Alle kommende ›</button></h2>
+      <div class="akt-rad" id="akt-neste"></div>
+    </div>
+    <div class="akt-blokk" id="akt-siste-blokk" hidden>
+      <h2><span aria-hidden="true">🏁</span> Siste resultater <button class="akt-alle" data-akt-fane="lop">Alle løp ›</button></h2>
+      <div class="akt-rad" id="akt-siste"></div>
+    </div>
+  </section>
+
   <nav class="faner" role="tablist">
     <button role="tab" data-fane="ranking" class="aktiv" aria-selected="true"><span class="fane-ikon" aria-hidden="true">🏆</span><span class="fane-lang">Rangering</span><span class="fane-kort" aria-hidden="true">Ranking</span></button>
     <button role="tab" data-fane="kommende" aria-selected="false"><span class="fane-ikon" aria-hidden="true">📅</span><span class="fane-lang">Kommende renn</span><span class="fane-kort" aria-hidden="true">Kommende</span></button>
