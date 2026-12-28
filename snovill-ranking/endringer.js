@@ -3,6 +3,17 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "2.4.0",
+    dato: "2026-12-29",
+    tittel: "Enklere å navigere på mobil",
+    endringer: [
+      "Løp og løpere åpnes i fullskjerm på mobil, og siden bak står stille når du blar",
+      "«‹ Tilbake» går til forrige visning, f.eks. fra en løper tilbake til resultatlisten der du var",
+      "Telefonens tilbake-knapp og sveip går også tilbake i stedet for å forlate siden",
+      "Løperens løpsliste passer på smale skjermer, og «Kort renn»-merket er rettet",
+    ],
+  },
+  {
     versjon: "2.3.1",
     dato: "2026-12-29",
     tittel: "Uten mediebilder",
