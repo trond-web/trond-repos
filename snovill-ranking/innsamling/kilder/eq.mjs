@@ -175,7 +175,7 @@ export async function hentPameldte(arr) {
     if (!kjonn) continue;
     const lisens = Object.values(d.Lisens ?? {});
     const kode = (type) => lisens.find((l) => l.Type === type)?.Kode ?? null;
-    const rad = [penNavn(`${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`), (d.Klubbnavn || u.Klubb?.Navn || "").trim(), u.Land?.IOC ?? null, 0, u.Aar || null, u.UID || null, kode("FISCODE"), kode("NIF PERSONID")];
+    const rad = [penNavn(`${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`), (d.Klubbnavn || u.Klubb?.Navn || "").trim(), u.Land?.IOC ?? null, 0, u.Aar || null, u.UID || null, kode("FISCODE"), kode("NIF PERSONID"), (d.Klasse?.Navn ?? "").trim() || null];
     if (!rad[0]) continue;
     for (const ed of Object.values(d.EtappeDeltaker ?? {})) {
       const et = perEtappe.get(ed.Etappe?.UID);

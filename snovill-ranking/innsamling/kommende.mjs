@@ -80,7 +80,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
     const forstePamelding = rader.length;
     lop.forEach((l, li) => {
       (l.res[kj] ?? []).forEach((r, j) => {
-        rader.push({ navn: r[0], klubb: r[1], nasjon: r[2], aar: r[4], eq: r[5], fis: r[6], nif: r[7], gruppe: `p${li}:${j}`, pamelding: li });
+        rader.push({ navn: r[0], klubb: r[1], nasjon: r[2], aar: r[4], eq: r[5], fis: r[6], nif: r[7], klasse: r[8] ?? null, gruppe: `p${li}:${j}`, pamelding: li });
       });
     });
     const klynge = kobleLopere(rader);
@@ -90,10 +90,11 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
     rader.forEach((r, i) => {
       if (r.kopi) return;
       const k = klynge[i];
-      if (!personer.has(k)) personer.set(k, { sesonger: [], pameldt: new Set(), pameldtRad: null });
+      if (!personer.has(k)) personer.set(k, { sesonger: [], pameldt: new Set(), pameldtRad: null, klasser: new Map() });
       const p = personer.get(k);
       if (r.pamelding !== undefined) {
         p.pameldt.add(r.pamelding);
+        if (!p.klasser.has(r.pamelding)) p.klasser.set(r.pamelding, r.klasse);
         p.pameldtRad ??= r;
       } else p.sesonger.push(r);
     });
@@ -119,6 +120,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
         nasjon: nyeste?.person[2] ?? pr?.nasjon ?? null,
         fodt: nyeste?.person[3] ?? pr?.aar ?? null,
         sesong: perSesong.map((s) => (s ? [s.person[4], s.rank] : null)),
+        klasser: p.klasser,
       });
     }
     liste.sort((a, b) => b.form - a.form || a.navn.localeCompare(b.navn, "nb"));
@@ -140,11 +142,15 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
       l.rangerte[kj] = kjente.length;
       l.styrke[kj] = runde1((100 * kjente.slice(0, KOMMENDE_REGLER.styrkeTopp).reduce((s, p) => s + p.form, 0)) / toppSum);
       l.pameldte[kj] = [...kjente.map((p) => indeks.get(p)), ...ukjente.map((p) => [p.navn, p.klubb, p.fodt])];
+      // Klassen hos arrangøren for hver påmeldt, i samme rekkefølge som pameldte ("" når den ikke er kjent)
+      l.klasser ??= {};
+      l.klasser[kj] = [...kjente, ...ukjente].map((p) => p.klasser.get(li) ?? "");
     });
   }
   ut.felter = {
     lopere: ["navn", "klubb", "nasjon", "fodt", "formpoeng", "formrank", ...ut.sesonger.flatMap((s) => [`poeng ${s.navn}`, `rank ${s.navn}`])],
     pameldte: "indeks i løperlisten, eller [navn, klubb, født] for påmeldte uten resultater",
+    klasser: "klassen hos arrangøren for hver påmeldt, i samme rekkefølge som pameldte",
   };
   return ut;
 }

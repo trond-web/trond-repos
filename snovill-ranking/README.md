@@ -73,6 +73,8 @@ ikke JavaScript, så sidene lages ferdig ved publisering (`innsamling/delesider.
   (installeres i publiseringen; uten den brukes logoen som bilde)
 - Topp 20 favoritter per kjønn, feltstyrke, påmeldte og delingsknapper (Facebook, WhatsApp, X, LinkedIn,
   kopier lenke og telefonens egen deleknapp)
+- Filter på klasse (klassene hos arrangøren, fra EQ Timing og Birken), søk og «Vis alle». Med valgt klasse vises
+  forventet plassering både i klassen og totalt. Uten JavaScript vises topp 20 per kjønn
 - Lenke tilbake til forsiden med rennet åpent (`?renn=<id>`), og «Del rennet» i rennvisningen der
 - Oversikt over alle delingssidene i `renn/`
 

@@ -47,6 +47,22 @@ function favoritter(kommende, l, kj, antall) {
     });
 }
 
+// Alle påmeldte for siden, i forventet rekkefølge: [navn, klubb, nasjon, formpoeng, klasse]
+function sidedata(kommende, l) {
+  const ut = {};
+  for (const kj of ["M", "K"]) {
+    ut[kj] = (l.pameldte[kj] ?? []).map((p, i) => {
+      const klasse = l.klasser?.[kj]?.[i] || "";
+      if (typeof p === "number") {
+        const [navn, klubb, nasjon, , form] = kommende[kj][p];
+        return [navn, klubb, nasjon, form, klasse];
+      }
+      return [p[0], p[1], null, 0, klasse];
+    });
+  }
+  return ut;
+}
+
 function beskrivelse(kommende, l) {
   const fav = [...favoritter(kommende, l, "M", 2), ...favoritter(kommende, l, "K", 2)].map((f) => f.navn);
   const antall = (l.antall.M ?? 0) + (l.antall.K ?? 0);
@@ -150,6 +166,7 @@ ${harBilde ? `<meta property="og:image:width" content="1200">\n<meta property="o
 :root { --bg: #f3f6f9; --flate: #fff; --flate2: #eaf0f5; --tekst: #0e1a24; --dempet: #586a7a; --linje: #d9e1e8; --aksent: #1d5fd1; --gull: #b7860b; --solv: #7b8794; --bronse: #a35c2b; color-scheme: light dark; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0e1a24; --flate: #15232f; --flate2: #1d2d3a; --tekst: #e5edf4; --dempet: #95a6b5; --linje: #2a3a48; --aksent: #6aa5ff; --gull: #f2c14e; --solv: #c2ccd6; --bronse: #e09461; } }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--tekst); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--aksent); }
 .app { max-width: 900px; margin: 0 auto; padding: 16px 16px 40px; }
@@ -178,6 +195,14 @@ tr:last-child td { border-bottom: 0; }
 .liten { display: block; font-size: 12px; color: var(--dempet); overflow-wrap: anywhere; }
 .p1 { color: var(--gull); font-weight: 700; } .p2 { color: var(--solv); font-weight: 700; } .p3 { color: var(--bronse); font-weight: 700; }
 .tom, .hint { color: var(--dempet); font-size: 14px; }
+.styring { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 8px; }
+.styring select, .styring input { font: inherit; color: inherit; background: var(--flate); border: 1px solid var(--linje); border-radius: 8px; padding: 7px 10px; min-height: 40px; max-width: 100%; }
+.styring input { flex: 1 1 200px; min-width: 0; }
+.bryter { display: inline-flex; background: var(--flate2); border-radius: 10px; padding: 3px; }
+.bryter button { font: inherit; font-weight: 600; border: 0; background: none; color: var(--dempet); padding: 6px 14px; border-radius: 8px; cursor: pointer; min-height: 34px; }
+.bryter button.aktiv { background: var(--flate); color: var(--tekst); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.knapp { font: inherit; font-weight: 600; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; }
+.uten td { color: var(--dempet); }
 .lenkeboks { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 14px; margin-top: 18px; }
 footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 </style>
@@ -210,10 +235,28 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 
   ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
 
-  <div class="kolonner">
+  <div class="kolonner" id="statisk">
     <section><h2>Favoritter menn</h2>${tabell(favoritter(kommende, l, "M", 20), "M")}</section>
     <section><h2>Favoritter kvinner</h2>${tabell(favoritter(kommende, l, "K", 20), "K")}</section>
   </div>
+
+  <section id="interaktiv" hidden>
+    <div class="styring">
+      <div class="bryter" role="group" aria-label="Kjønn">
+        <button type="button" data-kj="M" class="aktiv" aria-pressed="true">Menn</button>
+        <button type="button" data-kj="K" aria-pressed="false">Kvinner</button>
+      </div>
+      <select id="klasse" aria-label="Klasse"></select>
+      <input id="sok" type="search" placeholder="Søk etter navn eller klubb" aria-label="Søk etter navn eller klubb">
+      <button type="button" class="knapp" id="alle">Vis alle</button>
+    </div>
+    <p class="hint" id="info"></p>
+    <table>
+      <thead><tr><th class="tall">Forv.</th><th class="tall" id="klasse-kol" hidden>I klassen</th><th>Løper</th><th class="tall">Formpoeng</th></tr></thead>
+      <tbody id="liste"></tbody>
+    </table>
+  </section>
+  <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
 
   <div class="lenkeboks">
     <a href="${esc(`${hovedUrl}?renn=${encodeURIComponent(l.id)}`)}"><b>Se alle påmeldte, søk etter løpere og seed puljer</b></a>
@@ -225,6 +268,59 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   <footer>Snøvill-ranking · data fra EQ Timing, Birken, Vasaloppet og Ski Classics · rankingen er ikke offisiell · <a href="${esc(hovedUrl)}">til forsiden</a><br>Utviklet av Trond Harald Sand</footer>
 </div>
 <script>
+// Klassefilter, søk og «Vis alle». Uten JavaScript vises topp 20 (det delingstjenestene leser).
+(function () {
+  var data = JSON.parse(document.getElementById("data").textContent);
+  var kj = "M", klasse = "", alle = false, TOPP = 20;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var fmt = function (x) { return Number(x).toLocaleString("nb-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+  function fyllKlasser() {
+    var teller = {};
+    data[kj].forEach(function (r) { if (r[4]) teller[r[4]] = (teller[r[4]] || 0) + 1; });
+    var navn = Object.keys(teller).sort(function (a, b) { return a.localeCompare(b, "nb", { numeric: true }); });
+    $("klasse").innerHTML = '<option value="">Alle klasser</option>' + navn.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + " (" + teller[k] + ")</option>"; }).join("");
+    $("klasse").hidden = navn.length === 0;
+    if (teller[klasse]) $("klasse").value = klasse; else klasse = "";
+  }
+  function vis() {
+    var sok = $("sok").value.trim().toLowerCase();
+    var iKlasse = 0, rader = [];
+    data[kj].forEach(function (r, i) {
+      if (klasse && r[4] !== klasse) return;
+      if (r[3] > 0) iKlasse++;
+      if (sok && (r[0] + " " + r[1]).toLowerCase().indexOf(sok) < 0) return;
+      rader.push({ r: r, forv: r[3] > 0 ? i + 1 : null, iKlasse: r[3] > 0 ? iKlasse : null });
+    });
+    var visRader = alle || sok ? rader : rader.filter(function (x) { return x.forv; }).slice(0, TOPP);
+    $("klasse-kol").hidden = !klasse;
+    $("liste").innerHTML = visRader.length ? visRader.map(function (x) {
+      var p = x.forv && x.forv <= 3 && !klasse ? " p" + x.forv : x.iKlasse && x.iKlasse <= 3 && klasse ? " p" + x.iKlasse : "";
+      return '<tr class="' + (x.forv ? "" : "uten") + '"><td class="tall' + (klasse ? "" : p) + '">' + (x.forv ? x.forv + "." : "–") + "</td>" +
+        (klasse ? '<td class="tall' + p + '">' + (x.iKlasse ? x.iKlasse + "." : "–") + "</td>" : "") +
+        '<td><span class="navn">' + esc(x.r[0]) + '</span><span class="liten">' + esc([x.r[1], x.r[2], klasse ? null : x.r[4]].filter(Boolean).join(" · ")) + "</span></td>" +
+        '<td class="tall">' + (x.r[3] > 0 ? "<b>" + fmt(x.r[3]) + "</b>" : "–") + "</td></tr>";
+    }).join("") : '<tr><td colspan="4" class="tom">Ingen påmeldte passer filteret.</td></tr>';
+    var totalt = rader.length, rangert = rader.filter(function (x) { return x.forv; }).length;
+    $("info").textContent = (klasse ? klasse + ": " : "") + totalt + " påmeldte, " + rangert + " med resultater. " +
+      (alle || sok ? "Viser alle." : "Viser de " + Math.min(TOPP, rangert) + " beste.") + (klasse ? " «I klassen» er forventet plassering i klassen." : "") + " Forv. er forventet plassering blant alle " + (kj === "M" ? "menn." : "kvinner.");
+    $("alle").textContent = alle ? "Vis topp " + TOPP : "Vis alle";
+  }
+  document.querySelectorAll(".bryter button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      kj = b.dataset.kj;
+      document.querySelectorAll(".bryter button").forEach(function (x) { x.classList.toggle("aktiv", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+      fyllKlasser(); vis();
+    });
+  });
+  $("klasse").addEventListener("change", function () { klasse = this.value; vis(); });
+  $("sok").addEventListener("input", vis);
+  $("alle").addEventListener("click", function () { alle = !alle; vis(); });
+  if (!data.M.length && data.K.length) document.querySelector('.bryter [data-kj="K"]').click();
+  $("statisk").hidden = true;
+  $("interaktiv").hidden = false;
+  fyllKlasser(); vis();
+})();
 (function () {
   var url = ${JSON.stringify(url)};
   var tekst = ${JSON.stringify(delTekst)};
