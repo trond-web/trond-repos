@@ -1053,12 +1053,15 @@ $("#lopliste").addEventListener("click", (e) => {
 
 // ---------- Unike besøk ----------
 // Telles hos abacus.jasoncameron.dev (gratis teller uten innlogging). Hver nettleser telles bare
-// første gang den besøker siden; senere besøk leser bare tallet. Bare den publiserte siden telles.
+// første gang den besøker siden; senere besøk leser bare tallet. Sidevisninger telles ved hver lasting
+// (også delingssidene). Bare de publiserte sidene telles (GitHub Pages og Railway).
 const TELLER = "https://abacus.jasoncameron.dev";
 const TELLER_NOKKEL = "trond-web-snovill-ranking/unike-besok";
+const VISNING_NOKKEL = "trond-web-snovill-ranking/sidevisninger";
+const erPublisert = () => /(\.github\.io|\.up\.railway\.app)$/.test(location.hostname);
 
 async function visBesok() {
-  if (!location.hostname.endsWith("github.io")) return;
+  if (!erPublisert()) return;
   let besoktFor = false;
   let lagring = true;
   try {
@@ -1068,7 +1071,12 @@ async function visBesok() {
   }
   try {
     const tell = lagring && !besoktFor;
-    const svar = await fetch(`${TELLER}/${tell ? "hit" : "get"}/${TELLER_NOKKEL}`);
+    const [svar, visninger] = await Promise.all([
+      fetch(`${TELLER}/${tell ? "hit" : "get"}/${TELLER_NOKKEL}`),
+      fetch(`${TELLER}/hit/${VISNING_NOKKEL}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]);
     if (!svar.ok) return;
     const { value } = await svar.json();
     if (!Number.isFinite(value)) return;
@@ -1077,7 +1085,8 @@ async function visBesok() {
         localStorage.setItem("snovill-ranking-besokt", "1");
       } catch {}
     }
-    $("#besok").textContent = `${heltall.format(value)} unike besøk`;
+    const v = visninger?.value;
+    $("#besok").textContent = `${heltall.format(value)} unike besøk${Number.isFinite(v) ? ` · ${heltall.format(v)} sidevisninger` : ""}`;
     $("#besok").hidden = false;
   } catch {
     // Telleren er ikke viktig nok til å vise feil

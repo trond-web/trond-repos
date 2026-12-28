@@ -203,9 +203,15 @@ vinnerfart over 32 km/t regnes som feil og brukes ikke.
 
 ## Besøksteller
 
-Antall unike besøk vises nederst på siden. Telleren ligger hos [Abacus](https://abacus.jasoncameron.dev)
-(`trond-web-snovill-ranking/unike-besok`), en gratis teller uten innlogging. Hver nettleser telles bare første
-gang den besøker siden (merket i `localStorage`), og bare den publiserte siden på github.io telles.
+Antall unike besøk og sidevisninger vises nederst på siden. Tellerne ligger hos [Abacus](https://abacus.jasoncameron.dev),
+en gratis teller uten innlogging:
+
+- **`trond-web-snovill-ranking/unike-besok`:** hver nettleser telles første gang den besøker siden eller en
+  delingsside (merket i `localStorage`).
+- **`trond-web-snovill-ranking/sidevisninger`:** hver lasting av forsiden eller en delingsside.
+
+Bare de publiserte sidene telles, både på github.io og på Railway. Sidevisninger telles fra 28. desember 2026, og
+Railway og delingssidene telles fra samme dag.
 
 ## Filer
 

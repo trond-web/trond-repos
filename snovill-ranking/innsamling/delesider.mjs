@@ -377,6 +377,19 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
 </div>
 <script src="../../grunnlag.js"></script>
 <script>
+// Besøkstelling (samme tellere som forsiden): sidevisning hver gang, unikt besøk første gang i denne nettleseren
+(function () {
+  if (!/(\\.github\\.io|\\.up\\.railway\\.app)$/.test(location.hostname)) return;
+  var T = "https://abacus.jasoncameron.dev/hit/trond-web-snovill-ranking/";
+  fetch(T + "sidevisninger").catch(function () {});
+  try {
+    if (localStorage.getItem("snovill-ranking-besokt") !== "1") {
+      fetch(T + "unike-besok").then(function (r) { if (r.ok) localStorage.setItem("snovill-ranking-besokt", "1"); }).catch(function () {});
+    }
+  } catch (e) {}
+})();
+</script>
+<script>
 // Klassefilter, søk og «Vis alle». Uten JavaScript vises topp 20 (det delingstjenestene leser).
 (function () {
   var data = JSON.parse(document.getElementById("data").textContent);
