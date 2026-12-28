@@ -7,6 +7,7 @@
 // --ut     Hvor rankingfilene skrives (standard: samme som --data).
 // --sesong Hvilke sesonger. Standard: 2025-26 og sesongen vi er i nå.
 // --uten-nett  Bare regn ut rankingen på nytt fra lagrede løp.
+// --sider  Mappe for delingssider for kommende renn (lages bare når den er gitt). SIDE_URL = sidens adresse.
 import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -16,6 +17,7 @@ import { lagRanking, sammeNavn } from "./poeng.mjs";
 import { lagKommende } from "./kommende.mjs";
 import { lagLagRanking } from "./lagranking.mjs";
 import { lagFunFacts } from "./funfacts.mjs";
+import { lagDelesider, STANDARD_URL } from "./delesider.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
 import * as vasaloppet from "./kilder/vasaloppet.mjs";
@@ -30,6 +32,8 @@ const arg = (navn, standard) => {
 const DATA = path.resolve(arg("--data", path.join(HER, "..", "data")));
 const UT = path.resolve(arg("--ut", DATA));
 const UTEN_NETT = args.includes("--uten-nett");
+// --sider <mappe>: lag delingssider for kommende renn (brukes i publiseringen: _site/snovill-ranking/renn)
+const SIDER = arg("--sider", null);
 const FORSTE_SESONG = "2025-26";
 const SESONGER = arg("--sesong", null)?.split(",") ?? [...new Set([FORSTE_SESONG, sesongFor(new Date())])].sort();
 const I_DAG = new Date().toISOString().slice(0, 10);
@@ -264,6 +268,13 @@ async function lagKommendeRenn() {
   }
   const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG });
   await skrivJson(path.join(UT, "kommende.json"), ut);
+  if (SIDER) {
+    try {
+      await lagDelesider(ut, { mappe: path.resolve(SIDER), baseUrl: process.env.SIDE_URL || STANDARD_URL });
+    } catch (feil) {
+      logg(`Delingssider: ${feil.message}`);
+    }
+  }
 
   // Lagranking for Ski Classics Pro Teams (bruker den antatte startlisten med alle Pro Team-løpere)
   const sc = await lesJson(path.join(DATA, "kommende", "sc-lopere.json"), { lag: [] });

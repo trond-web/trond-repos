@@ -5,6 +5,13 @@
 // Feltstyrke for et kommende renn (per kjønn) = formpoengene til de 10 beste påmeldte,
 //             i prosent av formpoengene til de 10 beste i hele rankingen (100 = hele toppen stiller).
 import { kobleLopere, slaSammenKlasser, sammeNavn, pentLopsnavn, REGLER } from "./poeng.mjs";
+import { foldTekst } from "./felles.mjs";
+
+// Fast adresse for delingssiden: "Romjulsrennet Sjusjøen", 2026-12-30 -> "romjulsrennet-sjusjoen-2026-12-30"
+export function sidenavn(navn, dato) {
+  const grunn = foldTekst(navn).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
+  return `${grunn || "renn"}-${dato}`;
+}
 
 export const KOMMENDE_REGLER = { fjorVekt: 0.75, beste: REGLER.besteAntall, styrkeTopp: 10, maksUtenPamelding: 3000 };
 
@@ -45,6 +52,15 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag }) {
     styrke: {},
     pameldte: {},
   }));
+
+  // Unik adresse per renn (to renn med samme navn og dato får -2, -3 ...)
+  const brukt = new Map();
+  for (const l of utLop) {
+    const grunn = sidenavn(l.navn, l.dato);
+    const n = (brukt.get(grunn) ?? 0) + 1;
+    brukt.set(grunn, n);
+    l.side = n === 1 ? grunn : `${grunn}-${n}`;
+  }
 
   const ut = { oppdatert, regler: KOMMENDE_REGLER, sesonger: rankinger.map((r) => ({ sesong: r.sesong, navn: r.data.navn })), lop: utLop };
 

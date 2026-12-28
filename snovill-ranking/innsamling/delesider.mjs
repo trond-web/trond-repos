@@ -1,0 +1,291 @@
+// Delingssider for kommende renn: én ferdig utfylt side per renn, med forhåndsbilde (Open Graph) som
+// Facebook, Messenger, X, LinkedIn og Slack viser når lenken deles. Delingstjenestene kjører ikke JavaScript,
+// så sidene og bildene lages ved publisering.
+//
+//   renn/<adresse>/index.html  – siden (favoritter, feltstyrke, påmeldte, delingsknapper)
+//   renn/<adresse>/bilde.png   – delingsbilde 1200 × 630 (krever @resvg/resvg-js, se lastResvg)
+//   renn/index.html            – oversikt over alle delingssidene
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { logg } from "./felles.mjs";
+
+const HER = path.dirname(fileURLToPath(import.meta.url));
+export const STANDARD_URL = "https://trond-web.github.io/trond-repos/snovill-ranking/";
+
+const MANEDER = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
+const NIVA = { pro: "Ski Classics Pro Tour", challengers: "Ski Classics Challengers", fis: "FIS-langløp", turrenn: "Turrenn", kort: "Kort renn" };
+const tall = (x) => Number(x ?? 0).toLocaleString("nb-NO", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const heltall = (x) => Number(x ?? 0).toLocaleString("nb-NO");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const datoTekst = (iso) => {
+  const [a, m, d] = iso.split("-").map(Number);
+  return `${d}. ${MANEDER[m - 1]} ${a}`;
+};
+const kort = (s, n) => (String(s).length > n ? `${String(s).slice(0, n - 1).trimEnd()}…` : String(s));
+
+// SVG -> PNG. resvg installeres i publiseringen (npm). Uten den lages sidene med logoen som bilde.
+function lastResvg() {
+  const steder = [process.env.RESVG_DIR, HER].filter(Boolean);
+  for (const sted of steder) {
+    try {
+      return createRequire(path.join(sted, "noop.js"))("@resvg/resvg-js").Resvg;
+    } catch {}
+  }
+  return null;
+}
+
+// Favorittene for ett kjønn: [{ navn, klubb, nasjon, form }]
+function favoritter(kommende, l, kj, antall) {
+  return (l.pameldte[kj] ?? [])
+    .filter((p) => typeof p === "number")
+    .slice(0, antall)
+    .map((p) => {
+      const [navn, klubb, nasjon, fodt, form] = kommende[kj][p];
+      return { navn, klubb, nasjon, fodt, form };
+    });
+}
+
+function beskrivelse(kommende, l) {
+  const fav = [...favoritter(kommende, l, "M", 2), ...favoritter(kommende, l, "K", 2)].map((f) => f.navn);
+  const antall = (l.antall.M ?? 0) + (l.antall.K ?? 0);
+  return [
+    `${datoTekst(l.dato)}${l.km ? ` · ${l.km} km` : ""}${l.sted ? ` · ${l.sted}` : ""}.`,
+    `${heltall(antall)} ${l.antattListe ? "Pro Team-løpere" : "påmeldte"}.`,
+    fav.length ? `Favoritter: ${fav.join(", ")}.` : "",
+    "Rangert etter formpoeng i Snøvill-ranking.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+// ---------- Delingsbilde (SVG) ----------
+
+function bildeSvg(kommende, l, logo) {
+  const W = 1200;
+  const H = 630;
+  const tittel = kort(l.navn, 40);
+  const tittelStr = tittel.length > 28 ? 58 : 70;
+  const meta = [datoTekst(l.dato) + (l.datoAnslatt ? " (anslått)" : ""), l.km ? `${l.km} km` : null, l.sted].filter(Boolean).join("  ·  ");
+  const kolonne = (kj, x) => {
+    const liste = favoritter(kommende, l, kj, 5);
+    const overskrift = `${kj === "M" ? "Favoritter menn" : "Favoritter kvinner"}`;
+    const linjer = liste.length
+      ? liste
+          .map(
+            (f, i) => `<text x="${x}" y="${318 + i * 46}" font-size="30" fill="#ffffff"><tspan font-weight="bold" fill="#f2c14e">${i + 1}.</tspan> ${esc(kort(f.navn, 24))}</text>`,
+          )
+          .join("")
+      : `<text x="${x}" y="318" font-size="28" fill="#dbe7fb">Ingen påmeldte med resultater ennå</text>`;
+    return `<text x="${x}" y="268" font-size="24" font-weight="bold" fill="#dbe7fb" letter-spacing="1">${overskrift.toUpperCase()}</text>${linjer}`;
+  };
+  const antall = (l.antall.M ?? 0) + (l.antall.K ?? 0);
+  const styrke = Math.max(l.styrke?.M ?? 0, l.styrke?.K ?? 0);
+  const bunn = `${heltall(antall)} ${l.antattListe ? "Pro Team-løpere (antatt startliste)" : "påmeldte"}  ·  feltstyrke ${tall(styrke)}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1546a6"/><stop offset="1" stop-color="#2f7ad8"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#g)"/>
+  <path d="M0 560 L240 500 L420 540 L640 470 L880 530 L1200 480 L1200 630 L0 630 Z" fill="#ffffff" opacity="0.12"/>
+  <rect x="0" y="${H - 14}" width="${W}" height="14" fill="#eb6834"/>
+  <image x="60" y="44" width="64" height="64" href="data:image/svg+xml;base64,${Buffer.from(logo).toString("base64")}"/>
+  <text x="140" y="88" font-size="30" font-weight="bold" fill="#ffffff">Snøvill-ranking</text>
+  <text x="${W - 60}" y="88" font-size="24" fill="#dbe7fb" text-anchor="end">${esc(NIVA[l.niva] ?? "")}</text>
+  <text x="60" y="${tittelStr === 70 ? 182 : 176}" font-size="${tittelStr}" font-weight="bold" fill="#ffffff">${esc(tittel)}</text>
+  <text x="60" y="222" font-size="28" fill="#dbe7fb">${esc(meta)}</text>
+  ${kolonne("M", 60)}
+  ${kolonne("K", 640)}
+  <text x="60" y="${H - 44}" font-size="26" fill="#ffffff">${esc(bunn)}</text>
+</svg>`;
+}
+
+// ---------- Siden ----------
+
+function tabell(liste, kj) {
+  if (!liste.length) return `<p class="tom">Ingen påmeldte ${kj === "M" ? "menn" : "kvinner"} med resultater ennå.</p>`;
+  return `<table>
+    <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th></tr></thead>
+    <tbody>${liste
+      .map(
+        (f, i) => `<tr><td class="tall${i < 3 ? ` p${i + 1}` : ""}">${i + 1}.</td><td><span class="navn">${esc(f.navn)}</span><span class="liten">${esc([f.klubb, f.nasjon].filter(Boolean).join(" · "))}</span></td><td class="tall"><b>${tall(f.form)}</b></td></tr>`,
+      )
+      .join("")}</tbody>
+  </table>`;
+}
+
+function side(kommende, l, { url, bildeUrl, hovedUrl, harBilde }) {
+  const tittel = `${l.navn} – favoritter og påmeldte | Snøvill-ranking`;
+  const besk = beskrivelse(kommende, l);
+  const meta = [datoTekst(l.dato) + (l.datoAnslatt ? " (anslått dato)" : ""), l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · ");
+  const delTekst = `${l.navn} ${datoTekst(l.dato)}: favoritter og påmeldte, rangert av Snøvill-ranking`;
+  const u = encodeURIComponent(url);
+  const t = encodeURIComponent(delTekst);
+  const oppdatert = new Date(kommende.oppdatert).toLocaleString("nb-NO", { timeZone: "Europe/Oslo", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  return `<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>${esc(tittel)}</title>
+<meta name="description" content="${esc(besk)}">
+<meta name="author" content="Trond Harald Sand">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Snøvill-ranking">
+<meta property="og:locale" content="nb_NO">
+<meta property="og:title" content="${esc(`${l.navn} – favoritter og påmeldte`)}">
+<meta property="og:description" content="${esc(besk)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(bildeUrl)}">
+${harBilde ? `<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:type" content="image/png">` : ""}
+<meta property="og:image:alt" content="${esc(`${l.navn}: favorittene for menn og kvinner`)}">
+<meta name="twitter:card" content="${harBilde ? "summary_large_image" : "summary"}">
+<meta name="twitter:title" content="${esc(`${l.navn} – favoritter og påmeldte`)}">
+<meta name="twitter:description" content="${esc(besk)}">
+<meta name="twitter:image" content="${esc(bildeUrl)}">
+<meta name="theme-color" content="#1546a6">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<style>
+:root { --bg: #f3f6f9; --flate: #fff; --flate2: #eaf0f5; --tekst: #0e1a24; --dempet: #586a7a; --linje: #d9e1e8; --aksent: #1d5fd1; --gull: #b7860b; --solv: #7b8794; --bronse: #a35c2b; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1a24; --flate: #15232f; --flate2: #1d2d3a; --tekst: #e5edf4; --dempet: #95a6b5; --linje: #2a3a48; --aksent: #6aa5ff; --gull: #f2c14e; --solv: #c2ccd6; --bronse: #e09461; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--tekst); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--aksent); }
+.app { max-width: 900px; margin: 0 auto; padding: 16px 16px 40px; }
+.topp { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; font-weight: 700; }
+.topp img { width: 36px; height: 36px; border-radius: 9px; }
+.helt { background: linear-gradient(#1546a6, #2f7ad8); color: #fff; border-radius: 16px; padding: 20px; margin: 14px 0; }
+.helt h1 { margin: 6px 0 4px; font-size: clamp(26px, 6vw, 40px); line-height: 1.15; overflow-wrap: anywhere; }
+.helt .meta { color: #dbe7fb; }
+.merke { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,0.18); }
+.tall-rad { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 14px 0; }
+.tall-rad div { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 10px 12px; }
+.tall-rad b { display: block; font-size: 22px; }
+.tall-rad span { font-size: 13px; color: var(--dempet); }
+.del { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.del a, .del button { font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); text-decoration: none; cursor: pointer; }
+.del .hoved { background: var(--aksent); color: #fff; border-color: var(--aksent); }
+.kolonner { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .kolonner { grid-template-columns: 1fr; } }
+h2 { font-size: 18px; margin: 18px 0 8px; }
+table { width: 100%; border-collapse: collapse; background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; overflow: hidden; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--linje); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dempet); background: var(--flate2); }
+tr:last-child td { border-bottom: 0; }
+.tall { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.navn { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.liten { display: block; font-size: 12px; color: var(--dempet); overflow-wrap: anywhere; }
+.p1 { color: var(--gull); font-weight: 700; } .p2 { color: var(--solv); font-weight: 700; } .p3 { color: var(--bronse); font-weight: 700; }
+.tom, .hint { color: var(--dempet); font-size: 14px; }
+.lenkeboks { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 14px; margin-top: 18px; }
+footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="topp" href="${esc(hovedUrl)}"><img src="../../icon.svg" alt="">Snøvill-ranking</a>
+
+  <section class="helt">
+    <span class="merke">${esc(NIVA[l.niva] ?? "Turrenn")}</span>
+    <h1>${esc(l.navn)}</h1>
+    <div class="meta">${esc(meta)}</div>
+  </section>
+
+  <div class="tall-rad">
+    <div><b>${heltall(l.antall.M ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere, menn" : "påmeldte menn"}</span></div>
+    <div><b>${heltall(l.antall.K ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere, kvinner" : "påmeldte kvinner"}</span></div>
+    <div><b>${tall(l.styrke?.M ?? 0)}</b><span>feltstyrke menn</span></div>
+    <div><b>${tall(l.styrke?.K ?? 0)}</b><span>feltstyrke kvinner</span></div>
+  </div>
+
+  <div class="del" aria-label="Del rennet">
+    <button type="button" class="hoved" id="del-native" hidden>Del</button>
+    <a href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener">Facebook</a>
+    <a href="https://wa.me/?text=${encodeURIComponent(`${delTekst} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="https://twitter.com/intent/tweet?url=${u}&amp;text=${t}" target="_blank" rel="noopener">X</a>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url=${u}" target="_blank" rel="noopener">LinkedIn</a>
+    <button type="button" id="kopier">Kopier lenke</button>
+  </div>
+
+  ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
+
+  <div class="kolonner">
+    <section><h2>Favoritter menn</h2>${tabell(favoritter(kommende, l, "M", 20), "M")}</section>
+    <section><h2>Favoritter kvinner</h2>${tabell(favoritter(kommende, l, "K", 20), "K")}</section>
+  </div>
+
+  <div class="lenkeboks">
+    <a href="${esc(`${hovedUrl}?renn=${encodeURIComponent(l.id)}`)}"><b>Se alle påmeldte, søk etter løpere og seed puljer</b></a>
+    ${l.pamelding ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""} · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>
+  </div>
+
+  <p class="hint">Favorittene er rangert etter formpoeng: summen av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
+
+  <footer>Snøvill-ranking · data fra EQ Timing, Birken, Vasaloppet og Ski Classics · rankingen er ikke offisiell · <a href="${esc(hovedUrl)}">til forsiden</a><br>Utviklet av Trond Harald Sand</footer>
+</div>
+<script>
+(function () {
+  var url = ${JSON.stringify(url)};
+  var tekst = ${JSON.stringify(delTekst)};
+  var nativ = document.getElementById("del-native");
+  if (navigator.share) {
+    nativ.hidden = false;
+    nativ.addEventListener("click", function () { navigator.share({ title: document.title, text: tekst, url: url }).catch(function () {}); });
+  }
+  var kopier = document.getElementById("kopier");
+  kopier.addEventListener("click", function () {
+    var ferdig = function () { kopier.textContent = "Lenken er kopiert"; setTimeout(function () { kopier.textContent = "Kopier lenke"; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(ferdig, function () { window.prompt("Kopier lenken:", url); });
+    else window.prompt("Kopier lenken:", url);
+  });
+})();
+</script>
+</body>
+</html>
+`;
+}
+
+function oversikt(kommende, lop, hovedUrl) {
+  const rader = lop
+    .map((l) => `<li><a href="${esc(l.side)}/"><b>${esc(l.navn)}</b></a> <span class="liten">${esc(datoTekst(l.dato))} · ${heltall((l.antall.M ?? 0) + (l.antall.K ?? 0))} ${l.antattListe ? "Pro Team-løpere" : "påmeldte"}</span></li>`)
+    .join("");
+  return `<!DOCTYPE html>
+<html lang="no"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kommende renn – delingssider | Snøvill-ranking</title>
+<meta name="description" content="Delbare sider for kommende turrenn og langløp, med favoritter og påmeldte rangert av Snøvill-ranking.">
+<meta property="og:title" content="Kommende renn – Snøvill-ranking"><meta property="og:type" content="website">
+<meta property="og:image" content="${esc(`${hovedUrl}icon-180.png`)}">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>:root{color-scheme:light dark;--bg:#f3f6f9;--t:#0e1a24;--d:#586a7a;--a:#1d5fd1}@media (prefers-color-scheme:dark){:root{--bg:#0e1a24;--t:#e5edf4;--d:#95a6b5;--a:#6aa5ff}}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.6 system-ui,sans-serif}.app{max-width:760px;margin:0 auto;padding:16px}a{color:var(--a)}.liten{color:var(--d);font-size:14px}li{margin:6px 0}</style>
+</head><body><div class="app"><p><a href="${esc(hovedUrl)}">← Snøvill-ranking</a></p><h1>Kommende renn</h1><p class="liten">Hver side kan deles på sosiale medier.</p><ul>${rader}</ul></div></body></html>`;
+}
+
+// kommende: utdata fra lagKommende (med l.side). mappe: der renn/ skal ligge. baseUrl: sidens offentlige adresse.
+export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL }) {
+  const Resvg = lastResvg();
+  const logo = await readFile(path.join(HER, "..", "icon.svg"), "utf8");
+  const lop = kommende.lop.filter((l) => l.side && (l.antall.M ?? 0) + (l.antall.K ?? 0) > 0);
+  for (const l of lop) {
+    const dir = path.join(mappe, l.side);
+    await mkdir(dir, { recursive: true });
+    const url = `${baseUrl}renn/${l.side}/`;
+    let harBilde = false;
+    if (Resvg) {
+      try {
+        const png = new Resvg(bildeSvg(kommende, l, logo), { font: { loadSystemFonts: true, defaultFontFamily: "DejaVu Sans" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
+        await writeFile(path.join(dir, "bilde.png"), png);
+        harBilde = true;
+      } catch (feil) {
+        logg(`  feil: delingsbilde ${l.navn}: ${feil.message}`);
+      }
+    }
+    const bildeUrl = harBilde ? `${url}bilde.png?v=${encodeURIComponent(kommende.oppdatert.slice(0, 13))}` : `${baseUrl}icon-180.png`;
+    await writeFile(path.join(dir, "index.html"), side(kommende, l, { url, bildeUrl, hovedUrl: baseUrl, harBilde }));
+  }
+  await writeFile(path.join(mappe, "index.html"), oversikt(kommende, lop, baseUrl));
+  logg(`Delingssider: ${lop.length} renn${Resvg ? "" : " (uten delingsbilder: @resvg/resvg-js mangler)"}`);
+  return lop.length;
+}
+
+export { bildeSvg };

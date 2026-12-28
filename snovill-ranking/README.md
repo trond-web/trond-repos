@@ -62,6 +62,20 @@ Feltstyrke = formpoengene til de 10 beste påmeldte, i prosent av de 10 beste i 
 De påmeldte sorteres etter formpoeng (forventet resultatliste), og rennene kan sorteres etter feltstyrke.
 Resultatet skrives til `data/kommende.json`. Siste nedlastede påmeldingslister lagres i `data/kommende/pameldte.json`.
 
+## Delingssider for kommende renn
+
+Hvert kommende renn får en egen side som kan deles på sosiale medier, for eksempel
+`renn/romjulsrennet-sjusjoen-2026-12-30/`. Delingstjenestene (Facebook, Messenger, X, LinkedIn, Slack) kjører
+ikke JavaScript, så sidene lages ferdig ved publisering (`innsamling/delesider.mjs`, `--sider <mappe>`):
+
+- Open Graph- og Twitter-tagger med tittel, beskrivelse (dato, distanse, påmeldte, favoritter) og bilde
+- Delingsbilde 1200 × 630 (`bilde.png`) med topp 5 for begge kjønn, laget med `@resvg/resvg-js`
+  (installeres i publiseringen; uten den brukes logoen som bilde)
+- Topp 20 favoritter per kjønn, feltstyrke, påmeldte og delingsknapper (Facebook, WhatsApp, X, LinkedIn,
+  kopier lenke og telefonens egen deleknapp)
+- Lenke tilbake til forsiden med rennet åpent (`?renn=<id>`), og «Del rennet» i rennvisningen der
+- Oversikt over alle delingssidene i `renn/`
+
 ## Nasjonsranking
 
 Fanen «Nasjoner» rangerer nasjonene for valgt sesong (`nasjoner.js`, regnes ut i nettleseren fra rankingen):
@@ -126,6 +140,7 @@ gang den besøker siden (merket i `localStorage`), og bare den publiserte siden 
 - `innsamling/kommende.mjs` – kommende renn: formpoeng for påmeldte og feltstyrke
 - `innsamling/lagranking.mjs` – lagranking for Ski Classics Pro Teams
 - `innsamling/funfacts.mjs` – «Visste du at …»-fakta
+- `innsamling/delesider.mjs` – delingssider og delingsbilder for kommende renn
 - `data/lop/<sesong>/*.json` – resultatene per løp (sesongen 2025/26 ligger i repoet)
 - `data/ranking-<sesong>.json`, `data/sesonger.json` – det siden viser
 - `index.html`, `app.js`, `seeding.js`, `nasjoner.js`, `style.css` – siden (`seeding.js` er seedingmotoren, `nasjoner.js` nasjonsrankingen)

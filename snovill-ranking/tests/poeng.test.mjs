@@ -278,3 +278,32 @@ test("nasjonsranking: topp 10 per kjønn, begge kjønn teller likt, seire og pal
   assert.equal(flagg("NOR"), "🇳🇴");
   assert.equal(flagg("XXX"), "");
 });
+
+test("delingssider: fast adresse, Open Graph-tagger og favoritter", async () => {
+  const { sidenavn } = await import("../innsamling/kommende.mjs");
+  const { lagDelesider } = await import("../innsamling/delesider.mjs");
+  const { mkdtemp, readFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const path = await import("node:path");
+  assert.equal(sidenavn("Romjulsrennet Sjusjøen", "2026-12-30"), "romjulsrennet-sjusjoen-2026-12-30");
+  const kommende = {
+    oppdatert: "2026-12-28T10:00:00.000Z",
+    regler: { beste: 8, fjorVekt: 0.75 },
+    sesonger: [{ navn: "2025/26" }, { navn: "2026/27" }],
+    M: [["Ola <Nordmann>", "IL Test", "NOR", 1990, 500.5]],
+    K: [["Kari Nordmann", "IL Test", "NOR", 1992, 400]],
+    lop: [{ id: "eq-1-2", side: "testrennet-2027-01-10", navn: "Testrennet", dato: "2027-01-10", km: 42, sted: "Sjusjøen", niva: "turrenn", url: "https://eksempel.no", antall: { M: 2, K: 1 }, rangerte: { M: 1, K: 1 }, styrke: { M: 12.3, K: 4 }, pameldte: { M: [0, ["Ukjent", "", null]], K: [0] } }],
+  };
+  const mappe = await mkdtemp(path.join(tmpdir(), "delesider-"));
+  try {
+    await lagDelesider(kommende, { mappe, baseUrl: "https://eksempel.no/r/" });
+    const html = await readFile(path.join(mappe, "testrennet-2027-01-10", "index.html"), "utf8");
+    assert.ok(html.includes('<meta property="og:url" content="https://eksempel.no/r/renn/testrennet-2027-01-10/">'));
+    assert.ok(html.includes('property="og:image"'));
+    assert.ok(html.includes("Ola &lt;Nordmann&gt;")); // navn escapes
+    assert.ok(html.includes("?renn=eq-1-2"));
+    assert.ok((await readFile(path.join(mappe, "index.html"), "utf8")).includes("testrennet-2027-01-10/"));
+  } finally {
+    await rm(mappe, { recursive: true, force: true });
+  }
+});
