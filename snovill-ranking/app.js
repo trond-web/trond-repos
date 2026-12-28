@@ -83,7 +83,7 @@ const sikkerhet = { blokkert: [] };
 async function lastSikkerhet() {
   try {
     const data = await hentJson("data/sikkerhet.json");
-    sikkerhet.blokkert = Object.entries(data ?? {}).filter(([, v]) => v.blokkert).map(([d]) => d);
+    sikkerhet.blokkert = Object.entries(data ?? {}).filter(([, v]) => v.blokkert).map(([domene, v]) => ({ domene, unntak: v.unntak ?? [] }));
   } catch {
     sikkerhet.blokkert = [];
   }
@@ -96,7 +96,7 @@ async function lastSikkerhet() {
 function erBlokkertUrl(url) {
   try {
     const host = new URL(url, location.href).hostname;
-    return sikkerhet.blokkert.some((d) => host === d || host.endsWith(`.${d}`));
+    return sikkerhet.blokkert.some(({ domene, unntak }) => (host === domene || host.endsWith(`.${domene}`)) && !unntak.includes(host));
   } catch {
     return false;
   }

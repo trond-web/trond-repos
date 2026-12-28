@@ -353,11 +353,33 @@ test("rennfakta: fjorårsvinner, eldste, klubb og kilometer", async () => {
 
 test("sikkerhet: lenker til angrepne domener (og underdomener) skjules", async () => {
   const { erBlokkert, blokkerteDomener } = await import("../innsamling/sikkerhet.mjs");
-  const domener = blokkerteDomener({ "eqtiming.com": { blokkert: true }, "birken.no": { blokkert: false } });
-  assert.deepEqual(domener, ["eqtiming.com"]);
+  const domener = blokkerteDomener({ "eqtiming.com": { blokkert: true, unntak: ["signup.eqtiming.com"] }, "signup.eqtiming.com": { blokkert: false }, "birken.no": { blokkert: false } });
+  assert.deepEqual(domener, [{ domene: "eqtiming.com", unntak: ["signup.eqtiming.com"] }]);
   assert.ok(erBlokkert("https://live.eqtiming.com/81714#contestants", domener));
-  assert.ok(erBlokkert("https://signup.eqtiming.com/?Event=1", domener));
+  assert.ok(erBlokkert("https://www.eqtiming.com/81714", domener));
+  // Påmeldingen er et eget system og sjekkes for seg
+  assert.ok(!erBlokkert("https://signup.eqtiming.com/?Event=brottumil", domener));
+  assert.ok(erBlokkert("https://signup.eqtiming.com/?Event=1", blokkerteDomener({ "signup.eqtiming.com": { blokkert: true } })));
   assert.ok(!erBlokkert("https://www.birken.no/", domener));
   assert.ok(!erBlokkert("https://ikke-eqtiming.com/", domener));
   assert.ok(!erBlokkert("ugyldig", domener));
+});
+
+test("sikkerhet: angrepet side holdes i karantene i 12 timer etter at den er ren", async () => {
+  const { sjekkKilder } = await import("../innsamling/sikkerhet.mjs");
+  const orig = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<html><body>ren side</body></html>");
+  try {
+    const nylig = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    const lenge = new Date(Date.now() - 13 * 3_600_000).toISOString();
+    const a = await sjekkKilder({ "eqtiming.com": { blokkert: true, sjekket: nylig } });
+    assert.equal(a["eqtiming.com"].blokkert, true); // ren, men i karantene
+    const b = await sjekkKilder({ "eqtiming.com": { blokkert: true, sistFunnet: lenge } });
+    assert.equal(b["eqtiming.com"].blokkert, false); // ren lenge nok
+    globalThis.fetch = async () => new Response('<div id="eqov"><iframe id="eqifr" src="/zz_eq_landing.html"></iframe></div>');
+    const c = await sjekkKilder({});
+    assert.equal(c["eqtiming.com"].blokkert, true);
+  } finally {
+    globalThis.fetch = orig;
+  }
 });

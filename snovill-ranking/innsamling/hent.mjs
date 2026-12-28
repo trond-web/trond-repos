@@ -350,9 +350,16 @@ async function lagKommendeRenn() {
   }
   await skrivJson(path.join(UT, "sikkerhet.json"), sikkerhet);
   const blokkert = blokkerteDomener(sikkerhet);
-  if (blokkert.length) logg(`ADVARSEL: lenker skjules til ${blokkert.join(", ")} (siden er angrepet)`);
+  if (blokkert.length) logg(`ADVARSEL: lenker skjules til ${blokkert.map((b) => b.domene).join(", ")} (siden er angrepet)`);
 
   const ut = lagKommende(brukte, kommende, { oppdatert: new Date().toISOString(), iDag: I_DAG, fisTilLag, lagNavn });
+  // Faste lenker lagt inn for hånd (innsamling/lenker.json), f.eks. påmeldingen til et renn
+  const faste = await lesJson(path.join(HER, "lenker.json"), {});
+  for (const l of ut.lop) {
+    const fast = Object.entries(faste).find(([nokkel]) => !nokkel.startsWith("_") && l.side?.startsWith(nokkel))?.[1];
+    if (fast?.pamelding) l.pamelding = fast.pamelding;
+    if (fast?.url) l.url = fast.url;
+  }
   await skrivJson(path.join(UT, "kommende.json"), ut);
 
   // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)
