@@ -182,7 +182,7 @@ async function lagSesongRanking(sesong) {
 const rankinger = new Map();
 let kommendeUt = null; // kommende.json fra denne kjøringen, til forsidens «Neste uke»
 // Øk når reglene for hvilke EQ-renn som tas med endres, så alle arrangementer vurderes på nytt
-const EQ_VERSJON = 2;
+const EQ_VERSJON = 3;
 const lagretStatus = new Map(); // løps-id -> { status } (antall brutte m.m. fra EQ Timing)
 
 // Laglogoer lastes ned fra Ski Classics (lagres mellom kjøringene) og publiseres i data/lag/.

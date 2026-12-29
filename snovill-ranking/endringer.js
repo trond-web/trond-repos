@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.0.2",
+    dato: "2026-12-29",
+    tittel: "Uten vanlige langrenn",
+    endringer: [
+      "Vanlige langrenn på 10–19 km (f.eks. Nyttårsrennet, Kleivanerennet, RM-langrenn) er tatt ut av rankingen",
+      "Renn under 20 km tas bare med når navnet sier turrenn (trim, mosjon, maraton, loppet, rundt …) og minst 15 kom i mål",
+    ],
+  },
+  {
     versjon: "3.0.1",
     dato: "2026-12-29",
     tittel: "Rettelse",
