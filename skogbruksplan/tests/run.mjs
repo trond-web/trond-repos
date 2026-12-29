@@ -7831,6 +7831,26 @@ test('Julestemning: bare 22.–25. desember 2026 (lokal dato), hilsen per dag, ?
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(kilde), 'ingen nettverkskall'); assert.ok(/prefers-reduced-motion/.test(kilde));
 });
 
+test('Nyttårspynt: fra 29.12.2026 til 1.1.2027 kl. 23 norsk tid, nedtelling til midnatt, ?nyttaar styrer, og på alle hovedsidene', async () => {
+  const N = await import('../js/nyttaar.js'); const fs = await import('node:fs');
+  const t = (iso) => new Date(iso);
+  assert.equal(N.nyttaarAktiv(t('2026-12-28T23:59:00+01:00')), false);
+  assert.equal(N.nyttaarAktiv(t('2026-12-29T00:00:00+01:00')), true);
+  assert.equal(N.nyttaarAktiv(t('2027-01-01T22:59:00+01:00')), true);
+  assert.equal(N.nyttaarAktiv(t('2027-01-01T23:00:00+01:00')), false, 'forsvinner kl. 23 første nyttårsdag');
+  assert.equal(N.nyttaarAktiv(t('2027-12-31T20:00:00+01:00')), false, 'bare i år');
+  assert.equal(N.nyttaarAktiv(t('2026-07-01T12:00:00+02:00'), '?nyttaar=1'), true); assert.equal(N.nyttaarAktiv(t('2026-12-31T12:00:00+01:00'), '?nyttaar=0'), false);
+  assert.match(N.nyttaarshilsen(t('2026-12-29T10:00:00+01:00')).tekst, /^2 dager til nyttårsaften/);
+  assert.match(N.nyttaarshilsen(t('2026-12-30T10:00:00+01:00')).tekst, /^I morgen er det nyttårsaften/);
+  const aften = N.nyttaarshilsen(t('2026-12-31T21:30:00+01:00')); assert.match(aften.tekst, /Det er nyttårsaften/); assert.equal(N.formaterNedtelling(aften.nedtelling), '02:30:00');
+  assert.match(N.nyttaarshilsen(t('2027-01-01T00:10:00+01:00')).tittel, /Godt nytt år!/);
+  assert.match(N.nyttaarshilsen(t('2027-01-01T12:00:00+01:00')).tekst, /Første dag i 2027/);
+  for (const f of ['index.html', 'logginn.html', 'admin.html', 'felt.html', 'entreprenor.html']) assert.ok(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('js/nyttaar.js'), f);
+  const kilde = fs.readFileSync(new URL('../js/nyttaar.js', import.meta.url), 'utf8');
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(kilde), 'ingen nettverkskall'); assert.ok(/prefers-reduced-motion/.test(kilde));
+  assert.ok(/js\\\/nyttaar\\\.js/.test(fs.readFileSync(new URL('../auth.js', import.meta.url), 'utf8')), 'åpen for innloggingssiden');
+});
+
 test('Kommune-varmekart: hogst og tynning fordeles som m³/km² og summen bevares', async () => {
   const V = await import('../js/kommune-varmekart.js');
   const hogst = [{ senter: [11.0, 60.1], volumDaa: 30, areal: 20 }, { senter: [11.2, 60.2], volumDaa: 20, areal: 10 }];

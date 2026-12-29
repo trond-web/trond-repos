@@ -2,6 +2,10 @@
 
 Nyeste først. Vises også i appen under «Hva er nytt».
 
+## 2.111.0 – 🎆 Godt nytt år fra SkogIQ.ai (2026-12-29)
+
+*Nytt.* Fram til 1. januar kl. 23 er SkogIQ.ai pyntet til nyttår: glitterranke langs toppen, diskret fyrverkeri (mer rundt midnatt) og en hilsen med nedtelling til midnatt på nyttårsaften. Fyrverkeriet kan slås av og vises ikke hvis du har valgt redusert bevegelse. Pynten forsvinner av seg selv.
+
 ## 2.110.0 – ✏️ Tegn tiltak på en del av bestandet (2026-12-26)
 
 *Nytt.* I tiltaksbøtta kan du nå trykke «Tegn tiltaksflate», velge type og år og tegne området i kartet. Flaten kan gå over flere bestand, og hvert bestand får sin del. Har bestandet allerede et planlagt tiltak av samme type innen to år, får det den nye flaten; ellers lages et nytt tiltak. Du ser hva som endres før det lagres. Med ✎ ved et tiltak i bøtta tegner eller endrer du flaten til det tiltaket. Areal, volum, netto og kostnad regnes av flaten, og bestand med bare delflater får svak farge i kartet, så flaten synes. Virker også i SkogIQ Felt.
