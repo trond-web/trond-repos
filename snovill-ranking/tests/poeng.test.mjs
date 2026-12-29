@@ -611,3 +611,20 @@ test("resultatinfo: fakta, vær og saker i media", async () => {
   assert.equal(saker[0].kilde, "Østlendingen");
 
 });
+
+test("korte distanser (10–19 km) bare fra turrenn", async () => {
+  const { erKortTurrenn } = await import("../innsamling/kilder/eq.mjs");
+  const e = (etappeNavn) => ({ etappeNavn, km: 15 });
+  assert.equal(erKortTurrenn({ navn: "Bessemerloppet 2026", niva: "All" }, e("Bessemerloppet 15 km"), false), true);
+  assert.equal(erKortTurrenn({ navn: "Hafjell Ski Marathon", niva: "Ingen" }, e("Trim 13 km"), true), true);
+  assert.equal(erKortTurrenn({ navn: "Hølondrennet 2026", niva: "Ingen" }, e("15 km"), true), true);
+  assert.equal(erKortTurrenn({ navn: "Kleivanerennet 2026", niva: "Ingen" }, e("10 km"), false), false);
+  assert.equal(erKortTurrenn({ navn: "Nordlandscup 1 2025", niva: "Ingen" }, e("10km"), false), false);
+  assert.equal(erKortTurrenn({ navn: "Natrudstilrennene dag 1", niva: "Kretsrenn" }, e("10 km"), true), false);
+  assert.equal(erKortTurrenn({ navn: "Montebellorennet 2026", niva: "Ingen" }, e("Montebellorennet 14km 12-16år"), true), false);
+});
+
+test("distansevekt for korte renn", async () => {
+  const { REGLER } = await import("../innsamling/poeng.mjs");
+  assert.deepEqual(REGLER.distanse.at(-1), [10, 0.6]);
+});
