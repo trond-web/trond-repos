@@ -487,7 +487,9 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   // Grunnlaget for formpoengene: hentes fra sesongrankingene når noen trykker på en løper
   var gd = JSON.parse(document.getElementById("grunnlagdata").textContent);
   var lager = {};
-  var hentRanking = function (s) { return lager[s] || (lager[s] = fetch("../../data/ranking-" + s + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })); };
+  var hentFil = function (f) { return fetch("../../data/" + f).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+  // Den løpende rankingen har fjorårets renn med; grunnlaget bruker ren sesong (egen fil)
+  var hentRanking = function (s) { return lager[s] || (lager[s] = hentFil("ranking-" + s + ".json").then(function (d) { return d.periode && d.periode.rullerende ? hentFil("ranking-" + s + "-sesong.json") : d; })); };
   function visGrunnlag(r) {
     var dlg = $("grunnlag");
     $("grunnlag-tittel").innerHTML = "<h2>" + esc(r[0]) + logo(r[5]) + '</h2><div class="liten">' + esc([r[1], r[2], r[7] ? "født " + r[7] : null].filter(Boolean).join(" · ")) + "</div>";

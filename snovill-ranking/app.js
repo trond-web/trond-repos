@@ -572,6 +572,17 @@ function faktaHtml(fakta) {
 
 // ---------- Grunnlaget for formpoeng og seeding ----------
 
+// Ren sesong (uten fjorårets renn) for formpoeng-grunnlaget. Den løpende rankingen har egen fil for det.
+const sesongLager = new Map();
+function sesongRanking(sesong) {
+  if (!sesongLager.has(sesong))
+    sesongLager.set(
+      sesong,
+      rankingFor(sesong).then((r) => (r?.periode?.rullerende ? hentJson(`data/ranking-${sesong}-sesong.json`) : r)),
+    );
+  return sesongLager.get(sesong);
+}
+
 const rankingLager = new Map();
 async function rankingFor(sesong) {
   if (tilstand.sesong === sesong && tilstand.data) return tilstand.data;
@@ -590,7 +601,7 @@ async function visGrunnlag(kj, idx, tilbake) {
   $("#detalj-innhold").innerHTML = `${tilbakeKnapp}<p class="hint">Henter resultatene …</p>`;
   apneDetalj();
   try {
-    const sesonger = await Promise.all(d.sesonger.map(async (s) => ({ ...s, data: await rankingFor(s.sesong) })));
+    const sesonger = await Promise.all(d.sesonger.map(async (s) => ({ ...s, data: await sesongRanking(s.sesong) })));
     const rank = d.sesonger.map((_, si) => p[7 + si * 2] ?? null);
     const g = beregnGrunnlag(sesonger, kj, rank, { fjorVekt: d.regler.fjorVekt, beste: d.regler.beste, fis: d.fis?.[kj]?.[idx] ?? null, fisVekt: d.regler.fisVekt ?? 0.7, fisListe: d.fisListe?.navn ?? null });
     $("#detalj-innhold").innerHTML = `${tilbakeKnapp}
