@@ -235,6 +235,14 @@ function klubbLikhet(a, b) {
   return B.filter((t) => A.has(t)).length;
 }
 
+// Klubbnavn som deler et særegent ord (ikke «IL», «Team», «Ski» o.l.)
+const KLUBBORD = new Set(["team", "ski", "skiklubb", "skilag", "idrettslag", "idrettsforening", "idrottsforening", "idrottsklubb", "klubb", "club", "langlop", "langlopp", "skiteam", "the", "for", "and", "och", "og", "tif", "bil", "sport", "sports", "ultra", "endurance", "racing", "nordic", "ndash", "mdash", "amp"]);
+function egenKlubbLikhet(a, b) {
+  const ord = (x) => navnTokens(x).filter((t) => t.length >= 3 && !KLUBBORD.has(t));
+  const A = new Set(ord(a));
+  return ord(b).some((t) => A.has(t));
+}
+
 // rader: [{ navn, klubb, aar, eq, fis, nif, ... }] for ett kjønn. Returnerer person-indeks per rad.
 export function kobleLopere(rader) {
   const uf = new Unionfinn(rader.length);
@@ -324,6 +332,51 @@ export function kobleLopere(rader) {
       const rot = [...rotter][0];
       for (const i of medForbokstav.get(nokkel)) uf.slaSammen(rot, i);
     }
+  }
+  // 4) Ett navneledd mangler: "Lars Halvor Stokstad" og "Lars Halvor Stokstad Oserud" i samme klubb er samme person.
+  //    Det korte navnet må ha minst tre ledd, klubben må være lik, fødselsårene kan ikke være ulike,
+  //    og det må finnes nøyaktig én person med det lange navnet som passer.
+  const medEttLeddTil = new Map();
+  rader.forEach((r, i) => {
+    const t = navnTokens(r.navn);
+    if (t.length < 4 || t.some((x) => x.length === 1)) return;
+    t.forEach((_, j) => {
+      const nokkel = t.filter((_, k) => k !== j).sort().join(" ");
+      if (!medEttLeddTil.has(nokkel)) medEttLeddTil.set(nokkel, []);
+      medEttLeddTil.get(nokkel).push(i);
+    });
+  });
+  if (medEttLeddTil.size) {
+    const rotAar = new Map();
+    const rotKlubber = new Map();
+    rader.forEach((r, i) => {
+      const rot = uf.finn(i);
+      if (r.aar) rotAar.set(rot, (rotAar.get(rot) ?? new Set()).add(r.aar));
+      if (r.klubb) rotKlubber.set(rot, (rotKlubber.get(rot) ?? []).concat(r.klubb));
+    });
+    const koblinger = [];
+    rader.forEach((r, i) => {
+      const t = navnTokens(r.navn);
+      if (t.length < 3 || t.some((x) => x.length === 1)) return;
+      const lange = medEttLeddTil.get([...t].sort().join(" "));
+      if (!lange) return;
+      const kort = uf.finn(i);
+      const kortAar = rotAar.get(kort) ?? new Set();
+      const kortKlubber = rotKlubber.get(kort) ?? [];
+      const passer = new Set();
+      for (const j of lange) {
+        const rot = uf.finn(j);
+        if (rot === kort) continue;
+        const aar = rotAar.get(rot) ?? new Set();
+        if (kortAar.size && aar.size && ![...kortAar].some((x) => aar.has(x))) continue;
+        const klubber = rotKlubber.get(rot) ?? [];
+        if (!kortKlubber.some((a) => klubber.some((b) => egenKlubbLikhet(a, b)))) continue;
+        passer.add(rot);
+      }
+      if (passer.size === 1) koblinger.push([kort, [...passer][0]]);
+    });
+    if (process.env.LOGG_KOBLINGER) for (const [a, b] of koblinger) console.log("[kobling]", rader[a].navn, "|", rader[a].klubb, "<->", rader[b].navn, "|", rader[b].klubb);
+    for (const [a, b] of koblinger) uf.slaSammen(a, b);
   }
   return rader.map((_, i) => uf.finn(i));
 }

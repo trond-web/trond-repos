@@ -652,3 +652,24 @@ test("prognose lagres bare før start, sortert på formpoeng", async () => {
   assert.deepEqual(p.M.map((x) => x[0]), ["B", "A"]);
   assert.equal(lagPrognose({ ...l, pameldte: { M: [2], K: [] } }, kommende, new Date()), null);
 });
+
+test("navn der ett ledd mangler kobles når klubben er lik", async () => {
+  const { kobleLopere } = await import("../innsamling/poeng.mjs");
+  const p = kobleLopere([
+    { navn: "Lars Halvor Stokstad Oserud", klubb: "Borgen I L", aar: 1986 },
+    { navn: "Lars Halvor Stokstad", klubb: "Borgen IL", aar: null },
+    { navn: "Anne Lise Holm", klubb: "Nittedal IL", aar: null }, // annen klubb enn det lange navnet: kobles ikke
+    { navn: "Kari Nordmann Hansen", klubb: "Team Aker", aar: 1990 },
+    { navn: "Kari Nordmann", klubb: "Team Aker", aar: null }, // bare to ledd: kobles ikke
+    { navn: "Per Olav Berg", klubb: "Team Ski", aar: null },
+    { navn: "Per Olav Berg Lund", klubb: "Team Ski", aar: null }, // bare generiske klubbord: kobles ikke
+    { navn: "Ola Nils Dahl", klubb: "Lyn Ski", aar: 1970 },
+    { navn: "Ola Nils Dahl Moe", klubb: "Lyn Ski", aar: 1985 }, // ulikt fødselsår: kobles ikke
+    { navn: "Anne Lise Holm Berg", klubb: "Borgen IL", aar: 1980 },
+  ]);
+  assert.equal(p[0], p[1]);
+  assert.notEqual(p[2], p[9]);
+  assert.notEqual(p[3], p[4]);
+  assert.notEqual(p[5], p[6]);
+  assert.notEqual(p[7], p[8]);
+});
