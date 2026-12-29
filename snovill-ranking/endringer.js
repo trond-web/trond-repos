@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.2.1",
+    dato: "2026-12-29",
+    tittel: "Rettelse",
+    endringer: ["Løpervinduet på delingssidene fyller skjermen på mobil, så toppen ikke havner bak adresselinjen. Tilbake lukker vinduet"],
+  },
+  {
     versjon: "3.2.0",
     dato: "2026-12-29",
     tittel: "Formtrend på delingssidene",
