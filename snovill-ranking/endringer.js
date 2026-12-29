@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.1.0",
+    dato: "2026-12-29",
+    tittel: "Formtrend på løperkortet",
+    endringer: [
+      "Løperkortet viser en kurve med løpspoengene per renn over tid, med snitt av tre og tre renn",
+      "Kort vurdering av formen: stigende, jevn eller fallende, ut fra de siste tre rennene mot rennene før",
+    ],
+  },
+  {
     versjon: "3.0.4",
     dato: "2026-12-29",
     tittel: "Rettelse i formpoeng-grunnlaget",
