@@ -332,6 +332,16 @@ dialog#grunnlag::backdrop { background: rgba(10, 20, 35, 0.55); }
 .dialoghode { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 16px 18px 8px; position: sticky; top: 0; background: var(--bg); }
 .dialoghode h2 { margin: 0; font-size: 20px; }
 #grunnlag-innhold { padding: 0 18px 18px; }
+dialog#grunnlag { overscroll-behavior: contain; }
+.dialoghode { z-index: 1; border-bottom: 1px solid var(--linje); margin-bottom: 12px; }
+html.dialog-apen { overflow: hidden; }
+#grunnlag-lukk:focus:not(:focus-visible) { outline: none; }
+/* Mobil: fullskjerm, med plass til statuslinjen og adresselinjen, så toppen ikke havner bak dem */
+@media (max-width: 640px) {
+  dialog#grunnlag { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; box-shadow: none; }
+  .dialoghode { padding: calc(12px + env(safe-area-inset-top)) 14px 10px; }
+  #grunnlag-innhold { padding: 0 12px calc(24px + env(safe-area-inset-bottom)); }
+}
 .grunnlag { width: 100%; border-collapse: collapse; background: var(--flate); border-radius: 12px; overflow: hidden; }
 .grunnlag th, .grunnlag td { padding: 7px 8px; border-bottom: 1px solid var(--linje); text-align: left; }
 .grunnlag th.tall, .grunnlag td.tall { text-align: right; white-space: nowrap; }
@@ -513,7 +523,13 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     var dlg = $("grunnlag");
     $("grunnlag-tittel").innerHTML = "<h2>" + esc(r[0]) + logo(r[5]) + '</h2><div class="liten">' + esc([r[1], r[2], r[7] ? "født " + r[7] : null].filter(Boolean).join(" · ")) + "</div>";
     $("grunnlag-innhold").innerHTML = '<p class="hint">Henter resultatene …</p>';
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    if (!dlg.open) {
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+      document.documentElement.classList.add("dialog-apen");
+      dlg.scrollTop = 0;
+      // Tilbake-knappen/-sveipen på mobil lukker dialogen i stedet for å forlate siden
+      history.pushState({ grunnlag: true }, "");
+    }
     Promise.all(gd.sesonger.map(function (s) { return hentRanking(s.sesong).then(function (data) { return { sesong: s.sesong, navn: s.navn, data: data }; }); }))
       .then(function (sesonger) { $("grunnlag-innhold").innerHTML = grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], Object.assign({}, gd.regler, { fis: r[8] || null })), esc, fmt); })
       .catch(function () { $("grunnlag-innhold").innerHTML = '<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>'; });
@@ -521,6 +537,11 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   $("liste").addEventListener("click", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr) visGrunnlag(data[kj][Number(tr.dataset.i)]); });
   $("liste").addEventListener("keydown", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); visGrunnlag(data[kj][Number(tr.dataset.i)]); } });
   $("grunnlag-lukk").addEventListener("click", function () { $("grunnlag").close(); });
+  $("grunnlag").addEventListener("close", function () {
+    document.documentElement.classList.remove("dialog-apen");
+    if (history.state && history.state.grunnlag) history.back();
+  });
+  window.addEventListener("popstate", function () { var d = $("grunnlag"); if (d.open) d.close(); });
   $("grunnlag").addEventListener("click", function (e) { if (e.target === this) this.close(); });
   if (!data.M.length && data.K.length) document.querySelector('.bryter [data-kj="K"]').click();
   $("statisk").hidden = true;
