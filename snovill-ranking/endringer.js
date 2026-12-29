@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.3.3",
+    dato: "2026-12-29",
+    tittel: "Rettelse",
+    endringer: ["Grunnlaget for formpoeng i påmeldingslistene: formkurven og forklaringen står over tabellen, ikke inne i tabellrammen"],
+  },
+  {
     versjon: "3.3.2",
     dato: "2026-12-29",
     tittel: "Færre feil sammenslåtte løpere",
