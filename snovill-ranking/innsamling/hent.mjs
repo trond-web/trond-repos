@@ -166,11 +166,24 @@ async function samleSesong(sesong) {
   for (const f of feilet.slice(0, 30)) logg(`  feil: ${f}`);
 }
 
-async function lagSesongRanking(sesong) {
+// Lagrede løp i en sesong. EQ-løp som ikke lenger er valgt for arrangementet sitt (f.eks. når reglene for
+// korte distanser er endret), hoppes over. Filene ligger igjen, og repoets kopi legges tilbake ved hver kjøring.
+async function lesSesongLop(sesong) {
   const mappe = path.join(DATA, "lop", sesong);
   if (!existsSync(mappe)) return null;
+  const indeks = await lesJson(path.join(mappe, "_indeks.json"), {});
   const filer = (await readdir(mappe)).filter((f) => f.endsWith(".json") && !f.startsWith("_"));
   const lop = (await Promise.all(filer.map((f) => lesJson(path.join(mappe, f))))).filter(Boolean);
+  return lop.filter((l) => {
+    if (l.kilde !== "eq") return true;
+    const kjent = indeks[l.id.split("-").slice(0, 2).join("-")];
+    return !kjent?.lop || kjent.lop.includes(l.id);
+  });
+}
+
+async function lagSesongRanking(sesong) {
+  const lop = await lesSesongLop(sesong);
+  if (!lop) return null;
   for (const l of lop) if (l.status) lagretStatus.set(l.id, { status: l.status });
   const ranking = lagRanking(lop, { sesong, sesongNavn: sesongNavn(sesong), oppdatert: new Date().toISOString() });
   await skrivJson(path.join(UT, `ranking-${sesong}.json`), ranking);
@@ -482,12 +495,8 @@ let rullerende = null;
   const fra = new Date(Date.parse(I_DAG) - 365 * 86_400_000).toISOString().slice(0, 10);
   const alle = [];
   if (existsSync(path.join(DATA, "lop"))) {
-    for (const s of await readdir(path.join(DATA, "lop"))) {
-      const mappe = path.join(DATA, "lop", s);
-      for (const f of (await readdir(mappe)).filter((f) => f.endsWith(".json") && !f.startsWith("_"))) {
-        const l = await lesJson(path.join(mappe, f));
-        if (l?.dato > fra && l.dato <= I_DAG) alle.push(l);
-      }
+    for (const s of (await readdir(path.join(DATA, "lop"))).filter((s) => /^\d{4}-\d{2}$/.test(s))) {
+      for (const l of (await lesSesongLop(s)) ?? []) if (l.dato > fra && l.dato <= I_DAG) alle.push(l);
     }
   }
   if (rankinger.has(naa) && alle.length) {
