@@ -41,6 +41,8 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = 
   rader.forEach((r) => (r.teller = !!r.teller));
   const tellende = rader.filter((r) => r.teller);
   const sum = tellende.length ? Math.round((tellende.reduce((s, r) => s + (r.fis ? r.vektet : r.poeng * r.vekt), 0) / tellende.length) * 10) / 10 : 0;
+  // Vises nyeste først (FIS-raden sist); hvilke som teller er avgjort over
+  rader.sort((a, b) => (a.fis ? 1 : 0) - (b.fis ? 1 : 0) || b.dato.localeCompare(a.dato));
   return { rader, sum, beste, fjorVekt };
 }
 

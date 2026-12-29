@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.0.4",
+    dato: "2026-12-29",
+    tittel: "Rettelse i formpoeng-grunnlaget",
+    endringer: [
+      "Grunnlaget for formpoeng viste fjorårets renn to ganger (både i år og i fjor). Rettet",
+      "Resultatene i grunnlaget er sortert på dato, nyeste først",
+    ],
+  },
+  {
     versjon: "3.0.3",
     dato: "2026-12-29",
     tittel: "Rettelse",

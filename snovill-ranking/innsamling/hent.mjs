@@ -503,6 +503,8 @@ let rullerende = null;
     rullerende = lagRanking(alle, { sesong: naa, sesongNavn: sesongNavn(naa), oppdatert: new Date().toISOString() });
     rullerende.periode = { fra, til: I_DAG, rullerende: true };
     await skrivJson(path.join(UT, `ranking-${naa}.json`), rullerende);
+    // Ren sesong (uten fjorårets renn) til grunnlaget for formpoeng: plasseringene i kommende.json peker hit
+    await skrivJson(path.join(UT, `ranking-${naa}-sesong.json`), rankinger.get(naa));
     const o = oversikt.find((x) => x.sesong === naa);
     if (o) Object.assign(o, { lop: rullerende.lop.length, menn: rullerende.M.length, kvinner: rullerende.K.length, rullerende: true });
     logg(`Løpende ranking (siste 12 måneder fra ${fra}): ${rullerende.lop.length} løp, ${rullerende.M.length} menn og ${rullerende.K.length} kvinner`);
