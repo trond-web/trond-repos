@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.0.3",
+    dato: "2026-12-29",
+    tittel: "Rettelse",
+    endringer: ["Vanlige langrenn som var hentet før reglene ble strammet inn, lå fortsatt i rankingen. De er nå tatt ut"],
+  },
+  {
     versjon: "3.0.2",
     dato: "2026-12-29",
     tittel: "Uten vanlige langrenn",
