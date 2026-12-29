@@ -343,12 +343,117 @@ function mediaListeHtml(media) {
     .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet.</p></section>`;
 }
 
+// ---------- Prognose mot resultat ----------
+// data/prognoser.json: renn der rankingen før start er lagret; data/prognoser/<id>.json: de påmeldte sortert på formpoeng
+
+const prognoseLager = { oversikt: null, filer: new Map() };
+const normNavn = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+async function prognoseFor(l) {
+  prognoseLager.oversikt ??= hentJson("data/prognoser.json").catch(() => ({ prognoser: [] }));
+  const oversikt = await prognoseLager.oversikt;
+  const rennNavn = (s) => normNavn(s).replace(/\b(19|20)\d\d\b/g, "").trim();
+  const treff =
+    oversikt.prognoser.find((p) => p.id === l.id) ??
+    oversikt.prognoser.find((p) => p.dato === l.dato && p.km === l.km && (rennNavn(p.navn) === rennNavn(l.navn) || rennNavn(p.navn).split(" ")[0] === rennNavn(l.navn).split(" ")[0]));
+  if (!treff) return null;
+  if (!prognoseLager.filer.has(treff.id)) prognoseLager.filer.set(treff.id, hentJson(`data/prognoser/${encodeURIComponent(treff.id)}.json`).catch(() => null));
+  return prognoseLager.filer.get(treff.id);
+}
+
+// Sammenligner prognosen med resultatlisten ([nr, person, resultat] sortert på plass).
+// Plassene regnes om blant løperne som er med i begge, så urangerte løpere i resultatet ikke teller.
+function sammenlignPrognose(prognose, liste) {
+  const nokkel = (navn, fodt) => `${normNavn(navn)}|${fodt ?? ""}`;
+  const medFodt = new Map(), utenFodt = new Map();
+  prognose.forEach((p, i) => {
+    medFodt.set(nokkel(p[0], p[2]), i);
+    const k = normNavn(p[0]);
+    utenFodt.set(k, utenFodt.has(k) ? -1 : i); // -1: navnet er ikke entydig
+  });
+  const brukt = new Set();
+  const med = [];
+  for (const [nr, p, r] of liste) {
+    let i = medFodt.get(nokkel(p[0], p[3]));
+    if (i === undefined) i = utenFodt.get(normNavn(p[0]));
+    if (i === undefined || i < 0 || brukt.has(i)) continue;
+    brukt.add(i);
+    med.push({ nr, p, r, forventet: i + 1 });
+  }
+  if (med.length < 3) return null;
+  const etterForventet = [...med].sort((a, b) => a.forventet - b.forventet);
+  etterForventet.forEach((x, i) => (x.fRel = i + 1));
+  med.forEach((x, i) => {
+    x.rel = i + 1;
+    x.diff = x.fRel - x.rel; // positivt = bedre enn ventet
+  });
+  const n = med.length;
+  const topp = (k) => etterForventet.slice(0, k).filter((x) => x.rel <= k).length;
+  const sumD2 = med.reduce((s, x) => s + x.diff ** 2, 0);
+  return {
+    med,
+    etterForventet,
+    n,
+    antallPrognose: prognose.length,
+    pall: Math.min(3, n) ? topp(Math.min(3, n)) : 0,
+    topp10: topp(Math.min(10, n)),
+    topp10Av: Math.min(10, n),
+    avvik: med.reduce((s, x) => s + Math.abs(x.diff), 0) / n,
+    rho: n > 1 ? 1 - (6 * sumD2) / (n * (n * n - 1)) : 0,
+    favoritt: { navn: prognose[0][0], plass: med.find((x) => x.forventet === 1)?.r[1] ?? null },
+    uteAvTopp10: prognose.slice(0, 10).filter((_, i) => !brukt.has(i)).length,
+  };
+}
+
+function prognoseHtml(prognose, s, kjonn) {
+  const pst = (x) => `${Math.round(x * 100)} %`;
+  const vurdering = s.rho >= 0.8 ? "svært god" : s.rho >= 0.6 ? "god" : s.rho >= 0.4 ? "middels" : "svak";
+  const lagret = new Date(prognose.lagret);
+  const lagretTekst = `${dato(lagret.toISOString().slice(0, 10))} kl. ${lagret.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" })}`;
+  const navnCelle = (x) => `<div class="navn"><span class="nt">${esc(x.p[0])}</span>${laglogo(rankingLag(kjonn, x.nr))}</div><div class="liten-tekst nt">${esc([x.p[1], x.p[2]].filter(Boolean).join(" · "))}</div>`;
+  const diffTekst = (d) => (d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik">=</span>`);
+  const liste = (rader) =>
+    rader.length
+      ? `<ul class="pg-liste">${rader.map((x) => `<li class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}"><span class="pg-navn">${esc(x.p[0])}</span><span class="pg-detalj">ventet ${x.fRel}. · ble ${x.rel}.</span>${diffTekst(x.diff)}</li>`).join("")}</ul>`
+      : `<p class="hint">Ingen.</p>`;
+  const opp = [...s.med].filter((x) => x.diff > 0).sort((a, b) => b.diff - a.diff || a.rel - b.rel).slice(0, 5);
+  const ned = [...s.med].filter((x) => x.diff < 0).sort((a, b) => a.diff - b.diff || a.fRel - b.fRel).slice(0, 5);
+  const fav = s.favoritt.plass ? `ble nr. ${s.favoritt.plass}` : "fullførte ikke";
+  const tabell = s.etterForventet
+    .slice(0, 300)
+    .map((x) => `<tr class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}"><td class="tall">${x.fRel}.</td><td>${navnCelle(x)}</td><td class="tall">${x.rel}.${x.r[1] !== x.rel ? `<span class="liten-tekst pg-plass">${x.r[1]}. totalt</span>` : ""}</td><td class="tall">${diffTekst(x.diff)}</td></tr>`)
+    .join("");
+  return `<section class="prognose" aria-label="Ranking mot resultat">
+    <h3>🔮 Ranking mot resultat</h3>
+    <p class="hint">Rankingen før start (påmeldte sortert på formpoeng, lagret ${esc(lagretTekst)}) mot hvordan det gikk. ${heltall.format(s.n)} av ${heltall.format(s.antallPrognose)} rangerte ${kjonn === "M" ? "menn" : "kvinner"} fullførte; plassene er regnet blant dem.${prognose.antatt ? " Startlisten var antatt (lagenes løpere)." : ""}</p>
+    <div class="nokkeltall pg-tall">
+      <div><span class="nk-tall">${s.pall} av ${Math.min(3, s.n)}</span><span class="nk-tekst">på pallen</span><span class="nk-detalj">tippet riktig</span></div>
+      <div><span class="nk-tall">${s.topp10} av ${s.topp10Av}</span><span class="nk-tekst">i topp ${s.topp10Av}</span><span class="nk-detalj">tippet riktig</span></div>
+      <div><span class="nk-tall">${tallFormat.format(Math.round(s.avvik * 10) / 10)}</span><span class="nk-tekst">plasser i snitt</span><span class="nk-detalj">fra prognosen</span></div>
+      <div><span class="nk-tall">${pst(Math.max(0, s.rho))}</span><span class="nk-tekst">treffsikkerhet</span><span class="nk-detalj">${vurdering} (rangkorrelasjon)</span></div>
+    </div>
+    <p class="pg-favoritt">Favoritten <b>${esc(s.favoritt.navn)}</b> ${fav}.${s.uteAvTopp10 ? ` ${s.uteAvTopp10} av de 10 høyest rangerte fullførte ikke.` : ""}</p>
+    <div class="pg-to">
+      <div><h4>Bedre enn ventet</h4>${liste(opp)}</div>
+      <div><h4>Under forventning</h4>${liste(ned)}</div>
+    </div>
+    <details class="pg-hele"><summary>Hele prognosen mot resultatet</summary>
+      <div class="tabellramme"><table class="tabell pg-tabell">
+        <thead><tr><th class="tall">Ventet</th><th>Løper</th><th class="tall">Ble</th><th class="tall">±</th></tr></thead>
+        <tbody>${tabell}</tbody>
+      </table></div>
+    </details>
+  </section>`;
+}
+
 async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   const l = tilstand.data.lop[i];
   const liste = lopIndeks()[kjonn][i];
   const vekt = l.vekt[kjonn];
   const forrige = tilstand.sesong.replace(/^(\d{4})-(\d{2})$/, (_, a, b) => `${Number(a) - 1}-${String(Number(b) - 1).padStart(2, "0")}`);
   const info = (await lopinfoFor(tilstand.sesong))[l.id] ?? (l.dato < `${tilstand.sesong.slice(0, 4)}-07-01` ? (await lopinfoFor(forrige))[l.id] : null) ?? {};
+  const prognose = await prognoseFor(l);
+  const sammenligning = prognose?.[kjonn]?.length ? sammenlignPrognose(prognose[kjonn], liste) : null;
   $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${esc([`${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""}`, l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
   const plassCelle = (p) => (MEDALJE[p] ? `<span class="medalje" role="img" aria-label="${MEDALJE_NAVN[p]}, ${p}. plass">${MEDALJE[p]}</span>` : `${p}.`);
   const rader = liste
@@ -406,6 +511,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     </div>
     ${pallHtml}
     ${tallHtml}
+    ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn) : ""}
     ${merHtml}
     <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3><div class="tabellramme"><table class="tabell resultattabell">
@@ -1126,7 +1232,7 @@ $("#detalj").addEventListener(
 $("#detalj").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) e.currentTarget.close();
   // Ny visning i samme vindu: husk den gamle, så «Tilbake» kan vise den igjen
-  if (e.target.closest("tr[data-lop], tr[data-nr], .pall-kort[data-nr], [data-kdetalj], tr[data-kperson]") && !e.target.closest("[data-lopkjonn], .kjonn, a")) lagreDetaljVisning();
+  if (e.target.closest("tr[data-lop], tr[data-nr], li[data-nr], .pall-kort[data-nr], [data-kdetalj], tr[data-kperson]") && !e.target.closest("[data-lopkjonn], .kjonn, a")) lagreDetaljVisning();
   if (e.target.id === "seed-kjor") return kjorSeeding();
   if (e.target.id === "seed-csv") return lastNedSeeding();
   const tilbakeKnapp = e.target.closest("[data-tilbake]");
@@ -1139,7 +1245,7 @@ $("#detalj").addEventListener("click", (e) => {
   if (kjonnKnapp) return visLopDetalj(Number(kjonnKnapp.dataset.lop), kjonnKnapp.dataset.lopkjonn);
   const lopRad = e.target.closest("tr[data-lop]");
   if (lopRad) return visLopDetalj(Number(lopRad.dataset.lop));
-  const loperRad = e.target.closest("tr[data-nr], .pall-kort[data-nr]");
+  const loperRad = e.target.closest("tr[data-nr], li[data-nr], .pall-kort[data-nr]");
   if (loperRad) {
     if (loperRad.dataset.kjonn && loperRad.dataset.kjonn !== tilstand.kjonn) settKjonn(loperRad.dataset.kjonn);
     visLoper(Number(loperRad.dataset.nr));

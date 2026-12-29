@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.3.0",
+    dato: "2026-12-29",
+    tittel: "Ranking mot resultat",
+    endringer: [
+      "Rankingen for hvert renn (de påmeldte sortert på formpoeng) lagres før start og låses når rennet starter",
+      "Etter rennet viser resultatsiden prognosen mot resultatet: treff på pallen og i topp 10, snittavvik, treffsikkerhet, hvordan det gikk med favoritten, og hvem som gjorde det bedre eller dårligere enn ventet",
+      "Gjelder fra og med Romjulsrennet 30. desember 2026",
+    ],
+  },
+  {
     versjon: "3.2.1",
     dato: "2026-12-29",
     tittel: "Rettelse",

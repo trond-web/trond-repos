@@ -24,6 +24,7 @@ import { leggTilOmtale } from "./omtale.mjs";
 import { leggTilLoype, lastNedLoypebilder } from "./loypekart.mjs";
 import { leggTilSmoring } from "./smoring.mjs";
 import { lagResultatinfo } from "./resultatinfo.mjs";
+import { forStart, lagPrognose } from "./prognose.mjs";
 import { sjekkKilder, blokkerteDomener, erBlokkert } from "./sikkerhet.mjs";
 import * as eq from "./kilder/eq.mjs";
 import * as birken from "./kilder/birken.mjs";
@@ -433,6 +434,18 @@ async function lagKommendeRenn() {
   await skrivJson(path.join(UT, "kommende.json"), ut);
   kommendeUt = ut;
 
+  // Prognoser: rankingen for rennet slik den er før start lagres (og låses ved start) for sammenligning med resultatet
+  const naaTid = new Date();
+  let nyePrognoser = 0;
+  for (const l of ut.lop) {
+    if (!forStart(l, naaTid, I_DAG)) continue;
+    const prognose = lagPrognose(l, ut, naaTid);
+    if (!prognose) continue;
+    await skrivJson(path.join(DATA, "prognoser", `${l.id}.json`), prognose);
+    nyePrognoser++;
+  }
+  if (nyePrognoser) logg(`Prognoser: ${nyePrognoser} renn lagret før start`);
+
   // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)
   const iaarRanking = rullerende?.sesong === iaar ? rullerende : rankinger.get(iaar);
   if (iaarRanking && fisTilLag.size) {
@@ -560,4 +573,23 @@ await lagKommendeRenn();
   await skrivJson(path.join(UT, "aktuelt.json"), { oppdatert: new Date().toISOString(), iDag: I_DAG, neste, siste });
   logg(`Forsiden: ${neste.length} renn neste uke, ${siste.length} resultater siste to uker`);
 }
+// Prognosene publiseres (de siste 13 månedene) med en oversikt appen slår opp i
+try {
+  const mappe = path.join(DATA, "prognoser");
+  const oversiktP = [];
+  if (existsSync(mappe)) {
+    const fra = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
+    for (const f of (await readdir(mappe)).filter((f) => f.endsWith(".json"))) {
+      const p = await lesJson(path.join(mappe, f));
+      if (!p?.id || p.dato < fra) continue;
+      await skrivJson(path.join(UT, "prognoser", f), p);
+      oversiktP.push({ id: p.id, navn: p.navn, dato: p.dato, km: p.km, lagret: p.lagret, antall: { M: p.M.length, K: p.K.length } });
+    }
+  }
+  oversiktP.sort((a, b) => a.dato.localeCompare(b.dato) || a.navn.localeCompare(b.navn));
+  await skrivJson(path.join(UT, "prognoser.json"), { oppdatert: new Date().toISOString(), prognoser: oversiktP });
+} catch (feil) {
+  logg(`ADVARSEL: prognosene ble ikke publisert: ${feil.message}`);
+}
+
 await skrivJson(path.join(UT, "sesonger.json"), { oppdatert: new Date().toISOString(), sesonger: oversikt.filter((o) => o.lop > 0) });
