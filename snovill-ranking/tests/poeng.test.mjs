@@ -687,3 +687,19 @@ test("like navn i ulike renn samme dag slås ikke sammen", async () => {
   assert.equal(p[1], p[2]);
   assert.equal(p[3], p[4]); // Birken-helgen: samme person kan gå begge
 });
+
+test("live: stilling og hvilke renn som pågår", async () => {
+  const { byggStilling, aktiveRenn } = await import("../innsamling/live.mjs");
+  const rad = (navn, km, tid, mal, status = "TIME") => ({ StatusTekst: status, AkkumulertTid: tid, StasjonsOppsett: { Km: km, Er_stopp: mal, Navn: mal ? "Mål" : `${km} km` }, Deltaker: { Klubbnavn: "IL", Utover: { NavnFormatert: navn, Aar: 1990, Land: { IOC: "NOR" } } } });
+  const s = byggStilling([rad("A", 10, 1_800_000, false), rad("B", 20, 3_600_000, true), rad("C", 10, 1_700_000, false), rad("D", 0, 0, false, "DNF")]);
+  assert.deepEqual(s.rader.map((r) => r[0]), ["B", "C", "A"]); // lengst kommet først, så tid
+  assert.equal(s.iMal, 1);
+  assert.equal(s.underveis, 2);
+  assert.equal(s.status.DNF, 1);
+  const l = { id: "eq-1-2", start: "2026-12-30T12:00", km: 23, tidssone: "Europe/Oslo" };
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T10:40:00Z")).length, 0); // 11:40 lokal: for tidlig
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T10:50:00Z")).length, 1); // 11:50: et kvarter før
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T13:00:00Z")).length, 1); // 14:00: underveis
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T15:00:00Z")).length, 0); // 16:00: ferdig
+  assert.equal(aktiveRenn({ lop: [{ ...l, id: "sc-kommende-x" }] }, new Date("2026-12-30T13:00:00Z")).length, 0); // bare EQ
+});

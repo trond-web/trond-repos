@@ -608,3 +608,29 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .nokkeltall.forventet > div { border-color: var(--aksent); }
 .nokkeltall .nk-detalj { display: block; font-size: 13px; color: var(--dempet); }
 .forventet-hint { margin-top: 4px; }
+
+/* Pågår nå (live) */
+.live { margin: 0 0 18px; }
+.live-overskrift { margin: 0 0 8px; font-size: 18px; }
+.live-renn { padding: 14px; border: 2px solid #d93a3a; border-radius: 14px; background: var(--flate); margin-bottom: 12px; min-width: 0; }
+.live-topp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.live-topp h2 { margin: 0; font-size: 18px; flex: 1 1 auto; min-width: 0; }
+.live-merke { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: #d93a3a; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
+.live-prikk { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: live-puls 1.4s ease-in-out infinite; }
+@keyframes live-puls { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .live-prikk { animation: none; } }
+.live-status { margin: 6px 0 10px; color: var(--dempet); }
+.live-renn .kjonn { margin-bottom: 10px; }
+.live-fakta { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.live-fakta li { padding: 8px 10px; border-radius: 10px; background: var(--flate2); overflow-wrap: anywhere; }
+.live-tabell { table-layout: fixed; }
+.live-tabell th:nth-child(1) { width: 2.8em; }
+.live-tabell th:nth-child(3) { width: 6.4em; }
+.live-tabell th:nth-child(4) { width: 3.8em; }
+.live-tabell .nt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-tabell .live-sted { display: block; font-size: 12px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@media (max-width: 640px) {
+  .live-tabell th, .live-tabell td { padding: 7px 5px; }
+  .live-tabell th:nth-child(3) { width: 5.6em; }
+  .live-tabell th:nth-child(4) { width: 3.4em; }
+}

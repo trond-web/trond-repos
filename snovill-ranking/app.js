@@ -343,6 +343,128 @@ function mediaListeHtml(media) {
     .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet.</p></section>`;
 }
 
+// ---------- Pågår nå (live) ----------
+// /live.json på Railway: stillingen fra EQ Timing for renn som pågår, oppdatert hvert minutt, med prognosen.
+// GitHub Pages-utgaven henter den fra Railway.
+
+const LIVE_URL = location.hostname.endsWith("railway.app") || location.hostname === "localhost" ? "live.json" : "https://snovill-ranking-production.up.railway.app/live.json";
+const liveTilstand = { data: null, kjonn: {}, timer: null };
+
+function liveTid(ms) {
+  const s = Math.round(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sek = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sek).padStart(2, "0")}` : `${m}:${String(sek).padStart(2, "0")}`;
+}
+const liveKm = (km) => String(Math.round(km * 10) / 10).replace(".", ",");
+
+// Live-stilling mot prognosen for ett kjønn: plassene regnes blant løperne som er med i begge
+function liveSammenligning(renn, kj) {
+  const rader = renn[kj]?.rader ?? [];
+  const prognose = renn.prognose?.[kj] ?? [];
+  if (!prognose.length || rader.length < 3) return null;
+  const liste = rader.map((r, i) => [null, [r[0], r[1], r[2], r[3]], [0, i + 1]]);
+  const s = sammenlignPrognose(prognose, liste);
+  if (!s) return null;
+  s.perPlass = new Map(s.med.map((x) => [x.r[1], x]));
+  return s;
+}
+
+function liveFakta(renn, kj, s) {
+  const rader = renn[kj]?.rader ?? [];
+  const fakta = [];
+  const leder = rader[0];
+  if (!leder) return fakta;
+  const fart = leder[4] && leder[5] ? leder[4] / (leder[5] / 3_600_000) : null;
+  fakta.push(`🥇 <b>${esc(leder[0])}</b> ${leder[7] ? "har beste tid i mål:" : `leder ved ${liveKm(leder[4])} km:`} ${liveTid(leder[5])}${fart ? ` (${tallFormat.format(Math.round(fart * 10) / 10)} km/t)` : ""}.`);
+  if (s) {
+    const lederX = s.perPlass.get(1);
+    if (lederX && lederX.forventet > 10) fakta.push(`😮 Lederen var rangert som nr. ${lederX.forventet} før start.`);
+    else if (!lederX && renn.prognose?.[kj]?.length) fakta.push(`😮 Lederen var ikke rangert før start.`);
+    const fav = renn.prognose[kj][0];
+    const favX = s.med.find((x) => x.forventet === 1);
+    if (fav && favX?.r[1] !== 1) fakta.push(favX ? `⭐ Favoritten ${esc(fav[0])} ligger ${favX.r[1]}.${rader[favX.r[1] - 1]?.[7] ? " (i mål)" : ""}` : `⭐ Favoritten ${esc(fav[0])} er ikke registrert ved noen passering ennå.`);
+    const klatrer = s.med.filter((x) => x.r[1] <= 20 && x.diff >= 3).sort((a, b) => b.diff - a.diff)[0];
+    if (klatrer) fakta.push(`🚀 <b>${esc(klatrer.p[0])}</b> (rangert ${klatrer.forventet}.) ligger ${klatrer.r[1]}. – ${klatrer.diff} plasser bedre enn ventet.`);
+    if (s.n >= 10) fakta.push(`🎯 ${s.topp10} av de 10 høyest rangerte ligger i topp 10.`);
+  }
+  return fakta.slice(0, 4);
+}
+
+function liveRennHtml(renn) {
+  const kj = liveTilstand.kjonn[renn.id] ?? (renn.M?.rader?.length || !renn.K?.rader?.length ? "M" : "K");
+  const st = renn[kj] ?? { rader: [], iMal: 0, underveis: 0 };
+  const s = liveSammenligning(renn, kj);
+  const tiden = new Date(renn.oppdatert).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
+  const iMal = (renn.M?.iMal ?? 0) + (renn.K?.iMal ?? 0);
+  const underveis = (renn.M?.underveis ?? 0) + (renn.K?.underveis ?? 0);
+  const lederVed = new Map();
+  for (const r of st.rader) if (!lederVed.has(r[4])) lederVed.set(r[4], r[5]);
+  const rader = st.rader
+    .slice(0, 10)
+    .map((r, i) => {
+      const x = s?.perPlass.get(i + 1);
+      const best = lederVed.get(r[4]);
+      const tidTekst = r[5] === best ? liveTid(r[5]) : `+${liveTid(r[5] - best)}`;
+      const diff = x ? (x.diff > 0 ? `<span class="pg-opp">▲ ${x.diff}</span>` : x.diff < 0 ? `<span class="pg-ned">▼ ${-x.diff}</span>` : `<span class="pg-lik">=</span>`) : `<span class="pg-lik" title="Ikke rangert før start">–</span>`;
+      return `<tr><td class="tall">${i + 1}.</td><td><div class="nt"><b>${esc(r[0])}</b></div><div class="liten-tekst nt">${esc([r[1], x ? `rangert ${x.forventet}.` : null].filter(Boolean).join(" · "))}</div></td><td class="tall">${tidTekst}<span class="liten-tekst live-sted">${r[7] ? "i mål" : `${liveKm(r[4])} km`}</span></td><td class="tall">${diff}</td></tr>`;
+    })
+    .join("");
+  const fakta = liveFakta(renn, kj, s);
+  return `<article class="live-renn" data-liveid="${esc(renn.id)}">
+    <div class="live-topp">
+      <span class="live-merke"><span class="live-prikk" aria-hidden="true"></span>LIVE</span>
+      <h2>${esc(renn.navn)}</h2>
+      <span class="liten-tekst">oppdatert ${tiden}</span>
+    </div>
+    <p class="live-status">${heltall.format(iMal)} i mål · ${heltall.format(underveis)} underveis${renn.km ? ` · ${liveKm(renn.km)} km` : ""}</p>
+    <div class="kjonn" role="group" aria-label="Kjønn">
+      <button data-livekj="M" data-liveid="${esc(renn.id)}" class="${kj === "M" ? "aktiv" : ""}">Menn (${heltall.format(renn.M?.rader?.length ?? 0)})</button>
+      <button data-livekj="K" data-liveid="${esc(renn.id)}" class="${kj === "K" ? "aktiv" : ""}">Kvinner (${heltall.format(renn.K?.rader?.length ?? 0)})</button>
+    </div>
+    ${fakta.length ? `<ul class="live-fakta">${fakta.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
+    ${st.rader.length ? `<div class="tabellramme"><table class="tabell live-tabell">
+      <thead><tr><th class="tall">#</th><th>Løper</th><th class="tall">Tid</th><th class="tall" title="Mot rankingen før start">±</th></tr></thead>
+      <tbody>${rader}</tbody></table></div>` : `<p class="hint">Ingen passeringer ennå. Første tider kommer når løperne passerer en målestasjon.</p>`}
+    <p class="hint">Stillingen hentes fra EQ Timing hvert minutt: lengst kommet først, så tid. ± er plasser bedre eller dårligere enn rankingen før start. <a href="${esc(renn.url)}" target="_blank" rel="noopener">Alle live-resultater ›</a></p>
+  </article>`;
+}
+
+function visLive() {
+  const el = $("#live");
+  const renn = liveTilstand.data?.renn ?? [];
+  el.hidden = renn.length === 0;
+  if (!renn.length) return (el.innerHTML = "");
+  el.innerHTML = `<h2 class="live-overskrift">Pågår nå</h2>${renn.map(liveRennHtml).join("")}`;
+}
+
+async function hentLiveData() {
+  clearTimeout(liveTilstand.timer);
+  try {
+    const svar = await fetch(LIVE_URL, { cache: "no-store" });
+    if (svar.ok) {
+      liveTilstand.data = await svar.json();
+      visLive();
+    }
+  } catch {}
+  // Hvert minutt mens siden er synlig (tregere når ingen renn pågår)
+  const aktive = liveTilstand.data?.renn?.length;
+  if (document.visibilityState === "visible") liveTilstand.timer = setTimeout(hentLiveData, aktive ? 60_000 : 5 * 60_000);
+}
+
+function startLive() {
+  hentLiveData();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") hentLiveData();
+    else clearTimeout(liveTilstand.timer);
+  });
+  $("#live").addEventListener("click", (e) => {
+    const knapp = e.target.closest("[data-livekj]");
+    if (!knapp) return;
+    liveTilstand.kjonn[knapp.dataset.liveid] = knapp.dataset.livekj;
+    visLive();
+  });
+}
+
 // ---------- Prognose mot resultat ----------
 // data/prognoser.json: renn der rankingen før start er lagret; data/prognoser/<id>.json: de påmeldte sortert på formpoeng
 
@@ -1672,5 +1794,6 @@ visNettstatus();
 start();
 visFunFacts();
 visAktuelt();
+startLive();
 visVersjon();
 visBesok();
