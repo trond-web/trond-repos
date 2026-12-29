@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.2.0",
+    dato: "2026-12-29",
+    tittel: "Formtrend på delingssidene",
+    endringer: ["Formtrenden vises også når man trykker på en løper på delingssidene og i påmeldingslistene til kommende renn"],
+  },
+  {
     versjon: "3.1.0",
     dato: "2026-12-29",
     tittel: "Formtrend på løperkortet",

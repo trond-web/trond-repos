@@ -46,6 +46,61 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = 
   return { rader, sum, beste, fjorVekt };
 }
 
+// Formtrend: løpspoengene i tidsrekkefølge som en liten kurve, med glidende snitt av tre renn og
+// en kort tekst som sammenligner de siste tre rennene med de før.
+// resultater: [{ dato: "2026-01-31", navn, poeng }]; esc: escape-funksjon, tall: formatering av desimaltall.
+// Brukes på løperkortet, i grunnlaget for formpoeng og på delingssidene.
+function formTrendHtml(resultater, esc, tall) {
+  const pkt = resultater
+    .filter((x) => x.dato)
+    .sort((a, b) => a.dato.localeCompare(b.dato));
+  if (pkt.length < 2) return "";
+  const B = 320, H = 120, ML = 30, MR = 8, MT = 10, MB = 22;
+  const min = Math.max(0, Math.floor(Math.min(...pkt.map((x) => x.poeng)) / 10) * 10);
+  const maks = Math.ceil(Math.max(...pkt.map((x) => x.poeng)) / 10) * 10 || 10;
+  // Hvert renn får lik plass (lange opphold om sommeren ville ellers presset sammen de siste rennene)
+  const xi = (i) => ML + (pkt.length > 1 ? (i / (pkt.length - 1)) * (B - ML - MR - 6) + 3 : (B - ML - MR) / 2);
+  const y = (v) => MT + (1 - (v - min) / (maks - min || 1)) * (H - MT - MB);
+  const linje = (verdier) => verdier.map((v, i) => `${i ? "L" : "M"}${xi(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  // Opphold på over to måneder (ny sesong) markeres med en loddrett strek
+  const skiller = pkt
+    .map((p, i) => (i && Date.parse(p.dato) - Date.parse(pkt[i - 1].dato) > 60 * 864e5 ? (xi(i - 1) + xi(i)) / 2 : null))
+    .filter((v) => v !== null);
+  const snitt = pkt.map((_, i) => {
+    const s = pkt.slice(Math.max(0, i - 2), i + 1);
+    return s.reduce((sum, p) => sum + p.poeng, 0) / s.length;
+  });
+  let tekst = "";
+  if (pkt.length >= 4) {
+    const n = Math.min(3, pkt.length - 1);
+    const sist = pkt.slice(-n).reduce((s, p) => s + p.poeng, 0) / n;
+    const for_ = pkt.slice(0, -n).reduce((s, p) => s + p.poeng, 0) / (pkt.length - n);
+    const pst = Math.round(((sist - for_) / (for_ || 1)) * 100);
+    const [pil, ord, klasse] = pst >= 5 ? ["↗", "Stigende form", "opp"] : pst <= -5 ? ["↘", "Fallende form", "ned"] : ["→", "Jevn form", "jevn"];
+    tekst = `<p class="trend-tekst ${klasse}"><b>${pil} ${ord}</b> – snitt ${tall(Math.round(sist * 10) / 10)} poeng de siste ${n} rennene mot ${tall(Math.round(for_ * 10) / 10)} før (${pst > 0 ? "+" : ""}${pst} %)</p>`;
+  } else {
+    tekst = `<p class="trend-tekst">For få renn til å si noe om formen ennå.</p>`;
+  }
+  const kort = (d) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.${d.slice(2, 4)}`;
+  return `<section class="formtrend" aria-label="Formtrend">
+    <h3>Formtrend</h3>
+    ${tekst}
+    <svg viewBox="0 0 ${B} ${H}" role="img" aria-label="Løpspoeng per renn over tid">
+      <line class="akse" x1="${ML}" x2="${B - MR}" y1="${y(min)}" y2="${y(min)}"/>
+      <line class="akse svak" x1="${ML}" x2="${B - MR}" y1="${y(maks)}" y2="${y(maks)}"/>
+      <text x="${ML - 4}" y="${y(maks) + 4}" text-anchor="end">${maks}</text>
+      <text x="${ML - 4}" y="${y(min) + 4}" text-anchor="end">${min}</text>
+      ${skiller.map((sx) => `<line class="skiller" x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${MT - 4}" y2="${y(min)}"/>`).join("")}
+      ${pkt.length >= 3 ? `<path class="snitt" d="${linje(snitt)}"/>` : ""}
+      <path class="kurve" d="${linje(pkt.map((p) => p.poeng))}"/>
+      ${pkt.map((p) => `<circle cx="${xi(pkt.indexOf(p)).toFixed(1)}" cy="${y(p.poeng).toFixed(1)}" r="3.5"><title>${esc(p.navn)} ${kort(p.dato)}: ${tall(p.poeng)} poeng</title></circle>`).join("")}
+      <text x="${ML}" y="${H - 6}">${kort(pkt[0].dato)}</text>
+      <text x="${B - MR}" y="${H - 6}" text-anchor="end">${kort(pkt.at(-1).dato)}</text>
+    </svg>
+    <div class="trend-forklaring"><span class="pr-kurve"></span>løpspoeng${pkt.length >= 3 ? ` <span class="pr-snitt"></span>snitt av 3 renn` : ""}${skiller.length ? ` <span class="pr-skiller"></span>ny sesong` : ""}</div>
+  </section>`;
+}
+
 // HTML-tabell for grunnlaget. esc: escape-funksjon, tall: formatering av desimaltall.
 function grunnlagHtml(g, esc, tall) {
   const fisRad = g.rader.find((r) => r.fis);
@@ -70,7 +125,8 @@ function grunnlagHtml(g, esc, tall) {
     )
     .join("");
   const tellende = g.rader.filter((r) => r.teller).length;
-  return `<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
+  const trend = formTrendHtml(g.rader.filter((r) => !r.fis).map((r) => ({ dato: r.dato, navn: r.lop, poeng: r.poeng })), esc, tall);
+  return `${trend}<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
   <table class="grunnlag">
     <thead><tr><th>Renn</th><th class="tall">Løpspoeng</th><th class="tall">Teller</th></tr></thead>
     <tbody>${rader}</tbody>
@@ -78,4 +134,4 @@ function grunnlagHtml(g, esc, tall) {
   </table>`;
 }
 
-if (typeof module !== "undefined") module.exports = { beregnGrunnlag, grunnlagHtml };
+if (typeof module !== "undefined") module.exports = { beregnGrunnlag, grunnlagHtml, formTrendHtml };
