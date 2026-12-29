@@ -711,7 +711,28 @@ async function visGrunnlag(kj, idx, tilbake) {
     const sesonger = await Promise.all(d.sesonger.map(async (s) => ({ ...s, data: await sesongRanking(s.sesong) })));
     const rank = d.sesonger.map((_, si) => p[7 + si * 2] ?? null);
     const g = beregnGrunnlag(sesonger, kj, rank, { fjorVekt: d.regler.fjorVekt, beste: d.regler.beste, fis: d.fis?.[kj]?.[idx] ?? null, fisVekt: d.regler.fisVekt ?? 0.7, fisListe: d.fisListe?.navn ?? null });
+    // Forventet plass i rennet (påmeldte med formpoeng, i rekkefølge) og i klassen hos arrangøren
+    let forventet = "";
+    const l = tilbake ? d.lop[tilbake.i] : null;
+    if (l && p[4] > 0) {
+      const kjenteIdx = (l.pameldte[kj] ?? []).filter((x) => typeof x === "number");
+      const klasser = l.klasser?.[kj] ?? [];
+      const n = kjenteIdx.indexOf(idx);
+      const rangerte = kjenteIdx.map((x, m) => ({ form: d[kj][x]?.[4] ?? 0, klasse: klasser[m] ?? "" })).filter((x) => x.form > 0);
+      if (n >= 0) {
+        const plass = rangerte.filter((x) => x.form > p[4]).length + 1;
+        const klasse = klasser[n] ?? "";
+        const iKlasse = rangerte.filter((x) => x.klasse === klasse);
+        const kort = (tall, tekst, detalj) => `<div><b>${tall}</b><span>${tekst}</span>${detalj ? `<span class="nk-detalj">${detalj}</span>` : ""}</div>`;
+        forventet = `<div class="nokkeltall forventet">
+          ${kort(`${plass}.`, "forventet plass", `av ${heltall.format(rangerte.length)} rangerte ${kj === "M" ? "menn" : "kvinner"}`)}
+          ${klasse ? kort(`${iKlasse.filter((x) => x.form > p[4]).length + 1}.`, `forventet i ${esc(klasse)}`, `av ${heltall.format(iKlasse.length)} rangerte i klassen`) : ""}
+        </div>
+        <p class="hint forventet-hint">Forventet plass i ${esc(l.navn)} ut fra formpoengene til de påmeldte.</p>`;
+      }
+    }
     $("#detalj-innhold").innerHTML = `${tilbakeKnapp}
+      ${forventet}
       <div class="nokkeltall">
         <div><b>${tallFormat.format(p[4])}</b><span>formpoeng</span></div>
         <div><b>${p[5] ? `${p[5]}.` : "–"}</b><span>i formrankingen</span></div>

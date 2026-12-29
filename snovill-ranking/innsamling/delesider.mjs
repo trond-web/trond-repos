@@ -332,6 +332,11 @@ dialog#grunnlag::backdrop { background: rgba(10, 20, 35, 0.55); }
 .dialoghode { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 16px 18px 8px; position: sticky; top: 0; background: var(--bg); }
 .dialoghode h2 { margin: 0; font-size: 20px; }
 #grunnlag-innhold { padding: 0 18px 18px; }
+.forventet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 12px; }
+.forventet > div { background: var(--flate); border: 1px solid var(--linje); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.forventet b { display: block; font-size: 24px; line-height: 1.2; }
+.forventet span { display: block; }
+.forventet .liten { color: var(--dempet); font-size: 13px; }
 dialog#grunnlag { overscroll-behavior: contain; }
 .dialoghode { z-index: 1; border-bottom: 1px solid var(--linje); margin-bottom: 12px; }
 html.dialog-apen { overflow: hidden; }
@@ -519,6 +524,18 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   var hentFil = function (f) { return fetch("../../data/" + f).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
   // Den løpende rankingen har fjorårets renn med; grunnlaget bruker ren sesong (egen fil)
   var hentRanking = function (s) { return lager[s] || (lager[s] = hentFil("ranking-" + s + ".json").then(function (d) { return d.periode && d.periode.rullerende ? hentFil("ranking-" + s + "-sesong.json") : d; })); };
+  // Forventet plass totalt og i klassen (de påmeldte står i forventet rekkefølge)
+  function forventetHtml(r) {
+    if (!(r[3] > 0)) return "";
+    var rangerte = data[kj].filter(function (x) { return x[3] > 0; });
+    var plass = rangerte.filter(function (x) { return x[3] > r[3]; }).length + 1;
+    var html = '<div class="forventet"><div><b>' + plass + '.</b><span>forventet plass</span><span class="liten">av ' + rangerte.length + " rangerte " + (kj === "M" ? "menn" : "kvinner") + "</span></div>";
+    if (r[4]) {
+      var iKlasse = rangerte.filter(function (x) { return x[4] === r[4]; });
+      html += "<div><b>" + (iKlasse.filter(function (x) { return x[3] > r[3]; }).length + 1) + ".</b><span>forventet i " + esc(r[4]) + '</span><span class="liten">av ' + iKlasse.length + " rangerte i klassen</span></div>";
+    }
+    return html + "</div>";
+  }
   function visGrunnlag(r) {
     var dlg = $("grunnlag");
     $("grunnlag-tittel").innerHTML = "<h2>" + esc(r[0]) + logo(r[5]) + '</h2><div class="liten">' + esc([r[1], r[2], r[7] ? "født " + r[7] : null].filter(Boolean).join(" · ")) + "</div>";
@@ -531,7 +548,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
       history.pushState({ grunnlag: true }, "");
     }
     Promise.all(gd.sesonger.map(function (s) { return hentRanking(s.sesong).then(function (data) { return { sesong: s.sesong, navn: s.navn, data: data }; }); }))
-      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], Object.assign({}, gd.regler, { fis: r[8] || null })), esc, fmt); })
+      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = forventetHtml(r) + grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], Object.assign({}, gd.regler, { fis: r[8] || null })), esc, fmt); })
       .catch(function () { $("grunnlag-innhold").innerHTML = '<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>'; });
   }
   $("liste").addEventListener("click", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr) visGrunnlag(data[kj][Number(tr.dataset.i)]); });

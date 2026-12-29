@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.4.0",
+    dato: "2026-12-29",
+    tittel: "Forventet plass",
+    endringer: ["Trykker man på en påmeldt løper i et kommende renn, vises forventet plass totalt og i klassen ut fra formpoengene, både i appen og på delingssidene"],
+  },
+  {
     versjon: "3.3.3",
     dato: "2026-12-29",
     tittel: "Rettelse",
