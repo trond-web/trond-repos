@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.0.0",
+    dato: "2026-12-29",
+    tittel: "Løpende ranking og flere renn",
+    endringer: [
+      "Rankingen gjelder nå de siste 12 månedene, så fjorårets renn teller til de er ett år gamle",
+      "Alle turrenn og langløp fra 10 km er med (før minst 20 km). Kortere renn teller mindre",
+      "Renn uten oppgitt distanse tas med når vinneren brukte minst 25 minutter (før 50)",
+    ],
+  },
+  {
     versjon: "2.5.0",
     dato: "2026-12-29",
     tittel: "Neste uke og siste resultater på forsiden",

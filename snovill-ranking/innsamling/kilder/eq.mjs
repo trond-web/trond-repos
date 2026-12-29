@@ -16,9 +16,9 @@ const IKKE_ETAPPE = new RegExp(IKKE_LANGLOP.source.replace("|\\bkm\\b|\\bnm\\b",
 const IKKE_NIVA = new Set(["Kretsrenn", "Sonerenn", "Landsrenn", "Klubbrenn", "Nasjonalt"]);
 const STARTTYPER = new Set(["mass", "interval"]); // ikke sprintheat, stafett eller jaktstart
 
-export const MIN_KM = 20;
+export const MIN_KM = 10;
 // Uten registrert distanse regnes klassen som langløp når vinneren brukte minst så lenge
-const MIN_VINNERTID_TIDELER = 50 * 60 * 10;
+const MIN_VINNERTID_TIDELER = 25 * 60 * 10;
 
 function kmFraNavn(navn) {
   const m = String(navn).match(/(\d+(?:[.,]\d+)?)\s*km/i);
@@ -78,7 +78,19 @@ export async function langeEtapper(arr) {
     const nettside = /^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(ev.Url ?? "") ? ev.Url.trim() : null;
     ut.push({ etappeId: e.UID, etappeNavn: (e.Navn ?? "").trim(), km: km || null, forsteStart, tidssone: ev.TidsSone || null, nettside, arrangor: (ev.Arrangor ?? "").trim() || null });
   }
-  return ut;
+  // Distanser under 20 km tas med bare når de hører til et turrenn: arrangementet har også en lang distanse,
+  // eller navnet sier turrenn (maraton, loppet, rundt, trim …). Ordinære langrenn på 10–15 km
+  // (krets-, sone- og landsrenn, cuper, «Tour de …», skistemner) holdes utenfor.
+  const harLang = ut.some((e) => !e.km || e.km >= LANG_KM);
+  return ut.filter((e) => !e.km || e.km >= LANG_KM || erKortTurrenn(arr, e, harLang));
+}
+
+export const LANG_KM = 20;
+const TURRENN_ORD = /maraton|marathon|loppet|løpet|rundt|turrenn|\btrim|mosjon|motion|epic|classic|skirace|hematt|marsj|fifteen|låmi|vinn en bil/i;
+const IKKE_KORT = /cup|krets|sone|skistemn|tour de|pinglan|natrudstil|klubb|landsrenn|kvalifiser|junior|\b\d{1,2} ?[-–] ?\d{1,2} ?år/i;
+export function erKortTurrenn(arr, e, harLang) {
+  if (IKKE_NIVA.has(arr.niva) || IKKE_KORT.test(arr.navn) || IKKE_KORT.test(e.etappeNavn ?? "")) return false;
+  return harLang || TURRENN_ORD.test(arr.navn) || TURRENN_ORD.test(e.etappeNavn ?? "");
 }
 
 function rad(item) {

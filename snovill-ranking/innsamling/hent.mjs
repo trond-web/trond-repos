@@ -86,7 +86,7 @@ async function samleSesong(sesong) {
       const kjent = indeks[nokkel];
       // Løp lagret før antall brutte ble tatt med (status), hentes én gang til
       const medStatus = async (id) => (await ferdigLagret(id)) && "status" in ((await lesJson(path.join(mappe, `${id}.json`))) ?? {});
-      if (kjent && erFerdig(arr.dato, kjent.hentet) && (await Promise.all(kjent.lop.map(medStatus))).every(Boolean)) return;
+      if (kjent && kjent.v >= EQ_VERSJON && erFerdig(arr.dato, kjent.hentet) && (await Promise.all(kjent.lop.map(medStatus))).every(Boolean)) return;
       try {
         const etapper = await eq.langeEtapper(arr);
         const ider = [];
@@ -112,7 +112,7 @@ async function samleSesong(sesong) {
           });
           nyttFraKilde.push(id);
         }
-        indeks[nokkel] = { navn: arr.navn, dato: arr.dato, hentet: I_DAG, lop: ider };
+        indeks[nokkel] = { navn: arr.navn, dato: arr.dato, hentet: I_DAG, lop: ider, v: EQ_VERSJON };
       } catch (feil) {
         feilet.push(`${arr.navn}: ${feil.message}`);
       }
@@ -181,6 +181,8 @@ async function lagSesongRanking(sesong) {
 
 const rankinger = new Map();
 let kommendeUt = null; // kommende.json fra denne kjøringen, til forsidens «Neste uke»
+// Øk når reglene for hvilke EQ-renn som tas med endres, så alle arrangementer vurderes på nytt
+const EQ_VERSJON = 2;
 const lagretStatus = new Map(); // løps-id -> { status } (antall brutte m.m. fra EQ Timing)
 
 // Laglogoer lastes ned fra Ski Classics (lagres mellom kjøringene) og publiseres i data/lag/.
@@ -419,7 +421,7 @@ async function lagKommendeRenn() {
   kommendeUt = ut;
 
   // Inneværende sesongs ranking får vite hvilke løpere som er på et Pro Team (ikke fjoråret: lagene har endret seg)
-  const iaarRanking = rankinger.get(iaar);
+  const iaarRanking = rullerende?.sesong === iaar ? rullerende : rankinger.get(iaar);
   if (iaarRanking && fisTilLag.size) {
     iaarRanking.lag = { M: {}, K: {} };
     for (const kj of ["M", "K"]) {
@@ -471,6 +473,32 @@ if (existsSync(path.join(DATA, "lop"))) {
   }
 }
 oversikt.sort((a, b) => b.sesong.localeCompare(a.sesong));
+
+// Løpende ranking: inneværende sesong publiseres med alle renn de siste 12 månedene, også fjorårets.
+// rankinger (per sesong, uten fjorårets renn) brukes fortsatt til formpoeng, fun facts og lagranking.
+let rullerende = null;
+{
+  const naa = sesongFor(new Date());
+  const fra = new Date(Date.parse(I_DAG) - 365 * 86_400_000).toISOString().slice(0, 10);
+  const alle = [];
+  if (existsSync(path.join(DATA, "lop"))) {
+    for (const s of await readdir(path.join(DATA, "lop"))) {
+      const mappe = path.join(DATA, "lop", s);
+      for (const f of (await readdir(mappe)).filter((f) => f.endsWith(".json") && !f.startsWith("_"))) {
+        const l = await lesJson(path.join(mappe, f));
+        if (l?.dato > fra && l.dato <= I_DAG) alle.push(l);
+      }
+    }
+  }
+  if (rankinger.has(naa) && alle.length) {
+    rullerende = lagRanking(alle, { sesong: naa, sesongNavn: sesongNavn(naa), oppdatert: new Date().toISOString() });
+    rullerende.periode = { fra, til: I_DAG, rullerende: true };
+    await skrivJson(path.join(UT, `ranking-${naa}.json`), rullerende);
+    const o = oversikt.find((x) => x.sesong === naa);
+    if (o) Object.assign(o, { lop: rullerende.lop.length, menn: rullerende.M.length, kvinner: rullerende.K.length, rullerende: true });
+    logg(`Løpende ranking (siste 12 måneder fra ${fra}): ${rullerende.lop.length} løp, ${rullerende.M.length} menn og ${rullerende.K.length} kvinner`);
+  }
+}
 await lagKommendeRenn();
 
 // Oppsummering av avsluttede renn: brutte, været under rennet, fakta og saker i media (data/lopinfo-<sesong>.json)

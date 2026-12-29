@@ -139,6 +139,11 @@ async function apneFraAdresse() {
   if (i >= 0) visKommendeDetalj(i);
 }
 
+// «siste 12 måneder» for den løpende rankingen, ellers «sesongen 2025/26»
+function periodeTekst(data = tilstand.data) {
+  return data?.periode?.rullerende ? "siste 12 måneder" : `sesongen ${data?.navn ?? ""}`;
+}
+
 async function lastSesong(sesong) {
   $("#status").textContent = "laster …";
   const data = await hentJson(`data/ranking-${sesong}.json`);
@@ -147,7 +152,7 @@ async function lastSesong(sesong) {
   tilstand.vist = SIDE;
   tilstand.lopIndeks = null;
   const oppdatert = new Date(data.oppdatert);
-  $("#status").textContent = `sesongen ${data.navn} · ${data.lop.length} løp · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
+  $("#status").textContent = `${periodeTekst(data)} · ${data.lop.length} løp · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
   fyllNasjoner();
   visRanking();
   visLop();
@@ -341,7 +346,8 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   const l = tilstand.data.lop[i];
   const liste = lopIndeks()[kjonn][i];
   const vekt = l.vekt[kjonn];
-  const info = (await lopinfoFor(tilstand.sesong))[l.id] ?? {};
+  const forrige = tilstand.sesong.replace(/^(\d{4})-(\d{2})$/, (_, a, b) => `${Number(a) - 1}-${String(Number(b) - 1).padStart(2, "0")}`);
+  const info = (await lopinfoFor(tilstand.sesong))[l.id] ?? (l.dato < `${tilstand.sesong.slice(0, 4)}-07-01` ? (await lopinfoFor(forrige))[l.id] : null) ?? {};
   $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${esc([`${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""}`, l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
   const plassCelle = (p) => (MEDALJE[p] ? `<span class="medalje" role="img" aria-label="${MEDALJE_NAVN[p]}, ${p}. plass">${MEDALJE[p]}</span>` : `${p}.`);
   const rader = liste
@@ -946,7 +952,7 @@ function visNasjonsranking() {
   const n = nasjonsdata();
   const liste = n[nasjonKjonn];
   const kjonnTekst = { alle: "menn og kvinner", M: "menn", K: "kvinner" }[nasjonKjonn];
-  $("#nasjonhint").textContent = `${liste.length} nasjoner, ${kjonnTekst}, sesongen ${tilstand.data.navn}. Poeng = sesongpoengene til nasjonens ${NASJON_TOPP} beste løpere${nasjonKjonn === "alle" ? " av hvert kjønn" : ""}. Trykk på en nasjon for løperne.`;
+  $("#nasjonhint").textContent = `${liste.length} nasjoner, ${kjonnTekst}, ${periodeTekst()}. Poeng = sesongpoengene til nasjonens ${NASJON_TOPP} beste løpere${nasjonKjonn === "alle" ? " av hvert kjønn" : ""}. Trykk på en nasjon for løperne.`;
   $("#nasjontabell").classList.toggle("kun-kjonn", nasjonKjonn !== "alle");
   $("#nasjontabell tbody").innerHTML = liste
     .map((x, i) => {
@@ -971,7 +977,7 @@ function visNasjonDetalj(kode) {
   const plass = n[nasjonKjonn].findIndex((x) => x.nasjon === kode) + 1;
   const x = n.alle.find((a) => a.nasjon === kode);
   const vis = nasjonKjonn === "alle" ? ["M", "K"] : [nasjonKjonn];
-  $("#detalj-tittel").innerHTML = `<h2>${plass}. ${nasjonCelle(kode)}</h2><div class="liten-tekst">${tallFormat.format(nasjonKjonn === "alle" ? x.poeng : x[nasjonKjonn].poeng)} nasjonspoeng · sesongen ${esc(tilstand.data.navn)}</div>`;
+  $("#detalj-tittel").innerHTML = `<h2>${plass}. ${nasjonCelle(kode)}</h2><div class="liten-tekst">${tallFormat.format(nasjonKjonn === "alle" ? x.poeng : x[nasjonKjonn].poeng)} nasjonspoeng · ${esc(periodeTekst())}</div>`;
   const tabell = (kj) => {
     const d = x[kj];
     if (!d) return `<h3>${kj === "M" ? "Menn" : "Kvinner"}</h3><p class="hint">Ingen rangerte ${kj === "M" ? "menn" : "kvinner"}.</p>`;
@@ -1403,7 +1409,7 @@ function visFolger() {
   boks.innerHTML = `<span class="folger-tittel">Du følger</span>${
     funnet.length
       ? funnet.map(([nr, l]) => `<button class="folger-chip" data-folgnr="${nr}"><b>${nr}.</b> ${esc(l[0])} <span class="tall">${tallFormat.format(l[4])}</span></button>`).join("")
-      : `<span class="liten-tekst">Ingen av dem du følger er rangert denne sesongen.</span>`
+      : `<span class="liten-tekst">Ingen av dem du følger er rangert de siste 12 månedene.</span>`
   }`;
 }
 $("#folger").addEventListener("click", (e) => {

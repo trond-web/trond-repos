@@ -13,8 +13,12 @@ Resultatene samles inn automatisk, og rankingen regnes ut på nytt hver gang sid
 | [Vasaloppet](https://results.vasaloppet.se) | Vasaloppet, Vasaloppet 45 og 30, Tjejvasan | Resultatlistene (HTML, 100 per side) |
 | [Ski Classics](https://skiclassics.com/results/) | Pro Tour og Challengers over hele verden | Resultatsidene; løper-ID-en er FIS-koden |
 
-Med i rankingen er turrenn og langløp på minst 20 km. Mangler distansen hos arrangøren, tas klassen med
-når vinneren brukte minst 50 minutter. Ordinære langrenn (krets-, sone- og landsrenn med intervallstart),
+Rankingen for inneværende sesong er **løpende**: den regnes ut fra alle renn de siste 12 månedene, også
+fjorårets (`ranking-<sesong>.json` har da `periode: { fra, til, rullerende: true }`). Tidligere sesonger
+publiseres som hele sesonger. Formpoeng, fun facts og lagranking bruker fortsatt rene sesonger.
+
+Med i rankingen er alle turrenn og langløp på minst 10 km (kortere renn får lavere distansevekt). Mangler
+distansen hos arrangøren, tas klassen med når vinneren brukte minst 25 minutter. Ordinære langrenn (krets-, sone- og landsrenn med intervallstart),
 karuseller, mesterskap, sprint, stafetter, ungdomsrenn, klasser uten tidtaking, rulleski og alt fra mai
 til oktober (unntatt skiløp på den sørlige halvkule) er holdt utenfor. Klasser i samme løype samme dag
 (konkurranse, trim med tid, elite) slås sammen til én resultatliste.
