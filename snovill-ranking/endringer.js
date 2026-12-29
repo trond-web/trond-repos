@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.5.1",
+    dato: "2026-12-30",
+    tittel: "Nedtelling til start",
+    endringer: [
+      "Renn under «Neste uke» teller ned til start det siste døgnet (⏱ Start om 0:28:40)",
+      "Når rennet har startet, står det «🔴 LIVE nå – se stillingen» på kortet, og et trykk går rett til live-stillingen",
+      "Live-boksen viser nedtelling før start og løpstid etter start",
+    ],
+  },
+  {
     versjon: "3.5.0",
     dato: "2026-12-29",
     tittel: "Pågår nå: live-resultater",

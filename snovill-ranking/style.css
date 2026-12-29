@@ -634,3 +634,8 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
   .live-tabell th:nth-child(3) { width: 5.6em; }
   .live-tabell th:nth-child(4) { width: 3.4em; }
 }
+
+/* Nedtelling til start */
+.akt-nedtelling { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--aksent); font-variant-numeric: tabular-nums; }
+.akt-nedtelling.er-live { color: #d93a3a; }
+.live-klokke { margin: 6px 0 0; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
