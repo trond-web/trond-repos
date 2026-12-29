@@ -3,6 +3,14 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.3.1",
+    dato: "2026-12-29",
+    tittel: "Færre doble løpere",
+    endringer: [
+      "Løpere der ett navneledd mangler i en resultatliste (f.eks. «Lars Halvor Stokstad» i Birken og «Lars Halvor Stokstad Oserud» ellers) slås sammen når klubben er den samme og fødselsåret ikke er ulikt",
+    ],
+  },
+  {
     versjon: "3.3.0",
     dato: "2026-12-29",
     tittel: "Ranking mot resultat",
