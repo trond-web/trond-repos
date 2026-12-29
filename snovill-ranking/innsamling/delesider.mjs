@@ -202,10 +202,29 @@ ${harBilde ? `<meta property="og:image:width" content="1200">\n<meta property="o
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../icon-180.png">
 <style>
-:root { --bg: #f3f6f9; --flate: #fff; --flate2: #eaf0f5; --tekst: #0e1a24; --dempet: #586a7a; --linje: #d9e1e8; --aksent: #1d5fd1; --gull: #b7860b; --solv: #7b8794; --bronse: #a35c2b; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0e1a24; --flate: #15232f; --flate2: #1d2d3a; --tekst: #e5edf4; --dempet: #95a6b5; --linje: #2a3a48; --aksent: #6aa5ff; --gull: #f2c14e; --solv: #c2ccd6; --bronse: #e09461; } }
+:root { --bg: #f3f6f9; --flate: #fff; --flate2: #eaf0f5; --tekst: #0e1a24; --dempet: #586a7a; --linje: #d9e1e8; --aksent: #1d5fd1; --gull: #b7860b; --solv: #7b8794; --bronse: #a35c2b; --tur: #2d7a4b; --pro: #b4232a; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1a24; --flate: #15232f; --flate2: #1d2d3a; --tekst: #e5edf4; --dempet: #95a6b5; --linje: #2a3a48; --aksent: #6aa5ff; --gull: #f2c14e; --solv: #c2ccd6; --bronse: #e09461; --tur: #74d39b; --pro: #ff8a8f; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Formtrend på løperkortet */
+.formtrend { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--linje); border-radius: 12px; background: var(--flate); }
+.formtrend h3 { margin: 0 0 4px; font-size: 15px; }
+.formtrend svg { display: block; width: 100%; height: auto; max-height: 200px; overflow: visible; }
+.formtrend svg text { font-size: 10px; fill: var(--dempet); font-family: inherit; }
+.formtrend .akse { stroke: var(--linje); stroke-width: 1; }
+.formtrend .akse.svak { stroke-dasharray: 2 3; }
+.formtrend .kurve { fill: none; stroke: var(--aksent); stroke-width: 2; stroke-linejoin: round; }
+.formtrend .snitt { fill: none; stroke: var(--dempet); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.formtrend circle { fill: var(--aksent); stroke: var(--flate); stroke-width: 1.5; }
+.trend-tekst { margin: 0 0 8px; font-size: 14px; color: var(--dempet); }
+.trend-tekst b { color: var(--tekst); }
+.trend-tekst.opp b { color: var(--tur, #2d7a4b); }
+.trend-tekst.ned b { color: var(--pro, #b4232a); }
+.trend-forklaring { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--dempet); }
+.trend-forklaring span { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--aksent); }
+.formtrend .skiller { stroke: var(--dempet); stroke-width: 1; stroke-dasharray: 1 3; }
+.trend-forklaring .pr-skiller { width: 0; height: 12px; border-top: 0; border-left: 1px dotted var(--dempet); margin-left: 8px; }
+.trend-forklaring .pr-snitt { border-top: 2px dashed var(--dempet); margin-left: 8px; }
 body { margin: 0; background: var(--bg); color: var(--tekst); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--aksent); }
 .app { max-width: 900px; margin: 0 auto; padding: 16px 16px 40px; }
