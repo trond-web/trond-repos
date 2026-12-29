@@ -343,6 +343,43 @@ function mediaListeHtml(media) {
     .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet.</p></section>`;
 }
 
+// ---------- Nedtelling til start ----------
+// Starttid i norsk tid ("2026-12-30", "12:00") som UTC-millisekunder
+function osloTilUtc(dato, hhmm) {
+  const gjett = Date.parse(`${dato}T${hhmm}:00Z`);
+  const lokal = new Date(gjett).toLocaleString("sv-SE", { timeZone: "Europe/Oslo" }).replace(" ", "T");
+  return gjett - (Date.parse(`${lokal}Z`) - gjett);
+}
+// Antatt varighet som på serveren (innsamling/live.mjs): ca. 10 km/t for de siste, 2–9 timer, pluss en halvtime
+const rennVarighetMs = (km) => (Math.min(540, Math.max(120, ((Number(km) || 30) / 10) * 60)) + 30) * 60_000;
+const klokke = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function oppdaterNedtellinger() {
+  const naa = Date.now();
+  for (const el of document.querySelectorAll(".nedtelling")) {
+    const start = Number(el.dataset.start);
+    if (!start) continue;
+    const igjen = start - naa;
+    const pagar = igjen <= 0 && naa < start + rennVarighetMs(el.dataset.km);
+    let tekst = "";
+    if (el.dataset.klokke) {
+      // Live-boksen: nedtelling før start, så løpstid
+      tekst = igjen > 0 ? `⏱ Start om ${klokke(igjen)}` : pagar ? `⏱ Løpstid ${klokke(-igjen)}` : "";
+    } else if (igjen > 0 && igjen < 36 * 3_600_000) {
+      tekst = `⏱ Start om ${klokke(igjen)}`;
+    } else if (pagar) {
+      tekst = el.dataset.eq === "1" ? "🔴 LIVE nå – se stillingen ›" : "🔴 Pågår nå";
+    }
+    el.classList.toggle("er-live", pagar && !el.dataset.klokke);
+    el.hidden = !tekst;
+    if (el.textContent !== tekst) el.textContent = tekst;
+  }
+}
+setInterval(() => document.visibilityState === "visible" && oppdaterNedtellinger(), 1000);
+
 // ---------- Pågår nå (live) ----------
 // /live.json på Railway: stillingen fra EQ Timing for renn som pågår, oppdatert hvert minutt, med prognosen.
 // GitHub Pages-utgaven henter den fra Railway.
@@ -416,6 +453,7 @@ function liveRennHtml(renn) {
       <h2>${esc(renn.navn)}</h2>
       <span class="liten-tekst">oppdatert ${tiden}</span>
     </div>
+    ${renn.start ? `<p class="live-klokke nedtelling" data-start="${osloTilUtc(renn.start.slice(0, 10), renn.start.slice(11, 16))}" data-km="${renn.km ?? ""}" data-klokke="1"></p>` : ""}
     <p class="live-status">${heltall.format(iMal)} i mål · ${heltall.format(underveis)} underveis${renn.km ? ` · ${liveKm(renn.km)} km` : ""}</p>
     <div class="kjonn" role="group" aria-label="Kjønn">
       <button data-livekj="M" data-liveid="${esc(renn.id)}" class="${kj === "M" ? "aktiv" : ""}">Menn (${heltall.format(renn.M?.rader?.length ?? 0)})</button>
@@ -435,6 +473,7 @@ function visLive() {
   el.hidden = renn.length === 0;
   if (!renn.length) return (el.innerHTML = "");
   el.innerHTML = `<h2 class="live-overskrift">Pågår nå</h2>${renn.map(liveRennHtml).join("")}`;
+  oppdaterNedtellinger();
 }
 
 async function hentLiveData() {
@@ -1518,6 +1557,7 @@ async function visAktuelt() {
         <b class="akt-navn">${esc(l.navn)}</b>
         <span class="akt-info">${esc([l.km ? `${l.km} km` : null, l.sted].filter(Boolean).join(" · "))}</span>
         <span class="akt-bunn">${merke(l.niva)}${l.pameldte && !l.antatt ? `<span class="liten-tekst">${heltall.format(l.pameldte)} påmeldte</span>` : ""}</span>
+        ${l.start ? `<span class="akt-nedtelling nedtelling" data-start="${osloTilUtc(l.dato, l.start)}" data-km="${l.km ?? ""}" data-eq="${/^eq-/.test(l.id) ? 1 : 0}" hidden></span>` : ""}
       </button>`,
     )
     .join("");
@@ -1534,9 +1574,16 @@ async function visAktuelt() {
   $("#akt-neste-blokk").hidden = !neste.length;
   $("#akt-siste-blokk").hidden = !siste.length;
   $("#aktuelt").hidden = !neste.length && !siste.length;
+  oppdaterNedtellinger();
 }
 
 $("#aktuelt").addEventListener("click", async (e) => {
+  // Et renn som pågår: gå til live-stillingen på forsiden
+  const liveKort = e.target.closest("[data-akt-renn]");
+  if (liveKort?.querySelector(".nedtelling.er-live") && !$("#live").hidden) {
+    e.stopImmediatePropagation();
+    return $("#live").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   const fane = e.target.closest("[data-akt-fane]");
   if (fane) return document.querySelector(`.faner [data-fane="${fane.dataset.aktFane}"]`).click();
   const renn = e.target.closest("[data-akt-renn]");
