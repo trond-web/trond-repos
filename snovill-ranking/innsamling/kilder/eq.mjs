@@ -78,19 +78,21 @@ export async function langeEtapper(arr) {
     const nettside = /^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(ev.Url ?? "") ? ev.Url.trim() : null;
     ut.push({ etappeId: e.UID, etappeNavn: (e.Navn ?? "").trim(), km: km || null, forsteStart, tidssone: ev.TidsSone || null, nettside, arrangor: (ev.Arrangor ?? "").trim() || null });
   }
-  // Distanser under 20 km tas med bare når de hører til et turrenn: arrangementet har også en lang distanse,
-  // eller navnet sier turrenn (maraton, loppet, rundt, trim …). Ordinære langrenn på 10–15 km
-  // (krets-, sone- og landsrenn, cuper, «Tour de …», skistemner) holdes utenfor.
-  const harLang = ut.some((e) => !e.km || e.km >= LANG_KM);
-  return ut.filter((e) => !e.km || e.km >= LANG_KM || erKortTurrenn(arr, e, harLang));
+  // Distanser under 20 km tas med bare når arrangementet eller klassen heter noe som sier turrenn
+  // (maraton, loppet, rundt, trim, mosjon …). Da tas alle klassene på samme distanse med, så konkurranse-
+  // og mosjonsklassen havner i samme liste. Ordinære langrenn på 10–15 km holdes utenfor.
+  const korteKm = new Set(ut.filter((e) => e.km && e.km < LANG_KM && erKortTurrenn(arr, e)).map((e) => e.km));
+  return ut.filter((e) => !e.km || e.km >= LANG_KM || (korteKm.has(e.km) && !IKKE_KORT.test(e.etappeNavn ?? "")));
 }
 
 export const LANG_KM = 20;
-const TURRENN_ORD = /maraton|marathon|loppet|løpet|rundt|turrenn|\btrim|mosjon|motion|epic|classic|skirace|hematt|marsj|fifteen|låmi|vinn en bil/i;
+const TURRENN_ORD = /maraton|marathon|loppet|løpet|rundt|runt|turrenn|trim|mosjon|motion|epic|classic|skirace|hematt|marsj|fifteen|låmi|vinn en bil|marcialonga|ski classics/i;
+// Korte klasser må ha minst så mange i mål (ordinære langrenn har ofte små felt)
+export const MIN_I_MAL_KORT = 15;
 const IKKE_KORT = /cup|krets|sone|skistemn|tour de|pinglan|natrudstil|klubb|landsrenn|kvalifiser|junior|\b\d{1,2} ?[-–] ?\d{1,2} ?år/i;
-export function erKortTurrenn(arr, e, harLang) {
+export function erKortTurrenn(arr, e) {
   if (IKKE_NIVA.has(arr.niva) || IKKE_KORT.test(arr.navn) || IKKE_KORT.test(e.etappeNavn ?? "")) return false;
-  return harLang || TURRENN_ORD.test(arr.navn) || TURRENN_ORD.test(e.etappeNavn ?? "");
+  return TURRENN_ORD.test(arr.navn) || TURRENN_ORD.test(e.etappeNavn ?? "");
 }
 
 function rad(item) {
@@ -123,6 +125,7 @@ async function kjonnsliste(eqId, etappeId, kjonn) {
 
 // Klasser uten kjent distanse tas med når vinneren (herrer, ellers damer) brukte minst 50 minutter.
 export function langNok(etappe, res) {
+  if (etappe.km && etappe.km < LANG_KM) return res.M.length + res.K.length >= MIN_I_MAL_KORT;
   if (etappe.km) return true;
   const vinner = res.M[0]?.[3] ?? res.K[0]?.[3] ?? 0;
   return vinner >= MIN_VINNERTID_TIDELER;

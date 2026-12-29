@@ -355,8 +355,8 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     .map(([nr, p, r]) => `<tr class="klikk" data-nr="${nr}" data-kjonn="${kjonn}">
         <td class="tall ${plassKlasse(r[1])}">${plassCelle(r[1])}</td>
         <td><div class="navn"><span class="nt">${folgerMerke(kjonn, p)}${esc(p[0])}</span>${laglogo(rankingLag(kjonn, nr))}</div><div class="liten-tekst nt">${esc([p[1], p[2]].filter(Boolean).join(" · "))}</div></td>
-        <td class="tall">${tid(r[2])}</td>
-        <td class="tall poeng">${tallFormat.format(r[3])}</td>
+        <td class="tall">${tid(r[2])}<span class="kun-smal poeng-smal">${tallFormat.format(r[3])} p</span></td>
+        <td class="tall poeng skjul-smal">${tallFormat.format(r[3])}</td>
         <td class="tall skjul-smal">${nr}.</td>
       </tr>`)
     .join("");
@@ -408,7 +408,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     ${merHtml}
     <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3><div class="tabellramme"><table class="tabell resultattabell">
-      <thead><tr><th class="tall">Plass</th><th>Løper</th><th class="tall">Tid</th><th class="tall">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
+      <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}
     <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Rank er plassering i sesongrankingen. Trykk på en løper for å se alle løpene.</p>`;

@@ -17,7 +17,9 @@ Rankingen for inneværende sesong er **løpende**: den regnes ut fra alle renn d
 fjorårets (`ranking-<sesong>.json` har da `periode: { fra, til, rullerende: true }`). Tidligere sesonger
 publiseres som hele sesonger. Formpoeng, fun facts og lagranking bruker fortsatt rene sesonger.
 
-Med i rankingen er alle turrenn og langløp på minst 10 km (kortere renn får lavere distansevekt). Mangler
+Med i rankingen er alle turrenn og langløp på minst 10 km (kortere renn får lavere distansevekt). Under 20 km
+må navnet på rennet eller klassen si turrenn (trim, mosjon, maraton, loppet, rundt …), og minst 15 må komme i mål,
+så vanlige langrenn holdes utenfor. Mangler
 distansen hos arrangøren, tas klassen med når vinneren brukte minst 25 minutter. Ordinære langrenn (krets-, sone- og landsrenn med intervallstart),
 karuseller, mesterskap, sprint, stafetter, ungdomsrenn, klasser uten tidtaking, rulleski og alt fra mai
 til oktober (unntatt skiløp på den sørlige halvkule) er holdt utenfor. Klasser i samme løype samme dag

@@ -485,9 +485,10 @@ body.uten-nett .under::after { content: " · uten nett, viser siste lagrede data
 .resultattabell div.nt { display: block; }
 .resultattabell .navn .laglogo { flex: 0 0 auto; }
 @media (max-width: 640px) {
-    .resultattabell th:nth-child(1) { width: 2.6em; }
-  .resultattabell th:nth-child(3) { width: 4.9em; }
-  .resultattabell th:nth-child(4) { width: 3.6em; }
+    .resultattabell th:nth-child(1) { width: 2.4em; }
+  .resultattabell th:nth-child(3) { width: 6.6em; }
+  .resultattabell td:nth-child(3) { white-space: nowrap; }
+  .resultattabell .poeng-smal { font-size: 12px; color: var(--dempet); }
   .resultattabell th, .resultattabell td { padding-left: 4px; padding-right: 4px; }
   .nokkeltall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pall-medalje { font-size: 26px; }
@@ -542,3 +543,6 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
   .akt-blokk h2 { margin-bottom: 6px; }
   .akt-rad { grid-auto-columns: 62%; }
 }
+
+.kun-smal { display: none; }
+@media (max-width: 640px) { span.kun-smal { display: inline; } .resultattabell span.poeng-smal { display: block; } }

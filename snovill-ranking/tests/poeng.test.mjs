@@ -613,15 +613,23 @@ test("resultatinfo: fakta, vær og saker i media", async () => {
 });
 
 test("korte distanser (10–19 km) bare fra turrenn", async () => {
-  const { erKortTurrenn } = await import("../innsamling/kilder/eq.mjs");
+  const { erKortTurrenn, langNok } = await import("../innsamling/kilder/eq.mjs");
   const e = (etappeNavn) => ({ etappeNavn, km: 15 });
-  assert.equal(erKortTurrenn({ navn: "Bessemerloppet 2026", niva: "All" }, e("Bessemerloppet 15 km"), false), true);
-  assert.equal(erKortTurrenn({ navn: "Hafjell Ski Marathon", niva: "Ingen" }, e("Trim 13 km"), true), true);
-  assert.equal(erKortTurrenn({ navn: "Hølondrennet 2026", niva: "Ingen" }, e("15 km"), true), true);
-  assert.equal(erKortTurrenn({ navn: "Kleivanerennet 2026", niva: "Ingen" }, e("10 km"), false), false);
-  assert.equal(erKortTurrenn({ navn: "Nordlandscup 1 2025", niva: "Ingen" }, e("10km"), false), false);
-  assert.equal(erKortTurrenn({ navn: "Natrudstilrennene dag 1", niva: "Kretsrenn" }, e("10 km"), true), false);
-  assert.equal(erKortTurrenn({ navn: "Montebellorennet 2026", niva: "Ingen" }, e("Montebellorennet 14km 12-16år"), true), false);
+  assert.equal(erKortTurrenn({ navn: "Bessemerloppet 2026", niva: "All" }, e("Bessemerloppet 15 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Hafjell Ski Marathon", niva: "Ingen" }, e("Trim 13 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Markatrimmen 2026", niva: "Ingen" }, e("klassisk 12 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Dundret Runt 2026", niva: "All" }, e("13 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Hølondrennet 2026", niva: "Ingen" }, e("15 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Nyttårsrennet 2025", niva: "Ingen" }, e("10 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Kleivanerennet 2026", niva: "Ingen" }, e("10 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Nordlandscup 1 2025", niva: "Ingen" }, e("10km")), false);
+  assert.equal(erKortTurrenn({ navn: "Natrudstilrennene dag 1", niva: "Kretsrenn" }, e("Trim 10 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Montebellorennet 2026", niva: "Ingen" }, e("Trim 14km 12-16år")), false);
+  // Korte klasser trenger minst 15 i mål
+  const res = (n) => ({ M: Array(n).fill([0, 0, 0, 1]), K: [] });
+  assert.equal(langNok({ km: 13 }, res(5)), false);
+  assert.equal(langNok({ km: 13 }, res(15)), true);
+  assert.equal(langNok({ km: 30 }, res(5)), true);
 });
 
 test("distansevekt for korte renn", async () => {
