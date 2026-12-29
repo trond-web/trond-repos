@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.5.0",
+    dato: "2026-12-29",
+    tittel: "Pågår nå: live-resultater",
+    endringer: [
+      "Mens et renn med tidtaking fra EQ Timing pågår, viser forsiden «Pågår nå» med topp 10 for menn og kvinner, i mål eller ved siste passering",
+      "Hver løper sammenlignes med rankingen før start (▲/▼), og fun facts viser hvem som leder, hvordan det går med favoritten og hvem som går bedre enn ventet",
+      "Stillingen hentes fra EQ Timing hvert minutt og oppdateres på siden uten at man må laste den på nytt",
+    ],
+  },
+  {
     versjon: "3.4.0",
     dato: "2026-12-29",
     tittel: "Forventet plass",

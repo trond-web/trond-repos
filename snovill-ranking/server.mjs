@@ -53,6 +53,59 @@ const SIKKERHET = {
 };
 
 const logg = (...x) => console.log(new Date().toISOString(), ...x);
+
+// ---------- Live-resultater ----------
+// Hvert minutt hentes stillingen fra EQ Timing for renn som pågår (se innsamling/live.mjs). Den holdes i minnet
+// og serveres på /live.json, også til GitHub Pages-utgaven (CORS). LIVE=av slår det av.
+// LIVE_SIMULER="<id>|<lokal tid>" viser et ferdig renn som om klokka var <lokal tid> (til testing).
+const LIVE_INTERVALL = 60_000;
+const live = { oppdatert: null, renn: new Map(), kommende: null, kommendeTid: 0 };
+
+async function lesKommende() {
+  try {
+    const fil = path.join(UT, "data", "kommende.json");
+    const info = await stat(fil);
+    if (info.mtimeMs !== live.kommendeTid) {
+      live.kommende = JSON.parse(await readFile(fil, "utf8"));
+      live.kommendeTid = info.mtimeMs;
+    }
+  } catch {}
+  return live.kommende;
+}
+
+async function oppdaterLive() {
+  if (live.kjorer) return; // forrige runde er ikke ferdig
+  live.kjorer = true;
+  try {
+    const { aktiveRenn, hentLive } = await import("./innsamling/live.mjs");
+    let aktive = aktiveRenn(await lesKommende());
+    let tilTid = null;
+    if (process.env.LIVE_SIMULER) {
+      const [id, tid] = process.env.LIVE_SIMULER.split("|");
+      const l = await readFile(path.join(UT, "data", "prognoser", `${id}.json`), "utf8").then(JSON.parse).catch(() => null);
+      aktive = l ? [{ ...l, start: l.start ?? `${l.dato}T10:00` }] : [];
+      tilTid = tid;
+    }
+    const ider = new Set(aktive.map((l) => l.id));
+    for (const id of [...live.renn.keys()]) if (!ider.has(id)) live.renn.delete(id);
+    for (const l of aktive) {
+      try {
+        const stilling = await hentLive(l, { tilTid });
+        // Prognosen (rankingen før start) følger med, så appen kan sammenligne uten å hente mer
+        const prognose = await readFile(path.join(UT, "data", "prognoser", `${l.id}.json`), "utf8").then(JSON.parse).catch(() => null);
+        if (prognose) stilling.prognose = { lagret: prognose.lagret, M: prognose.M ?? [], K: prognose.K ?? [] };
+        live.renn.set(l.id, stilling);
+      } catch (feil) {
+        logg(`Live ${l.navn}: ${feil.message}`);
+      }
+    }
+    live.oppdatert = new Date().toISOString();
+  } catch (feil) {
+    logg("Live:", feil.message);
+  } finally {
+    live.kjorer = false;
+  }
+}
 const status = { klar: false, sist: null, varighet: null, feil: null, kjorer: false, neste: null };
 
 // ---------- Innsamling ----------
@@ -179,6 +232,13 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SIKKERHET });
       return res.end(JSON.stringify({ sist: status.sist, versjon: VERSJON, filer }));
     }
+    if (sti === "/live.json") {
+      const kropp = Buffer.from(JSON.stringify({ oppdatert: live.oppdatert, intervall: LIVE_INTERVALL / 1000, renn: [...live.renn.values()] }));
+      const brukGz = kropp.length > 1024 && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+      const ut = brukGz ? await gzip(kropp) : kropp;
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", Vary: "Accept-Encoding", ...(brukGz ? { "Content-Encoding": "gzip" } : {}), ...SIKKERHET });
+      return res.end(req.method === "HEAD" ? undefined : ut);
+    }
     if (sti === "/status.json") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SIKKERHET });
       return res.end(JSON.stringify({ ...status, versjon: VERSJON }));
@@ -239,6 +299,10 @@ server.listen(PORT, async () => {
     status.klar = true;
     status.sist = new Date(info.mtimeMs).toISOString(); // tidspunktet for forrige utgave, til ny innsamling er ferdig
   } catch {}
+  if (process.env.LIVE !== "av") {
+    oppdaterLive();
+    setInterval(oppdaterLive, LIVE_INTERVALL);
+  }
   if (process.env.INNSAMLING === "av") return;
   samleInn().then(planlegg);
 });

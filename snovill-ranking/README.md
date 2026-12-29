@@ -221,6 +221,16 @@ så den viser rankingen slik den var før rennet. Prognosene publiseres i `data/
 (plassene regnes om blant dem): treff på pallen og i topp 10, snittavvik i plasser, rangkorrelasjon (Spearman),
 favoritten og de største overraskelsene. Første renn med prognose er Romjulsrennet 30. desember 2026.
 
+### Pågår nå (live)
+
+Serveren på Railway henter stillingen fra EQ Timing hvert minutt for renn som pågår (`innsamling/live.mjs`):
+EQ-renn med starttid, fra et kvarter før start til forventet slutt (omtrent 10 km/t for de siste, 2–9 timer,
+pluss en halvtime). Stillingen holdes i minnet og serveres på `/live.json` (med CORS, så GitHub Pages-utgaven
+kan hente den), sammen med prognosen for rennet. Rekkefølgen er lengst kommet (km ved siste passering) og så tid.
+Forsiden viser «Pågår nå» med topp 10, ▲/▼ mot rankingen før start og fun facts, og henter på nytt hvert
+minutt mens siden er synlig. `LIVE=av` slår hentingen av; `LIVE_SIMULER="<id>|<lokal tid>"` viser et ferdig
+renn som om klokka var den gitte tiden (til testing).
+
 ## Smøretips
 
 Renn som har værmelding, får forslag til glid og feste i `innsamling/smoring.mjs`, med to eller tre alternativer
