@@ -1,0 +1,291 @@
+// Versjoner og endringslogg for Snøvill-ranking, nyeste først. Brukes i appen («Hva er nytt?» nederst på siden)
+// og av tests/poeng.test.mjs. Ny versjon: legg en ny oppføring øverst og øk tallet
+// (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
+const ENDRINGSLOGG = [
+  {
+    versjon: "3.5.0",
+    dato: "2026-12-29",
+    tittel: "Pågår nå: live-resultater",
+    endringer: [
+      "Mens et renn med tidtaking fra EQ Timing pågår, viser forsiden «Pågår nå» med topp 10 for menn og kvinner, i mål eller ved siste passering",
+      "Hver løper sammenlignes med rankingen før start (▲/▼), og fun facts viser hvem som leder, hvordan det går med favoritten og hvem som går bedre enn ventet",
+      "Stillingen hentes fra EQ Timing hvert minutt og oppdateres på siden uten at man må laste den på nytt",
+    ],
+  },
+  {
+    versjon: "3.4.0",
+    dato: "2026-12-29",
+    tittel: "Forventet plass",
+    endringer: ["Trykker man på en påmeldt løper i et kommende renn, vises forventet plass totalt og i klassen ut fra formpoengene, både i appen og på delingssidene"],
+  },
+  {
+    versjon: "3.3.3",
+    dato: "2026-12-29",
+    tittel: "Rettelse",
+    endringer: ["Grunnlaget for formpoeng i påmeldingslistene: formkurven og forklaringen står over tabellen, ikke inne i tabellrammen"],
+  },
+  {
+    versjon: "3.3.2",
+    dato: "2026-12-29",
+    tittel: "Færre feil sammenslåtte løpere",
+    endringer: [
+      "Løpere med samme navn slås ikke lenger sammen når de har gått ulike renn samme dag (f.eks. Moraloppet og Engadin). Birken-helgen og renn i samme arrangement regnes ikke som konflikt",
+      "Hver innsamling kontrollerer sammenslåingen og logger løpere som fortsatt har ulike renn samme dag",
+    ],
+  },
+  {
+    versjon: "3.3.1",
+    dato: "2026-12-29",
+    tittel: "Færre doble løpere",
+    endringer: [
+      "Løpere der ett navneledd mangler i en resultatliste (f.eks. «Lars Halvor Stokstad» i Birken og «Lars Halvor Stokstad Oserud» ellers) slås sammen når klubben er den samme og fødselsåret ikke er ulikt",
+    ],
+  },
+  {
+    versjon: "3.3.0",
+    dato: "2026-12-29",
+    tittel: "Ranking mot resultat",
+    endringer: [
+      "Rankingen for hvert renn (de påmeldte sortert på formpoeng) lagres før start og låses når rennet starter",
+      "Etter rennet viser resultatsiden prognosen mot resultatet: treff på pallen og i topp 10, snittavvik, treffsikkerhet, hvordan det gikk med favoritten, og hvem som gjorde det bedre eller dårligere enn ventet",
+      "Gjelder fra og med Romjulsrennet 30. desember 2026",
+    ],
+  },
+  {
+    versjon: "3.2.1",
+    dato: "2026-12-29",
+    tittel: "Rettelse",
+    endringer: ["Løpervinduet på delingssidene fyller skjermen på mobil, så toppen ikke havner bak adresselinjen. Tilbake lukker vinduet"],
+  },
+  {
+    versjon: "3.2.0",
+    dato: "2026-12-29",
+    tittel: "Formtrend på delingssidene",
+    endringer: ["Formtrenden vises også når man trykker på en løper på delingssidene og i påmeldingslistene til kommende renn"],
+  },
+  {
+    versjon: "3.1.0",
+    dato: "2026-12-29",
+    tittel: "Formtrend på løperkortet",
+    endringer: [
+      "Løperkortet viser en kurve med løpspoengene per renn over tid, med snitt av tre og tre renn",
+      "Kort vurdering av formen: stigende, jevn eller fallende, ut fra de siste tre rennene mot rennene før",
+    ],
+  },
+  {
+    versjon: "3.0.4",
+    dato: "2026-12-29",
+    tittel: "Rettelse i formpoeng-grunnlaget",
+    endringer: [
+      "Grunnlaget for formpoeng viste fjorårets renn to ganger (både i år og i fjor). Rettet",
+      "Resultatene i grunnlaget er sortert på dato, nyeste først",
+    ],
+  },
+  {
+    versjon: "3.0.3",
+    dato: "2026-12-29",
+    tittel: "Rettelse",
+    endringer: ["Vanlige langrenn som var hentet før reglene ble strammet inn, lå fortsatt i rankingen. De er nå tatt ut"],
+  },
+  {
+    versjon: "3.0.2",
+    dato: "2026-12-29",
+    tittel: "Uten vanlige langrenn",
+    endringer: [
+      "Vanlige langrenn på 10–19 km (f.eks. Nyttårsrennet, Kleivanerennet, RM-langrenn) er tatt ut av rankingen",
+      "Renn under 20 km tas bare med når navnet sier turrenn (trim, mosjon, maraton, loppet, rundt …) og minst 15 kom i mål",
+    ],
+  },
+  {
+    versjon: "3.0.1",
+    dato: "2026-12-29",
+    tittel: "Rettelse",
+    endringer: ["Resultatlisten på mobil: tid med timer og poeng gikk over hverandre. Poengene står nå under tiden"],
+  },
+  {
+    versjon: "3.0.0",
+    dato: "2026-12-29",
+    tittel: "Løpende ranking og flere renn",
+    endringer: [
+      "Rankingen gjelder nå de siste 12 månedene, så fjorårets renn teller til de er ett år gamle",
+      "Alle turrenn og langløp fra 10 km er med (før minst 20 km). Kortere renn teller mindre",
+      "Renn uten oppgitt distanse tas med når vinneren brukte minst 25 minutter (før 50)",
+    ],
+  },
+  {
+    versjon: "2.5.0",
+    dato: "2026-12-29",
+    tittel: "Neste uke og siste resultater på forsiden",
+    endringer: [
+      "Forsiden viser rennene den neste uken, med dag, starttid, vær og antall påmeldte",
+      "Forsiden viser resultatene fra de siste to ukene, med vinnerne",
+      "Trykk på et renn for å åpne det direkte",
+    ],
+  },
+  {
+    versjon: "2.4.0",
+    dato: "2026-12-29",
+    tittel: "Enklere å navigere på mobil",
+    endringer: [
+      "Løp og løpere åpnes i fullskjerm på mobil, og siden bak står stille når du blar",
+      "«‹ Tilbake» går til forrige visning, f.eks. fra en løper tilbake til resultatlisten der du var",
+      "Telefonens tilbake-knapp og sveip går også tilbake i stedet for å forlate siden",
+      "Løperens løpsliste passer på smale skjermer, og «Kort renn»-merket er rettet",
+    ],
+  },
+  {
+    versjon: "2.3.1",
+    dato: "2026-12-29",
+    tittel: "Uten mediebilder",
+    endringer: ["Bildene fra mediesakene er fjernet fra resultatsidene. Sakene vises fortsatt som lenker"],
+  },
+  {
+    versjon: "2.3.0",
+    dato: "2026-12-29",
+    tittel: "Bedre resultatsider",
+    endringer: [
+      "Pallen øverst med gull, sølv og bronse, lag og laglogo, og medaljer foran de tre første i listen",
+      "Nøkkeltall: hvor mange som fullførte og brøt, vinnertid og snittfart",
+      "Været under rennet, time for time ved start",
+      "«Visste du at …» om resultatene: tetteste spurt, eldste i mål, største klubb og mer",
+      "Saker i media fra dagene rundt rennet",
+      "Kompakt resultatliste med lag og laglogo på mobil, nettbrett og PC",
+    ],
+  },
+  {
+    versjon: "2.2.1",
+    dato: "2026-12-28",
+    tittel: "Rettelse",
+    endringer: ["Boksene under «Mer om rennet» ble for brede på mobil når de ble åpnet, så siden ble zoomet ut"],
+  },
+  {
+    versjon: "2.2.0",
+    dato: "2026-12-28",
+    tittel: "Kortere rennsider",
+    endringer: [
+      "Favorittene kommer rett under tittelen på delingssidene, og de 10 beste vises først på mobil",
+      "Vær og snø, smøretips, løypa, fakta og media er sammenleggbare bokser med en kort oppsummering",
+      "Det samme i rennvisningen på forsiden",
+      "Mer kompakt topp og talltavle på mobil",
+    ],
+  },
+  {
+    versjon: "2.1.0",
+    dato: "2026-12-28",
+    tittel: "Installer som app",
+    endringer: [
+      "Snøvill-ranking kan installeres som app (PWA) på mobil, nettbrett og PC, med eget ikon på hjemskjermen",
+      "Installer-knapp øverst, og veiledning for iPhone, Android og PC nederst på siden",
+      "Appen viser siste lagrede data uten nett, for eksempel på fjellet",
+      "Snarveier til «Kommende renn» og «Nasjoner» ved å holde inne app-ikonet",
+    ],
+  },
+  {
+    versjon: "2.0.0",
+    dato: "2026-12-28",
+    tittel: "Ny mobilopplevelse",
+    endringer: [
+      "Rankingen kommer opp på første skjerm: kompakt topp og «Visste du at» på én linje",
+      "Fast fanelinje nederst på mobil, og knapp for å gå til toppen",
+      "Søk, kjønn og filterknapp står fast øverst når du scroller, sammen med kolonneoverskriftene",
+      "Tettere lister for løpere og kommende renn",
+      "Følg løpere: trykk ☆ Følg på en løper for å se dem øverst i rankingen",
+      "Versjonsnummer og endringslogg",
+    ],
+  },
+  {
+    versjon: "1.10.0",
+    dato: "2026-12-28",
+    tittel: "Smøretips",
+    endringer: ["Smøretips for glid og feste i kommende renn, med flere alternativer, ut fra værmeldingen og snødata fra NVE"],
+  },
+  {
+    versjon: "1.9.0",
+    dato: "2026-12-28",
+    tittel: "Løypekart og sidevisninger",
+    endringer: ["Løypekart og løypeprofil fra arrangørens nettside", "Besøkstelleren viser også antall sidevisninger"],
+  },
+  {
+    versjon: "1.8.0",
+    dato: "2026-12-28",
+    tittel: "Snødybde, media og FIS-poeng",
+    endringer: [
+      "Snødybde fra NVE for kommende renn",
+      "Lenke til arrangørens nettside og omtale i media",
+      "FIS-poeng i distanse kan løfte formpoengene til løpere som mest går FIS-renn",
+    ],
+  },
+  {
+    versjon: "1.7.0",
+    dato: "2026-12-28",
+    tittel: "Værmelding",
+    endringer: ["Værmelding for starttidspunktet og steder langs løypa i kommende renn"],
+  },
+  {
+    versjon: "1.6.1",
+    dato: "2026-12-28",
+    tittel: "Drift og sikkerhet",
+    endringer: [
+      "Publisering fra egen server, og mindre last mot EQ Timing",
+      "Lenker til nettsteder som er angrepet, skjules automatisk",
+      "Påmeldingslenke til Romjulsrennet",
+    ],
+  },
+  {
+    versjon: "1.6.0",
+    dato: "2026-12-28",
+    tittel: "Delbare rennsider",
+    endringer: [
+      "Egen side for hvert kommende renn som kan deles",
+      "Klassefilter og «Vis alle» i påmeldingslistene",
+      "Laglogoer for løpere på Ski Classics Pro Teams",
+      "Grunnlaget for seedingen ved trykk på en løper",
+      "Formpoeng er snittet av de 4 beste resultatene",
+      "«Visste du at» for hvert kommende renn",
+    ],
+  },
+  {
+    versjon: "1.5.0",
+    dato: "2026-12-24",
+    tittel: "Nasjonsranking",
+    endringer: ["Nasjonsranking for alle, menn og kvinner"],
+  },
+  {
+    versjon: "1.4.1",
+    dato: "2026-12-13",
+    tittel: "Rettelser",
+    endringer: ["Ski Classics-renn tilbake i kommende renn", "Prolog teller med lav vekt", "Siden åpner på inneværende sesong"],
+  },
+  {
+    versjon: "1.4.0",
+    dato: "2026-12-05",
+    tittel: "Seeding",
+    endringer: ["Seeding av påmeldte i startpuljer, med eget navn og antall per pulje"],
+  },
+  {
+    versjon: "1.3.0",
+    dato: "2026-11-30",
+    tittel: "Ski Classics og «Visste du at»",
+    endringer: ["Ski Classics Pro Tour med", "Lagranking for Ski Classics Pro Teams", "«Visste du at …» øverst på siden"],
+  },
+  {
+    versjon: "1.2.0",
+    dato: "2026-11-25",
+    tittel: "Kommende renn",
+    endringer: ["Kommende renn med påmeldte og feltstyrke", "Startlisten til Birkebeinerrennet rangeres", "Søk etter navn i kommende renn", "Antall unike besøk"],
+  },
+  {
+    versjon: "1.1.0",
+    dato: "2026-11-21",
+    tittel: "Snøvill-ranking",
+    endringer: ["Nytt navn, ny adresse og ny logo", "Flere turrenn med"],
+  },
+  {
+    versjon: "1.0.0",
+    dato: "2026-11-21",
+    tittel: "Første versjon",
+    endringer: ["Automatisk rangering av turrenn og langløp på ski, for menn og kvinner"],
+  },
+];
+
+if (typeof module !== "undefined") module.exports = { ENDRINGSLOGG };

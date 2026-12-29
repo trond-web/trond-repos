@@ -77,9 +77,9 @@ jobs:
           cp -r pelletsmarked/. _site/pelletsmarked/
           cp -r kulturminner-terreng/. _site/kulturminner-terreng/
           # Snøvill-ranking: bare appen og rankingfilene publiseres, ikke innsamlingen og rådataene per løp
-          cp snovill-ranking/index.html snovill-ranking/app.js snovill-ranking/seeding.js snovill-ranking/nasjoner.js snovill-ranking/style.css snovill-ranking/icon.svg snovill-ranking/icon-180.png _site/snovill-ranking/
+          cp snovill-ranking/index.html snovill-ranking/app.js snovill-ranking/seeding.js snovill-ranking/nasjoner.js snovill-ranking/grunnlag.js snovill-ranking/vaer.js snovill-ranking/endringer.js snovill-ranking/style.css snovill-ranking/icon.svg snovill-ranking/icon-180.png snovill-ranking/icon-192.png snovill-ranking/icon-512.png snovill-ranking/icon-maskert-512.png snovill-ranking/manifest.webmanifest snovill-ranking/sw.js _site/snovill-ranking/
           # Versjonsnummer på kode og stil, så nettlesere ikke blander ny HTML med gammel app.js fra hurtigbufferen
-          sed -i "s#app.js\"#app.js?v=${GITHUB_SHA::8}\"#; s#seeding.js\"#seeding.js?v=${GITHUB_SHA::8}\"#; s#nasjoner.js\"#nasjoner.js?v=${GITHUB_SHA::8}\"#; s#style.css\"#style.css?v=${GITHUB_SHA::8}\"#" _site/snovill-ranking/index.html
+          sed -i "s#app.js\"#app.js?v=${GITHUB_SHA::8}\"#; s#seeding.js\"#seeding.js?v=${GITHUB_SHA::8}\"#; s#nasjoner.js\"#nasjoner.js?v=${GITHUB_SHA::8}\"#; s#grunnlag.js\"#grunnlag.js?v=${GITHUB_SHA::8}\"#; s#vaer.js\"#vaer.js?v=${GITHUB_SHA::8}\"#; s#endringer.js\"#endringer.js?v=${GITHUB_SHA::8}\"#; s#style.css\"#style.css?v=${GITHUB_SHA::8}\"#" _site/snovill-ranking/index.html
           mkdir -p _site/snovill-ranking/data
           cp snovill-ranking/data/*.json _site/snovill-ranking/data/
           # Gammel adresse (/langlop-ranking/) sender videre til den nye
@@ -101,15 +101,21 @@ jobs:
           key: langlop-data-v3-${{ github.run_id }}
           restore-keys: langlop-data-v3-
 
-      # Henter nye resultater fra EQ Timing, Birken, Vasaloppet og Ski Classics og regner ut rankingen.
-      # Feiler det, publiseres rankingen som ligger i repoet.
+      # Railway-serveren samler inn resultatene (sju ganger i døgnet). Pages speiler de ferdige filene derfra, så kildene
+      # (EQ Timing, Birken, Vasaloppet, Ski Classics) bare får kall fra ett sted. Er Railway nede eller dataene eldre enn
+      # 12 timer, samles det inn her som før. Feiler også det, publiseres rankingen som ligger i repoet.
       - name: Snøvill-ranking
         continue-on-error: true
         timeout-minutes: 30
         run: |
+          if node snovill-ranking/innsamling/speil.mjs --fra https://snovill-ranking-production.up.railway.app --ut _site/snovill-ranking; then
+            exit 0
+          fi
           mkdir -p .langlop-data/lop
           cp -rn snovill-ranking/data/lop/. .langlop-data/lop/
-          node snovill-ranking/innsamling/hent.mjs --data .langlop-data --ut _site/snovill-ranking/data
+          # Delingsbilder for kommende renn lages med resvg (SVG -> PNG). Feiler installasjonen, lages sidene uten bilde.
+          npm install --no-audit --no-fund --silent --prefix "$RUNNER_TEMP/resvg" @resvg/resvg-js@2.6.2 || echo "resvg ble ikke installert"
+          RESVG_DIR="$RUNNER_TEMP/resvg" node snovill-ranking/innsamling/hent.mjs --data .langlop-data --ut _site/snovill-ranking/data --sider _site/snovill-ranking/renn
 
       - name: Save langløpsresultater
         if: always() && hashFiles('.langlop-data/lop/**') != ''

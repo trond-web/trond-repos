@@ -278,3 +278,428 @@ test("nasjonsranking: topp 10 per kjønn, begge kjønn teller likt, seire og pal
   assert.equal(flagg("NOR"), "🇳🇴");
   assert.equal(flagg("XXX"), "");
 });
+
+test("delingssider: fast adresse, Open Graph-tagger og favoritter", async () => {
+  const { sidenavn } = await import("../innsamling/kommende.mjs");
+  const { lagDelesider } = await import("../innsamling/delesider.mjs");
+  const { mkdtemp, readFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const path = await import("node:path");
+  assert.equal(sidenavn("Romjulsrennet Sjusjøen", "2026-12-30"), "romjulsrennet-sjusjoen-2026-12-30");
+  const kommende = {
+    oppdatert: "2026-12-28T10:00:00.000Z",
+    regler: { beste: 8, fjorVekt: 0.75 },
+    sesonger: [{ navn: "2025/26" }, { navn: "2026/27" }],
+    M: [["Ola <Nordmann>", "IL Test", "NOR", 1990, 500.5]],
+    K: [["Kari Nordmann", "IL Test", "NOR", 1992, 400]],
+    lop: [{ id: "eq-1-2", side: "testrennet-2027-01-10", navn: "Testrennet", dato: "2027-01-10", km: 42, sted: "Sjusjøen", niva: "turrenn", url: "https://eksempel.no", antall: { M: 2, K: 1 }, rangerte: { M: 1, K: 1 }, styrke: { M: 12.3, K: 4 }, pameldte: { M: [0, ["Ukjent", "", null]], K: [0] } }],
+  };
+  const mappe = await mkdtemp(path.join(tmpdir(), "delesider-"));
+  try {
+    await lagDelesider(kommende, { mappe, baseUrl: "https://eksempel.no/r/" });
+    const html = await readFile(path.join(mappe, "testrennet-2027-01-10", "index.html"), "utf8");
+    assert.ok(html.includes('<meta property="og:url" content="https://eksempel.no/r/renn/testrennet-2027-01-10/">'));
+    assert.ok(html.includes('property="og:image"'));
+    assert.ok(html.includes("Ola &lt;Nordmann&gt;")); // navn escapes
+    assert.ok(html.includes("?renn=eq-1-2"));
+    assert.ok((await readFile(path.join(mappe, "index.html"), "utf8")).includes("testrennet-2027-01-10/"));
+  } finally {
+    await rm(mappe, { recursive: true, force: true });
+  }
+});
+
+test("grunnlag: snittet av de 4 beste vektede løpspoengene gir formpoengene", async () => {
+  const { createRequire } = await import("node:module");
+  const { beregnGrunnlag, grunnlagHtml } = createRequire(import.meta.url)("../grunnlag.js");
+  const lop = Array.from({ length: 6 }, (_, i) => ({ navn: `Renn ${i}`, dato: `2026-0${i + 1}-01`, km: 50 }));
+  const fjor = { lop, M: [["A", "", "NOR", 1990, 0, 6, 1, lop.map((_, i) => [i, 1, 36000, 100 + i, 1])]] };
+  const iaar = { lop, M: [["A", "", "NOR", 1990, 0, 4, 1, [0, 1, 2, 3].map((i) => [i, 2, 36000, 90, 1])]] };
+  const g = beregnGrunnlag([{ sesong: "2025-26", navn: "2025/26", data: fjor }, { sesong: "2026-27", navn: "2026/27", data: iaar }], "M", [1, 1], { fjorVekt: 0.75, beste: 4 });
+  assert.equal(g.rader.length, 10);
+  assert.equal(g.rader.filter((r) => r.teller).length, 4);
+  // De 4 beste vektede: 4 × 90 i år (fjorårets 105 × 0,75 = 78,75 er lavere) -> snitt 90
+  assert.equal(g.sum, 90);
+  assert.ok(grunnlagHtml(g, (x) => String(x), String).includes("teller-ikke"));
+  assert.ok(grunnlagHtml(beregnGrunnlag([], "M", []), String, String).includes("Ingen resultater"));
+});
+
+test("kobling: mellomnavn som forbokstav med samme fødselsår er samme person", async () => {
+  const { kobleLopere } = await import("../innsamling/poeng.mjs");
+  const k = kobleLopere([
+    { navn: "Kristian A Kjonerud", klubb: "Lyn Ski", aar: 1994 },
+    { navn: "Kristian Andresen Kjonerud", klubb: "Lillehammer Skiklub", aar: 1994 },
+    { navn: "Kristian B Kjonerud", klubb: "", aar: 1994 }, // annen forbokstav
+    { navn: "Kristian A Kjonerud", klubb: "", aar: 1980 }, // annet fødselsår
+  ]);
+  assert.equal(k[0], k[1]);
+  assert.notEqual(k[2], k[1]);
+  assert.notEqual(k[3], k[1]);
+});
+
+test("rennfakta: fjorårsvinner, eldste, klubb og kilometer", async () => {
+  const { lagRennfakta } = await import("../innsamling/rennfakta.mjs");
+  const fjor = { sesong: "2025-26", data: { lop: [{ navn: "Testrennet", dato: "2026-01-10", km: 30 }] } };
+  const person = (navn, fodt, klubb, plass) => ({ navn, fodt, klubb, nasjon: "NOR", form: plass ? 100 - plass : 0, historikk: plass ? [{ sesong: 0, person: [navn, klubb, "NOR", fodt, 0, 1, 1, [[0, plass, 36000, 50, 1]]] }] : [] });
+  const M = [person("Ola Vinner", 1990, "IL Test", 1), person("Per Andre", 1950, "IL Test", 2), person("Ola Tredje", 2010, "IL Test", 0)];
+  const l = { navn: "Testrennet", dato: "2027-01-09", km: 30, land: "NOR" };
+  const fakta = lagRennfakta(l, { M, K: [] }, { rankinger: [fjor] });
+  const tekst = fakta.map((f) => `${f.tall} ${f.tekst} ${f.detalj}`).join(" | ");
+  assert.ok(tekst.includes("Ola Vinner vant i fjor"), tekst);
+  assert.ok(tekst.includes("77 år eldste påmeldte: Per Andre"), tekst);
+  assert.ok(tekst.includes("3 påmeldte fra IL Test"), tekst);
+  assert.ok(tekst.includes("90 km går feltet til sammen"), tekst);
+  assert.equal(lagRennfakta(l, { M: [], K: [] }, { rankinger: [] }).length, 0);
+});
+
+test("sikkerhet: lenker til angrepne domener (og underdomener) skjules", async () => {
+  const { erBlokkert, blokkerteDomener } = await import("../innsamling/sikkerhet.mjs");
+  const domener = blokkerteDomener({ "eqtiming.com": { blokkert: true, unntak: ["signup.eqtiming.com"] }, "signup.eqtiming.com": { blokkert: false }, "birken.no": { blokkert: false } });
+  assert.deepEqual(domener, [{ domene: "eqtiming.com", unntak: ["signup.eqtiming.com"] }]);
+  assert.ok(erBlokkert("https://live.eqtiming.com/81714#contestants", domener));
+  assert.ok(erBlokkert("https://www.eqtiming.com/81714", domener));
+  // Påmeldingen er et eget system og sjekkes for seg
+  assert.ok(!erBlokkert("https://signup.eqtiming.com/?Event=brottumil", domener));
+  assert.ok(erBlokkert("https://signup.eqtiming.com/?Event=1", blokkerteDomener({ "signup.eqtiming.com": { blokkert: true } })));
+  assert.ok(!erBlokkert("https://www.birken.no/", domener));
+  assert.ok(!erBlokkert("https://ikke-eqtiming.com/", domener));
+  assert.ok(!erBlokkert("ugyldig", domener));
+});
+
+test("sikkerhet: angrepet side holdes i karantene i 12 timer etter at den er ren", async () => {
+  const { sjekkKilder } = await import("../innsamling/sikkerhet.mjs");
+  const orig = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<html><body>ren side</body></html>");
+  try {
+    const nylig = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    const lenge = new Date(Date.now() - 13 * 3_600_000).toISOString();
+    const a = await sjekkKilder({ "eqtiming.com": { blokkert: true, sjekket: nylig } });
+    assert.equal(a["eqtiming.com"].blokkert, true); // ren, men i karantene
+    const b = await sjekkKilder({ "eqtiming.com": { blokkert: true, sistFunnet: lenge } });
+    assert.equal(b["eqtiming.com"].blokkert, false); // ren lenge nok
+    globalThis.fetch = async () => new Response('<div id="eqov"><iframe id="eqifr" src="/zz_eq_landing.html"></iframe></div>');
+    const c = await sjekkKilder({});
+    assert.equal(c["eqtiming.com"].blokkert, true);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});
+
+test("vær: lokal starttid, punkter langs løypa og visning", async () => {
+  const { lokalTilUtc, leggTilVaer, symbolInfo, foretips } = await import("../innsamling/vaer.mjs");
+  const { createRequire } = await import("node:module");
+  const { vaerHtml } = createRequire(import.meta.url)("../vaer.js");
+  // Vintertid i Norge er UTC+1, sommertid UTC+2
+  assert.equal(new Date(lokalTilUtc("2027-03-20T08:00", "Europe/Oslo")).toISOString(), "2027-03-20T07:00:00.000Z");
+  assert.equal(new Date(lokalTilUtc("2027-04-17T10:00", "Europe/Oslo")).toISOString(), "2027-04-17T08:00:00.000Z");
+  assert.equal(symbolInfo("lightsnow").tekst, "Lett snø");
+  assert.equal(symbolInfo("fair_day").tekst, "Lettskyet");
+  assert.match(foretips(2, 0, "rain"), /klister/);
+
+  // Prognose time for time: temperaturen synker 1 grad per time fra 0 grader kl. 06 UTC
+  const serie = Array.from({ length: 24 }, (_, i) => ({
+    time: new Date(Date.UTC(2027, 2, 20, i)).toISOString(),
+    data: { instant: { details: { air_temperature: 6 - i, wind_speed: 3, wind_from_direction: 90 } }, next_1_hours: { summary: { symbol_code: "cloudy" }, details: { precipitation_amount: 0 } } },
+  }));
+  const orig = globalThis.fetch;
+  let kall = 0;
+  globalThis.fetch = async (url) => {
+    kall++;
+    assert.match(String(url), /api\.met\.no/);
+    return new Response(JSON.stringify({ properties: { meta: { updated_at: "2027-03-19T10:00:00Z" }, timeseries: serie } }), { headers: { expires: new Date(Date.now() + 3_600_000).toUTCString() } });
+  };
+  try {
+    const lop = [{ navn: "Birkebeinerrennet", side: "birkebeinerrennet-2027-03-20", dato: "2027-03-20", km: 54 }];
+    const steder = { birkebeinerrennet: { start: "08:00", punkter: [{ navn: "Rena", km: 0, lat: 61.13, lon: 11.37 }, { navn: "Lillehammer", km: 54, lat: 61.13, lon: 10.51 }] } };
+    const lager = {};
+    await leggTilVaer(lop, { lager, steder, naa: Date.parse("2027-03-18T12:00:00Z") });
+    const v = lop[0].vaer;
+    assert.equal(v.start, "08:00");
+    assert.equal(v.startAnslatt, false);
+    assert.equal(v.punkter[0].temp, -1); // kl. 07 UTC
+    assert.equal(v.punkter[1].klokke, "11:36"); // 54 km i 15 km/t
+    assert.equal(v.punkter[1].temp, -5); // nærmeste time 11 UTC (10:36 UTC)
+    assert.ok(v.timer.length >= 5);
+    // Lagret prognose brukes til den går ut
+    const for_ = kall;
+    await leggTilVaer([{ ...lop[0], vaer: undefined }], { lager, steder, naa: Date.parse("2027-03-18T12:00:00Z") });
+    assert.equal(kall, for_);
+    // Renn mer enn 10 dager fram får ingen værmelding
+    const langt = [{ ...lop[0], vaer: undefined }];
+    await leggTilVaer(langt, { lager, steder, naa: Date.parse("2027-03-01T12:00:00Z") });
+    assert.equal(langt[0].vaer, undefined);
+    const html = vaerHtml(v, (s) => String(s));
+    assert.match(html, /Langs løypa/);
+    assert.match(html, /Lillehammer/);
+    assert.match(vaerHtml(null, String, { dato: "2027-03-20" }), /under 10 dager/);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});
+
+test("snødybde: UTM33 og NVE-serie; omtale: filtrering av nyhetssaker", async () => {
+  const { tilUtm33, leggTilSno } = await import("../innsamling/snodybde.mjs");
+  const { lesRss, sokeord, kjerne } = await import("../innsamling/omtale.mjs");
+  // Oslo sentrum i UTM33 (EUREF89): ca. 262 560 / 6 649 440
+  const u = tilUtm33(59.9139, 10.7522);
+  assert.ok(Math.abs(u.x - 262560) < 50 && Math.abs(u.y - 6649440) < 50, JSON.stringify(u));
+
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /gts\.nve\.no\/api\/GridTimeSeries\/\d+\/\d+\/2026-12-21\/2027-01-07\/sd\.json/);
+    return new Response(JSON.stringify({ NoDataValue: 65535, Altitude: 838, Data: Array.from({ length: 18 }, (_, i) => 20 + i) }));
+  };
+  try {
+    const lop = [{ navn: "Romjulsrennet", side: "romjulsrennet-sjusjoen-2026-12-30", dato: "2026-12-30", land: "NOR" }];
+    const steder = { "romjulsrennet-sjusjoen": { punkter: [{ navn: "Sjusjøen", km: 0, lat: 61.153, lon: 10.6918 }] } };
+    await leggTilSno(lop, { lager: {}, vaerLager: {}, steder, iDag: "2026-12-28" });
+    assert.deepEqual([lop[0].sno.idag, lop[0].sno.uke, lop[0].sno.renndag, lop[0].sno.hoyde], [27, 7, 29, 838]);
+  } finally {
+    globalThis.fetch = orig;
+  }
+
+  assert.equal(kjerne("Skeikampenrennet – 28 km"), "Skeikampenrennet");
+  assert.deepEqual(sokeord("Marka Rundt – Trim"), ["Marka", "Rundt"]);
+  const sak = (t, k = "Kondis") => `<item><title>${t} - ${k}</title><link>https://news.google.com/a</link><pubDate>${new Date().toUTCString()}</pubDate><source url="x">${k}</source></item>`;
+  const xml = `<rss>${sak("Alt ligger til rette for et skarpt Romjulsrenn")}${sak("Marka, Tryvann | Flytebrygger")}${sak("Marka Rundt flyttes")}${sak("Resultater HalvBirken sykkel 2026")}${sak("Gammel sak").replace(/<pubDate>[^<]+/, "<pubDate>Mon, 01 Jan 2024 10:00:00 GMT")}</rss>`;
+  assert.deepEqual(lesRss(xml, sokeord("Romjulsrennet Sjusjøen")).map((s) => s.tittel), ["Alt ligger til rette for et skarpt Romjulsrenn"]);
+  assert.deepEqual(lesRss(xml, sokeord("Marka Rundt – Trim")).map((s) => s.tittel), ["Marka Rundt flyttes"]);
+  assert.deepEqual(lesRss(xml, sokeord("HalvBirken ski")), []);
+  assert.equal(lesRss(xml, sokeord("Romjulsrennet"))[0].kilde, "Kondis");
+});
+
+test("FIS-tillegg: omregning, navnenøkkel, zip og grunnlaget teller bare når det løfter snittet", async () => {
+  const { fisTilForm } = await import("../innsamling/kommende.mjs");
+  const { navnenokkel, pakkUt } = await import("../innsamling/kilder/fis.mjs");
+  const { createRequire } = await import("node:module");
+  const { deflateRawSync } = await import("node:zlib");
+  const { beregnGrunnlag } = createRequire(import.meta.url)("../grunnlag.js");
+  assert.ok(fisTilForm(30, "M") > fisTilForm(100, "M") && fisTilForm(100, "M") > fisTilForm(800, "M"));
+  assert.equal(Math.round(fisTilForm(60, "M")), 93);
+  assert.equal(fisTilForm(0, "M"), fisTilForm(5, "M")); // 0 poeng gir ikke uendelig
+  assert.equal(navnenokkel("M", "SANDVIK Edvard", 2003), navnenokkel("M", "Edvard Sandvik", 2003));
+  assert.equal(navnenokkel("K", "Hedvig Ragnhild DOKSRØD", 2004), navnenokkel("K", "Doksrod Hedvig Ragnhild", 2004));
+
+  // Liten zip med én komprimert fil
+  const data = Buffer.from("Listid\tListname\n1\tTest\n");
+  const komp = deflateRawSync(data);
+  const navn = Buffer.from("CC1hdr.csv");
+  const lokal = Buffer.alloc(30);
+  lokal.writeUInt32LE(0x04034b50, 0); lokal.writeUInt16LE(8, 8); lokal.writeUInt32LE(komp.length, 18); lokal.writeUInt32LE(data.length, 22); lokal.writeUInt16LE(navn.length, 26);
+  const sentral = Buffer.alloc(46);
+  sentral.writeUInt32LE(0x02014b50, 0); sentral.writeUInt16LE(8, 10); sentral.writeUInt32LE(komp.length, 20); sentral.writeUInt32LE(data.length, 24); sentral.writeUInt16LE(navn.length, 28); sentral.writeUInt32LE(0, 42);
+  const katalogStart = lokal.length + navn.length + komp.length;
+  const slutt = Buffer.alloc(22);
+  slutt.writeUInt32LE(0x06054b50, 0); slutt.writeUInt16LE(1, 8); slutt.writeUInt16LE(1, 10); slutt.writeUInt32LE(sentral.length + navn.length, 12); slutt.writeUInt32LE(katalogStart, 16);
+  const zip = Buffer.concat([lokal, navn, komp, sentral, navn, slutt]);
+  assert.equal(pakkUt(zip)["CC1hdr.csv"].toString(), data.toString());
+
+  // Grunnlaget: tre resultater (100, 80, 60) og FIS-ekvivalent 90 som løfter snittet fra 80 til 82,5
+  const sesonger = [{ sesong: "2026-27", navn: "2026/27", data: { lop: [{ navn: "A", dato: "2026-12-01" }, { navn: "B", dato: "2026-12-02" }, { navn: "C", dato: "2026-12-03" }], M: [["X", "", "NOR", 2000, 0, 3, 0, [[0, 1, 1, 100, 1], [1, 1, 1, 80, 1], [2, 1, 1, 60, 1]]]] } }];
+  const g = beregnGrunnlag(sesonger, "M", [1], { fis: [40, 90, 1], fisVekt: 0.7 });
+  assert.equal(g.sum, 82.5);
+  assert.equal(g.rader.filter((r) => r.teller).length, 4);
+  // FIS som ville senket snittet, teller ikke
+  const g2 = beregnGrunnlag(sesonger, "M", [1], { fis: [900, 30, 0], fisVekt: 0.7 });
+  assert.equal(g2.sum, 80);
+  assert.equal(g2.rader.find((r) => r.fis).teller, false);
+});
+
+test("løypekart: klassifisering, største bildestørrelse, gamle kart og visning", async () => {
+  const { velgLoypefiler } = await import("../innsamling/loypekart.mjs");
+  const { createRequire } = await import("node:module");
+  const { loypeHtml } = createRequire(import.meta.url)("../vaer.js");
+  const v = velgLoypefiler(
+    [
+      "https://a.no/wp-content/uploads/2026/06/Sparkarta_1080x1350-768x960.jpg",
+      "https://a.no/wp-content/uploads/2026/06/Sparkarta_1080x1350-240x300.jpg",
+      "https://a.no/wp-content/uploads/2026/06/Banprofil.jpg",
+      "https://a.no/wp-content/uploads/2014/01/Loypekart_2014.png",
+      "https://a.no/wp-content/uploads/logo-kart.png",
+      "https://a.no/wp-content/uploads/2026/flykt_birken_vasa_seed_2027.png",
+    ],
+    { iAar: 2026 },
+  );
+  assert.equal(v.kart.url, "https://a.no/wp-content/uploads/2026/06/Sparkarta_1080x1350-768x960.jpg");
+  assert.equal(v.profil.url, "https://a.no/wp-content/uploads/2026/06/Banprofil.jpg");
+  assert.equal(velgLoypefiler(["https://a.no/2014/Loypekart_2014.png"], { iAar: 2026 }).kart, null);
+  const html = loypeHtml({ kart: { url: "https://a.no/k.png", bilde: "loype/abc.png" }, profil: { url: "https://a.no/p.pdf", pdf: true }, kilde: "https://www.a.no/renn" }, String, { prefiks: "../../data/" });
+  assert.match(html, /src="\.\.\/\.\.\/data\/loype\/abc\.png"/);
+  assert.match(html, /Løypeprofil \(PDF\)/);
+  assert.match(html, />a\.no</);
+  assert.equal(loypeHtml(null, String), "");
+});
+
+test("smøretips: føre, teknikk, glid og feste", async () => {
+  const { lagSmoretips, teknikk } = await import("../innsamling/smoring.mjs");
+  const { snohistorikk } = await import("../innsamling/snodybde.mjs");
+  const { createRequire } = await import("node:module");
+  const { smoreHtml } = createRequire(import.meta.url)("../vaer.js");
+  const vaer = (temp, symbol = "cloudy", nedbor = 0) => ({ start: "10:00", punkter: [{ temp, symbol, nedbor }], timer: [{ klokke: "11:00", temp, symbol, nedbor }] });
+  // Kald nysnø: blå/grønn festevoks
+  const kald = lagSmoretips({ navn: "Test klassisk", km: 30, vaer: vaer(-12, "snow", 1) });
+  assert.equal(kald.fore, "nysno");
+  assert.match(kald.feste[0].navn, /Grønn festevoks/);
+  assert.match(kald.glid.alternativer[0].navn, /Grønn/);
+  // Mildvær siste uke, nå kaldt uten nysnø: klister
+  const s = { tm: { "2027-01-10": -6, "2027-01-09": -4, "2027-01-08": 3 }, nysno: {}, vann: { "2027-01-08": 5 } };
+  const fore = snohistorikk(s, "2027-01-10");
+  assert.deepEqual(fore, { tm: -6, nysno3: 0, sidenNysno: null, mild: true, vatRenndag: false });
+  const frossen = lagSmoretips({ navn: "Birkebeinerrennet", km: 54, vaer: vaer(-7), sno: { fore } });
+  assert.equal(frossen.fore, "frossen");
+  assert.equal(frossen.teknikk, "klassisk");
+  assert.match(frossen.feste[0].navn, /Blå klister/);
+  // Regn: våt snø, universalklister og grov struktur
+  const vat = lagSmoretips({ navn: "Vårrenn", km: 20, vaer: vaer(3, "rain", 2) });
+  assert.equal(vat.fore, "vat");
+  assert.match(vat.feste[0].navn, /Universalklister/);
+  assert.match(vat.glid.struktur, /Grov/);
+  // Fri teknikk: ingen festetips
+  assert.equal(teknikk({ navn: "Sjusjøen Skimarathon – 40 km, fri" }), "fri");
+  assert.equal(teknikk({ navn: "SkøyteBirken" }), "fri");
+  assert.equal(teknikk({ navn: "Flyktningerennet" }), null);
+  const fri = lagSmoretips({ navn: "Hafjell Ski Marathon – Skøyting Helmaraton", km: 42, vaer: vaer(-3) });
+  assert.equal(fri.feste, null);
+  assert.match(smoreHtml(fri, String), /Fri teknikk: bare glid/);
+  assert.equal(lagSmoretips({ navn: "Uten vær" }), null);
+});
+
+test("endringslogg: gyldige versjoner, nyeste først og datoer i rekkefølge", async () => {
+  const { createRequire } = await import("node:module");
+  const { ENDRINGSLOGG } = createRequire(import.meta.url)("../endringer.js");
+  assert.ok(ENDRINGSLOGG.length > 0);
+  const tall = (v) => v.split(".").map(Number);
+  for (let i = 0; i < ENDRINGSLOGG.length; i++) {
+    const v = ENDRINGSLOGG[i];
+    assert.match(v.versjon, /^\d+\.\d+\.\d+$/);
+    assert.match(v.dato, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(v.tittel && v.endringer.length > 0);
+    if (i > 0) {
+      const [a, b] = [tall(ENDRINGSLOGG[i - 1].versjon), tall(v.versjon)];
+      const storre = a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2];
+      assert.ok(storre, `${ENDRINGSLOGG[i - 1].versjon} skal være nyere enn ${v.versjon}`);
+      assert.ok(ENDRINGSLOGG[i - 1].dato >= v.dato);
+    }
+  }
+  assert.equal(new Set(ENDRINGSLOGG.map((v) => v.versjon)).size, ENDRINGSLOGG.length);
+});
+
+test("resultatinfo: fakta, vær og saker i media", async () => {
+  const { resultatfakta, oppsummerVaer, lesBing, wmoInfo } = await import("../innsamling/resultatinfo.mjs");
+  const p = (navn, klubb, tid, fodt = 1990) => [navn, klubb, "NOR", fodt, tid];
+  const M = Array.from({ length: 25 }, (_, i) => p(`Ola Nr${i}`, i % 2 ? "IL Fram" : "Ski IL", 30000 + i * 30, i === 24 ? 1950 : 1990));
+  const fakta = resultatfakta({ dato: "2026-12-30", km: 30 }, { M, K: [] });
+  assert.ok(fakta.length >= 3 && fakta.length <= 5);
+  assert.match(fakta[0].tekst, /Spurt! Ola Nr0 vant blant herrene, 3 sekunder foran Nr1/);
+  assert.ok(fakta.some((f) => /eldst i mål/.test(f.tekst) && f.tall === "76 år"));
+
+  const serie = Array.from({ length: 24 }, (_, h) => ({ t: `2026-12-30T${String(h).padStart(2, "0")}:00`, temp: -8 + h * 0.2, nedbor: h === 11 ? 1 : 0, snofall: h === 11 ? 0.7 : 0, vind: 3, symbol: 3 }));
+  const v = oppsummerVaer({ serie, tz: "Europe/Oslo" }, { start: "10:00", varighetTimer: 1.5, sted: "Sjusjøen" });
+  assert.equal(v.temp, -6);
+  assert.equal(v.timer[0].klokke, "09:00");
+  assert.equal(v.snofall, 0.7);
+  assert.equal(v.oppsummering, "Kaldt og overskyet: −6 °C ved start, lite vind og 0,7 cm nysnø underveis.");
+  assert.equal(wmoInfo(73).tekst, "Snø");
+
+  const xml = `<rss><channel>
+    <item><title>Romjulsrennet: Hoel vant</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fwww.ostlendingen.no%2fsak%2f1</link><pubDate>Wed, 30 Dec 2026 15:00:00 GMT</pubDate><News:Source>Østlendingen</News:Source></item>
+    <item><title>Romjulsrennet 2008</title><link>https://www.fjordingen.no/a</link><pubDate>Sun, 28 Dec 2008 07:46:00 GMT</pubDate></item>
+    <item><title>Annet renn</title><link>https://example.no/b</link><pubDate>Wed, 30 Dec 2026 15:00:00 GMT</pubDate></item>
+  </channel></rss>`;
+  const saker = lesBing(xml, ["Romjulsrennet"], "2026-12-30");
+  assert.equal(saker.length, 1);
+  assert.equal(saker[0].lenke, "https://www.ostlendingen.no/sak/1");
+  assert.equal(saker[0].kilde, "Østlendingen");
+
+});
+
+test("korte distanser (10–19 km) bare fra turrenn", async () => {
+  const { erKortTurrenn, langNok } = await import("../innsamling/kilder/eq.mjs");
+  const e = (etappeNavn) => ({ etappeNavn, km: 15 });
+  assert.equal(erKortTurrenn({ navn: "Bessemerloppet 2026", niva: "All" }, e("Bessemerloppet 15 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Hafjell Ski Marathon", niva: "Ingen" }, e("Trim 13 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Markatrimmen 2026", niva: "Ingen" }, e("klassisk 12 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Dundret Runt 2026", niva: "All" }, e("13 km")), true);
+  assert.equal(erKortTurrenn({ navn: "Hølondrennet 2026", niva: "Ingen" }, e("15 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Nyttårsrennet 2025", niva: "Ingen" }, e("10 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Kleivanerennet 2026", niva: "Ingen" }, e("10 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Nordlandscup 1 2025", niva: "Ingen" }, e("10km")), false);
+  assert.equal(erKortTurrenn({ navn: "Natrudstilrennene dag 1", niva: "Kretsrenn" }, e("Trim 10 km")), false);
+  assert.equal(erKortTurrenn({ navn: "Montebellorennet 2026", niva: "Ingen" }, e("Trim 14km 12-16år")), false);
+  // Korte klasser trenger minst 15 i mål
+  const res = (n) => ({ M: Array(n).fill([0, 0, 0, 1]), K: [] });
+  assert.equal(langNok({ km: 13 }, res(5)), false);
+  assert.equal(langNok({ km: 13 }, res(15)), true);
+  assert.equal(langNok({ km: 30 }, res(5)), true);
+});
+
+test("distansevekt for korte renn", async () => {
+  const { REGLER } = await import("../innsamling/poeng.mjs");
+  assert.deepEqual(REGLER.distanse.at(-1), [10, 0.6]);
+});
+
+test("prognose lagres bare før start, sortert på formpoeng", async () => {
+  const { forStart, lagPrognose, lokalTid } = await import("../innsamling/prognose.mjs");
+  // 30.12.2026 kl. 10:59 UTC = 11:59 i Oslo
+  assert.equal(lokalTid(new Date("2026-12-30T10:59:00Z"), "Europe/Oslo"), "2026-12-30T11:59");
+  const l = { id: "eq-1-2", navn: "Romjulsrennet", dato: "2026-12-30", start: "2026-12-30T12:00", tidssone: "Europe/Oslo" };
+  assert.equal(forStart(l, new Date("2026-12-30T10:59:00Z"), "2026-12-30"), true);
+  assert.equal(forStart(l, new Date("2026-12-30T11:00:00Z"), "2026-12-30"), false);
+  assert.equal(forStart({ ...l, start: null }, new Date("2026-12-29T20:00:00Z"), "2026-12-29"), true);
+  assert.equal(forStart({ ...l, start: null }, new Date("2026-12-30T08:00:00Z"), "2026-12-30"), false);
+  assert.equal(forStart({ ...l, datoAnslatt: true }, new Date("2026-12-01T08:00:00Z"), "2026-12-01"), false);
+  const kommende = { M: [["A", "K1", "NOR", 1990, 50], ["B", "K2", "NOR", 1991, 80], ["C", "K3", "NOR", null, 0]], K: [] };
+  const p = lagPrognose({ ...l, pameldte: { M: [0, 1, 2, ["Ukjent", "", null]], K: [] } }, kommende, new Date("2026-12-29T12:00:00Z"));
+  assert.deepEqual(p.M.map((x) => x[0]), ["B", "A"]);
+  assert.equal(lagPrognose({ ...l, pameldte: { M: [2], K: [] } }, kommende, new Date()), null);
+});
+
+test("navn der ett ledd mangler kobles når klubben er lik", async () => {
+  const { kobleLopere } = await import("../innsamling/poeng.mjs");
+  const p = kobleLopere([
+    { navn: "Lars Halvor Stokstad Oserud", klubb: "Borgen I L", aar: 1986 },
+    { navn: "Lars Halvor Stokstad", klubb: "Borgen IL", aar: null },
+    { navn: "Anne Lise Holm", klubb: "Nittedal IL", aar: null }, // annen klubb enn det lange navnet: kobles ikke
+    { navn: "Kari Nordmann Hansen", klubb: "Team Aker", aar: 1990 },
+    { navn: "Kari Nordmann", klubb: "Team Aker", aar: null }, // bare to ledd: kobles ikke
+    { navn: "Per Olav Berg", klubb: "Team Ski", aar: null },
+    { navn: "Per Olav Berg Lund", klubb: "Team Ski", aar: null }, // bare generiske klubbord: kobles ikke
+    { navn: "Ola Nils Dahl", klubb: "Lyn Ski", aar: 1970 },
+    { navn: "Ola Nils Dahl Moe", klubb: "Lyn Ski", aar: 1985 }, // ulikt fødselsår: kobles ikke
+    { navn: "Anne Lise Holm Berg", klubb: "Borgen IL", aar: 1980 },
+  ]);
+  assert.equal(p[0], p[1]);
+  assert.notEqual(p[2], p[9]);
+  assert.notEqual(p[3], p[4]);
+  assert.notEqual(p[5], p[6]);
+  assert.notEqual(p[7], p[8]);
+});
+
+test("like navn i ulike renn samme dag slås ikke sammen", async () => {
+  const { kobleLopere } = await import("../innsamling/poeng.mjs");
+  const p = kobleLopere([
+    { navn: "Gustav Eriksson", klubb: "Mora", aar: null, dato: "2026-01-17", arrangement: "Moraloppet 2026" },
+    { navn: "Gustav Eriksson", klubb: "Team X", aar: null, dato: "2026-01-17", arrangement: "Engadin La Diagonela" },
+    { navn: "Gustav Eriksson", klubb: "Team X", aar: null, dato: "2026-01-25", arrangement: "Marcialonga" },
+    { navn: "Kari Lie", klubb: "Ås", aar: null, dato: "2026-03-13", arrangement: "SkøyteBirken 2026" },
+    { navn: "Kari Lie", klubb: "Ås", aar: null, dato: "2026-03-13", arrangement: "Birkebeinerrennet 2026" },
+  ]);
+  assert.notEqual(p[0], p[1]);
+  assert.equal(p[1], p[2]);
+  assert.equal(p[3], p[4]); // Birken-helgen: samme person kan gå begge
+});
+
+test("live: stilling og hvilke renn som pågår", async () => {
+  const { byggStilling, aktiveRenn } = await import("../innsamling/live.mjs");
+  const rad = (navn, km, tid, mal, status = "TIME") => ({ StatusTekst: status, AkkumulertTid: tid, StasjonsOppsett: { Km: km, Er_stopp: mal, Navn: mal ? "Mål" : `${km} km` }, Deltaker: { Klubbnavn: "IL", Utover: { NavnFormatert: navn, Aar: 1990, Land: { IOC: "NOR" } } } });
+  const s = byggStilling([rad("A", 10, 1_800_000, false), rad("B", 20, 3_600_000, true), rad("C", 10, 1_700_000, false), rad("D", 0, 0, false, "DNF")]);
+  assert.deepEqual(s.rader.map((r) => r[0]), ["B", "C", "A"]); // lengst kommet først, så tid
+  assert.equal(s.iMal, 1);
+  assert.equal(s.underveis, 2);
+  assert.equal(s.status.DNF, 1);
+  const l = { id: "eq-1-2", start: "2026-12-30T12:00", km: 23, tidssone: "Europe/Oslo" };
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T10:40:00Z")).length, 0); // 11:40 lokal: for tidlig
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T10:50:00Z")).length, 1); // 11:50: et kvarter før
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T13:00:00Z")).length, 1); // 14:00: underveis
+  assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T15:00:00Z")).length, 0); // 16:00: ferdig
+  assert.equal(aktiveRenn({ lop: [{ ...l, id: "sc-kommende-x" }] }, new Date("2026-12-30T13:00:00Z")).length, 0); // bare EQ
+});

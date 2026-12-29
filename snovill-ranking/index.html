@@ -6,7 +6,13 @@
 <title>Snøvill-ranking</title>
 <meta name="description" content="Rangering av løpere i turrenn og langløp på ski, for menn og kvinner. Resultatene samles inn automatisk fra EQ Timing, Birken, Vasaloppet og Ski Classics.">
 <meta name="author" content="Trond Harald Sand">
-<meta name="theme-color" content="#0e1a24">
+<meta name="theme-color" content="#f3f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1a24" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snøvill">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,25 +25,42 @@
   <header class="topp">
     <div>
       <h1><img class="logo" src="icon.svg" alt="" width="40" height="40">Snøvill-ranking</h1>
-      <p class="under">Turrenn og langløp på ski · <span id="status">laster …</span></p>
+      <p class="under"><span class="skjul-smal">Turrenn og langløp på ski · </span><span id="status">laster …</span></p>
     </div>
+    <button class="installer" id="installer" type="button" hidden aria-label="Installer som app"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3zM5 19h14v2H5z"/></svg><span>Installer</span></button>
     <label class="sesongvalg">Sesong
       <select id="sesong" aria-label="Velg sesong"></select>
     </label>
   </header>
 
   <section class="funfacts" id="funfacts" aria-labelledby="funfacts-tittel" hidden>
-    <h2 id="funfacts-tittel">Visste du at …</h2>
+    <div class="ff-linje">
+      <button class="ff-apne" id="ff-apne" aria-expanded="false" aria-controls="funfacts-rad"><span class="ff-lys" aria-hidden="true">💡</span><span id="ff-kort"></span></button>
+      <button class="ff-neste" id="ff-neste" aria-label="Neste fakta">›</button>
+    </div>
+    <h2 id="funfacts-tittel">Visste du at … <button class="ff-alle" id="ff-alle" aria-expanded="false" aria-controls="funfacts-rad">Vis alle</button></h2>
     <div class="funfacts-rad" id="funfacts-rad"></div>
   </section>
 
+  <section class="live" id="live" hidden aria-label="Pågår nå" aria-live="polite"></section>
+  <section class="aktuelt" id="aktuelt" hidden aria-label="Neste uke og siste resultater">
+    <div class="akt-blokk" id="akt-neste-blokk" hidden>
+      <h2><span aria-hidden="true">📅</span> Neste uke <button class="akt-alle" data-akt-fane="kommende">Alle kommende ›</button></h2>
+      <div class="akt-rad" id="akt-neste"></div>
+    </div>
+    <div class="akt-blokk" id="akt-siste-blokk" hidden>
+      <h2><span aria-hidden="true">🏁</span> Siste resultater <button class="akt-alle" data-akt-fane="lop">Alle løp ›</button></h2>
+      <div class="akt-rad" id="akt-siste"></div>
+    </div>
+  </section>
+
   <nav class="faner" role="tablist">
-    <button role="tab" data-fane="ranking" class="aktiv" aria-selected="true">Rangering</button>
-    <button role="tab" data-fane="kommende" aria-selected="false">Kommende renn</button>
-    <button role="tab" data-fane="lag" aria-selected="false">Ski Classics-lag</button>
-    <button role="tab" data-fane="nasjoner" aria-selected="false">Nasjoner</button>
-    <button role="tab" data-fane="lop" aria-selected="false">Løp</button>
-    <button role="tab" data-fane="poeng" aria-selected="false">Poengsystemet</button>
+    <button role="tab" data-fane="ranking" class="aktiv" aria-selected="true"><span class="fane-ikon" aria-hidden="true">🏆</span><span class="fane-lang">Rangering</span><span class="fane-kort" aria-hidden="true">Ranking</span></button>
+    <button role="tab" data-fane="kommende" aria-selected="false"><span class="fane-ikon" aria-hidden="true">📅</span><span class="fane-lang">Kommende renn</span><span class="fane-kort" aria-hidden="true">Kommende</span></button>
+    <button role="tab" data-fane="lag" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🎽</span><span class="fane-lang">Ski Classics-lag</span><span class="fane-kort" aria-hidden="true">Lag</span></button>
+    <button role="tab" data-fane="nasjoner" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🌍</span><span class="fane-lang">Nasjoner</span><span class="fane-kort" aria-hidden="true">Nasjoner</span></button>
+    <button role="tab" data-fane="lop" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🏁</span><span class="fane-lang">Løp</span><span class="fane-kort" aria-hidden="true">Løp</span></button>
+    <button role="tab" data-fane="poeng" aria-selected="false"><span class="fane-ikon" aria-hidden="true">ℹ️</span><span class="fane-lang">Poengsystemet</span><span class="fane-kort" aria-hidden="true">Poeng</span></button>
   </nav>
 
   <main>
@@ -48,8 +71,9 @@
           <button data-kjonn="K" aria-pressed="false">Kvinner</button>
         </div>
         <input id="sok" type="search" placeholder="Søk etter navn eller klubb" aria-label="Søk etter navn eller klubb">
-        <select id="nasjon" aria-label="Nasjon"><option value="">Alle nasjoner</option></select>
-        <select id="alder" aria-label="Aldersgruppe">
+        <button class="filterknapp" type="button" aria-expanded="false" aria-label="Flere filtre"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="filtertall" hidden></span></button>
+        <select id="nasjon" class="ekstra-filter" aria-label="Nasjon"><option value="">Alle nasjoner</option></select>
+        <select id="alder" class="ekstra-filter" aria-label="Aldersgruppe">
           <option value="">Alle aldre</option>
           <option value="-22">Junior (til og med 22 år)</option>
           <option value="23-34">Senior 23–34 år</option>
@@ -59,6 +83,7 @@
         </select>
       </div>
       <p class="hint" id="rankinghint"></p>
+      <div class="folger" id="folger" hidden></div>
       <div class="tabellramme">
         <table class="tabell" id="rankingtabell">
           <thead>
@@ -83,12 +108,13 @@
           <button data-kkjonn="M" class="aktiv" aria-pressed="true">Menn</button>
           <button data-kkjonn="K" aria-pressed="false">Kvinner</button>
         </div>
-        <select id="ksortering" aria-label="Sortering">
+        <input id="ksok" type="search" placeholder="Søk etter navn, klubb eller renn" aria-label="Søk etter navn, klubb eller renn">
+        <button class="filterknapp" type="button" aria-expanded="false" aria-label="Sortering"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="filtertall" hidden></span></button>
+        <select id="ksortering" class="ekstra-filter" aria-label="Sortering">
           <option value="dato">Etter dato</option>
           <option value="styrke">Sterkeste felt først</option>
           <option value="pameldte">Flest påmeldte først</option>
         </select>
-        <input id="ksok" type="search" placeholder="Søk etter navn, klubb eller renn" aria-label="Søk etter navn, klubb eller renn">
       </div>
       <p class="hint" id="kommendehint">Laster påmeldte …</p>
       <div id="kommendeliste" class="lopliste"></div>
@@ -165,6 +191,8 @@
       <div class="kort tekst">
         <h2>Slik regnes poengene</h2>
         <p>Hvert resultat gir <strong>løpspoeng</strong>. Sesongpoengene er summen av de <strong id="r-beste">8</strong> beste løpspoengene, slik at både jevnhet og toppresultater teller, uten at den som går flest løp vinner automatisk. Menn og kvinner rangeres hver for seg, og alle sammenligninger gjøres mot vinneren av samme kjønn i samme løp.</p>
+        <p><strong>Ranking mot resultat:</strong> Rankingen for hvert renn (de påmeldte sortert på formpoeng) lagres før start. Etter rennet viser resultatsiden hvor godt rankingen traff: pallen, topp 10, snittavvik og hvem som overrasket.</p>
+        <p><strong>Løpende ranking:</strong> Rankingen for inneværende sesong gjelder de <strong>siste 12 månedene</strong>. Alle renn fra de siste 12 månedene teller, også fjorårets, og et renn faller ut når det er ett år gammelt. Tidligere sesonger (velg i menyen øverst) viser hele sesongen for seg.</p>
         <div class="formel">Løpspoeng = Løpsvekt × (Tidspoeng + Plasseringsbonus)</div>
         <h3>Tidspoeng (0–100)</h3>
         <p>Tidspoeng = 100 × (vinnertid ÷ egen tid)<sup id="r-eks">3</sup>. Vinneren får 100. Prosenten bak vinneren gjør at ulike distanser og føreforhold kan sammenlignes. Alle som fullfører får poeng, så rankingen gjelder hele feltet, ikke bare eliten.</p>
@@ -185,11 +213,12 @@
         <h3>Nasjonsranking</h3>
         <p>Hver nasjon får <strong>nasjonspoeng</strong> per kjønn: summen av sesongpoengene til nasjonens <strong>10 beste</strong> løpere. Det belønner både toppnivå og bredde, uten at nasjonen med flest deltakere vinner bare på antall. Har en nasjon færre enn 10 løpere, teller de den har. For <strong>alle</strong> legges herrenes og damenes nasjonspoeng sammen, slik at begge kjønn teller like mye. Seire og pallplasser er tatt med for oversiktens skyld, men gir ikke egne poeng. Løpere uten kjent nasjon (blant annet dem som bare har resultater fra Birken) er ikke med.</p>
         <h3>Kommende renn og formpoeng</h3>
-        <p>For kommende renn hentes påmeldingslistene, og hver påmeldt løper får <strong>formpoeng</strong> ut fra rankingen i fjor og i år: summen av de <span id="r-kbeste">8</span> beste løpspoengene fra begge sesongene, der løp fra i fjor teller <span id="r-fjorvekt">75</span> %. Tidlig i sesongen er det derfor mest fjorårets resultater som teller, og etter hvert tar årets over.</p>
+        <p>For kommende renn hentes påmeldingslistene, og hver påmeldt løper får <strong>formpoeng</strong> ut fra rankingen i fjor og i år: snittet av de <span id="r-kbeste">4</span> beste løpspoengene fra begge sesongene, der løp fra i fjor teller <span id="r-fjorvekt">75</span> %. Snittet måler nivået, ikke hvor mange renn løperen har gått: testet mot fasit fra 24 store renn i 2025/26 traff snittet av de 4 beste klart bedre enn summen av de 8 beste. Tidlig i sesongen er det mest fjorårets resultater som teller, og etter hvert tar årets over.</p>
+        <p><strong>FIS-renn:</strong> Løpere med FIS-poeng i distanse (den offisielle FIS-lista) får dem regnet om til løpspoeng, som teller 70 % som ett av de 4 beste resultatene, men bare når det løfter snittet. Slik blir sterke løpere som mest går FIS-renn seedet riktigere, uten at noen får dårligere formpoeng. Omregningen er tilpasset løpere som har både FIS-poeng og minst tre langløp. Testet mot fasit fra 103 renn i 2025/26 ga det bedre treff: 68 % mot 66 % av topp 50, og i snitt 41 mot 44 plasser fra riktig plassering blant de 100 beste.</p>
         <p>Påmeldte løpere sorteres etter formpoeng, som gir en forventet resultatliste. <strong>Feltstyrken</strong> til et renn er formpoengene til de ti beste påmeldte, i prosent av de ti beste i hele rankingen. 100 betyr at hele toppen stiller.</p>
         <h3>Hvilke løp som er med</h3>
         <ul>
-          <li><strong>Turrenn og langløp på minst 20 km.</strong> Har arrangøren ikke oppgitt distansen, tas løpet med når vinneren brukte minst 50 minutter. Ordinære langrenn (krets-, sone- og landsrenn med intervallstart), karuseller, mesterskap, sprint, stafetter, ungdomsrenn og klasser uten tidtaking er holdt utenfor.</li>
+          <li><strong>Alle turrenn og langløp på minst 10 km.</strong> Kortere renn teller mindre (se distansevekten). Under 20 km tas bare turrenn med: navnet må si turrenn (trim, mosjon, maraton, loppet, rundt …), og minst 15 må komme i mål. Har arrangøren ikke oppgitt distansen, tas løpet med når vinneren brukte minst 25 minutter. Ordinære langrenn (krets-, sone- og landsrenn med intervallstart), karuseller, mesterskap, sprint, stafetter, ungdomsrenn og klasser uten tidtaking er holdt utenfor.</li>
           <li><strong>EQ Timing</strong>: de fleste norske turrenn (Holmenkollmarsjen, Reistadløpet, Skarverennet, Trysil Skimaraton …) og mange svenske løp.</li>
           <li><strong>Birken</strong>: Birkebeinerrennet, SkøyteBirken og HalvBirken.</li>
           <li><strong>Vasaloppet</strong>: Vasaloppet, Vasaloppet 45 og 30, og Tjejvasan.</li>
@@ -209,11 +238,16 @@
     Data fra <a href="https://live.eqtiming.com" rel="noopener">EQ Timing</a>, <a href="https://birken.no/no/resultatservice" rel="noopener">Birken</a>, <a href="https://results.vasaloppet.se" rel="noopener">Vasaloppet</a> og <a href="https://skiclassics.com/results/" rel="noopener">Ski Classics</a>. Rankingen er laget her og er ikke offisiell.
     <p class="signatur">Utviklet av Trond Harald Sand</p>
     <p class="besok" id="besok" hidden></p>
+    <p class="installer-lenke" id="installer-lenke" hidden><button class="versjonknapp" id="installer-hjelp" type="button">Installer som app på mobil eller PC</button></p>
+    <p class="versjon"><button class="versjonknapp" id="versjonknapp" type="button">Versjon <span id="versjon"></span> · Hva er nytt?<span class="ny-prikk" id="ny-prikk" hidden>Nytt</span></button></p>
   </footer>
 </div>
 
+<button class="til-toppen" id="til-toppen" aria-label="Til toppen" hidden>↑</button>
+
 <dialog id="detalj" class="detalj">
   <div class="detalj-topp">
+    <button class="tilbake-knapp" id="detalj-tilbake" hidden aria-label="Tilbake til forrige visning"><span aria-hidden="true">‹</span> Tilbake</button>
     <div id="detalj-tittel"></div>
     <button class="lukk" id="lukk" aria-label="Lukk">✕</button>
   </div>
@@ -222,6 +256,9 @@
 
 <script src="seeding.js"></script>
 <script src="nasjoner.js"></script>
+<script src="grunnlag.js"></script>
+<script src="vaer.js"></script>
+<script src="endringer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

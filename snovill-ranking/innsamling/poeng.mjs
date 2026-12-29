@@ -20,6 +20,8 @@ export const REGLER = {
     [50, 1.0],
     [30, 0.9],
     [20, 0.8],
+    [15, 0.7],
+    [10, 0.6],
   ],
   feltMin: 0.8,
   feltTopp: 10,
@@ -233,6 +235,20 @@ function klubbLikhet(a, b) {
   return B.filter((t) => A.has(t)).length;
 }
 
+// Arrangementer i samme familie: samme særegne navneord (Birken-rennene regnes som ett)
+const familie = (x) => String(x ?? "").replace(/\S*birke\S*/gi, "birkenfamilie");
+function sammeArrangement(a, b) {
+  return sammeNavn(familie(a), familie(b));
+}
+
+// Klubbnavn som deler et særegent ord (ikke «IL», «Team», «Ski» o.l.)
+const KLUBBORD = new Set(["team", "ski", "skiklubb", "skilag", "idrettslag", "idrettsforening", "idrottsforening", "idrottsklubb", "klubb", "club", "langlop", "langlopp", "skiteam", "the", "for", "and", "och", "og", "tif", "bil", "sport", "sports", "ultra", "endurance", "racing", "nordic", "ndash", "mdash", "amp"]);
+function egenKlubbLikhet(a, b) {
+  const ord = (x) => navnTokens(x).filter((t) => t.length >= 3 && !KLUBBORD.has(t));
+  const A = new Set(ord(a));
+  return ord(b).some((t) => A.has(t));
+}
+
 // rader: [{ navn, klubb, aar, eq, fis, nif, ... }] for ett kjønn. Returnerer person-indeks per rad.
 export function kobleLopere(rader) {
   const uf = new Unionfinn(rader.length);
@@ -249,6 +265,39 @@ export function kobleLopere(rader) {
     knytt(r.nif && `nif:${r.nif}`, i);
     knytt(r.gruppe && `g:${r.gruppe}`, i); // rader som allerede er kjent som samme person
   });
+  // Sperre: to grupper slås ikke sammen når de har resultater fra ulike arrangementer samme dag
+  // (to personer med samme navn i hvert sitt renn). Renn i samme familie (f.eks. Birken og SkøyteBirken,
+  // to Bad Gastein-renn) teller ikke som konflikt.
+  const dager = new Map(); // rot -> Map(dato -> [arrangement])
+  rader.forEach((r, i) => {
+    if (!r.dato) return;
+    const rot = uf.finn(i);
+    if (!dager.has(rot)) dager.set(rot, new Map());
+    const m = dager.get(rot);
+    if (!m.has(r.dato)) m.set(r.dato, []);
+    if (!m.get(r.dato).includes(r.arrangement)) m.get(r.dato).push(r.arrangement);
+  });
+  const konflikt = (a, b) => {
+    const A = dager.get(a), B = dager.get(b);
+    if (!A || !B) return false;
+    for (const [dato, arrA] of A) {
+      const arrB = B.get(dato);
+      if (arrB && !arrA.some((x) => arrB.some((y) => x === y || sammeArrangement(x, y)))) return true;
+    }
+    return false;
+  };
+  const forsok = (a, b) => {
+    const ra = uf.finn(a), rb = uf.finn(b);
+    if (ra === rb || konflikt(ra, rb)) return;
+    uf.slaSammen(ra, rb);
+    const rot = uf.finn(ra), annen = rot === ra ? rb : ra;
+    const fra = dager.get(annen);
+    if (!fra) return;
+    if (!dager.has(rot)) dager.set(rot, new Map());
+    const til = dager.get(rot);
+    for (const [dato, arr] of fra) til.set(dato, [...new Set([...(til.get(dato) ?? []), ...arr])]);
+    dager.delete(annen);
+  };
   // 2) Samme navn: grupper som ikke har motstridende fødselsår slås sammen
   const perNavn = new Map();
   rader.forEach((r, i) => {
@@ -273,23 +322,102 @@ export function kobleLopere(rader) {
     const perAar = new Map();
     for (const g of medAar) {
       const a = [...g.aar][0];
-      if (perAar.has(a)) uf.slaSammen(perAar.get(a).rot, g.rot);
+      if (perAar.has(a)) forsok(perAar.get(a).rot, g.rot);
       else perAar.set(a, g);
     }
     const kjente = [...perAar.values()];
+    // Uten fødselsår: til personen med kjent år (mest lik klubb, ellers den mest aktive). Uten noen kjente
+    // slås de sammen med hverandre. Står en ny gruppe i konflikt (ulike renn samme dag), prøves neste kandidat,
+    // og finnes ingen, blir den en egen person.
+    const klynger = kjente.length ? kjente : [];
     for (const g of utenAar) {
-      if (kjente.length === 0) {
-        if (utenAar[0] !== g) uf.slaSammen(utenAar[0].rot, g.rot);
-      } else if (kjente.length === 1) {
-        uf.slaSammen(kjente[0].rot, g.rot);
-      } else {
-        // Flere personer med samme navn: velg den med mest lik klubb, ellers den mest aktive
-        const best = kjente
-          .map((k) => ({ k, likhet: g.klubber.reduce((s, kl) => s + Math.max(0, ...k.klubber.map((x) => klubbLikhet(x, kl))), 0) }))
-          .sort((a, b) => b.likhet - a.likhet || b.k.antall - a.k.antall)[0];
-        uf.slaSammen(best.k.rot, g.rot);
-      }
+      const kandidater = klynger
+        .map((k) => ({ k, likhet: g.klubber.reduce((s, kl) => s + Math.max(0, ...k.klubber.map((x) => klubbLikhet(x, kl))), 0) }))
+        .sort((a, b) => b.likhet - a.likhet || b.k.antall - a.k.antall);
+      const treff = kandidater.find(({ k }) => uf.finn(k.rot) !== uf.finn(g.rot) && !konflikt(uf.finn(k.rot), uf.finn(g.rot)));
+      if (treff) {
+        forsok(treff.k.rot, g.rot);
+        treff.k.klubber.push(...g.klubber);
+        treff.k.antall += g.antall;
+      } else if (!kjente.length) klynger.push(g);
     }
+  }
+  // 3) Mellomnavn som forbokstav: "Kristian A Kjonerud" og "Kristian Andresen Kjonerud" med samme fødselsår
+  //    er samme person. Bare når forbokstaven passer med nøyaktig ett fullt navn.
+  const medForbokstav = new Map();
+  rader.forEach((r, i) => {
+    if (!r.aar) return;
+    const t = navnTokens(r.navn);
+    const forbokstaver = t.filter((x) => x.length === 1);
+    const hele = t.filter((x) => x.length > 1);
+    if (forbokstaver.length !== 1 || hele.length < 2) return;
+    const nokkel = `${hele.sort().join(" ")}|${forbokstaver[0]}|${r.aar}`;
+    if (!medForbokstav.has(nokkel)) medForbokstav.set(nokkel, []);
+    medForbokstav.get(nokkel).push(i);
+  });
+  if (medForbokstav.size) {
+    const treff = new Map(); // nøkkel -> røttene til fulle navn som passer
+    rader.forEach((r, i) => {
+      if (!r.aar) return;
+      const t = navnTokens(r.navn);
+      if (t.length < 3 || t.some((x) => x.length === 1)) return;
+      t.forEach((x, j) => {
+        const nokkel = `${t.filter((_, k) => k !== j).sort().join(" ")}|${x[0]}|${r.aar}`;
+        if (!medForbokstav.has(nokkel)) return;
+        if (!treff.has(nokkel)) treff.set(nokkel, new Set());
+        treff.get(nokkel).add(uf.finn(i));
+      });
+    });
+    for (const [nokkel, rotter] of treff) {
+      if (rotter.size !== 1) continue; // flere mulige personer: ikke gjett
+      const rot = [...rotter][0];
+      for (const i of medForbokstav.get(nokkel)) forsok(rot, i);
+    }
+  }
+  // 4) Ett navneledd mangler: "Lars Halvor Stokstad" og "Lars Halvor Stokstad Oserud" i samme klubb er samme person.
+  //    Det korte navnet må ha minst tre ledd, klubben må være lik, fødselsårene kan ikke være ulike,
+  //    og det må finnes nøyaktig én person med det lange navnet som passer.
+  const medEttLeddTil = new Map();
+  rader.forEach((r, i) => {
+    const t = navnTokens(r.navn);
+    if (t.length < 4 || t.some((x) => x.length === 1)) return;
+    t.forEach((_, j) => {
+      const nokkel = t.filter((_, k) => k !== j).sort().join(" ");
+      if (!medEttLeddTil.has(nokkel)) medEttLeddTil.set(nokkel, []);
+      medEttLeddTil.get(nokkel).push(i);
+    });
+  });
+  if (medEttLeddTil.size) {
+    const rotAar = new Map();
+    const rotKlubber = new Map();
+    rader.forEach((r, i) => {
+      const rot = uf.finn(i);
+      if (r.aar) rotAar.set(rot, (rotAar.get(rot) ?? new Set()).add(r.aar));
+      if (r.klubb) rotKlubber.set(rot, (rotKlubber.get(rot) ?? []).concat(r.klubb));
+    });
+    const koblinger = [];
+    rader.forEach((r, i) => {
+      const t = navnTokens(r.navn);
+      if (t.length < 3 || t.some((x) => x.length === 1)) return;
+      const lange = medEttLeddTil.get([...t].sort().join(" "));
+      if (!lange) return;
+      const kort = uf.finn(i);
+      const kortAar = rotAar.get(kort) ?? new Set();
+      const kortKlubber = rotKlubber.get(kort) ?? [];
+      const passer = new Set();
+      for (const j of lange) {
+        const rot = uf.finn(j);
+        if (rot === kort) continue;
+        const aar = rotAar.get(rot) ?? new Set();
+        if (kortAar.size && aar.size && ![...kortAar].some((x) => aar.has(x))) continue;
+        const klubber = rotKlubber.get(rot) ?? [];
+        if (!kortKlubber.some((a) => klubber.some((b) => egenKlubbLikhet(a, b)))) continue;
+        passer.add(rot);
+      }
+      if (passer.size === 1) koblinger.push([kort, [...passer][0]]);
+    });
+    if (process.env.LOGG_KOBLINGER) for (const [a, b] of koblinger) console.log("[kobling]", rader[a].navn, "|", rader[a].klubb, "<->", rader[b].navn, "|", rader[b].klubb);
+    for (const [a, b] of koblinger) forsok(a, b);
   }
   return rader.map((_, i) => uf.finn(i));
 }
@@ -366,7 +494,7 @@ export function lagRanking(alleLop, { sesong, sesongNavn, oppdatert }) {
       if (liste.length < REGLER.minDeltakere) return;
       const plass = plasseringer(liste);
       liste.forEach((r, ri) =>
-        rader.push({ li, plass: plass[ri], tid: r[3], vinnertid: liste[0][3], navn: r[0], klubb: r[1], nasjon: r[2], aar: r[4], eq: r[5], fis: r[6], nif: r[7] }),
+        rader.push({ li, plass: plass[ri], tid: r[3], vinnertid: liste[0][3], navn: r[0], klubb: r[1], nasjon: r[2], aar: r[4], eq: r[5], fis: r[6], nif: r[7], dato: l.dato, arrangement: l.arrangement || l.navn }),
       );
     });
     const person = kobleLopere(rader);

@@ -16,9 +16,9 @@ const IKKE_ETAPPE = new RegExp(IKKE_LANGLOP.source.replace("|\\bkm\\b|\\bnm\\b",
 const IKKE_NIVA = new Set(["Kretsrenn", "Sonerenn", "Landsrenn", "Klubbrenn", "Nasjonalt"]);
 const STARTTYPER = new Set(["mass", "interval"]); // ikke sprintheat, stafett eller jaktstart
 
-export const MIN_KM = 20;
+export const MIN_KM = 10;
 // Uten registrert distanse regnes klassen som langløp når vinneren brukte minst så lenge
-const MIN_VINNERTID_TIDELER = 50 * 60 * 10;
+const MIN_VINNERTID_TIDELER = 25 * 60 * 10;
 
 function kmFraNavn(navn) {
   const m = String(navn).match(/(\d+(?:[.,]\d+)?)\s*km/i);
@@ -73,9 +73,26 @@ export async function langeEtapper(arr) {
     }
     if (km && km < MIN_KM) continue;
     // km = null: ukjent distanse, avgjøres av vinnertiden når resultatene er hentet
-    ut.push({ etappeId: e.UID, etappeNavn: (e.Navn ?? "").trim(), km: km || null });
+    // Første start (lokal tid i arrangementets tidssone), til værmeldingen for kommende renn
+    const forsteStart = /T\d{2}:\d{2}/.test(e.ForsteStart ?? "") && !/T00:00/.test(e.ForsteStart) ? e.ForsteStart.slice(0, 16) : null;
+    const nettside = /^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(ev.Url ?? "") ? ev.Url.trim() : null;
+    ut.push({ etappeId: e.UID, etappeNavn: (e.Navn ?? "").trim(), km: km || null, forsteStart, tidssone: ev.TidsSone || null, nettside, arrangor: (ev.Arrangor ?? "").trim() || null });
   }
-  return ut;
+  // Distanser under 20 km tas med bare når arrangementet eller klassen heter noe som sier turrenn
+  // (maraton, loppet, rundt, trim, mosjon …). Da tas alle klassene på samme distanse med, så konkurranse-
+  // og mosjonsklassen havner i samme liste. Ordinære langrenn på 10–15 km holdes utenfor.
+  const korteKm = new Set(ut.filter((e) => e.km && e.km < LANG_KM && erKortTurrenn(arr, e)).map((e) => e.km));
+  return ut.filter((e) => !e.km || e.km >= LANG_KM || (korteKm.has(e.km) && !IKKE_KORT.test(e.etappeNavn ?? "")));
+}
+
+export const LANG_KM = 20;
+const TURRENN_ORD = /maraton|marathon|loppet|løpet|rundt|runt|turrenn|trim|mosjon|motion|epic|classic|skirace|hematt|marsj|fifteen|låmi|vinn en bil|marcialonga|ski classics/i;
+// Korte klasser må ha minst så mange i mål (ordinære langrenn har ofte små felt)
+export const MIN_I_MAL_KORT = 15;
+const IKKE_KORT = /cup|krets|sone|skistemn|tour de|pinglan|natrudstil|klubb|landsrenn|kvalifiser|junior|\b\d{1,2} ?[-–] ?\d{1,2} ?år/i;
+export function erKortTurrenn(arr, e) {
+  if (IKKE_NIVA.has(arr.niva) || IKKE_KORT.test(arr.navn) || IKKE_KORT.test(e.etappeNavn ?? "")) return false;
+  return TURRENN_ORD.test(arr.navn) || TURRENN_ORD.test(e.etappeNavn ?? "");
 }
 
 function rad(item) {
@@ -94,15 +111,21 @@ function rad(item) {
 
 async function kjonnsliste(eqId, etappeId, kjonn) {
   const data = await hent(`${API}/Result/Gender/${eqId}/${etappeId}/${kjonn}?count=20000`);
-  return (data?.Items ?? [])
+  const items = data?.Items ?? [];
+  // Antall per status (DNF = brøt, DNS = startet ikke, DSQ = disket), til oppsummeringen av rennet
+  const status = {};
+  for (const i of items) if (i.StatusTekst && i.StatusTekst !== "TIME") status[i.StatusTekst] = (status[i.StatusTekst] ?? 0) + 1;
+  const rader = items
     .filter((i) => i.StatusTekst === "TIME")
     .map(rad)
     .filter((r) => r[0] && r[3] > 0)
     .sort((a, b) => a[3] - b[3]);
+  return { rader, status };
 }
 
 // Klasser uten kjent distanse tas med når vinneren (herrer, ellers damer) brukte minst 50 minutter.
 export function langNok(etappe, res) {
+  if (etappe.km && etappe.km < LANG_KM) return res.M.length + res.K.length >= MIN_I_MAL_KORT;
   if (etappe.km) return true;
   const vinner = res.M[0]?.[3] ?? res.K[0]?.[3] ?? 0;
   return vinner >= MIN_VINNERTID_TIDELER;
@@ -110,7 +133,7 @@ export function langNok(etappe, res) {
 
 export async function hentResultater(arr, etappe) {
   const [M, K] = [await kjonnsliste(arr.eqId, etappe.etappeId, "male"), await kjonnsliste(arr.eqId, etappe.etappeId, "female")];
-  return { M, K };
+  return { M: M.rader, K: K.rader, status: { M: M.status, K: K.status } };
 }
 
 // Alle langløp fra EQ i perioden, som løpsbeskrivelser (uten resultater).
@@ -162,8 +185,9 @@ export async function finnKommende({ fra, til }) {
 const UGYLDIG_STATUS = /avmeld|strøk|stryk|slett|kansell|ikke møtt|dns/i;
 
 // Påmeldte per lang etappe: { etappeId: { M: [...], K: [...] } }, rader som i resultatene men uten tid.
-export async function hentPameldte(arr) {
-  const etapper = await langeEtapper(arr);
+// etapper: ferdig hentede lange etapper (langeEtapper), så de ikke må hentes på nytt hver gang.
+export async function hentPameldte(arr, etapper = null) {
+  etapper ??= await langeEtapper(arr);
   if (etapper.length === 0) return [];
   const data = await hent(`${API}/Contestants/${arr.eqId}`);
   const deltakere = Array.isArray(data) ? data : Object.values(data ?? {});
@@ -175,7 +199,7 @@ export async function hentPameldte(arr) {
     if (!kjonn) continue;
     const lisens = Object.values(d.Lisens ?? {});
     const kode = (type) => lisens.find((l) => l.Type === type)?.Kode ?? null;
-    const rad = [penNavn(`${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`), (d.Klubbnavn || u.Klubb?.Navn || "").trim(), u.Land?.IOC ?? null, 0, u.Aar || null, u.UID || null, kode("FISCODE"), kode("NIF PERSONID")];
+    const rad = [penNavn(`${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`), (d.Klubbnavn || u.Klubb?.Navn || "").trim(), u.Land?.IOC ?? null, 0, u.Aar || null, u.UID || null, kode("FISCODE"), kode("NIF PERSONID"), (d.Klasse?.Navn ?? "").trim() || null];
     if (!rad[0]) continue;
     for (const ed of Object.values(d.EtappeDeltaker ?? {})) {
       const et = perEtappe.get(ed.Etappe?.UID);

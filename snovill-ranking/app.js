@@ -32,7 +32,7 @@ function dato(iso, kort = false) {
 
 function merke(niva) {
   const tekst = { pro: "Pro Tour", challengers: "Challengers", fis: "FIS", turrenn: "Turrenn", kort: "Kort renn" }[niva] ?? niva;
-  return `<span class="merke ${esc(niva)}">${esc(tekst)}</span>`;
+  return `<span class="merke ${niva === "kort" ? "kortrenn" : esc(niva)}">${esc(tekst)}</span>`;
 }
 
 function plassKlasse(p) {
@@ -66,11 +66,82 @@ async function start() {
     if (!forvalgt) throw new Error("Ingen sesonger med resultater ennå");
     valg.value = forvalgt.sesong;
     valg.addEventListener("change", () => lastSesong(valg.value));
+    await Promise.all([lastLaglogoer(), lastSikkerhet()]);
     await lastSesong(forvalgt.sesong);
+    apneFraAdresse();
   } catch (feil) {
     $("#status").textContent = "klarte ikke å laste data";
     $("#rankingtabell tbody").innerHTML = `<tr><td colspan="6" class="tom">${esc(feil.message)}</td></tr>`;
   }
+}
+
+// ---------- Angrepne kildesider ----------
+// data/sikkerhet.json sier om en kildes nettside er angrepet (f.eks. EQ Timing med ClickFix i desember 2026).
+// Da skjules lenkene dit.
+const sikkerhet = { blokkert: [] };
+
+async function lastSikkerhet() {
+  try {
+    const data = await hentJson("data/sikkerhet.json");
+    sikkerhet.blokkert = Object.entries(data ?? {}).filter(([, v]) => v.blokkert).map(([domene, v]) => ({ domene, unntak: v.unntak ?? [] }));
+  } catch {
+    sikkerhet.blokkert = [];
+  }
+  // Statiske lenker (bunnteksten) til blokkerte domener blir ren tekst
+  document.querySelectorAll("a[href]").forEach((a) => {
+    if (erBlokkertUrl(a.href)) a.replaceWith(document.createTextNode(a.textContent));
+  });
+}
+
+function erBlokkertUrl(url) {
+  try {
+    const host = new URL(url, location.href).hostname;
+    return sikkerhet.blokkert.some(({ domene, unntak }) => (host === domene || host.endsWith(`.${domene}`)) && !unntak.includes(host));
+  } catch {
+    return false;
+  }
+}
+
+// Ekstern lenke, eller tom tekst hvis domenet er blokkert
+const ekstern = (url, tekst) => (url && !erBlokkertUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${tekst}</a>` : "");
+
+// ---------- Laglogoer (Ski Classics Pro Teams denne sesongen) ----------
+const laginfo = { data: null };
+
+async function lastLaglogoer() {
+  try {
+    laginfo.data = await hentJson("data/lag.json");
+  } catch {
+    laginfo.data = null; // uten logoer virker alt som før
+  }
+}
+
+// <img> med lagets logo, eller tom tekst. kode = lagkoden (f.eks. "ENG").
+function laglogo(kode, klasse = "laglogo") {
+  const l = kode && laginfo.data?.lag?.[kode];
+  if (!l?.logo) return "";
+  return `<img class="${klasse}" src="data/${esc(l.logo)}" alt="${esc(l.navn)}" title="${esc(l.navn)}" loading="lazy" decoding="async">`;
+}
+
+// Lagkode for en løper i sesongrankingen (bare inneværende sesong har lag)
+const rankingLag = (kj, nr) => tilstand.data?.lag?.[kj]?.[nr - 1] ?? null;
+
+// ?renn=<id> åpner et kommende renn (brukes av delingssidene)
+async function apneFraAdresse() {
+  // Snarveier fra app-ikonet (?fane=kommende)
+  const fane = new URLSearchParams(location.search).get("fane");
+  if (fane) document.querySelector(`.faner [data-fane="${CSS.escape(fane)}"]`)?.click();
+  const id = new URLSearchParams(location.search).get("renn");
+  if (!id) return;
+  document.querySelector('.faner [data-fane="kommende"]').click();
+  await lastKommende();
+  const i = kommende.data?.lop.findIndex((l) => l.id === id) ?? -1;
+  if (i >= 0) visKommendeDetalj(i);
+}
+
+// «siste 12 måneder» for den løpende rankingen, ellers «sesongen 2025/26»
+function periodeTekst(data = tilstand.data) {
+  return data?.periode?.rullerende ? "siste 12 måneder" : `sesongen ${data?.navn ?? ""}`;
 }
 
 async function lastSesong(sesong) {
@@ -81,7 +152,7 @@ async function lastSesong(sesong) {
   tilstand.vist = SIDE;
   tilstand.lopIndeks = null;
   const oppdatert = new Date(data.oppdatert);
-  $("#status").textContent = `sesongen ${data.navn} · ${data.lop.length} løp · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
+  $("#status").textContent = `${periodeTekst(data)} · ${data.lop.length} løp · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
   fyllNasjoner();
   visRanking();
   visLop();
@@ -130,7 +201,9 @@ function visRanking() {
   const rader = filtrertRanking();
   const tbody = $("#rankingtabell tbody");
   const filtrert = $("#sok").value || $("#nasjon").value || $("#alder").value;
-  $("#rankinghint").textContent = `${heltall.format(rader.length)} ${tilstand.kjonn === "M" ? "menn" : "kvinner"}${filtrert ? " i utvalget" : " rangert"}. # er plassering i hele rankingen. Trykk på en løper for alle resultatene.`;
+  $("#rankinghint").innerHTML = `${heltall.format(rader.length)} ${tilstand.kjonn === "M" ? "menn" : "kvinner"}${filtrert ? " i utvalget" : " rangert"}.<span class="skjul-smal"> # er plassering i hele rankingen.</span> Trykk på en løper for alle resultatene.`;
+  visFolger();
+  oppdaterFiltertall();
   if (rader.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="tom">Ingen løpere passer søket.</td></tr>`;
     $("#flere").hidden = true;
@@ -142,7 +215,7 @@ function visRanking() {
       const info = [l[2], l[3] ? `f. ${l[3]}` : null].filter(Boolean).join(" · ");
       return `<tr class="klikk" data-nr="${nr}">
         <td class="tall ${plassKlasse(nr)}">${nr}</td>
-        <td><div class="navn">${esc(l[0])}</div><div class="liten-tekst">${esc(info)}<span class="vis-smal"></span></div></td>
+        <td><div class="navn">${folgerMerke(tilstand.kjonn, l)}${esc(l[0])}${laglogo(rankingLag(tilstand.kjonn, nr))}</div><div class="liten-tekst">${esc(info)}</div></td>
         <td class="skjul-smal">${esc(l[1])}</td>
         <td class="tall">${l[5]}</td>
         <td class="tall skjul-smal ${plassKlasse(l[6])}">${l[6]}.</td>
@@ -159,7 +232,8 @@ function visLoper(nr) {
   if (!l) return;
   const lop = tilstand.data.lop;
   const tellende = l[7].filter((r) => r[4]).length;
-  $("#detalj-tittel").innerHTML = `<h2>${esc(l[0])}</h2><div class="liten-tekst">${esc([l[1], l[2], l[3] ? `født ${l[3]}` : null].filter(Boolean).join(" · "))}</div>`;
+  const kode = rankingLag(tilstand.kjonn, nr);
+  $("#detalj-tittel").innerHTML = `<h2>${esc(l[0])}${laglogo(kode, "laglogo stor")}</h2><div class="liten-tekst">${esc([kode ? laginfo.data.lag[kode].navn : l[1], l[2], l[3] ? `født ${l[3]}` : null].filter(Boolean).join(" · "))}</div>${folgKnapp(tilstand.kjonn, l)}`;
   const rader = l[7]
     .map((r) => {
       const lp = lop[r[0]];
@@ -179,8 +253,9 @@ function visLoper(nr) {
       <div><b>${l[5]}</b><span>løp</span></div>
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
+    ${formTrendHtml(l[7].map((r) => ({ dato: lop[r[0]]?.dato ?? "", navn: lop[r[0]]?.navn ?? "", poeng: r[3] })), esc, (x) => tallFormat.format(x))}
     <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke. Trykk på et løp for hele resultatlisten.</p>
-    <div class="tabellramme"><table class="tabell">
+    <div class="tabellramme"><table class="tabell lopertabell">
       <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>`;
@@ -240,21 +315,314 @@ function visLop() {
   $("#lopliste").innerHTML = html.join("");
 }
 
-function visLopDetalj(i, kjonn = tilstand.kjonn) {
+// Oppsummering av avsluttede renn (brutte, vær, fakta, media), lastes per sesong ved behov
+const lopinfoLager = new Map();
+function lopinfoFor(sesong) {
+  if (!lopinfoLager.has(sesong)) lopinfoLager.set(sesong, hentJson(`data/lopinfo-${sesong}.json`).catch(() => ({})));
+  return lopinfoLager.get(sesong);
+}
+
+const MEDALJE = { 1: "🥇", 2: "🥈", 3: "🥉" };
+const MEDALJE_NAVN = { 1: "Gull", 2: "Sølv", 3: "Bronse" };
+
+function resultatVaerHtml(v) {
+  const grad = (t) => `${Math.round(t) === 0 ? 0 : Math.round(t)}°`.replace("-", "−");
+  const mm = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  return `<section class="vaer" aria-label="Været under rennet">
+    <div class="vaer-hoved"><span class="vaer-ikon" aria-hidden="true">${esc(v.ikon)}</span><span class="vaer-temp${v.temp < 0 ? " kald" : " varm"}">${grad(v.temp)}</span><span class="vaer-info"><b>${esc(v.tekst)}</b><span>${esc([`${Math.round(v.vind)} m/s`, v.snofall >= 0.1 ? `${mm(v.snofall)} cm snø` : v.nedbor >= 0.1 ? `${mm(v.nedbor)} mm` : "Opphold"].join(" · "))}</span><span class="liten">${esc(v.sted)}, kl. ${esc(v.start)} · ${grad(v.min)} til ${grad(v.maks)} under rennet</span></span></div>
+    ${v.timer?.length ? `<div class="vaer-timer" aria-label="Time for time">${v.timer.map((t) => `<div class="vaer-time${t.klokke === v.start ? " na" : ""}"><span class="liten">${esc(t.klokke)}</span><span aria-hidden="true">${esc(t.ikon)}</span><b>${grad(t.temp)}</b><span class="liten">${Math.round(t.vind)} m/s</span></div>`).join("")}</div>` : ""}
+    <p class="vaer-tips">${esc(v.oppsummering)}</p>
+    <p class="hint">Modellberegnet vær fra <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> for ${esc(v.sted)}. Starttiden er anslått${v.start === "10:00" ? " til kl. 10" : ""}, og forholdene i løypa kan ha vært annerledes.</p>
+  </section>`;
+}
+
+function mediaListeHtml(media) {
+  const dag = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" });
+  return `<section class="media"><ul>${media
+    .map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dag(m.dato)].filter(Boolean).join(" · "))}</span></li>`)
+    .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet.</p></section>`;
+}
+
+// ---------- Pågår nå (live) ----------
+// /live.json på Railway: stillingen fra EQ Timing for renn som pågår, oppdatert hvert minutt, med prognosen.
+// GitHub Pages-utgaven henter den fra Railway.
+
+const LIVE_URL = location.hostname.endsWith("railway.app") || location.hostname === "localhost" ? "live.json" : "https://snovill-ranking-production.up.railway.app/live.json";
+const liveTilstand = { data: null, kjonn: {}, timer: null };
+
+function liveTid(ms) {
+  const s = Math.round(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sek = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sek).padStart(2, "0")}` : `${m}:${String(sek).padStart(2, "0")}`;
+}
+const liveKm = (km) => String(Math.round(km * 10) / 10).replace(".", ",");
+
+// Live-stilling mot prognosen for ett kjønn: plassene regnes blant løperne som er med i begge
+function liveSammenligning(renn, kj) {
+  const rader = renn[kj]?.rader ?? [];
+  const prognose = renn.prognose?.[kj] ?? [];
+  if (!prognose.length || rader.length < 3) return null;
+  const liste = rader.map((r, i) => [null, [r[0], r[1], r[2], r[3]], [0, i + 1]]);
+  const s = sammenlignPrognose(prognose, liste);
+  if (!s) return null;
+  s.perPlass = new Map(s.med.map((x) => [x.r[1], x]));
+  return s;
+}
+
+function liveFakta(renn, kj, s) {
+  const rader = renn[kj]?.rader ?? [];
+  const fakta = [];
+  const leder = rader[0];
+  if (!leder) return fakta;
+  const fart = leder[4] && leder[5] ? leder[4] / (leder[5] / 3_600_000) : null;
+  fakta.push(`🥇 <b>${esc(leder[0])}</b> ${leder[7] ? "har beste tid i mål:" : `leder ved ${liveKm(leder[4])} km:`} ${liveTid(leder[5])}${fart ? ` (${tallFormat.format(Math.round(fart * 10) / 10)} km/t)` : ""}.`);
+  if (s) {
+    const lederX = s.perPlass.get(1);
+    if (lederX && lederX.forventet > 10) fakta.push(`😮 Lederen var rangert som nr. ${lederX.forventet} før start.`);
+    else if (!lederX && renn.prognose?.[kj]?.length) fakta.push(`😮 Lederen var ikke rangert før start.`);
+    const fav = renn.prognose[kj][0];
+    const favX = s.med.find((x) => x.forventet === 1);
+    if (fav && favX?.r[1] !== 1) fakta.push(favX ? `⭐ Favoritten ${esc(fav[0])} ligger ${favX.r[1]}.${rader[favX.r[1] - 1]?.[7] ? " (i mål)" : ""}` : `⭐ Favoritten ${esc(fav[0])} er ikke registrert ved noen passering ennå.`);
+    const klatrer = s.med.filter((x) => x.r[1] <= 20 && x.diff >= 3).sort((a, b) => b.diff - a.diff)[0];
+    if (klatrer) fakta.push(`🚀 <b>${esc(klatrer.p[0])}</b> (rangert ${klatrer.forventet}.) ligger ${klatrer.r[1]}. – ${klatrer.diff} plasser bedre enn ventet.`);
+    if (s.n >= 10) fakta.push(`🎯 ${s.topp10} av de 10 høyest rangerte ligger i topp 10.`);
+  }
+  return fakta.slice(0, 4);
+}
+
+function liveRennHtml(renn) {
+  const kj = liveTilstand.kjonn[renn.id] ?? (renn.M?.rader?.length || !renn.K?.rader?.length ? "M" : "K");
+  const st = renn[kj] ?? { rader: [], iMal: 0, underveis: 0 };
+  const s = liveSammenligning(renn, kj);
+  const tiden = new Date(renn.oppdatert).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
+  const iMal = (renn.M?.iMal ?? 0) + (renn.K?.iMal ?? 0);
+  const underveis = (renn.M?.underveis ?? 0) + (renn.K?.underveis ?? 0);
+  const lederVed = new Map();
+  for (const r of st.rader) if (!lederVed.has(r[4])) lederVed.set(r[4], r[5]);
+  const rader = st.rader
+    .slice(0, 10)
+    .map((r, i) => {
+      const x = s?.perPlass.get(i + 1);
+      const best = lederVed.get(r[4]);
+      const tidTekst = r[5] === best ? liveTid(r[5]) : `+${liveTid(r[5] - best)}`;
+      const diff = x ? (x.diff > 0 ? `<span class="pg-opp">▲ ${x.diff}</span>` : x.diff < 0 ? `<span class="pg-ned">▼ ${-x.diff}</span>` : `<span class="pg-lik">=</span>`) : `<span class="pg-lik" title="Ikke rangert før start">–</span>`;
+      return `<tr><td class="tall">${i + 1}.</td><td><div class="nt"><b>${esc(r[0])}</b></div><div class="liten-tekst nt">${esc([r[1], x ? `rangert ${x.forventet}.` : null].filter(Boolean).join(" · "))}</div></td><td class="tall">${tidTekst}<span class="liten-tekst live-sted">${r[7] ? "i mål" : `${liveKm(r[4])} km`}</span></td><td class="tall">${diff}</td></tr>`;
+    })
+    .join("");
+  const fakta = liveFakta(renn, kj, s);
+  return `<article class="live-renn" data-liveid="${esc(renn.id)}">
+    <div class="live-topp">
+      <span class="live-merke"><span class="live-prikk" aria-hidden="true"></span>LIVE</span>
+      <h2>${esc(renn.navn)}</h2>
+      <span class="liten-tekst">oppdatert ${tiden}</span>
+    </div>
+    <p class="live-status">${heltall.format(iMal)} i mål · ${heltall.format(underveis)} underveis${renn.km ? ` · ${liveKm(renn.km)} km` : ""}</p>
+    <div class="kjonn" role="group" aria-label="Kjønn">
+      <button data-livekj="M" data-liveid="${esc(renn.id)}" class="${kj === "M" ? "aktiv" : ""}">Menn (${heltall.format(renn.M?.rader?.length ?? 0)})</button>
+      <button data-livekj="K" data-liveid="${esc(renn.id)}" class="${kj === "K" ? "aktiv" : ""}">Kvinner (${heltall.format(renn.K?.rader?.length ?? 0)})</button>
+    </div>
+    ${fakta.length ? `<ul class="live-fakta">${fakta.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
+    ${st.rader.length ? `<div class="tabellramme"><table class="tabell live-tabell">
+      <thead><tr><th class="tall">#</th><th>Løper</th><th class="tall">Tid</th><th class="tall" title="Mot rankingen før start">±</th></tr></thead>
+      <tbody>${rader}</tbody></table></div>` : `<p class="hint">Ingen passeringer ennå. Første tider kommer når løperne passerer en målestasjon.</p>`}
+    <p class="hint">Stillingen hentes fra EQ Timing hvert minutt: lengst kommet først, så tid. ± er plasser bedre eller dårligere enn rankingen før start. <a href="${esc(renn.url)}" target="_blank" rel="noopener">Alle live-resultater ›</a></p>
+  </article>`;
+}
+
+function visLive() {
+  const el = $("#live");
+  const renn = liveTilstand.data?.renn ?? [];
+  el.hidden = renn.length === 0;
+  if (!renn.length) return (el.innerHTML = "");
+  el.innerHTML = `<h2 class="live-overskrift">Pågår nå</h2>${renn.map(liveRennHtml).join("")}`;
+}
+
+async function hentLiveData() {
+  clearTimeout(liveTilstand.timer);
+  try {
+    const svar = await fetch(LIVE_URL, { cache: "no-store" });
+    if (svar.ok) {
+      liveTilstand.data = await svar.json();
+      visLive();
+    }
+  } catch {}
+  // Hvert minutt mens siden er synlig (tregere når ingen renn pågår)
+  const aktive = liveTilstand.data?.renn?.length;
+  if (document.visibilityState === "visible") liveTilstand.timer = setTimeout(hentLiveData, aktive ? 60_000 : 5 * 60_000);
+}
+
+function startLive() {
+  hentLiveData();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") hentLiveData();
+    else clearTimeout(liveTilstand.timer);
+  });
+  $("#live").addEventListener("click", (e) => {
+    const knapp = e.target.closest("[data-livekj]");
+    if (!knapp) return;
+    liveTilstand.kjonn[knapp.dataset.liveid] = knapp.dataset.livekj;
+    visLive();
+  });
+}
+
+// ---------- Prognose mot resultat ----------
+// data/prognoser.json: renn der rankingen før start er lagret; data/prognoser/<id>.json: de påmeldte sortert på formpoeng
+
+const prognoseLager = { oversikt: null, filer: new Map() };
+const normNavn = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+async function prognoseFor(l) {
+  prognoseLager.oversikt ??= hentJson("data/prognoser.json").catch(() => ({ prognoser: [] }));
+  const oversikt = await prognoseLager.oversikt;
+  const rennNavn = (s) => normNavn(s).replace(/\b(19|20)\d\d\b/g, "").trim();
+  const treff =
+    oversikt.prognoser.find((p) => p.id === l.id) ??
+    oversikt.prognoser.find((p) => p.dato === l.dato && p.km === l.km && (rennNavn(p.navn) === rennNavn(l.navn) || rennNavn(p.navn).split(" ")[0] === rennNavn(l.navn).split(" ")[0]));
+  if (!treff) return null;
+  if (!prognoseLager.filer.has(treff.id)) prognoseLager.filer.set(treff.id, hentJson(`data/prognoser/${encodeURIComponent(treff.id)}.json`).catch(() => null));
+  return prognoseLager.filer.get(treff.id);
+}
+
+// Sammenligner prognosen med resultatlisten ([nr, person, resultat] sortert på plass).
+// Plassene regnes om blant løperne som er med i begge, så urangerte løpere i resultatet ikke teller.
+function sammenlignPrognose(prognose, liste) {
+  const nokkel = (navn, fodt) => `${normNavn(navn)}|${fodt ?? ""}`;
+  const medFodt = new Map(), utenFodt = new Map();
+  prognose.forEach((p, i) => {
+    medFodt.set(nokkel(p[0], p[2]), i);
+    const k = normNavn(p[0]);
+    utenFodt.set(k, utenFodt.has(k) ? -1 : i); // -1: navnet er ikke entydig
+  });
+  const brukt = new Set();
+  const med = [];
+  for (const [nr, p, r] of liste) {
+    let i = medFodt.get(nokkel(p[0], p[3]));
+    if (i === undefined) i = utenFodt.get(normNavn(p[0]));
+    if (i === undefined || i < 0 || brukt.has(i)) continue;
+    brukt.add(i);
+    med.push({ nr, p, r, forventet: i + 1 });
+  }
+  if (med.length < 3) return null;
+  const etterForventet = [...med].sort((a, b) => a.forventet - b.forventet);
+  etterForventet.forEach((x, i) => (x.fRel = i + 1));
+  med.forEach((x, i) => {
+    x.rel = i + 1;
+    x.diff = x.fRel - x.rel; // positivt = bedre enn ventet
+  });
+  const n = med.length;
+  const topp = (k) => etterForventet.slice(0, k).filter((x) => x.rel <= k).length;
+  const sumD2 = med.reduce((s, x) => s + x.diff ** 2, 0);
+  return {
+    med,
+    etterForventet,
+    n,
+    antallPrognose: prognose.length,
+    pall: Math.min(3, n) ? topp(Math.min(3, n)) : 0,
+    topp10: topp(Math.min(10, n)),
+    topp10Av: Math.min(10, n),
+    avvik: med.reduce((s, x) => s + Math.abs(x.diff), 0) / n,
+    rho: n > 1 ? 1 - (6 * sumD2) / (n * (n * n - 1)) : 0,
+    favoritt: { navn: prognose[0][0], plass: med.find((x) => x.forventet === 1)?.r[1] ?? null },
+    uteAvTopp10: prognose.slice(0, 10).filter((_, i) => !brukt.has(i)).length,
+  };
+}
+
+function prognoseHtml(prognose, s, kjonn) {
+  const pst = (x) => `${Math.round(x * 100)} %`;
+  const vurdering = s.rho >= 0.8 ? "svært god" : s.rho >= 0.6 ? "god" : s.rho >= 0.4 ? "middels" : "svak";
+  const lagret = new Date(prognose.lagret);
+  const lagretTekst = `${dato(lagret.toISOString().slice(0, 10))} kl. ${lagret.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" })}`;
+  const navnCelle = (x) => `<div class="navn"><span class="nt">${esc(x.p[0])}</span>${laglogo(rankingLag(kjonn, x.nr))}</div><div class="liten-tekst nt">${esc([x.p[1], x.p[2]].filter(Boolean).join(" · "))}</div>`;
+  const diffTekst = (d) => (d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik">=</span>`);
+  const liste = (rader) =>
+    rader.length
+      ? `<ul class="pg-liste">${rader.map((x) => `<li class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}"><span class="pg-navn">${esc(x.p[0])}</span><span class="pg-detalj">ventet ${x.fRel}. · ble ${x.rel}.</span>${diffTekst(x.diff)}</li>`).join("")}</ul>`
+      : `<p class="hint">Ingen.</p>`;
+  const opp = [...s.med].filter((x) => x.diff > 0).sort((a, b) => b.diff - a.diff || a.rel - b.rel).slice(0, 5);
+  const ned = [...s.med].filter((x) => x.diff < 0).sort((a, b) => a.diff - b.diff || a.fRel - b.fRel).slice(0, 5);
+  const fav = s.favoritt.plass ? `ble nr. ${s.favoritt.plass}` : "fullførte ikke";
+  const tabell = s.etterForventet
+    .slice(0, 300)
+    .map((x) => `<tr class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}"><td class="tall">${x.fRel}.</td><td>${navnCelle(x)}</td><td class="tall">${x.rel}.${x.r[1] !== x.rel ? `<span class="liten-tekst pg-plass">${x.r[1]}. totalt</span>` : ""}</td><td class="tall">${diffTekst(x.diff)}</td></tr>`)
+    .join("");
+  return `<section class="prognose" aria-label="Ranking mot resultat">
+    <h3>🔮 Ranking mot resultat</h3>
+    <p class="hint">Rankingen før start (påmeldte sortert på formpoeng, lagret ${esc(lagretTekst)}) mot hvordan det gikk. ${heltall.format(s.n)} av ${heltall.format(s.antallPrognose)} rangerte ${kjonn === "M" ? "menn" : "kvinner"} fullførte; plassene er regnet blant dem.${prognose.antatt ? " Startlisten var antatt (lagenes løpere)." : ""}</p>
+    <div class="nokkeltall pg-tall">
+      <div><span class="nk-tall">${s.pall} av ${Math.min(3, s.n)}</span><span class="nk-tekst">på pallen</span><span class="nk-detalj">tippet riktig</span></div>
+      <div><span class="nk-tall">${s.topp10} av ${s.topp10Av}</span><span class="nk-tekst">i topp ${s.topp10Av}</span><span class="nk-detalj">tippet riktig</span></div>
+      <div><span class="nk-tall">${tallFormat.format(Math.round(s.avvik * 10) / 10)}</span><span class="nk-tekst">plasser i snitt</span><span class="nk-detalj">fra prognosen</span></div>
+      <div><span class="nk-tall">${pst(Math.max(0, s.rho))}</span><span class="nk-tekst">treffsikkerhet</span><span class="nk-detalj">${vurdering} (rangkorrelasjon)</span></div>
+    </div>
+    <p class="pg-favoritt">Favoritten <b>${esc(s.favoritt.navn)}</b> ${fav}.${s.uteAvTopp10 ? ` ${s.uteAvTopp10} av de 10 høyest rangerte fullførte ikke.` : ""}</p>
+    <div class="pg-to">
+      <div><h4>Bedre enn ventet</h4>${liste(opp)}</div>
+      <div><h4>Under forventning</h4>${liste(ned)}</div>
+    </div>
+    <details class="pg-hele"><summary>Hele prognosen mot resultatet</summary>
+      <div class="tabellramme"><table class="tabell pg-tabell">
+        <thead><tr><th class="tall">Ventet</th><th>Løper</th><th class="tall">Ble</th><th class="tall">±</th></tr></thead>
+        <tbody>${tabell}</tbody>
+      </table></div>
+    </details>
+  </section>`;
+}
+
+async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   const l = tilstand.data.lop[i];
   const liste = lopIndeks()[kjonn][i];
   const vekt = l.vekt[kjonn];
-  $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""} · ${esc([l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
+  const forrige = tilstand.sesong.replace(/^(\d{4})-(\d{2})$/, (_, a, b) => `${Number(a) - 1}-${String(Number(b) - 1).padStart(2, "0")}`);
+  const info = (await lopinfoFor(tilstand.sesong))[l.id] ?? (l.dato < `${tilstand.sesong.slice(0, 4)}-07-01` ? (await lopinfoFor(forrige))[l.id] : null) ?? {};
+  const prognose = await prognoseFor(l);
+  const sammenligning = prognose?.[kjonn]?.length ? sammenlignPrognose(prognose[kjonn], liste) : null;
+  $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${esc([`${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""}`, l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
+  const plassCelle = (p) => (MEDALJE[p] ? `<span class="medalje" role="img" aria-label="${MEDALJE_NAVN[p]}, ${p}. plass">${MEDALJE[p]}</span>` : `${p}.`);
   const rader = liste
     .slice(0, 1000)
     .map(([nr, p, r]) => `<tr class="klikk" data-nr="${nr}" data-kjonn="${kjonn}">
-        <td class="tall ${plassKlasse(r[1])}">${r[1]}.</td>
-        <td><div class="navn">${esc(p[0])}</div><div class="liten-tekst">${esc(p[1])}</div></td>
-        <td class="tall">${tid(r[2])}</td>
-        <td class="tall poeng">${tallFormat.format(r[3])}</td>
+        <td class="tall ${plassKlasse(r[1])}">${plassCelle(r[1])}</td>
+        <td><div class="navn"><span class="nt">${folgerMerke(kjonn, p)}${esc(p[0])}</span>${laglogo(rankingLag(kjonn, nr))}</div><div class="liten-tekst nt">${esc([p[1], p[2]].filter(Boolean).join(" · "))}</div></td>
+        <td class="tall">${tid(r[2])}<span class="kun-smal poeng-smal">${tallFormat.format(r[3])} p</span></td>
+        <td class="tall poeng skjul-smal">${tallFormat.format(r[3])}</td>
         <td class="tall skjul-smal">${nr}.</td>
       </tr>`)
     .join("");
+
+  // Pallen
+  const pall = liste.slice(0, 3);
+  const vinnertid = pall[0]?.[2][2];
+  const pallHtml = pall.length
+    ? `<div class="pall" aria-label="Pallen">${pall
+        .map(([nr, p, r]) => {
+          const kode = rankingLag(kjonn, nr);
+          return `<button class="pall-kort p${r[1]}" data-nr="${nr}" data-kjonn="${kjonn}"><span class="pall-medalje" aria-hidden="true">${MEDALJE[r[1]] ?? ""}</span><span class="pall-navn">${esc(p[0])}</span>${kode ? `<span class="pall-lag">${laglogo(kode)}</span>` : ""}<span class="pall-klubb">${esc(kode ? laginfo.data?.lag?.[kode]?.navn ?? p[1] : p[1])}</span><span class="pall-tid">${r[1] === 1 || !vinnertid ? tid(r[2]) : `+${tid(r[2] - vinnertid)}`}</span></button>`;
+        })
+        .join("")}</div>`
+    : "";
+
+  // Nøkkeltall
+  const iMal = l.antall.M + l.antall.K;
+  const brutt = info.brutt ? info.brutt.M + info.brutt.K : null;
+  const fordeling = (m, k) => `${heltall.format(m)} menn · ${heltall.format(k)} kvinner`;
+  const fart = l.km && vinnertid ? l.km / (vinnertid / 36000) : null;
+  const tall = [
+    { ikon: "🏁", tall: heltall.format(iMal), tekst: "fullførte", detalj: fordeling(l.antall.M, l.antall.K) },
+    brutt != null ? { ikon: "🚫", tall: heltall.format(brutt), tekst: "brøt", detalj: iMal + brutt ? `${String(Math.round((1000 * brutt) / (iMal + brutt)) / 10).replace(".", ",")} % av dem som startet` : "" } : null,
+    vinnertid ? { ikon: "⏱️", tall: tid(vinnertid), tekst: `vinnertid ${kjonn === "M" ? "menn" : "kvinner"}`, detalj: fart ? `${tallFormat.format(fart)} km/t i snitt` : "" } : null,
+    info.vaer ? { ikon: info.vaer.ikon, tall: `${Math.round(info.vaer.temp)}°`.replace("-", "−"), tekst: info.vaer.tekst.toLowerCase(), detalj: `ved start, ${Math.round(info.vaer.vind)} m/s` } : null,
+  ].filter(Boolean);
+  const tallHtml = `<div class="nokkeltall">${tall.map((t) => `<div><span class="nk-tall"><span aria-hidden="true">${esc(t.ikon)}</span> ${esc(t.tall)}</span><span class="nk-tekst">${esc(t.tekst)}</span>${t.detalj ? `<span class="nk-detalj">${esc(t.detalj)}</span>` : ""}</div>`).join("")}</div>`;
+
+  // Mer om rennet: vær, fakta og media
+  const deler = [];
+  if (info.vaer) deler.push({ id: "vaer", ikon: info.vaer.ikon, navn: "Været under rennet", teaser: info.vaer.oppsummering, html: resultatVaerHtml(info.vaer) });
+  if (info.fakta?.length) deler.push({ id: "fakta", ikon: "💡", navn: "Visste du at …", teaser: info.fakta[0].tekst, html: faktaHtml(info.fakta).replace(/<h3>.*?<\/h3>/, "") });
+  if (info.media?.length) deler.push({ id: "media", ikon: "📰", navn: "I media", teaser: `${info.media.length} ${info.media.length === 1 ? "sak" : "saker"} om rennet`, html: mediaListeHtml(info.media) });
+  const merHtml = deler.length
+    ? `<div class="mer-om">${deler.map((d, n) => `<details class="mer-del" data-del="${d.id}"${n === 0 && innerWidth > 900 ? " open" : ""}><summary><span class="mer-ikon" aria-hidden="true">${esc(d.ikon)}</span><span class="mer-tekst"><b>${esc(d.navn)}</b><span>${esc(d.teaser)}</span></span></summary><div class="mer-innhold">${d.html}</div></details>`).join("")}</div>`
+    : "";
+
   $("#detalj-innhold").innerHTML = `
     <div class="kontroller">
       <div class="kjonn" role="group" aria-label="Kjønn">
@@ -263,12 +631,16 @@ function visLopDetalj(i, kjonn = tilstand.kjonn) {
       </div>
       ${merke(l.niva)}
     </div>
-    <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Siste kolonne er plassering i sesongrankingen.</p>
-    <div class="lenker"><a href="${esc(l.url)}" target="_blank" rel="noopener">Offisielle resultater</a>${l.scUrl ? `<a href="${esc(l.scUrl)}" target="_blank" rel="noopener">Ski Classics</a>` : ""}</div>
-    ${liste.length ? `<div class="tabellramme"><table class="tabell">
-      <thead><tr><th class="tall">Plass</th><th>Løper</th><th class="tall">Tid</th><th class="tall">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
+    ${pallHtml}
+    ${tallHtml}
+    ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn) : ""}
+    ${merHtml}
+    <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
+    ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3><div class="tabellramme"><table class="tabell resultattabell">
+      <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
       <tbody>${rader}</tbody>
-    </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}`;
+    </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}
+    <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Rank er plassering i sesongrankingen. Trykk på en løper for å se alle løpene.</p>`;
   apneDetalj();
 }
 
@@ -340,7 +712,8 @@ function visKommende() {
   if (sortering === "pameldte") lop.sort((a, b) => b[1].antall[kj] - a[1].antall[kj]);
   const maks = Math.max(1, ...d.lop.map((l) => l.styrke[kj] ?? 0));
   const oppdatert = new Date(d.oppdatert);
-  $("#kommendehint").textContent = `${d.lop.length} kommende renn med påmeldte. Formpoeng fra ${d.sesonger.map((s) => s.navn).join(" og ")}. Påmeldingene ble hentet ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })}. Trykk på et renn for alle påmeldte.`;
+  $("#kommendehint").innerHTML = `${d.lop.length} kommende renn med påmeldte.<span class="skjul-smal"> Formpoeng fra ${esc(d.sesonger.map((s) => s.navn).join(" og "))}. Påmeldingene ble hentet ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })}.</span> Trykk på et renn for alle påmeldte.`;
+  oppdaterFiltertall();
   const html = [];
   if (treff.length) html.push(treffTabell(treff, sok));
   if (lop.length === 0) {
@@ -369,7 +742,7 @@ function visKommende() {
         ${l.antattListe ? `<div class="liten-tekst">Antatt startliste: registrerte Pro Team-løpere</div>` : ""}
         ${styrkeBar(l.styrke[kj], maks)}
       </div>
-      <div class="hoyre">${merke(l.niva)}<br>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}<br>${heltall.format(l.antall[kj])} ${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</div>
+      <div class="hoyre">${merke(l.niva)}${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).length ? `<span>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}</span>` : ""}<span>${heltall.format(l.antall[kj])} ${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</span></div>
     </button>`);
   }
   $("#kommendeliste").innerHTML = html.join("");
@@ -387,7 +760,7 @@ function finnPameldte(sok) {
         const kjent = typeof p === "number";
         const [navn, klubb, fodt] = kjent ? [d[kj][p][0], d[kj][p][1], d[kj][p][3]] : p;
         if (!`${navn} ${klubb}`.toLowerCase().includes(sok)) return;
-        ut.push({ i, kj, navn, klubb, fodt, forv: kjent ? n + 1 : null, rangerte, antall: l.antall[kj], form: kjent ? d[kj][p][4] : 0 });
+        ut.push({ i, kj, navn, klubb, fodt, forv: kjent ? n + 1 : null, rangerte, antall: l.antall[kj], form: kjent ? d[kj][p][4] : 0, lag: kjent ? (d.lag?.[kj]?.[p] ?? null) : null });
       });
     });
   }
@@ -402,7 +775,7 @@ function treffTabell(treff, sok) {
       const l = d.lop[t.i];
       const plass = t.forv ? `<b class="${plassKlasse(t.forv)}">${t.forv}.</b> <span class="liten-tekst">av ${heltall.format(t.rangerte)}</span>` : `<span class="liten-tekst">uten resultater</span>`;
       return `<tr class="klikk" data-ktreff="${t.i}" data-kkj="${t.kj}" data-navn="${esc(t.navn)}">
-        <td><div class="navn">${esc(t.navn)}</div><div class="liten-tekst">${esc([t.kj === "M" ? "Menn" : "Kvinner", t.klubb, t.fodt ? `f. ${t.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
+        <td><div class="navn">${esc(t.navn)}${laglogo(t.lag)}</div><div class="liten-tekst">${esc([t.kj === "M" ? "Menn" : "Kvinner", t.klubb, t.fodt ? `f. ${t.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
         <td><div>${esc(l.navn)}</div><div class="liten-tekst">${dato(l.dato, true)}${l.datoAnslatt ? "*" : ""} · ${heltall.format(t.antall)} påmeldt</div></td>
         <td class="tall">${plass}</td>
         <td class="tall poeng skjul-smal">${t.form ? tallFormat.format(t.form) : "–"}</td>
@@ -414,6 +787,83 @@ function treffTabell(treff, sok) {
       <thead><tr><th>Løper</th><th>Renn</th><th class="tall">Forventet</th><th class="tall skjul-smal">Formpoeng</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>${treff.length > vis.length ? `<p class="hint">Viser de ${vis.length} første. Skriv mer av navnet for å snevre inn.</p>` : ""}`;
+}
+
+// «Visste du at …» for ett renn (samme kort som fun facts-boksen)
+function faktaHtml(fakta) {
+  if (!fakta?.length) return "";
+  return `<section class="rennfakta" aria-label="Visste du at"><h3>Visste du at …</h3><div class="funfacts-rad">${fakta
+    .map(
+      (f) => `<div class="fakta"><span class="ff-tall"><span class="ff-ikon" aria-hidden="true">${esc(f.ikon)}</span>${esc(typeof f.tall === "number" ? heltall.format(f.tall) : f.tall)}</span><span class="ff-tekst">${esc(f.tekst)}</span>${f.detalj ? `<span class="ff-detalj">${esc(f.detalj)}</span>` : ""}</div>`,
+    )
+    .join("")}</div></section>`;
+}
+
+// ---------- Grunnlaget for formpoeng og seeding ----------
+
+// Ren sesong (uten fjorårets renn) for formpoeng-grunnlaget. Den løpende rankingen har egen fil for det.
+const sesongLager = new Map();
+function sesongRanking(sesong) {
+  if (!sesongLager.has(sesong))
+    sesongLager.set(
+      sesong,
+      rankingFor(sesong).then((r) => (r?.periode?.rullerende ? hentJson(`data/ranking-${sesong}-sesong.json`) : r)),
+    );
+  return sesongLager.get(sesong);
+}
+
+const rankingLager = new Map();
+async function rankingFor(sesong) {
+  if (tilstand.sesong === sesong && tilstand.data) return tilstand.data;
+  if (!rankingLager.has(sesong)) rankingLager.set(sesong, hentJson(`data/ranking-${sesong}.json`));
+  return rankingLager.get(sesong);
+}
+
+// kj + indeks i kommende-løperlisten. tilbake: rennet dialogen skal tilbake til ({ i, kj })
+async function visGrunnlag(kj, idx, tilbake) {
+  const d = kommende.data;
+  const p = d[kj][idx];
+  if (!p) return;
+  const kode = d.lag?.[kj]?.[idx];
+  $("#detalj-tittel").innerHTML = `<h2>${esc(p[0])}${laglogo(kode, "laglogo stor")}</h2><div class="liten-tekst">${esc([kode ? laginfo.data?.lag?.[kode]?.navn : p[1], p[2], p[3] ? `født ${p[3]}` : null].filter(Boolean).join(" · "))}</div>`;
+  const tilbakeKnapp = tilbake ? `<button type="button" class="lenkeknapp" data-tilbake="${tilbake.i}" data-tkj="${tilbake.kj}">← Tilbake til påmeldingslisten</button>` : "";
+  $("#detalj-innhold").innerHTML = `${tilbakeKnapp}<p class="hint">Henter resultatene …</p>`;
+  apneDetalj();
+  try {
+    const sesonger = await Promise.all(d.sesonger.map(async (s) => ({ ...s, data: await sesongRanking(s.sesong) })));
+    const rank = d.sesonger.map((_, si) => p[7 + si * 2] ?? null);
+    const g = beregnGrunnlag(sesonger, kj, rank, { fjorVekt: d.regler.fjorVekt, beste: d.regler.beste, fis: d.fis?.[kj]?.[idx] ?? null, fisVekt: d.regler.fisVekt ?? 0.7, fisListe: d.fisListe?.navn ?? null });
+    // Forventet plass i rennet (påmeldte med formpoeng, i rekkefølge) og i klassen hos arrangøren
+    let forventet = "";
+    const l = tilbake ? d.lop[tilbake.i] : null;
+    if (l && p[4] > 0) {
+      const kjenteIdx = (l.pameldte[kj] ?? []).filter((x) => typeof x === "number");
+      const klasser = l.klasser?.[kj] ?? [];
+      const n = kjenteIdx.indexOf(idx);
+      const rangerte = kjenteIdx.map((x, m) => ({ form: d[kj][x]?.[4] ?? 0, klasse: klasser[m] ?? "" })).filter((x) => x.form > 0);
+      if (n >= 0) {
+        const plass = rangerte.filter((x) => x.form > p[4]).length + 1;
+        const klasse = klasser[n] ?? "";
+        const iKlasse = rangerte.filter((x) => x.klasse === klasse);
+        const kort = (tall, tekst, detalj) => `<div><b>${tall}</b><span>${tekst}</span>${detalj ? `<span class="nk-detalj">${detalj}</span>` : ""}</div>`;
+        forventet = `<div class="nokkeltall forventet">
+          ${kort(`${plass}.`, "forventet plass", `av ${heltall.format(rangerte.length)} rangerte ${kj === "M" ? "menn" : "kvinner"}`)}
+          ${klasse ? kort(`${iKlasse.filter((x) => x.form > p[4]).length + 1}.`, `forventet i ${esc(klasse)}`, `av ${heltall.format(iKlasse.length)} rangerte i klassen`) : ""}
+        </div>
+        <p class="hint forventet-hint">Forventet plass i ${esc(l.navn)} ut fra formpoengene til de påmeldte.</p>`;
+      }
+    }
+    $("#detalj-innhold").innerHTML = `${tilbakeKnapp}
+      ${forventet}
+      <div class="nokkeltall">
+        <div><b>${tallFormat.format(p[4])}</b><span>formpoeng</span></div>
+        <div><b>${p[5] ? `${p[5]}.` : "–"}</b><span>i formrankingen</span></div>
+        ${d.sesonger.map((s, si) => `<div><b>${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</b><span>i rankingen ${esc(s.navn)}</span></div>`).join("")}
+      </div>
+      ${grunnlagHtml(g, esc, (x) => tallFormat.format(x))}`;
+  } catch {
+    $("#detalj-innhold").innerHTML = `${tilbakeKnapp}<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>`;
+  }
 }
 
 // ---------- Seeding i puljer ----------
@@ -477,7 +927,7 @@ function seedLopere(l, kjonn) {
     for (const p of l.pameldte[kj] ?? []) {
       if (typeof p === "number") {
         const [navn, klubb, nasjon, fodt, form, formRank] = d[kj][p];
-        ut.push({ navn, klubb, nasjon, fodt, form, formRank, kj });
+        ut.push({ navn, klubb, nasjon, fodt, form, formRank, kj, lag: d.lag?.[kj]?.[p] ?? null, idx: p });
       } else ut.push({ navn: p[0], klubb: p[1], nasjon: null, fodt: p[2], form: 0, formRank: null, kj });
     }
   }
@@ -511,9 +961,9 @@ function kjorSeeding() {
   const rader = (pl) =>
     pl.lopere
       .map(
-        (x, j) => `<tr>
+        (x, j) => `<tr${x.idx !== undefined ? ` class="klikk" data-kperson="${x.idx}" data-kkjonn="${x.kj}" data-renn="${i}"` : ""}>
           <td class="tall">${j + 1}</td>
-          <td><div class="navn">${esc(x.navn)}</div><div class="liten-tekst">${esc([kjonn === "MK" ? (x.kj === "M" ? "Mann" : "Kvinne") : null, x.klubb, x.fodt ? `f. ${x.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
+          <td><div class="navn">${esc(x.navn)}${laglogo(x.lag)}</div><div class="liten-tekst">${esc([kjonn === "MK" ? (x.kj === "M" ? "Mann" : "Kvinne") : null, x.klubb, x.fodt ? `f. ${x.fodt}` : null].filter(Boolean).join(" · "))}</div></td>
           <td class="tall poeng">${x.form ? tallFormat.format(x.form) : "–"}</td>
         </tr>`,
       )
@@ -563,30 +1013,49 @@ function lastNedSeeding() {
 // Filtrerer påmeldingslisten i dialogen, men beholder forventet plassering
 function filtrerDetalj() {
   const sok = ($("#kdsok")?.value ?? "").trim().toLowerCase();
+  const klasse = $("#kdklasse")?.value ?? "";
   let synlige = 0;
+  let iKlasse = 0;
   document.querySelectorAll("#detalj-innhold [data-s]").forEach((el) => {
-    const vis = !sok || el.dataset.s.includes(sok);
+    const iRiktigKlasse = !klasse || el.dataset.k === klasse;
+    if (iRiktigKlasse && el.tagName === "TR") iKlasse++;
+    const vis = iRiktigKlasse && (!sok || el.dataset.s.includes(sok));
     el.hidden = !vis;
     if (vis && el.tagName === "TR") synlige++;
+    // Forventet plassering, og i klassen når en klasse er valgt
+    const celle = el.tagName === "TR" ? el.querySelector("td") : null;
+    if (celle) celle.textContent = klasse ? `${el.dataset.forv}. (${iKlasse}.)` : `${el.dataset.forv}.`;
   });
   const info = $("#kdinfo");
-  if (info) info.textContent = sok ? `${heltall.format(synlige)} med resultater passer søket.` : "";
+  if (info)
+    info.textContent = [
+      klasse ? `${klasse}: ${heltall.format(iKlasse)} med resultater. Tallet i parentes er forventet plassering i klassen.` : "",
+      sok ? `${heltall.format(synlige)} med resultater passer søket.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
 }
 
 function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
   const d = kommende.data;
   const l = d.lop[i];
   const pameldte = l.pameldte[kj] ?? [];
-  const kjente = pameldte.filter((p) => typeof p === "number").map((p) => d[kj][p]);
+  const kjenteIdx = pameldte.filter((p) => typeof p === "number");
+  const kjente = kjenteIdx.map((p) => d[kj][p]);
   const ukjente = pameldte.filter((p) => typeof p !== "number");
+  // Klassen hos arrangøren, i samme rekkefølge som pameldte (kjente først, så ukjente)
+  const klasser = l.klasser?.[kj] ?? [];
+  const klasseTeller = new Map();
+  for (const k of klasser) if (k) klasseTeller.set(k, (klasseTeller.get(k) ?? 0) + 1);
+  const klasseValg = [...klasseTeller].sort((a, b) => a[0].localeCompare(b[0], "nb", { numeric: true }));
   $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""} · ${esc([l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
   const sesongKolonner = d.sesonger.map((s) => `<th class="tall skjul-smal">Rank ${esc(s.navn)}</th>`).join("");
   const rader = kjente
     .map((p, n) => {
       const sesonger = d.sesonger.map((_, si) => `<td class="tall skjul-smal">${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</td>`).join("");
-      return `<tr data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}">
+      return `<tr class="klikk" data-kperson="${kjenteIdx[n]}" data-kkjonn="${kj}" data-renn="${i}" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[n] ?? "")}" data-forv="${n + 1}">
         <td class="tall ${plassKlasse(n + 1)}">${n + 1}.</td>
-        <td><div class="navn">${esc(p[0])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null].filter(Boolean).join(" · "))}</div></td>
+        <td><div class="navn">${esc(p[0])}${laglogo(d.lag?.[kj]?.[kjenteIdx[n]])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null, klasser[n]].filter(Boolean).join(" · "))}</div></td>
         <td class="tall poeng">${tallFormat.format(p[4])}</td>
         ${sesonger}
       </tr>`;
@@ -606,8 +1075,8 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <div><b>${heltall.format(l.rangerte[kj] ?? 0)}</b><span>med resultater</span></div>
     </div>
     ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
-    <p class="hint">Påmeldte sortert etter formpoeng (de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %). Det gir en forventet resultatliste.</p>
-    <div class="lenker"><a href="${esc(l.url)}" target="_blank" rel="noopener">Deltakerliste hos arrangøren</a>${l.pamelding ? `<a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}</div>
+    <p class="hint">Påmeldte sortert etter formpoeng (snittet av de ${d.regler.beste} beste løpene i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %${d.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
+    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}${ekstern(l.url, "Deltakerliste hos arrangøren")}${ekstern(l.pamelding, "Påmelding")}${ekstern(l.nettside, l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</div>
     <details class="seeding" id="seeding" data-renn="${i}"${seedOppsett.apen ? " open" : ""}>
       <summary>Seed i puljer</summary>
       <div class="seed-skjema">
@@ -625,13 +1094,14 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <p class="hint">Løperne sorteres etter formpoeng og fordeles i puljene med de sterkeste i pulje 1. Puljene blir like store, med mindre du setter eget navn og antall per pulje. Påmeldte uten resultater i fjor og i år kan ikke seedes og kommer i de siste puljene. Formpoengene er regnet mot vinneren av eget kjønn, så menn og kvinner kan seedes sammen.</p>
       <div id="seed-resultat"></div>
     </details>
-    <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}"></div>
+    ${typeof merOmRennetHtml === "function" ? merOmRennetHtml(l, esc, { fakta: faktaHtml(l.fakta), dato: l.dato }) : faktaHtml(l.fakta)}
+    <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
     ${kjente.length ? `<div class="tabellramme"><table class="tabell">
       <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th>${sesongKolonner}</tr></thead>
       <tbody>${rader}</tbody>
     </table></div>` : `<div class="tom">Ingen av de påmeldte har resultater fra i fjor eller i år.</div>`}
-    ${ukjente.length ? `<p class="ukjente"><b>Uten resultater i fjor og i år (${heltall.format(ukjente.length)}):</b> ${ukjente.map((p) => `<span class="uk" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}">${esc(p[0])}</span>`).join("")}</p>` : ""}`;
+    ${ukjente.length ? `<p class="ukjente"><b>Uten resultater i fjor og i år (${heltall.format(ukjente.length)}):</b> ${ukjente.map((p, j) => `<span class="uk" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[kjente.length + j] ?? "")}">${esc(p[0])}</span>`).join("")}</p>` : ""}`;
   apneDetalj();
   if (forhandsSok) filtrerDetalj();
   tegnPuljeOppsett();
@@ -686,7 +1156,7 @@ function visLag() {
     .map(
       (l, i) => `<tr class="klikk" data-lag="${i}">
         <td class="tall ${plassKlasse(l.plass)}">${l.plass}</td>
-        <td><div class="navn">${esc(l.navn)}</div><div class="liten-tekst">${esc(l.lopere.filter((p) => p.roller.length).slice(0, 4).map((p) => p.navn).join(", "))}</div></td>
+        <td><div class="navn lagnavn">${laglogo(l.kode, "laglogo foran")}${esc(l.navn)}</div><div class="liten-tekst">${esc(l.lopere.filter((p) => p.roller.length).slice(0, 4).map((p) => p.navn).join(", "))}</div></td>
         <td class="tall poeng">${tallFormat.format(l.lagsum)}</td>
         <td class="tall skjul-smal">${l.proTeamPoeng}</td>
         <td class="tall">${l.fjor ? `${l.fjor.plass}.` : "ny"}</td>
@@ -699,7 +1169,7 @@ function visLag() {
 function visLagDetalj(i) {
   const d = lagdata.data;
   const l = d.lag[i];
-  $("#detalj-tittel").innerHTML = `<h2>${l.plass}. ${esc(l.navn)}</h2><div class="liten-tekst">Lagsum ${tallFormat.format(l.lagsum)} · ${l.proTeamPoeng} Pro Team-poeng per renn${l.fjor ? ` · i fjor ${l.fjor.plass}. med ${heltall.format(l.fjor.poeng)} poeng` : " · nytt lag"}</div>`;
+  $("#detalj-tittel").innerHTML = `<h2>${laglogo(l.kode, "laglogo stor foran")}${l.plass}. ${esc(l.navn)}</h2><div class="liten-tekst">Lagsum ${tallFormat.format(l.lagsum)} · ${l.proTeamPoeng} Pro Team-poeng per renn${l.fjor ? ` · i fjor ${l.fjor.plass}. med ${heltall.format(l.fjor.poeng)} poeng` : " · nytt lag"}</div>`;
   const rader = l.lopere
     .map(
       (p) => `<tr>
@@ -743,7 +1213,7 @@ function visNasjonsranking() {
   const n = nasjonsdata();
   const liste = n[nasjonKjonn];
   const kjonnTekst = { alle: "menn og kvinner", M: "menn", K: "kvinner" }[nasjonKjonn];
-  $("#nasjonhint").textContent = `${liste.length} nasjoner, ${kjonnTekst}, sesongen ${tilstand.data.navn}. Poeng = sesongpoengene til nasjonens ${NASJON_TOPP} beste løpere${nasjonKjonn === "alle" ? " av hvert kjønn" : ""}. Trykk på en nasjon for løperne.`;
+  $("#nasjonhint").textContent = `${liste.length} nasjoner, ${kjonnTekst}, ${periodeTekst()}. Poeng = sesongpoengene til nasjonens ${NASJON_TOPP} beste løpere${nasjonKjonn === "alle" ? " av hvert kjønn" : ""}. Trykk på en nasjon for løperne.`;
   $("#nasjontabell").classList.toggle("kun-kjonn", nasjonKjonn !== "alle");
   $("#nasjontabell tbody").innerHTML = liste
     .map((x, i) => {
@@ -768,7 +1238,7 @@ function visNasjonDetalj(kode) {
   const plass = n[nasjonKjonn].findIndex((x) => x.nasjon === kode) + 1;
   const x = n.alle.find((a) => a.nasjon === kode);
   const vis = nasjonKjonn === "alle" ? ["M", "K"] : [nasjonKjonn];
-  $("#detalj-tittel").innerHTML = `<h2>${plass}. ${nasjonCelle(kode)}</h2><div class="liten-tekst">${tallFormat.format(nasjonKjonn === "alle" ? x.poeng : x[nasjonKjonn].poeng)} nasjonspoeng · sesongen ${esc(tilstand.data.navn)}</div>`;
+  $("#detalj-tittel").innerHTML = `<h2>${plass}. ${nasjonCelle(kode)}</h2><div class="liten-tekst">${tallFormat.format(nasjonKjonn === "alle" ? x.poeng : x[nasjonKjonn].poeng)} nasjonspoeng · ${esc(periodeTekst())}</div>`;
   const tabell = (kj) => {
     const d = x[kj];
     if (!d) return `<h3>${kj === "M" ? "Menn" : "Kvinner"}</h3><p class="hint">Ingen rangerte ${kj === "M" ? "menn" : "kvinner"}.</p>`;
@@ -777,7 +1247,7 @@ function visNasjonDetalj(kode) {
       .map(
         (l, j) => `<tr class="klikk${j < NASJON_TOPP ? "" : " ikke-tellende-rad"}" data-nr="${l.rank}" data-kjonn="${kj}">
           <td class="tall">${l.rank}.</td>
-          <td><div class="navn">${esc(l.navn)}</div><div class="liten-tekst">${esc(l.klubb)}</div></td>
+          <td><div class="navn">${esc(l.navn)}${laglogo(rankingLag(kj, l.rank))}</div><div class="liten-tekst">${esc(l.klubb)}</div></td>
           <td class="tall poeng ${j < NASJON_TOPP ? "" : "ikke-tellende"}">${tallFormat.format(l.poeng)}</td>
         </tr>`,
       )
@@ -809,12 +1279,64 @@ $("#nasjontabell tbody").addEventListener("click", (e) => {
 
 // ---------- Dialog og hendelser ----------
 
-function apneDetalj() {
-  const d = $("#detalj");
-  if (!d.open) d.showModal();
-  d.scrollTop = 0;
+// Navigering i detaljvinduet: «Tilbake» går til forrige visning (løp -> løper -> løp …), også med
+// telefonens tilbake-knapp eller sveip. Hver visning legges i nettleserhistorikken mens vinduet er åpent.
+const detaljStabel = [];
+let detaljHistorikk = 0; // oppføringer lagt i historikken mens vinduet er åpent
+let lukkerViaHistorikk = false;
+
+function visTilbakeKnapp() {
+  $("#detalj-tilbake").hidden = detaljStabel.length === 0;
 }
 
+// Kalles før en ny visning tegnes over den gamle i det åpne vinduet
+function lagreDetaljVisning() {
+  const d = $("#detalj");
+  if (!d.open) return;
+  detaljStabel.push({ tittel: $("#detalj-tittel").innerHTML, innhold: $("#detalj-innhold").innerHTML, scroll: d.scrollTop });
+  history.pushState({ detalj: detaljStabel.length }, "");
+  detaljHistorikk++;
+}
+
+function apneDetalj() {
+  const d = $("#detalj");
+  if (!d.open) {
+    detaljStabel.length = 0;
+    d.showModal();
+    document.documentElement.classList.add("dialog-apen");
+    history.pushState({ detalj: 0 }, "");
+    detaljHistorikk = 1;
+  }
+  d.scrollTop = 0;
+  visTilbakeKnapp();
+}
+
+addEventListener("popstate", () => {
+  const d = $("#detalj");
+  if (!d.open) return;
+  detaljHistorikk = Math.max(0, detaljHistorikk - 1);
+  const v = detaljStabel.pop();
+  if (v) {
+    $("#detalj-tittel").innerHTML = v.tittel;
+    $("#detalj-innhold").innerHTML = v.innhold;
+    d.scrollTop = v.scroll;
+    visTilbakeKnapp();
+  } else {
+    lukkerViaHistorikk = true;
+    d.close();
+  }
+});
+
+$("#detalj").addEventListener("close", () => {
+  document.documentElement.classList.remove("dialog-apen");
+  detaljStabel.length = 0;
+  // Lukket med krysset eller Esc: fjern vinduets oppføringer fra historikken
+  if (!lukkerViaHistorikk && detaljHistorikk > 0) history.go(-detaljHistorikk);
+  detaljHistorikk = 0;
+  lukkerViaHistorikk = false;
+});
+
+$("#detalj-tilbake").addEventListener("click", () => history.back());
 $("#lukk").addEventListener("click", () => $("#detalj").close());
 $("#detalj").addEventListener("input", (e) => {
   if (e.target.id === "kdsok") filtrerDetalj();
@@ -834,6 +1356,7 @@ $("#detalj").addEventListener("input", (e) => {
   if (["seed-puljer", "seed-maks"].includes(t.id) && seedOppsett.tilpass) tegnPuljeOppsett();
 });
 $("#detalj").addEventListener("change", (e) => {
+  if (e.target.id === "kdklasse") filtrerDetalj();
   if (e.target.id === "seed-tilpass" || (e.target.id === "seed-kjonn" && seedOppsett.tilpass)) tegnPuljeOppsett();
 });
 $("#detalj").addEventListener("keydown", (e) => {
@@ -851,15 +1374,21 @@ $("#detalj").addEventListener(
 );
 $("#detalj").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) e.currentTarget.close();
+  // Ny visning i samme vindu: husk den gamle, så «Tilbake» kan vise den igjen
+  if (e.target.closest("tr[data-lop], tr[data-nr], li[data-nr], .pall-kort[data-nr], [data-kdetalj], tr[data-kperson]") && !e.target.closest("[data-lopkjonn], .kjonn, a")) lagreDetaljVisning();
   if (e.target.id === "seed-kjor") return kjorSeeding();
   if (e.target.id === "seed-csv") return lastNedSeeding();
+  const tilbakeKnapp = e.target.closest("[data-tilbake]");
+  if (tilbakeKnapp) return visKommendeDetalj(Number(tilbakeKnapp.dataset.tilbake), tilbakeKnapp.dataset.tkj);
+  const personRad = e.target.closest("tr[data-kperson]");
+  if (personRad) return visGrunnlag(personRad.dataset.kkjonn, Number(personRad.dataset.kperson), { i: Number(personRad.dataset.renn), kj: personRad.dataset.kkjonn });
   const kKnapp = e.target.closest("[data-kdetalj]");
   if (kKnapp) return visKommendeDetalj(Number(kKnapp.dataset.kdetalj), kKnapp.dataset.kkj, $("#kdsok")?.value ?? "");
   const kjonnKnapp = e.target.closest("[data-lopkjonn]");
   if (kjonnKnapp) return visLopDetalj(Number(kjonnKnapp.dataset.lop), kjonnKnapp.dataset.lopkjonn);
   const lopRad = e.target.closest("tr[data-lop]");
   if (lopRad) return visLopDetalj(Number(lopRad.dataset.lop));
-  const loperRad = e.target.closest("tr[data-nr]");
+  const loperRad = e.target.closest("tr[data-nr], li[data-nr], .pall-kort[data-nr]");
   if (loperRad) {
     if (loperRad.dataset.kjonn && loperRad.dataset.kjonn !== tilstand.kjonn) settKjonn(loperRad.dataset.kjonn);
     visLoper(Number(loperRad.dataset.nr));
@@ -873,6 +1402,9 @@ document.querySelectorAll(".faner button").forEach((knapp) =>
       b.setAttribute("aria-selected", String(b === knapp));
     });
     document.querySelectorAll(".fane").forEach((f) => f.classList.toggle("aktiv", f.id === `fane-${knapp.dataset.fane}`));
+    // Bytter man fane langt nede i en liste, starter den nye fanen øverst
+    const topp = document.querySelector("main").getBoundingClientRect().top + scrollY - 70;
+    if (scrollY > topp) scrollTo({ top: Math.max(0, topp), behavior: "instant" });
     if (knapp.dataset.fane === "kommende" || knapp.dataset.fane === "poeng") lastKommende();
     if (knapp.dataset.fane === "lag") lastLag();
   }),
@@ -917,12 +1449,15 @@ $("#lopliste").addEventListener("click", (e) => {
 
 // ---------- Unike besøk ----------
 // Telles hos abacus.jasoncameron.dev (gratis teller uten innlogging). Hver nettleser telles bare
-// første gang den besøker siden; senere besøk leser bare tallet. Bare den publiserte siden telles.
+// første gang den besøker siden; senere besøk leser bare tallet. Sidevisninger telles ved hver lasting
+// (også delingssidene). Bare de publiserte sidene telles (GitHub Pages og Railway).
 const TELLER = "https://abacus.jasoncameron.dev";
 const TELLER_NOKKEL = "trond-web-snovill-ranking/unike-besok";
+const VISNING_NOKKEL = "trond-web-snovill-ranking/sidevisninger";
+const erPublisert = () => /(\.github\.io|\.up\.railway\.app)$/.test(location.hostname);
 
 async function visBesok() {
-  if (!location.hostname.endsWith("github.io")) return;
+  if (!erPublisert()) return;
   let besoktFor = false;
   let lagring = true;
   try {
@@ -932,7 +1467,12 @@ async function visBesok() {
   }
   try {
     const tell = lagring && !besoktFor;
-    const svar = await fetch(`${TELLER}/${tell ? "hit" : "get"}/${TELLER_NOKKEL}`);
+    const [svar, visninger] = await Promise.all([
+      fetch(`${TELLER}/${tell ? "hit" : "get"}/${TELLER_NOKKEL}`),
+      fetch(`${TELLER}/hit/${VISNING_NOKKEL}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]);
     if (!svar.ok) return;
     const { value } = await svar.json();
     if (!Number.isFinite(value)) return;
@@ -941,7 +1481,8 @@ async function visBesok() {
         localStorage.setItem("snovill-ranking-besokt", "1");
       } catch {}
     }
-    $("#besok").textContent = `${heltall.format(value)} unike besøk`;
+    const v = visninger?.value;
+    $("#besok").textContent = `${heltall.format(value)} unike besøk${Number.isFinite(v) ? ` · ${heltall.format(v)} sidevisninger` : ""}`;
     $("#besok").hidden = false;
   } catch {
     // Telleren er ikke viktig nok til å vise feil
@@ -949,6 +1490,73 @@ async function visBesok() {
 }
 
 // ---------- Visste du at ... ----------
+// ---------- Forsiden: neste uke og siste resultater (data/aktuelt.json) ----------
+
+async function visAktuelt() {
+  let d;
+  try {
+    d = await hentJson("data/aktuelt.json");
+  } catch {
+    return;
+  }
+  const iDag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
+  const dagTekst = (iso) => {
+    const dager = Math.round((Date.parse(iso) - Date.parse(iDag)) / 86_400_000);
+    if (dager === 0) return "I dag";
+    if (dager === 1) return "I morgen";
+    if (dager === -1) return "I går";
+    const t = new Date(`${iso}T12:00:00`).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  const grad = (t) => `${Math.round(t) === 0 ? 0 : Math.round(t)}°`.replace("-", "−");
+  const neste = d.neste.filter((l) => l.dato >= iDag).sort((a, b) => a.dato.localeCompare(b.dato) || b.pameldte - a.pameldte).slice(0, 12);
+  const siste = d.siste.filter((l) => l.dato <= iDag).slice(0, 12);
+  $("#akt-neste").innerHTML = neste
+    .map(
+      (l) => `<button class="akt-kort" data-akt-renn="${esc(l.id)}">
+        <span class="akt-dato">${esc(dagTekst(l.dato))}${l.start ? ` · kl. ${esc(l.start)}` : ""}${l.vaer ? `<span class="akt-vaer">${esc(l.vaer.ikon)} ${grad(l.vaer.temp)}</span>` : ""}</span>
+        <b class="akt-navn">${esc(l.navn)}</b>
+        <span class="akt-info">${esc([l.km ? `${l.km} km` : null, l.sted].filter(Boolean).join(" · "))}</span>
+        <span class="akt-bunn">${merke(l.niva)}${l.pameldte && !l.antatt ? `<span class="liten-tekst">${heltall.format(l.pameldte)} påmeldte</span>` : ""}</span>
+      </button>`,
+    )
+    .join("");
+  $("#akt-siste").innerHTML = siste
+    .map(
+      (l) => `<button class="akt-kort" data-akt-lop="${esc(l.id)}" data-akt-sesong="${esc(l.sesong)}">
+        <span class="akt-dato">${esc(dagTekst(l.dato))}</span>
+        <b class="akt-navn">${esc(l.navn)}</b>
+        ${["M", "K"].filter((kj) => l.vinnere[kj]).map((kj) => `<span class="akt-vinner"><span aria-hidden="true">🥇</span> ${esc(l.vinnere[kj][0])} <span class="liten-tekst">${tid(l.vinnere[kj][1])}</span></span>`).join("")}
+        <span class="akt-bunn">${merke(l.niva)}<span class="liten-tekst">${heltall.format(l.fullforte)} i mål</span></span>
+      </button>`,
+    )
+    .join("");
+  $("#akt-neste-blokk").hidden = !neste.length;
+  $("#akt-siste-blokk").hidden = !siste.length;
+  $("#aktuelt").hidden = !neste.length && !siste.length;
+}
+
+$("#aktuelt").addEventListener("click", async (e) => {
+  const fane = e.target.closest("[data-akt-fane]");
+  if (fane) return document.querySelector(`.faner [data-fane="${fane.dataset.aktFane}"]`).click();
+  const renn = e.target.closest("[data-akt-renn]");
+  if (renn) {
+    await lastKommende();
+    const i = kommende.data?.lop.findIndex((l) => l.id === renn.dataset.aktRenn) ?? -1;
+    if (i >= 0) visKommendeDetalj(i);
+    return;
+  }
+  const lop = e.target.closest("[data-akt-lop]");
+  if (lop) {
+    if (lop.dataset.aktSesong !== tilstand.sesong) {
+      $("#sesong").value = lop.dataset.aktSesong;
+      await lastSesong(lop.dataset.aktSesong);
+    }
+    const i = tilstand.data?.lop.findIndex((l) => l.id === lop.dataset.aktLop) ?? -1;
+    if (i >= 0) visLopDetalj(i);
+  }
+});
+
 async function visFunFacts() {
   try {
     const { fakta } = await hentJson("data/fun-facts.json");
@@ -964,11 +1572,228 @@ async function visFunFacts() {
       })
       .join("");
     $("#funfacts").hidden = false;
+    let nr = 0;
+    const visKort = () => {
+      const f = fakta[nr % fakta.length];
+      const tall = Number.isInteger(f.tall) ? heltall.format(f.tall) : tallFormat.format(f.tall);
+      $("#ff-kort").innerHTML = `<b>${esc(f.ikon)} ${tall}${f.enhet ? ` ${esc(f.enhet)}` : ""}</b> ${esc(f.tekst)}`;
+    };
+    visKort();
+    $("#ff-neste").addEventListener("click", () => {
+      nr++;
+      visKort();
+    });
+    const veksle = () => {
+      const apen = $("#funfacts").classList.toggle("apen");
+      $("#ff-apne").setAttribute("aria-expanded", String(apen));
+      $("#ff-alle").setAttribute("aria-expanded", String(apen));
+      $("#ff-alle").textContent = apen ? "Vis færre" : `Vis alle (${fakta.length})`;
+    };
+    $("#ff-alle").textContent = `Vis alle (${fakta.length})`;
+    $("#ff-alle").hidden = fakta.length <= 5;
+    $("#ff-apne").addEventListener("click", veksle);
+    $("#ff-alle").addEventListener("click", veksle);
   } catch {
     // Boksen er bare pynt; uten data vises den ikke
   }
 }
 
+// ---------- Mobil: filterknapp, faste kontroller og «til toppen» ----------
+document.querySelectorAll(".filterknapp").forEach((k) =>
+  k.addEventListener("click", () => {
+    const apen = k.closest(".kontroller").classList.toggle("vis-filter");
+    k.setAttribute("aria-expanded", String(apen));
+  }),
+);
+
+function oppdaterFiltertall() {
+  const tell = (seksjon, antall) => {
+    const merke = document.querySelector(`${seksjon} .filtertall`);
+    if (!merke) return;
+    merke.hidden = antall === 0;
+    merke.textContent = antall;
+  };
+  tell("#fane-ranking", [$("#nasjon").value, $("#alder").value].filter(Boolean).length);
+  tell("#fane-kommende", $("#ksortering").value !== "dato" ? 1 : 0);
+}
+
+// Høyden på de faste kontrollene, så tabelloverskriften kan stå rett under dem
+const kontrollMaler = new ResizeObserver((oppføringer) => {
+  for (const o of oppføringer) o.target.closest(".fane")?.style.setProperty("--kontroll-h", `${Math.ceil(o.target.getBoundingClientRect().height)}px`);
+});
+document.querySelectorAll(".fane .kontroller").forEach((k) => kontrollMaler.observe(k));
+
+let tilToppenVent = false;
+addEventListener(
+  "scroll",
+  () => {
+    if (tilToppenVent) return;
+    tilToppenVent = true;
+    requestAnimationFrame(() => {
+      $("#til-toppen").hidden = scrollY < 1200;
+      tilToppenVent = false;
+    });
+  },
+  { passive: true },
+);
+$("#til-toppen").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+
+// ---------- Følg løpere (lagres i nettleseren) ----------
+const FOLG_NOKKEL = "snovill-ranking-folger";
+const folgNokkel = (kj, l) => `${kj}|${l[0]}|${l[3] ?? ""}`;
+function folgerListe() {
+  try {
+    const liste = JSON.parse(localStorage.getItem(FOLG_NOKKEL) ?? "[]");
+    return Array.isArray(liste) ? liste : [];
+  } catch {
+    return [];
+  }
+}
+const folgerMerke = (kj, l) => (folgerListe().includes(folgNokkel(kj, l)) ? `<span class="folger-stjerne" title="Du følger denne løperen">★</span>` : "");
+function folgKnapp(kj, l) {
+  const folger = folgerListe().includes(folgNokkel(kj, l));
+  return `<button class="folg${folger ? " aktiv" : ""}" data-folg="${esc(folgNokkel(kj, l))}" aria-pressed="${folger}">${folger ? "★ Følger" : "☆ Følg"}</button>`;
+}
+function visFolger() {
+  const boks = $("#folger");
+  const data = tilstand.data?.[tilstand.kjonn];
+  const mine = folgerListe().filter((n) => n.startsWith(`${tilstand.kjonn}|`));
+  if (!data || !mine.length) {
+    boks.hidden = true;
+    return;
+  }
+  const funnet = [];
+  data.forEach((l, i) => {
+    if (mine.includes(folgNokkel(tilstand.kjonn, l))) funnet.push([i + 1, l]);
+  });
+  boks.hidden = false;
+  boks.innerHTML = `<span class="folger-tittel">Du følger</span>${
+    funnet.length
+      ? funnet.map(([nr, l]) => `<button class="folger-chip" data-folgnr="${nr}"><b>${nr}.</b> ${esc(l[0])} <span class="tall">${tallFormat.format(l[4])}</span></button>`).join("")
+      : `<span class="liten-tekst">Ingen av dem du følger er rangert de siste 12 månedene.</span>`
+  }`;
+}
+$("#folger").addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-folgnr]");
+  if (chip) visLoper(Number(chip.dataset.folgnr));
+});
+$("#detalj").addEventListener("click", (e) => {
+  const knapp = e.target.closest("[data-folg]");
+  if (!knapp) return;
+  const liste = folgerListe();
+  const n = knapp.dataset.folg;
+  const ny = liste.includes(n) ? liste.filter((x) => x !== n) : [...liste, n];
+  try {
+    localStorage.setItem(FOLG_NOKKEL, JSON.stringify(ny));
+  } catch {}
+  const folger = ny.includes(n);
+  knapp.classList.toggle("aktiv", folger);
+  knapp.setAttribute("aria-pressed", String(folger));
+  knapp.textContent = folger ? "★ Følger" : "☆ Følg";
+  visRanking();
+});
+
+// ---------- Versjon og endringslogg ----------
+const VERSJON_NOKKEL = "snovill-ranking-versjon";
+function visVersjon() {
+  if (typeof ENDRINGSLOGG === "undefined" || !ENDRINGSLOGG.length) return;
+  const naa = ENDRINGSLOGG[0].versjon;
+  $("#versjon").textContent = naa;
+  let sett = null;
+  try {
+    sett = localStorage.getItem(VERSJON_NOKKEL);
+    if (sett === null) localStorage.setItem(VERSJON_NOKKEL, naa); // første besøk: alt er nytt, ingen prikk
+  } catch {}
+  $("#ny-prikk").hidden = sett === null || sett === naa;
+}
+function visEndringslogg() {
+  const naa = ENDRINGSLOGG[0].versjon;
+  try {
+    localStorage.setItem(VERSJON_NOKKEL, naa);
+  } catch {}
+  $("#ny-prikk").hidden = true;
+  $("#detalj-tittel").innerHTML = `<h2>Hva er nytt?</h2><div class="liten-tekst">Snøvill-ranking versjon ${esc(naa)}</div>`;
+  $("#detalj-innhold").innerHTML = ENDRINGSLOGG.map(
+    (v) => `<section class="endring">
+      <h3><span class="endring-versjon">${esc(v.versjon)}</span> ${esc(v.tittel)} <span class="liten-tekst">${dato(v.dato)}</span></h3>
+      <ul>${v.endringer.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>
+    </section>`,
+  ).join("");
+  const d = $("#detalj");
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+$("#versjonknapp").addEventListener("click", visEndringslogg);
+
+// ---------- App (PWA): installering, snarvei og bruk uten nett ----------
+const somApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const erIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installerHendelse = null;
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
+function oppdaterInstaller() {
+  // Knappen øverst vises når nettleseren kan installere direkte, eller på iPhone/iPad (der det gjøres fra Del-menyen)
+  $("#installer").hidden = somApp || !(installerHendelse || erIos);
+  $("#installer-lenke").hidden = somApp;
+}
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installerHendelse = e;
+  oppdaterInstaller();
+});
+addEventListener("appinstalled", () => {
+  installerHendelse = null;
+  $("#installer").hidden = true;
+});
+
+function visInstallerHjelp() {
+  $("#detalj-tittel").innerHTML = `<h2>Installer som app</h2><div class="liten-tekst">Snøvill-ranking på hjemskjermen, uten adressefelt, og med siste data også uten nett</div>`;
+  const steg = (tittel, liste, aktiv) => `<section class="installsteg${aktiv ? " aktiv" : ""}"><h3>${tittel}</h3><ol>${liste.map((s) => `<li>${s}</li>`).join("")}</ol></section>`;
+  const android = /android/i.test(navigator.userAgent);
+  $("#detalj-innhold").innerHTML = `
+    ${installerHendelse ? `<p><button class="knapp" id="installer-na" type="button">Installer nå</button></p>` : ""}
+    ${steg("iPhone og iPad (Safari)", ["Trykk på <b>Del</b>-knappen (firkanten med pil opp) nederst eller øverst i Safari.", "Bla ned og velg <b>Legg til på Hjem-skjerm</b>.", "Trykk <b>Legg til</b>. Snøvill-ikonet ligger nå på hjemskjermen."], erIos)}
+    ${steg("Android (Chrome, Edge, Samsung Internett)", ["Trykk på menyen <b>⋮</b> øverst til høyre.", "Velg <b>Installer app</b> eller <b>Legg til på startsiden</b>.", "Bekreft. Appen ligger nå blant appene og på startskjermen."], android)}
+    ${steg("PC og Mac (Chrome og Edge)", ["Klikk på installer-ikonet til høyre i adressefeltet, eller åpne menyen <b>⋮</b>.", "Velg <b>Installer Snøvill-ranking</b>.", "Appen åpnes i eget vindu og kan festes til oppgavelinjen eller Dock."], !erIos && !android)}
+    <p class="hint">Holder du inne app-ikonet, får du snarveier rett til «Kommende renn» og «Nasjoner» (Android og PC).</p>`;
+  const d = $("#detalj");
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+
+async function installer() {
+  if (!installerHendelse) return visInstallerHjelp();
+  installerHendelse.prompt();
+  const { outcome } = await installerHendelse.userChoice.catch(() => ({}));
+  if (outcome === "accepted") installerHendelse = null;
+  oppdaterInstaller();
+}
+$("#installer").addEventListener("click", installer);
+$("#installer-hjelp").addEventListener("click", visInstallerHjelp);
+$("#detalj").addEventListener("click", (e) => {
+  if (e.target.closest("#installer-na")) {
+    $("#detalj").close();
+    installer();
+  }
+});
+oppdaterInstaller();
+
+// Uten nett: vis det, siden dataene da er siste lagrede versjon
+function visNettstatus() {
+  document.body.classList.toggle("uten-nett", !navigator.onLine);
+}
+addEventListener("online", visNettstatus);
+// Som app: hent kommende renn i bakgrunnen, så de også er lagret til man er uten nett
+if (somApp && navigator.onLine) (window.requestIdleCallback ?? ((f) => setTimeout(f, 3000)))(() => lastKommende().catch(() => {}));
+addEventListener("offline", visNettstatus);
+visNettstatus();
+
 start();
 visFunFacts();
+visAktuelt();
+startLive();
+visVersjon();
 visBesok();
