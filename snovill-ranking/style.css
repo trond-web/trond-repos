@@ -546,3 +546,23 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 
 .kun-smal { display: none; }
 @media (max-width: 640px) { span.kun-smal { display: inline; } .resultattabell span.poeng-smal { display: block; } }
+
+/* Formtrend på løperkortet */
+.formtrend { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--linje); border-radius: 12px; background: var(--flate); }
+.formtrend h3 { margin: 0 0 4px; font-size: 15px; }
+.formtrend svg { display: block; width: 100%; height: auto; max-height: 200px; overflow: visible; }
+.formtrend svg text { font-size: 10px; fill: var(--dempet); font-family: inherit; }
+.formtrend .akse { stroke: var(--linje); stroke-width: 1; }
+.formtrend .akse.svak { stroke-dasharray: 2 3; }
+.formtrend .kurve { fill: none; stroke: var(--aksent); stroke-width: 2; stroke-linejoin: round; }
+.formtrend .snitt { fill: none; stroke: var(--dempet); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.formtrend circle { fill: var(--aksent); stroke: var(--flate); stroke-width: 1.5; }
+.trend-tekst { margin: 0 0 8px; font-size: 14px; color: var(--dempet); }
+.trend-tekst b { color: var(--tekst); }
+.trend-tekst.opp b { color: var(--tur); }
+.trend-tekst.ned b { color: var(--pro); }
+.trend-forklaring { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--dempet); }
+.trend-forklaring span { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--aksent); }
+.formtrend .skiller { stroke: var(--dempet); stroke-width: 1; stroke-dasharray: 1 3; }
+.trend-forklaring .pr-skiller { width: 0; height: 12px; border-top: 0; border-left: 1px dotted var(--dempet); margin-left: 8px; }
+.trend-forklaring .pr-snitt { border-top: 2px dashed var(--dempet); margin-left: 8px; }
