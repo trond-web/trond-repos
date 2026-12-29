@@ -717,7 +717,7 @@ async function visGrunnlag(kj, idx, tilbake) {
         <div><b>${p[5] ? `${p[5]}.` : "–"}</b><span>i formrankingen</span></div>
         ${d.sesonger.map((s, si) => `<div><b>${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</b><span>i rankingen ${esc(s.navn)}</span></div>`).join("")}
       </div>
-      <div class="tabellramme">${grunnlagHtml(g, esc, (x) => tallFormat.format(x))}</div>`;
+      ${grunnlagHtml(g, esc, (x) => tallFormat.format(x))}`;
   } catch {
     $("#detalj-innhold").innerHTML = `${tilbakeKnapp}<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>`;
   }
