@@ -566,3 +566,39 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .formtrend .skiller { stroke: var(--dempet); stroke-width: 1; stroke-dasharray: 1 3; }
 .trend-forklaring .pr-skiller { width: 0; height: 12px; border-top: 0; border-left: 1px dotted var(--dempet); margin-left: 8px; }
 .trend-forklaring .pr-snitt { border-top: 2px dashed var(--dempet); margin-left: 8px; }
+
+/* Ranking mot resultat (prognose lagret før start) */
+.prognose { margin: 16px 0; padding: 14px; border: 1px solid var(--linje); border-radius: 12px; background: var(--flate); min-width: 0; }
+.prognose h3 { margin: 0 0 4px; font-size: 17px; }
+.prognose h4 { margin: 0 0 6px; font-size: 14px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.pg-tall { margin: 10px 0; }
+.pg-favoritt { margin: 6px 0 12px; }
+.pg-to { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .pg-to { grid-template-columns: minmax(0, 1fr); } }
+.pg-liste { list-style: none; margin: 0; padding: 0; }
+.pg-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "navn diff" "detalj diff"; column-gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--linje); cursor: pointer; }
+.pg-liste li:last-child { border-bottom: 0; }
+.pg-navn { grid-area: navn; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-detalj { grid-area: detalj; font-size: 13px; color: var(--dempet); }
+.pg-liste li > span:last-child { grid-area: diff; align-self: center; }
+.pg-opp { color: var(--tur); font-weight: 700; white-space: nowrap; }
+.pg-ned { color: var(--pro); font-weight: 700; white-space: nowrap; }
+.pg-lik { color: var(--dempet); }
+.pg-hele { margin-top: 12px; }
+.pg-hele summary { cursor: pointer; font-weight: 600; color: var(--aksent); padding: 6px 0; }
+.pg-tabell { table-layout: fixed; }
+.pg-tabell th:nth-child(1) { width: 4.6em; }
+.pg-tabell th:nth-child(3) { width: 5em; }
+.pg-tabell th:nth-child(4) { width: 3.6em; }
+.pg-tabell .pg-plass { display: block; font-size: 11px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: nowrap; }
+.pg-tabell .navn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pg-tabell .navn .nt { flex: 0 1 auto; min-width: 0; }
+.pg-tabell .navn .laglogo { flex: none; }
+.pg-tabell .nt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .pg-tabell th, .pg-tabell td { padding: 7px 5px; }
+  .pg-tabell th:nth-child(1) { width: 3.4em; }
+  .pg-tabell th:nth-child(3) { width: 4.6em; }
+  .pg-tabell th:nth-child(4) { width: 4.2em; }
+  .pg-tabell .navn .laglogo { display: none; }
+}

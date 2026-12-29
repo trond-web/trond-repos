@@ -636,3 +636,19 @@ test("distansevekt for korte renn", async () => {
   const { REGLER } = await import("../innsamling/poeng.mjs");
   assert.deepEqual(REGLER.distanse.at(-1), [10, 0.6]);
 });
+
+test("prognose lagres bare før start, sortert på formpoeng", async () => {
+  const { forStart, lagPrognose, lokalTid } = await import("../innsamling/prognose.mjs");
+  // 30.12.2026 kl. 10:59 UTC = 11:59 i Oslo
+  assert.equal(lokalTid(new Date("2026-12-30T10:59:00Z"), "Europe/Oslo"), "2026-12-30T11:59");
+  const l = { id: "eq-1-2", navn: "Romjulsrennet", dato: "2026-12-30", start: "2026-12-30T12:00", tidssone: "Europe/Oslo" };
+  assert.equal(forStart(l, new Date("2026-12-30T10:59:00Z"), "2026-12-30"), true);
+  assert.equal(forStart(l, new Date("2026-12-30T11:00:00Z"), "2026-12-30"), false);
+  assert.equal(forStart({ ...l, start: null }, new Date("2026-12-29T20:00:00Z"), "2026-12-29"), true);
+  assert.equal(forStart({ ...l, start: null }, new Date("2026-12-30T08:00:00Z"), "2026-12-30"), false);
+  assert.equal(forStart({ ...l, datoAnslatt: true }, new Date("2026-12-01T08:00:00Z"), "2026-12-01"), false);
+  const kommende = { M: [["A", "K1", "NOR", 1990, 50], ["B", "K2", "NOR", 1991, 80], ["C", "K3", "NOR", null, 0]], K: [] };
+  const p = lagPrognose({ ...l, pameldte: { M: [0, 1, 2, ["Ukjent", "", null]], K: [] } }, kommende, new Date("2026-12-29T12:00:00Z"));
+  assert.deepEqual(p.M.map((x) => x[0]), ["B", "A"]);
+  assert.equal(lagPrognose({ ...l, pameldte: { M: [2], K: [] } }, kommende, new Date()), null);
+});

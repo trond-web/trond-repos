@@ -212,6 +212,15 @@ vinnertid og snittfart), været under rennet, «Visste du at …» og saker i me
 Vær og saker mellomlagres i `DATA/resultat-lager.json`. Renn som er over tre uker gamle hentes ikke på nytt.
 Per kjøring hentes vær for høyst 60 og saker for høyst 40 renn, så eldre renn fylles på over noen kjøringer.
 
+### Ranking mot resultat
+
+Ved hver innsamling fram til start lagres rankingen for hvert kommende renn: de påmeldte med formpoeng, sortert
+(`DATA/prognoser/<id>.json`). Når starttiden er passert (uten starttid: fra renndagen), oppdateres den ikke lenger,
+så den viser rankingen slik den var før rennet. Prognosene publiseres i `data/prognoser/` med oversikten
+`data/prognoser.json`. Resultatsiden sammenligner prognosen med resultatet blant løperne som er med i begge
+(plassene regnes om blant dem): treff på pallen og i topp 10, snittavvik i plasser, rangkorrelasjon (Spearman),
+favoritten og de største overraskelsene. Første renn med prognose er Romjulsrennet 30. desember 2026.
+
 ## Smøretips
 
 Renn som har værmelding, får forslag til glid og feste i `innsamling/smoring.mjs`, med to eller tre alternativer
