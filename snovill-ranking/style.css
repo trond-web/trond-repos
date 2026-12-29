@@ -602,3 +602,9 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
   .pg-tabell th:nth-child(4) { width: 4.2em; }
   .pg-tabell .navn .laglogo { display: none; }
 }
+
+/* Forventet plass i grunnlaget fra påmeldingslisten */
+.nokkeltall.forventet { margin-bottom: 4px; }
+.nokkeltall.forventet > div { border-color: var(--aksent); }
+.nokkeltall .nk-detalj { display: block; font-size: 13px; color: var(--dempet); }
+.forventet-hint { margin-top: 4px; }
