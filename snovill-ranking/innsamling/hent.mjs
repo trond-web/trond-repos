@@ -515,6 +515,19 @@ let rullerende = null;
   if (rankinger.has(naa) && alle.length) {
     rullerende = lagRanking(alle, { sesong: naa, sesongNavn: sesongNavn(naa), oppdatert: new Date().toISOString() });
     rullerende.periode = { fra, til: I_DAG, rullerende: true };
+    // Kontroll av sammenslåingen: samme person i ulike arrangementer samme dag tyder på to personer
+    for (const kj of ["M", "K"]) {
+      const mistenkte = rullerende[kj].filter((p) => {
+        const perDag = new Map();
+        for (const r of p[7]) {
+          const l = rullerende.lop[r[0]];
+          if (!perDag.has(l.dato)) perDag.set(l.dato, new Set());
+          perDag.get(l.dato).add(l.arrangement || l.navn);
+        }
+        return [...perDag.values()].some((a) => a.size > 1 && ![...a].every((x) => /birke/i.test(x)) && ![...a].every((x) => /gastein/i.test(x)));
+      });
+      if (mistenkte.length) logg(`Kontroll (${kj}): ${mistenkte.length} løpere har ulike renn samme dag – ${mistenkte.slice(0, 5).map((p) => p[0]).join(", ")}`);
+    }
     await skrivJson(path.join(UT, `ranking-${naa}.json`), rullerende);
     // Ren sesong (uten fjorårets renn) til grunnlaget for formpoeng: plasseringene i kommende.json peker hit
     await skrivJson(path.join(UT, `ranking-${naa}-sesong.json`), rankinger.get(naa));

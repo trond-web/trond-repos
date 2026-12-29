@@ -673,3 +673,17 @@ test("navn der ett ledd mangler kobles når klubben er lik", async () => {
   assert.notEqual(p[5], p[6]);
   assert.notEqual(p[7], p[8]);
 });
+
+test("like navn i ulike renn samme dag slås ikke sammen", async () => {
+  const { kobleLopere } = await import("../innsamling/poeng.mjs");
+  const p = kobleLopere([
+    { navn: "Gustav Eriksson", klubb: "Mora", aar: null, dato: "2026-01-17", arrangement: "Moraloppet 2026" },
+    { navn: "Gustav Eriksson", klubb: "Team X", aar: null, dato: "2026-01-17", arrangement: "Engadin La Diagonela" },
+    { navn: "Gustav Eriksson", klubb: "Team X", aar: null, dato: "2026-01-25", arrangement: "Marcialonga" },
+    { navn: "Kari Lie", klubb: "Ås", aar: null, dato: "2026-03-13", arrangement: "SkøyteBirken 2026" },
+    { navn: "Kari Lie", klubb: "Ås", aar: null, dato: "2026-03-13", arrangement: "Birkebeinerrennet 2026" },
+  ]);
+  assert.notEqual(p[0], p[1]);
+  assert.equal(p[1], p[2]);
+  assert.equal(p[3], p[4]); // Birken-helgen: samme person kan gå begge
+});
