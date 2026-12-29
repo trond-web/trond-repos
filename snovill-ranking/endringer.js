@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.3.2",
+    dato: "2026-12-29",
+    tittel: "Færre feil sammenslåtte løpere",
+    endringer: [
+      "Løpere med samme navn slås ikke lenger sammen når de har gått ulike renn samme dag (f.eks. Moraloppet og Engadin). Birken-helgen og renn i samme arrangement regnes ikke som konflikt",
+      "Hver innsamling kontrollerer sammenslåingen og logger løpere som fortsatt har ulike renn samme dag",
+    ],
+  },
+  {
     versjon: "3.3.1",
     dato: "2026-12-29",
     tittel: "Færre doble løpere",
