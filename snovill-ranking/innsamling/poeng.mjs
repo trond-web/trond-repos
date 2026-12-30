@@ -447,6 +447,7 @@ function nivaFor(lop) {
 }
 
 const runde1 = (x) => Math.round(x * 10) / 10;
+export const aldersvekt = (alderDager) => (alderDager > 365 ? Math.max(0, 1 - (0.5 * (alderDager - 365)) / 365) : 1);
 
 function plasseringer(liste) {
   // Liste sortert på tid. Lik tid gir lik plass.
@@ -462,7 +463,8 @@ function hyppigst(verdier) {
 }
 
 // Regner ut rankingen for én sesong. lop: løp med res = { M: [...], K: [...] }
-export function lagRanking(alleLop, { sesong, sesongNavn, oppdatert }) {
+// refDato (valgfri, «YYYY-MM-DD»): eldre resultater teller mindre (aldersvekt), se aldersvekt nedenfor.
+export function lagRanking(alleLop, { sesong, sesongNavn, oppdatert, refDato = null }) {
   const lop = slaSammenDuplikater(slaSammenKlasser(alleLop.map(rensLop).filter(erLanglop)))
     .filter(erLanglop)
     .sort((a, b) => a.dato.localeCompare(b.dato) || a.navn.localeCompare(b.navn, "nb"));
@@ -484,6 +486,12 @@ export function lagRanking(alleLop, { sesong, sesongNavn, oppdatert }) {
     vekt: {},
     felt: {},
   }));
+  // Aldersvekt for den løpende rankingen: full verdi de første 12 månedene, halv etter to år, null etter tre
+  // (samme formel som historiskVekt i grunnlag.js). Poengene på resultatet er uvektet; summen er vektet.
+  const alder = utLop.map((l) => (refDato ? aldersvekt((Date.parse(refDato) - Date.parse(l.dato)) / 86_400_000) : 1));
+  utLop.forEach((l, li) => {
+    if (alder[li] < 1) l.aldring = Math.round(alder[li] * 1000) / 1000;
+  });
 
   const kjonnUt = {};
   for (const kj of ["M", "K"]) {
@@ -518,9 +526,10 @@ export function lagRanking(alleLop, { sesong, sesongNavn, oppdatert }) {
       });
       sesongPoeng = new Map();
       for (const [p, m] of perPerson) {
-        const beste = [...m.values()].sort((a, b) => b.poeng - a.poeng);
+        const beste = [...m.values()].filter((r) => alder[r.li] > 0).sort((a, b) => b.poeng * alder[b.li] - a.poeng * alder[a.li]);
+        if (!beste.length) continue;
         beste.forEach((r, i) => (r.teller = i < REGLER.besteAntall));
-        sesongPoeng.set(p, { sum: runde1(beste.slice(0, REGLER.besteAntall).reduce((s, r) => s + r.poeng, 0)), resultater: beste });
+        sesongPoeng.set(p, { sum: runde1(beste.slice(0, REGLER.besteAntall).reduce((s, r) => s + r.poeng * alder[r.li], 0)), resultater: beste });
       }
       return perPerson;
     };
@@ -554,8 +563,9 @@ export function lagRanking(alleLop, { sesong, sesongNavn, oppdatert }) {
     });
     const personer = [];
     for (const [p, indekser] of radIndekserPerPerson) {
-      const egne = indekser.map((i) => rader[i]);
       const s = sesongPoeng.get(p);
+      if (!s) continue;
+      const egne = indekser.map((i) => rader[i]).filter((r) => alder[r.li] > 0);
       const sisteKlubb = [...egne].sort((a, b) => utLop[b.li].dato.localeCompare(utLop[a.li].dato)).find((r) => r.klubb)?.klubb ?? "";
       const navn = hyppigst(egne.filter((r) => r.eq).map((r) => r.navn)) ?? hyppigst(egne.map((r) => r.navn));
       // Med ID-ene, til kobling mot påmeldte og andre sesonger (skrives ikke til fil)

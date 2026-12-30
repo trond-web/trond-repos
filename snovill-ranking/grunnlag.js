@@ -65,6 +65,13 @@ function historiskVekt(alderDager) {
 }
 const DAG_MS = 86_400_000;
 
+// Vekten et resultat har i rankingen på datoen ref (ms). Den løpende rankingen (periode.aldring) har tre år
+// med renn, og eldre resultater teller etter historiskVekt; sesongrankingene teller alt fullt.
+function rankingVekt(data, lopIdx, ref) {
+  if (!data?.periode?.aldring) return 1;
+  return historiskVekt((ref - Date.parse(data.lop[lopIdx].dato)) / DAG_MS);
+}
+
 const FORM_LAGER = typeof WeakMap !== "undefined" ? new WeakMap() : null;
 const FORM_MIN_FELT = 5;
 const formNorm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -262,4 +269,4 @@ function grunnlagHtml(g, esc, tall) {
   </table></div>`;
 }
 
-if (typeof module !== "undefined") module.exports = { beregnGrunnlag, grunnlagHtml, formTrendHtml, formMotForventet, historiskVekt };
+if (typeof module !== "undefined") module.exports = { beregnGrunnlag, grunnlagHtml, formTrendHtml, formMotForventet, historiskVekt, rankingVekt };

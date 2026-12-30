@@ -100,6 +100,23 @@ test("ranking: menn og kvinner hver for seg, beste 8 teller, pro-løp veier tyng
   for (let i = 1; i < r.M.length; i++) assert.ok(r.M[i - 1][4] >= r.M[i][4]);
 });
 
+test("løpende ranking: eldre resultater teller etter alder (100 % i ett år, 50 % etter to, 0 etter tre)", async () => {
+  const { aldersvekt } = await import("../innsamling/poeng.mjs");
+  assert.equal(aldersvekt(200), 1);
+  assert.equal(aldersvekt(365 * 1.5), 0.75);
+  assert.equal(aldersvekt(365 * 2), 0.5);
+  assert.equal(aldersvekt(365 * 3), 0);
+  const lop = (id, dato, vinner) => ({ id, kilde: "eq", navn: `Renn ${id}`, dato, km: 50, res: { M: [rad(vinner, 100000), rad("Nr To", 101000), rad("Nr Tre", 102000)], K: [] } });
+  const alle = [lop("gammel", "2025-06-30", "Gammel Vinner"), lop("ny", "2026-06-01", "Ny Vinner"), lop("borte", "2023-12-01", "Borte Vinner")];
+  const r = lagRanking(alle, { sesong: "2026-27", sesongNavn: "x", oppdatert: "x", refDato: "2026-12-30" });
+  const poeng = (n) => r.M.find((p) => p[0] === n);
+  assert.ok(Math.abs(poeng("Gammel Vinner")[4] - poeng("Ny Vinner")[4] * 0.75) < 0.2); // 18 måneder: 75 %
+  assert.equal(poeng("Gammel Vinner")[7][0][3], poeng("Ny Vinner")[7][0][3]); // resultatpoengene er uvektet
+  assert.equal(poeng("Borte Vinner"), undefined); // over tre år: ute
+  assert.ok(Math.abs(r.lop.find((l) => l.id === "gammel").aldring - 0.75) < 0.005);
+  assert.equal(r.lop.find((l) => l.id === "ny").aldring, undefined);
+});
+
 test("lister uten ekte tider, med plassholdertider eller umulig fart droppes", async () => {
   const { gyldigListe } = await import("../innsamling/poeng.mjs");
   const plassholder = 17500000000000000;

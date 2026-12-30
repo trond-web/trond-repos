@@ -3,6 +3,17 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.17.0",
+    dato: "2026-12-30",
+    tittel: "Eldre resultater teller i rankingen",
+    endringer: [
+      "Den løpende rankingen tar med renn fra de siste tre årene. Renn fra de siste 12 månedene teller fullt, eldre teller gradvis mindre: 75 % etter 18 måneder, halv verdi etter to år og ingenting etter tre",
+      "Fortsatt summen av de 8 beste resultatene, nå vektet etter alder. Løperkortet viser vekten på hvert eldre resultat",
+      "Ranking før og etter et renn og «Stor framgang» regner med samme vekting",
+      "Rennlista for den løpende rankingen viser fortsatt de siste 12 månedene",
+    ],
+  },
+  {
     versjon: "3.16.0",
     dato: "2026-12-30",
     tittel: "Løypa på rennsiden",

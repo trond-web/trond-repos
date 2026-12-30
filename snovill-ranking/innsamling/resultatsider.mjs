@@ -13,6 +13,7 @@ import { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler } from "./d
 import { sidenavn } from "./kommende.mjs";
 import { logg, foldTekst } from "./felles.mjs";
 import { penNavn } from "./live.mjs";
+import { aldersvekt } from "./poeng.mjs";
 
 const HER = path.dirname(fileURLToPath(import.meta.url));
 
@@ -76,13 +77,15 @@ export function sammenlign(prognose, liste) {
 function rankingRundt(ranking, i, kj) {
   const lop = ranking.lop, dato = lop[i].dato, n = ranking.regler?.besteAntall ?? 8;
   const sum = (x) => x.sort((a, b) => b - a).slice(0, n).reduce((s, v) => s + v, 0);
+  // Den løpende rankingen vekter eldre resultater etter alderen på rennets dato
+  const vekt = lop.map((y) => (ranking.periode?.aldring ? aldersvekt((Date.parse(dato) - Date.parse(y.dato)) / 86_400_000) : 1));
   const foer = [], etter = [];
   for (const p of ranking[kj]) {
     const f = [], e = [];
     for (const r of p[7]) {
-      const d = lop[r[0]].dato;
-      if (d < dato) f.push(r[3]);
-      if (d < dato || r[0] === i || (d === dato && r[0] < i)) e.push(r[3]);
+      const d = lop[r[0]].dato, v = r[3] * vekt[r[0]];
+      if (d < dato) f.push(v);
+      if (d < dato || r[0] === i || (d === dato && r[0] < i)) e.push(v);
     }
     foer.push(sum(f));
     etter.push(sum(e));
