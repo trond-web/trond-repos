@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.15.0",
+    dato: "2026-12-30",
+    tittel: "Eldre resultater og lengre formkurve",
+    endringer: [
+      "Løperkortet viser «Eldre resultater» tilbake til 2024/25 under rennene fra de siste 12 månedene. De teller ikke i rankingen",
+      "Formkurven bruker alle rennene siden 2024/25. Eldre resultater veier mindre: full verdi de første 12 månedene, halv verdi etter to år og ingenting etter tre",
+      "Mange flere løpere får formkurve: rundt 1 600 menn og 250 kvinner har nå minst 6 renn, mot 260 og 86 før",
+    ],
+  },
+  {
     versjon: "3.14.0",
     dato: "2026-12-30",
     tittel: "Sesongen 2024/25",

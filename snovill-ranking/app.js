@@ -327,30 +327,125 @@ async function lopKontekstHtml(nr, p, i) {
   </section>`;
 }
 
-// Formtrenden på løperkortet: først mot rankingen, så på nytt med prognosene fra før start når de er lastet
-function loperFormtrend(kj, nr, prognoser = null) {
-  const l = tilstand.data[kj][nr - 1];
-  const lop = tilstand.data.lop;
-  const form = formMotForventet(tilstand.data, kj, nr - 1, prognoser);
-  return formTrendHtml(l[7].map((r) => ({ dato: lop[r[0]]?.dato ?? "", navn: lop[r[0]]?.navn ?? "", poeng: r[3], form: form.get(r[0]) ?? null, grunn: form.grunner.get(r[0]) ?? null })), esc, (x) => tallFormat.format(x));
+// ---------- Historikk: eldre sesonger på løperkortet og i formkurven ----------
+// Den løpende rankingen har bare de siste 12 månedene. Løperkortet henter i tillegg de eldre sesongene
+// (tilbake til HISTORIKK_FRA) første gang et kort åpnes, og slår dem sammen til ett datasett: de eldre
+// rennene først, så rankingens renn (indeksene forskyves med `base`). Løperne i rankingen beholder
+// plassen sin i listene; løpere som bare finnes i eldre sesonger legges til bakerst, så feltene i de
+// eldre rennene blir hele. Eldre resultater teller ikke i rankingen, men brukes i formkurven med
+// historiskVekt (full verdi i 12 måneder, halv etter to år, borte etter tre).
+const HISTORIKK_FRA = "2024-25";
+const historikk = { for: null, lover: null };
+
+function lastHistorikk() {
+  const d = tilstand.data;
+  if (!d?.periode?.rullerende) return Promise.resolve(null);
+  if (historikk.for === d) return historikk.lover;
+  historikk.for = d;
+  historikk.lover = (async () => {
+    const oversikt = await hentJson("data/sesonger.json");
+    const eldre = oversikt.sesonger.filter((s) => !s.rullerende && s.sesong >= HISTORIKK_FRA && s.sesong < tilstand.sesong).sort((a, b) => a.sesong.localeCompare(b.sesong));
+    if (!eldre.length) return null;
+    const filer = await Promise.all(eldre.map((s) => hentJson(`data/ranking-${s.sesong}.json`)));
+    const fra = d.periode.fra;
+    const kjente = new Set(d.lop.map((l) => l.id));
+    const lop = [], flytt = filer.map(() => new Map());
+    filer.forEach((f, si) =>
+      f.lop.forEach((l, i) => {
+        if (l.dato >= fra || kjente.has(l.id)) return;
+        kjente.add(l.id);
+        flytt[si].set(i, lop.length);
+        lop.push(l);
+      }),
+    );
+    const base = lop.length;
+    const samlet = { regler: d.regler, periode: d.periode, lop: [...lop, ...d.lop], base, sesonger: eldre.map((s) => s.navn) };
+    for (const kj of ["M", "K"]) {
+      const personer = d[kj].map((p) => [p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7].map((r) => [r[0] + base, ...r.slice(1)])]);
+      const medFodt = new Map(), utenFodt = new Map();
+      const registrer = (p, i) => {
+        medFodt.set(`${normNavn(p[0])}|${p[3] ?? ""}`, i);
+        const k = normNavn(p[0]);
+        utenFodt.set(k, utenFodt.has(k) ? -1 : i);
+      };
+      personer.forEach(registrer);
+      filer.forEach((f, si) => {
+        for (const p of f[kj]) {
+          const res = p[7].filter((r) => flytt[si].has(r[0])).map((r) => [flytt[si].get(r[0]), r[1], r[2], r[3], 0]);
+          if (!res.length) continue;
+          let i = medFodt.get(`${normNavn(p[0])}|${p[3] ?? ""}`);
+          if (i === undefined && p[3] == null) i = utenFodt.get(normNavn(p[0]));
+          if (i === undefined || i < 0) {
+            i = personer.length;
+            personer.push([p[0], p[1], p[2], p[3], 0, 0, 0, []]);
+            registrer(personer[i], i);
+          }
+          personer[i][7].push(...res);
+        }
+      });
+      samlet[kj] = personer;
+    }
+    return samlet;
+  })().catch(() => null);
+  return historikk.lover;
 }
 
-async function formtrendMedPrognoser(kj, nr) {
-  const data = tilstand.data;
+// Formtrenden på løperkortet (data: rankingen, eller det sammenslåtte datasettet med eldre sesonger)
+function loperFormtrend(data, kj, nr, prognoser = null) {
   const l = data[kj][nr - 1];
+  const form = formMotForventet(data, kj, nr - 1, prognoser);
+  return formTrendHtml(l[7].map((r) => ({ dato: data.lop[r[0]]?.dato ?? "", navn: data.lop[r[0]]?.navn ?? "", poeng: r[3], form: form.get(r[0]) ?? null, grunn: form.grunner.get(r[0]) ?? null })), esc, (x) => tallFormat.format(x));
+}
+
+function eldreResultaterHtml(samlet, kj, nr) {
+  const l = samlet[kj][nr - 1];
+  const iDag = Date.parse(new Date().toISOString().slice(0, 10));
+  const eldre = l[7].filter((r) => r[0] < samlet.base).sort((a, b) => samlet.lop[b[0]].dato.localeCompare(samlet.lop[a[0]].dato));
+  if (!eldre.length) return "";
+  const rader = eldre
+    .map((r) => {
+      const lp = samlet.lop[r[0]];
+      const vekt = historiskVekt((iDag - Date.parse(lp.dato)) / 86_400_000);
+      return `<tr>
+        <td class="tall">${dato(lp.dato, true)}<div class="liten-tekst">${lp.dato.slice(0, 4)}</div></td>
+        <td><div>${esc(lp.navn)}</div><div class="liten-tekst">${merke(lp.niva)} ${lp.km ? `${lp.km} km` : ""}</div></td>
+        <td class="tall ${plassKlasse(r[1])}">${r[1]}.</td>
+        <td class="tall skjul-smal">${tid(r[2])}</td>
+        <td class="tall poeng">${tallFormat.format(r[3])}<span class="liten-tekst eldre-vekt">× ${Math.round(vekt * 100)} %</span></td>
+      </tr>`;
+    })
+    .join("");
+  return `<h3 class="eldre-tittel">Eldre resultater</h3>
+    <p class="hint">${eldre.length} renn fra før ${esc(dato(samlet.periode.fra))} (${esc(samlet.sesonger.join(" og "))}). De teller ikke i rankingen, men brukes i formkurven: full verdi de første 12 månedene, halv verdi etter to år og ingenting etter tre. Prosenten viser vekten i dag.</p>
+    <div class="tabellramme"><table class="tabell lopertabell eldre-tabell">
+      <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
+      <tbody>${rader}</tbody>
+    </table></div>`;
+}
+
+// Etter at kortet er vist: hent eldre sesonger og prognosene, og tegn formkurven og eldre resultater
+async function oppdaterLoperkort(kj, nr) {
+  const data = tilstand.data;
+  const samlet = await lastHistorikk();
+  if (tilstand.data !== data) return;
+  const kilde = samlet ?? data;
   const prognoser = new Map();
   await Promise.all(
-    l[7].map(async (r) => {
-      const p = await prognoseFor(data.lop[r[0]]);
+    kilde[kj][nr - 1][7].map(async (r) => {
+      const p = await prognoseFor(kilde.lop[r[0]]);
       if (p) prognoser.set(r[0], p);
     }),
   );
-  if (!prognoser.size || tilstand.data !== data) return;
+  if (tilstand.data !== data) return;
   const el = document.querySelector(`#detalj-innhold [data-formloper="${kj}|${nr}"]`);
   if (!el) return;
-  const apen = el.querySelector(".trend-ikke")?.open;
-  el.innerHTML = loperFormtrend(kj, nr, prognoser);
-  if (apen) el.querySelector(".trend-ikke")?.setAttribute("open", "");
+  if (samlet || prognoser.size) {
+    const apen = el.querySelector(".trend-ikke")?.open;
+    el.innerHTML = loperFormtrend(kilde, kj, nr, prognoser);
+    if (apen) el.querySelector(".trend-ikke")?.setAttribute("open", "");
+  }
+  const eldre = document.querySelector(`#detalj-innhold [data-eldre="${kj}|${nr}"]`);
+  if (eldre && samlet) eldre.innerHTML = eldreResultaterHtml(samlet, kj, nr);
 }
 
 function visLoper(nr, kontekst = null) {
@@ -384,14 +479,15 @@ function visLoper(nr, kontekst = null) {
       <div><b>${l[5]}</b><span>løp</span></div>
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
-    <div data-formloper="${tilstand.kjonn}|${nr}">${loperFormtrend(tilstand.kjonn, nr)}</div>
+    <div data-formloper="${tilstand.kjonn}|${nr}">${loperFormtrend(tilstand.data, tilstand.kjonn, nr)}</div>
     <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke. Trykk på et løp for hele resultatlisten.</p>
     <div class="tabellramme"><table class="tabell lopertabell">
       <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
       <tbody>${rader}</tbody>
-    </table></div>`;
+    </table></div>
+    <div data-eldre="${tilstand.kjonn}|${nr}"></div>`;
   apneDetalj();
-  formtrendMedPrognoser(tilstand.kjonn, nr);
+  oppdaterLoperkort(tilstand.kjonn, nr);
 }
 
 // ---------- Løp ----------
