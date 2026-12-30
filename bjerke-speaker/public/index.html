@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bjerke IL Speakertjeneste</title>
+<meta name="description" content="Speakerstøtte og live standplass for skiskyting">
+<meta name="theme-color" content="#12262f">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topp">
+  <a class="merke" href="#renn"><span class="blink" aria-hidden="true"></span><span><b>Bjerke IL</b> Speakertjeneste</span></a>
+  <div id="topp-renn"></div>
+  <div id="klokke" aria-live="off"></div>
+</header>
+<main id="app"><p class="tom">Henter renn …</p></main>
+<dialog id="kort" aria-label="Løperkort"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

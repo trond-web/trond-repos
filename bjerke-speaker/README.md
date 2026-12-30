@@ -1,0 +1,45 @@
+# Bjerke IL Speakertjeneste
+
+Speakerstøtte og live standplass for skiskyting. Alle data kommer fra EQ Timing.
+
+## Hva den gjør
+
+- **Velg renn:** pågående, neste og tidligere skiskytterrenn fra 2025 og 2026 (kommende renn også inn i 2027). Bjerkes egne renn er merket med gult.
+- **Speaker:** ferdige setninger å si («skyter fullt hus på andre skyting og har 10 av 10. Ut i ledelsen, 5,7 sekunder foran …»), hvem som er på standplass, hvem som ventes inn til skyting og mål med anslått plass, neste på start, og stillingen. Trykk på en setning når den er sagt.
+- **Standplass:** én rute per skytter, med storskjermvisning og mulighet for å legge inn en videolenke.
+- **Resultater, startliste og løperkort:** passeringer, tid inne på standplass, og tidligere resultater med treffprosent siden januar 2025.
+- **Reprise:** ferdige renn kan spilles av som direkte med de virkelige passeringstidene, i 1–60 ganger fart.
+
+## Hvordan standplass virker
+
+1. Har arrangøren elektroniske skiver koblet til EQ, vises hvert skudd i det det går: treff, bom, rekkefølge og skivenummer.
+2. Uten skivedata vises hvem som har passert inn på standplass, og resultatet når løperen er registrert ut igjen.
+
+EQ lagrer antall bom per serie, men ikke hvilke blinker det gjaldt. I reprise vises bommene derfor alltid til høyre. Tall for bom i stafett vises slik EQ oppgir dem, uten å skille mellom ekstraskudd og strafferunder.
+
+Klasser som ikke rangeres hos EQ (de yngste), får verken plass, tid eller historikk. Historikk vises heller ikke for utøvere under 13 år.
+
+## Kjøre
+
+Krever Node 22 eller nyere, ingen pakker.
+
+    npm start                      # http://localhost:3000
+    npm test                       # modell, push-klient og live-strøm mot en etterlignet EQ-server
+    npm run test:live              # sammenligner plass og skyting med EQ sin fasit i 14 renn (krever nett)
+    node verktoy/lag-demo.mjs      # demo.html: alt i én fil, med tre ferdige renn
+
+| Variabel | Betydning |
+| --- | --- |
+| `PORT` | Port, standard 3000 |
+| `DATA_DIR` | Der historikken lagres. På Railway brukes volumet automatisk hvis det finnes; ellers bygges historikken på nytt ved hver utrulling |
+| `HISTORIKK=av` | Slår av innsamlingen av tidligere resultater |
+
+På Railway: rotmappe `/bjerke-speaker`, oppsettet ligger i `railway.json`.
+
+## Oppbygning
+
+- `lib/eq.mjs` henter fra JSON-API-et til EQ og lager en kompakt modell. Nettsidene til EQ lastes eller lenkes aldri.
+- `lib/hub.mjs` tar imot push fra EQ (passeringer og skiver). Serveren poller i tillegg, så et brudd i push stopper ikke sendingen.
+- `lib/historikk.mjs` leser inn tidligere resultater i bakgrunnen, høyst tre renn om gangen.
+- `server.mjs` deler én forbindelse til EQ på alle som ser på samme renn, og sender videre til nettleserne.
+- `public/modell.js` regner ut stilling, skyting, setninger og anslag «slik det så ut klokka t». Live og reprise bruker samme kode.
