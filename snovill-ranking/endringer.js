@@ -11,6 +11,7 @@ const ENDRINGSLOGG = [
       "Delingssiden viser vinnerne, topp 10 og hvordan rankingen før start traff (pallen, topp 10, eksakte treff, favoritten og største overraskelse)",
       "Den har samme adresse som rennets delingsside før start, så en lenke som ble delt før rennet viser resultatene etterpå",
       "«Del resultatene» på rennsiden i appen",
+      "Klassefilteret på rennsiden: plass totalt står nå i linja under navnet, så den ikke legger seg over navnet på mobil",
     ],
   },
   {
