@@ -68,6 +68,8 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--skog); }
 .utsagn .si { font-size: 1.02rem; }
 .utsagn.viktig .si { font-size: 1.2rem; }
 .utsagn.egen, tr.egen, .linje.egen { background: var(--gul-lys); }
+.krydder { display: block; margin-top: 4px; padding-left: 10px; border-left: 3px solid var(--gul); color: #3d525d; font-size: .95rem; }
+.nevne { margin: 0; padding-left: 20px; }
 .utsagn.sagt { opacity: .42; }
 
 .linje { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: center; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--strek); border-radius: 0; width: 100%; text-align: left; min-height: 48px; background: none; }

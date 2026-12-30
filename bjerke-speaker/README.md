@@ -6,6 +6,7 @@ Speakerstøtte og live standplass for skiskyting. Alle data kommer fra EQ Timing
 
 - **Velg renn:** pågående, neste og tidligere skiskytterrenn fra 2025 og 2026 (kommende renn også inn i 2027). Bjerkes egne renn er merket med gult.
 - **Speaker:** ferdige setninger å si («skyter fullt hus på andre skyting og har 10 av 10. Ut i ledelsen, 5,7 sekunder foran …»), hvem som er på standplass, hvem som ventes inn til skyting og mål med anslått plass, neste på start, og stillingen. Trykk på en setning når den er sagt.
+- **Kommentarer fra andre renn:** under setningene står det noe om løperen fra tidligere renn, som seire, plasser i NM, pallplasser, treffprosent og innbyrdes oppgjør. Bare positive ting nevnes, og samme løper får en ny kommentar hver gang. Kan slås av med «Fra andre renn».
 - **Standplass:** én rute per skytter, med storskjermvisning og mulighet for å legge inn en videolenke.
 - **Standplassleder:** hvem som er inne og hvor lenge, hvem som er lenge inne, hvem som ventes de neste minuttene, antall inn per minutt, siste skytinger og hvor mye skyting som gjenstår i hver klasse.
 - **Start:** nedtelling, neste på start med DNS strøket ut, hvem som ikke har startet, og løpere som burde vært passert og kanskje er en DNS som ikke er meldt.

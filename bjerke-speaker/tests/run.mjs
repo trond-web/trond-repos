@@ -94,6 +94,29 @@ await test("publikum: skjulte stasjoner brukes ikke, og urangerte klasser får v
   assert.deepEqual(M.sisteIMal(r, Infinity).map((x) => [x.l.ed, x.plass, x.tid]), [[2, 1, 3000]]);
   assert.deepEqual(M.sisteIMal(renn(st, [{}, {}], pass, { rangert: false }), Infinity).map((x) => [x.plass, x.tid]), [[null, null]]);
 });
+await test("kommentarer: viktigst først, bare positivt, og aldri samme to ganger", async () => {
+  const { Kommentator, fakta, rennNavn, naar, lesHistorikk } = await import("../public/kommentarer.js");
+  assert.equal(rennNavn("Testcup - KM Fellesstart 23.03.25 (NE Grønkjær)"), "Testcup - KM Fellesstart");
+  assert.deepEqual(["ASKO CUP, Sprint 25.jan", "NM Sprint fredag 31. januar 2025", "Solbergrennet 2025", "Sprint Lørdag"].map(rennNavn), ["ASKO CUP, Sprint", "NM Sprint", "Solbergrennet", "Sprint"]);
+  assert.deepEqual([naar("2026-01-09", "2026-01-10"), naar("2026-01-03", "2026-01-10"), naar("2025-12-30", "2026-01-10")], ["i går", "3. januar", "30. desember 2025"]);
+  const x = (renn, dato, navn, plass, antall, skyting = "") => ({ renn, dato, navn, klasse: "K", plass, antall, skyting });
+  const a = [x(4, "2026-01-09", "Vintercup", 2, 20, "0+0"), x(3, "2025-12-01", "NM Normal", 5, 40, "4+5"), x(2, "2025-11-01", "Høstrenn", 1, 12), x(1, "2025-10-01", "Bunnrenn", 30, 30)];
+  assert.deepEqual(fakta(a, "2026-01-10"), ["Ble nummer 2 av 20 i klasse K i Vintercup i går", "Ble nummer 5 av 40 i klasse K i NM Normal 1. desember 2025", "Vant klasse K i Høstrenn 1. november 2025, foran elleve andre", "Skjøt feilfritt i Vintercup i går"]);
+  assert.deepEqual(fakta([x(1, "2025-10-01", "Bunnrenn", 30, 30, "5+5"), { ...x(2, "2025-10-02", "Brutt", null, 30), status: "DNF" }], "2026-01-10"), [], "svake resultater nevnes ikke");
+  const b = [x(4, "2026-01-09", "Vintercup", 7, 20), x(3, "2025-12-01", "NM Normal", 9, 40), x(2, "2025-11-01", "Høstrenn", 2, 12)];
+  const L = (ed, uid, fodt = 1995) => ({ ed, uid, fodt, navn: `L${ed}` });
+  const u = (nokkel, l, mot, ekstra = {}) => ({ nokkel, l, mot, klasse: { rangert: true }, plass: 1, ...ekstra });
+  const k = new Kommentator(new Map([[1, a], [2, b]]), "2026-01-10");
+  const alle = [1, 2, 3, 4, 5, 6].map((n) => k.til(u(`${n}`, L(1, 1), L(2, 2))));
+  assert.equal(alle[0], "Var foran L2 i alle tre tidligere møter siden januar 2025");
+  assert.equal(new Set(alle).size, 6);
+  assert.equal(alle[5], null);
+  assert.equal(k.til(u("1", L(1, 1), L(2, 2))), alle[0], "samme setning beholder kommentaren");
+  assert.equal(k.til(u("7", L(2, 2), L(1, 1))), "L1 var foran i alle tre tidligere møter siden januar 2025");
+  assert.ok(!/foran/.test(k.til(u("8", L(3, 1, 2012), L(2, 2)))), "ikke innbyrdes oppgjør for unge");
+  assert.equal(k.til(u("9", L(4, 1), L(2, 2), { klasse: { rangert: false } })), null);
+  assert.equal(lesHistorikk({ renn: { 5: { dato: "2026-01-01", navn: "N" } }, utovere: { 1: [[5, "K", 1, 9, "0"]] } }).get(1)[0].navn, "N");
+});
 await test("versjonsnummeret på sidene følger package.json", async () => {
   const les = (f) => readFile(new URL(`../${f}`, import.meta.url), "utf8");
   const { version } = JSON.parse(await les("package.json"));

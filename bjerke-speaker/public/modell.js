@@ -283,6 +283,12 @@ export function typiskInne(r, t) {
   return d.length >= 5 ? median(d) : null;
 }
 
+// Hvor stor del av klassen som er i mål, av dem som har startet eller skal starte
+export function andelIMal(r, klasse, t) {
+  const med = r.lopere.filter((l) => l.klasse === klasse && !["DNS", "DNF", "DSQ"].includes(l.status));
+  return med.length ? med.filter((l) => (r.P.get(l.ed) ?? []).some((p) => p[2] <= t && r.S.get(p[1]).type === "mal")).length / med.length : 0;
+}
+
 export function sisteIMal(r, t, { klasse = null, maks = 10 } = {}) {
   const ut = [];
   for (let i = r.alle.length - 1; i >= 0 && ut.length < maks; i--) {
@@ -363,7 +369,7 @@ export function utsagn(r, p, { klubb = "" } = {}) {
     vekt -= 1;
     tekst = plass === 1 ? `har beste passering, ${sekunder(best.tid - her.tid)} foran ${best.l.navn}` : `passerer som nummer ${plass}, ${sekunder(her.diff)} bak ${rang[0].l.navn}`;
   }
-  return { nokkel: `${p[0]}-${p[1]}`, kl: t, l, klasse: k, merke, tekst, vekt, egen };
+  return { nokkel: `${p[0]}-${p[1]}`, kl: t, l, klasse: k, merke, tekst, vekt, egen, plass, ferdig, mot: (plass === 1 ? best?.l : rang[0]?.l) ?? null };
 }
 
 export function utsagnFor(r, t, { klasse = null, klubb = "", vinduMs = 6 * 60_000, maks = 40 } = {}) {
