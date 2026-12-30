@@ -443,7 +443,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
 
   <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
-  <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8, fisVekt: kommende.regler?.fisVekt ?? 0.7, fisListe: kommende.fisListe?.navn ?? null } }).replace(/</g, "\\u003c")}</script>
+  <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { aldring: !!kommende.regler?.aldring, ref: kommende.regler?.ref ?? null, fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8, fisVekt: kommende.regler?.fisVekt ?? 0.7, fisListe: kommende.fisListe?.navn ?? null } }).replace(/</g, "\\u003c")}</script>
   <dialog id="grunnlag"><div class="dialoghode"><div id="grunnlag-tittel"></div><button type="button" class="knapp" id="grunnlag-lukk" aria-label="Lukk">✕</button></div><div id="grunnlag-innhold"></div></dialog>
   <script type="application/json" id="lagdata">${JSON.stringify(Object.fromEntries(Object.entries(LAG).filter(([, v]) => v.logo).map(([k, v]) => [k, { navn: v.navn, logo: `../../data/${v.logo}` }]))).replace(/</g, "\\u003c")}</script>
 
@@ -452,7 +452,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     ${l.pamelding && !erBlokkert(l.pamelding, BLOKKERT) ? ` · <a href="${esc(l.pamelding)}" target="_blank" rel="noopener">Påmelding</a>` : ""}${l.url && !erBlokkert(l.url, BLOKKERT) ? ` · <a href="${esc(l.url)}" target="_blank" rel="noopener">Arrangørens deltakerliste</a>` : ""}${l.nettside && !erBlokkert(l.nettside, BLOKKERT) ? ` · <a href="${esc(l.nettside)}" target="_blank" rel="noopener">${esc(l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</a>` : ""}
   </div>
 
-  <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %${kommende.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
+  <p class="hint">Favorittene er rangert etter formpoeng: snittet av de ${kommende.regler.beste} beste løpspoengene ${kommende.regler.aldring ? "de siste tre årene, der resultater eldre enn 12 måneder teller mindre" : `i ${kommende.sesonger.map((s) => s.navn).join(" og ")}, der fjorårets løp teller ${Math.round(kommende.regler.fjorVekt * 100)} %`}${kommende.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}. Feltstyrke 100 betyr at hele toppen av rankingen stiller. Oppdatert ${esc(oppdatert)}.</p>
 
   <footer>Snøvill-ranking · data fra EQ Timing, Birken, Vasaloppet og Ski Classics · rankingen er ikke offisiell · <a href="${esc(hovedUrl)}">til forsiden</a><br>Utviklet av Trond Harald Sand</footer>
 </div>

@@ -1,12 +1,14 @@
 // Kommende renn: hvem som er påmeldt, og hvor sterke feltene er, ut fra rankingen i fjor og i år.
 //
-// Formpoeng = snittet av de 4 beste løpspoengene fra forrige og inneværende sesong,
-//             der løp fra forrige sesong teller 75 %. Snitt (ikke sum) fordi seedingen skal måle nivået,
-//             ikke hvor mange renn løperen har gått. Testet mot fasit (24 store renn 2025/26, 11 279 løpere):
-//             rangkorrelasjon 0,854 mot 0,796 for summen av de 8 beste.
+// Formpoeng = snittet av de 4 beste løpspoengene fra de siste tre årene, vektet etter alder som i den
+//             løpende rankingen (full verdi i 12 måneder, halv etter to år, ingenting etter tre). Snitt (ikke
+//             sum) fordi seedingen skal måle nivået, ikke hvor mange renn løperen har gått. Testet mot fasit
+//             (24 store renn 2025/26, 11 279 løpere): rangkorrelasjon 0,854 mot 0,796 for summen av de 8 beste.
+//             Aldersvekt mot den gamle sesongvekten (i fjor 75 %), 66 renn/kjønn 2025/26 med 32 642 løpere:
+//             rangkorrelasjon 0,863 mot 0,852, bedre i 50 av 66; treff blant topp 50 80,3 % mot 78,8 %.
 // Feltstyrke for et kommende renn (per kjønn) = formpoengene til de 10 beste påmeldte,
 //             i prosent av formpoengene til de 10 beste i hele rankingen (100 = hele toppen stiller).
-import { kobleLopere, slaSammenKlasser, sammeNavn, pentLopsnavn, REGLER } from "./poeng.mjs";
+import { kobleLopere, slaSammenKlasser, sammeNavn, pentLopsnavn, REGLER, aldersvekt } from "./poeng.mjs";
 import { foldTekst } from "./felles.mjs";
 import { lagRennfakta } from "./rennfakta.mjs";
 import { navnenokkel } from "./kilder/fis.mjs";
@@ -17,7 +19,7 @@ export function sidenavn(navn, dato) {
   return `${grunn || "renn"}-${dato}`;
 }
 
-export const KOMMENDE_REGLER = { fjorVekt: 0.75, beste: 4, metode: "snitt", styrkeTopp: 10, maksUtenPamelding: 3000, fisVekt: 0.7 };
+export const KOMMENDE_REGLER = { aldring: true, fjorVekt: 0.75, beste: 4, metode: "snitt", styrkeTopp: 10, maksUtenPamelding: 3000, fisVekt: 0.7 };
 
 // FIS-tillegg: FIS-poeng i distanse (lavere er bedre) regnet om til formpoeng, kalibrert på løpere med både
 // FIS-poeng og minst 3 langløp i 2025/26 (formpoeng = a + b·ln(FIS-poeng), begrenset til 10–140).
@@ -39,7 +41,7 @@ function nivaFraTidligere(lop, rankinger) {
   return lop.fis ? "fis" : "turrenn";
 }
 
-// rankinger: [{ sesong, data }] (forrige og inneværende sesong, eldst først). data = lagRanking(...)
+// rankinger: [{ sesong, data }] (sesongene fra de siste tre årene, eldst først). data = lagRanking(...)
 // kommendeLop: [{ id, kilde: "eq", navn, arrangement, dato, km, ..., res: { M: [rad...], K: [rad...] } }]
 export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map(), lagNavn = {}, fisPoeng = null }) {
   const iaar = rankinger.at(-1)?.sesong;
@@ -78,7 +80,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
     l.side = n === 1 ? grunn : `${grunn}-${n}`;
   }
 
-  const ut = { oppdatert, regler: KOMMENDE_REGLER, sesonger: rankinger.map((r) => ({ sesong: r.sesong, navn: r.data.navn })), lop: utLop };
+  const ut = { oppdatert, regler: { ...KOMMENDE_REGLER, ref: iDag }, sesonger: rankinger.map((r) => ({ sesong: r.sesong, navn: r.data.navn })), lop: utLop };
 
   const herPerLop = utLop.map(() => ({}));
   for (const kj of ["M", "K"]) {
@@ -121,8 +123,11 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
       const vektet = [];
       const perSesong = rankinger.map(() => null);
       for (const s of p.sesonger) {
-        const vekt = rankinger[s.sesong].sesong === iaar ? 1 : KOMMENDE_REGLER.fjorVekt;
-        for (const res of s.person.intern?.resultater ?? []) vektet.push(res.poeng * vekt);
+        const lopene = rankinger[s.sesong].data.lop;
+        for (const res of s.person.intern?.resultater ?? []) {
+          const vekt = aldersvekt((Date.parse(iDag) - Date.parse(lopene[res.li].dato)) / 86_400_000);
+          if (vekt > 0) vektet.push(res.poeng * vekt);
+        }
         // Samme person to ganger i samme sesong (navnebrødre slått sammen): behold den beste
         if (!perSesong[s.sesong] || perSesong[s.sesong].rank > s.rank) perSesong[s.sesong] = s;
       }

@@ -1,13 +1,15 @@
 "use strict";
 
-// Grunnlaget for formpoengene (og dermed seedingen) til en påmeldt løper: alle løpspoeng i fjor og i år,
-// vektet (fjorårets teller f.eks. 75 %), og hvilke som teller (de 4 beste; formpoeng = snittet av dem).
+// Grunnlaget for formpoengene (og dermed seedingen) til en påmeldt løper: alle løpspoeng de siste tre årene,
+// vektet etter alder (aldring: som den løpende rankingen, regnet fra datoen ref) eller etter sesong (eldre
+// data: fjorårets teller fjorVekt), og hvilke som teller (de 4 beste; formpoeng = snittet av dem).
 // Brukes av forsiden og delingssidene.
 //
 // sesonger: [{ sesong: "2025-26", navn: "2025/26", data: rankingfil }], eldst først (sist = inneværende sesong)
 // rank: plassering i hver sesongs ranking for løperen ([rankFjor, rankIaar], null der løperen ikke er rangert)
 // fis: [FIS-poeng, formpoeng-ekvivalent (vektet), teller 1/0] når løperen har FIS-poeng i distanse
-function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = null, fisVekt = 0.7, fisListe = null } = {}) {
+function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = null, fisVekt = 0.7, fisListe = null, aldring = false, ref = null } = {}) {
+  const refMs = Date.parse(ref ?? new Date().toISOString().slice(0, 10));
   const iaar = sesonger.at(-1)?.sesong;
   const rader = [];
   sesonger.forEach((s, si) => {
@@ -17,7 +19,8 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = 
     const form = formMotForventet(s.data, kj, r - 1);
     for (const res of person[7] ?? []) {
       const lop = s.data.lop[res[0]];
-      const vekt = s.sesong === iaar ? 1 : fjorVekt;
+      const vekt = aldring ? Math.round(historiskVekt((refMs - Date.parse(lop?.dato)) / DAG_MS) * 1000) / 1000 : s.sesong === iaar ? 1 : fjorVekt;
+      if (!(vekt > 0)) continue;
       rader.push({
         sesong: s.navn,
         dato: lop?.dato ?? "",
@@ -46,7 +49,7 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = 
   const sum = tellende.length ? Math.round((tellende.reduce((s, r) => s + (r.fis ? r.vektet : r.poeng * r.vekt), 0) / tellende.length) * 10) / 10 : 0;
   // Vises nyeste først (FIS-raden sist); hvilke som teller er avgjort over
   rader.sort((a, b) => (a.fis ? 1 : 0) - (b.fis ? 1 : 0) || b.dato.localeCompare(a.dato));
-  return { rader, sum, beste, fjorVekt };
+  return { rader, sum, beste, fjorVekt, aldring };
 }
 
 // Form mot forventet: i hvert renn sammenlignes plassen blant de rangerte i mål med plassen som var ventet.
@@ -261,7 +264,7 @@ function grunnlagHtml(g, esc, tall) {
     .join("");
   const tellende = g.rader.filter((r) => r.teller).length;
   const trend = formTrendHtml(g.rader.filter((r) => !r.fis).map((r) => ({ dato: r.dato, navn: r.lop, poeng: r.poeng, form: r.form, grunn: r.grunn })), esc, tall);
-  return `${trend}<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
+  return `${trend}<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene ${g.aldring ? "de siste tre årene. Resultater eldre enn 12 måneder teller mindre, som i rankingen: halv verdi etter to år, ingenting etter tre." : `i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %.`} Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
   <div class="tabellramme"><table class="grunnlag">
     <thead><tr><th>Renn</th><th class="tall">Løpspoeng</th><th class="tall">Teller</th></tr></thead>
     <tbody>${rader}</tbody>

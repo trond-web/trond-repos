@@ -246,7 +246,9 @@ async function lagKommendeRenn() {
   const iaar = sesongFor(new Date());
   const forrigeAr = Number(iaar.slice(0, 4)) - 1;
   const fjor = `${forrigeAr}-${String((forrigeAr + 1) % 100).padStart(2, "0")}`;
-  const brukte = [fjor, iaar].filter((s) => rankinger.has(s)).map((s) => ({ sesong: s, data: rankinger.get(s) }));
+  const forfjor = `${forrigeAr - 1}-${String(forrigeAr % 100).padStart(2, "0")}`;
+  // Formpoengene bruker de siste tre årene med aldersvekt, som den løpende rankingen
+  const brukte = [forfjor, fjor, iaar].filter((s) => rankinger.has(s)).map((s) => ({ sesong: s, data: rankinger.get(s) }));
   if (brukte.length === 0) return;
   const lager = path.join(DATA, "kommende", "pameldte.json");
   let kommende = await lesJson(lager, []);
