@@ -190,7 +190,7 @@ export function lagVisninger(M, h) {
     },
     start(t) {
       const ko = Number.isFinite(t) ? grupper(M.startoversikt(S.r, t, S.klasse).filter((x) => x.tilstand === "skal")) : [];
-      if (!ko.length) return ["Start", tom(S.r.lopere.length ? "Alle har startet." : "Startlisten kommer.")];
+      if (!ko.length) return ["Start", tom(!S.r.lopere.length ? "Startlisten kommer." : S.r.lopere.some(M.starttid) ? "Alle har startet." : `Starttidene er ikke klare ennå. Rennet går ${S.r.dato.split("-").reverse().join(".")}.`)];
       const om = ko[0][0] - t;
       const rader = [];
       for (const [kl, xs] of ko) {
