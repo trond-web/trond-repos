@@ -501,12 +501,13 @@ if (existsSync(path.join(DATA, "lop"))) {
 }
 oversikt.sort((a, b) => b.sesong.localeCompare(a.sesong));
 
-// Løpende ranking: inneværende sesong publiseres med alle renn de siste 12 månedene, også fjorårets.
+// Løpende ranking: inneværende sesong publiseres med alle renn de siste tre årene. Renn fra de siste 12
+// månedene teller fullt, eldre teller mindre (halv verdi etter to år, ingenting etter tre).
 // rankinger (per sesong, uten fjorårets renn) brukes fortsatt til formpoeng, fun facts og lagranking.
 let rullerende = null;
 {
   const naa = sesongFor(new Date());
-  const fra = new Date(Date.parse(I_DAG) - 365 * 86_400_000).toISOString().slice(0, 10);
+  const fra = new Date(Date.parse(I_DAG) - 3 * 365 * 86_400_000).toISOString().slice(0, 10);
   const alle = [];
   if (existsSync(path.join(DATA, "lop"))) {
     for (const s of (await readdir(path.join(DATA, "lop"))).filter((s) => /^\d{4}-\d{2}$/.test(s))) {
@@ -514,8 +515,8 @@ let rullerende = null;
     }
   }
   if (rankinger.has(naa) && alle.length) {
-    rullerende = lagRanking(alle, { sesong: naa, sesongNavn: sesongNavn(naa), oppdatert: new Date().toISOString() });
-    rullerende.periode = { fra, til: I_DAG, rullerende: true };
+    rullerende = lagRanking(alle, { sesong: naa, sesongNavn: sesongNavn(naa), oppdatert: new Date().toISOString(), refDato: I_DAG });
+    rullerende.periode = { fra, til: I_DAG, rullerende: true, aldring: true, fullVekt: new Date(Date.parse(I_DAG) - 365 * 86_400_000).toISOString().slice(0, 10) };
     // Kontroll av sammenslåingen: samme person i ulike arrangementer samme dag tyder på to personer
     for (const kj of ["M", "K"]) {
       const mistenkte = rullerende[kj].filter((p) => {
@@ -534,7 +535,7 @@ let rullerende = null;
     await skrivJson(path.join(UT, `ranking-${naa}-sesong.json`), rankinger.get(naa));
     const o = oversikt.find((x) => x.sesong === naa);
     if (o) Object.assign(o, { lop: rullerende.lop.length, menn: rullerende.M.length, kvinner: rullerende.K.length, rullerende: true });
-    logg(`Løpende ranking (siste 12 måneder fra ${fra}): ${rullerende.lop.length} løp, ${rullerende.M.length} menn og ${rullerende.K.length} kvinner`);
+    logg(`Løpende ranking (tre år fra ${fra}, eldre enn 12 måneder teller mindre): ${rullerende.lop.length} løp, ${rullerende.M.length} menn og ${rullerende.K.length} kvinner`);
   }
 }
 await lagKommendeRenn();

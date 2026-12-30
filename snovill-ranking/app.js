@@ -142,7 +142,7 @@ async function apneFraAdresse() {
 
 // «siste 12 måneder» for den løpende rankingen, ellers «sesongen 2025/26»
 function periodeTekst(data = tilstand.data) {
-  return data?.periode?.rullerende ? "siste 12 måneder" : `sesongen ${data?.navn ?? ""}`;
+  return data?.periode?.aldring ? "løpende ranking" : data?.periode?.rullerende ? "siste 12 måneder" : `sesongen ${data?.navn ?? ""}`;
 }
 
 async function lastSesong(sesong) {
@@ -153,7 +153,7 @@ async function lastSesong(sesong) {
   tilstand.vist = SIDE;
   tilstand.lopIndeks = null;
   const oppdatert = new Date(data.oppdatert);
-  $("#status").textContent = `${periodeTekst(data)} · ${data.lop.length} løp · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
+  $("#status").textContent = `${periodeTekst(data)} · ${data.lop.filter((l) => l.dato > (data.periode?.fullVekt ?? "")).length} løp · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
   fyllNasjoner();
   visRanking();
   visLop();
@@ -237,13 +237,14 @@ function rankingFoerEtter(kj, i) {
   if (rankingRundt.has(nokkel)) return rankingRundt.get(nokkel);
   const lop = tilstand.data.lop, dato = lop[i].dato, n = tilstand.data.regler.besteAntall;
   const sum = (liste) => liste.sort((a, b) => b - a).slice(0, n).reduce((s, x) => s + x, 0);
+  const ref = Date.parse(dato), vekt = lop.map((_, j) => rankingVekt(tilstand.data, j, ref));
   const foer = [], etter = [];
   for (const p of tilstand.data[kj]) {
     const f = [], e = [];
     for (const r of p[7]) {
-      const d = lop[r[0]].dato;
-      if (d < dato) f.push(r[3]);
-      if (d < dato || r[0] === i || (d === dato && r[0] < i)) e.push(r[3]);
+      const d = lop[r[0]].dato, v = r[3] * vekt[r[0]];
+      if (d < dato) f.push(v);
+      if (d < dato || r[0] === i || (d === dato && r[0] < i)) e.push(v);
     }
     foer.push(sum(f));
     etter.push(sum(e));
@@ -463,11 +464,11 @@ function visLoper(nr, kontekst = null) {
     .map((r) => {
       const lp = lop[r[0]];
       return `<tr class="klikk" data-lop="${r[0]}">
-        <td class="tall">${dato(lp.dato, true)}</td>
+        <td class="tall">${dato(lp.dato, true)}${lp.aldring != null ? `<div class="liten-tekst">${lp.dato.slice(0, 4)}</div>` : ""}</td>
         <td><div>${esc(lp.navn)}</div><div class="liten-tekst">${merke(lp.niva)} ${lp.km ? `${lp.km} km` : ""}</div></td>
         <td class="tall ${plassKlasse(r[1])}">${r[1]}.</td>
         <td class="tall skjul-smal">${tid(r[2])}</td>
-        <td class="tall poeng ${r[4] ? "" : "ikke-tellende"}">${tallFormat.format(r[3])}</td>
+        <td class="tall poeng ${r[4] ? "" : "ikke-tellende"}">${tallFormat.format(r[3])}${lp.aldring != null ? `<span class="liten-tekst eldre-vekt">× ${Math.round(lp.aldring * 100)} %</span>` : ""}</td>
       </tr>`;
     })
     .join("");
@@ -480,7 +481,7 @@ function visLoper(nr, kontekst = null) {
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
     <div data-formloper="${tilstand.kjonn}|${nr}">${loperFormtrend(tilstand.data, tilstand.kjonn, nr)}</div>
-    <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke. Trykk på et løp for hele resultatlisten.</p>
+    <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke.${l[7].some((r) => lop[r[0]].aldring != null) ? " Resultater eldre enn 12 måneder teller mindre (prosenten viser vekten): halv verdi etter to år, ingenting etter tre." : ""} Trykk på et løp for hele resultatlisten.</p>
     <div class="tabellramme"><table class="tabell lopertabell">
       <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
       <tbody>${rader}</tbody>
@@ -510,9 +511,10 @@ function visLop() {
   const sok = $("#lopsok").value.trim().toLowerCase();
   const niva = $("#niva").value;
   const indeks = lopIndeks();
+  const fullVekt = tilstand.data.periode?.fullVekt ?? "";
   const lop = tilstand.data.lop
     .map((l, i) => [i, l])
-    .filter(([, l]) => (!niva || l.niva === niva) && (!sok || `${l.navn} ${l.arrangement} ${l.sted ?? ""} ${l.land ?? ""}`.toLowerCase().includes(sok)))
+    .filter(([, l]) => l.dato > fullVekt && (!niva || l.niva === niva) && (!sok || `${l.navn} ${l.arrangement} ${l.sted ?? ""} ${l.land ?? ""}`.toLowerCase().includes(sok)))
     .reverse();
   if (lop.length === 0) {
     $("#lopliste").innerHTML = `<div class="tom">Ingen løp passer søket.</div>`;
@@ -2450,7 +2452,8 @@ function finnFramgang(d, dager) {
   const n = d.regler.besteAntall;
   const ut = {};
   for (const kj of ["M", "K"]) {
-    const foer = d[kj].map((p) => p[7].filter((r) => d.lop[r[0]].dato <= fra).map((r) => r[3]).sort((a, b) => b - a).slice(0, n).reduce((s, x) => s + x, 0));
+    const ref = Date.parse(fra);
+    const foer = d[kj].map((p) => p[7].filter((r) => d.lop[r[0]].dato <= fra).map((r) => r[3] * rankingVekt(d, r[0], ref)).sort((a, b) => b - a).slice(0, n).reduce((s, x) => s + x, 0));
     const sortert = [...foer].sort((a, b) => b - a);
     const plassFoer = (v) => sortert.findIndex((x) => x <= v) + 1;
     const kandidater = [];
@@ -2622,7 +2625,7 @@ function visFolger() {
   boks.innerHTML = `<span class="folger-tittel">Du følger</span>${
     funnet.length
       ? funnet.map(([nr, l]) => `<button class="folger-chip" data-folgnr="${nr}"><b>${nr}.</b> ${esc(l[0])} <span class="tall">${tallFormat.format(l[4])}</span></button>`).join("")
-      : `<span class="liten-tekst">Ingen av dem du følger er rangert de siste 12 månedene.</span>`
+      : `<span class="liten-tekst">Ingen av dem du følger er med i rankingen.</span>`
   }`;
 }
 $("#folger").addEventListener("click", (e) => {
