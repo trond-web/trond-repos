@@ -358,7 +358,10 @@ function visLoper(nr, kontekst = null) {
       <div><b>${l[5]}</b><span>løp</span></div>
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
-    ${formTrendHtml(l[7].map((r) => ({ dato: lop[r[0]]?.dato ?? "", navn: lop[r[0]]?.navn ?? "", poeng: r[3] })), esc, (x) => tallFormat.format(x))}
+    ${(() => {
+      const form = formMotForventet(tilstand.data, tilstand.kjonn, nr - 1);
+      return formTrendHtml(l[7].map((r) => ({ dato: lop[r[0]]?.dato ?? "", navn: lop[r[0]]?.navn ?? "", poeng: r[3], form: form.get(r[0]) ?? null })), esc, (x) => tallFormat.format(x));
+    })()}
     <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke. Trykk på et løp for hele resultatlisten.</p>
     <div class="tabellramme"><table class="tabell lopertabell">
       <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>

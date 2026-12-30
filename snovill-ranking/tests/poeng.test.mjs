@@ -712,3 +712,17 @@ test("live: navn med store bokstaver", async () => {
   assert.equal(penNavn("Ola Nordmann"), "Ola Nordmann");
   assert.equal(penNavn("Per Ås"), "Per Ås");
 });
+
+test("formtrend: plass mot forventet, uavhengig av rennets nivå", async () => {
+  const { formMotForventet, formTrendHtml } = (await import("node:module")).createRequire(import.meta.url)("../grunnlag.js");
+  // Renn 0 gir alle poeng (A sterkest); i renn 1 slår E (rangert 5.) alle
+  const lop = [{ dato: "2026-01-01" }, { dato: "2026-02-01" }];
+  const person = (navn, p0, plass1) => [navn, "", "", null, 0, 2, 0, [[0, 0, 0, p0, 1], [1, plass1, plass1 * 100, 1, 1]]];
+  const data = { regler: { besteAntall: 8 }, lop, M: [person("A", 50, 2), person("B", 40, 3), person("C", 30, 4), person("D", 20, 5), person("E", 10, 1)] };
+  const e = formMotForventet(data, "M", 4).get(1);
+  assert.deepEqual([e.ventet, e.ble, e.n, e.verdi], [5, 1, 5, 80]);
+  assert.equal(formMotForventet(data, "M", 0).get(1).verdi, -20);
+  assert.equal(formMotForventet(data, "M", 0).has(0), false); // ingen poeng før første renn
+  const fa = formTrendHtml([{ dato: "2026-02-01", navn: "x", poeng: 1, form: e }], String, String);
+  assert.match(fa, /For få renn/);
+});
