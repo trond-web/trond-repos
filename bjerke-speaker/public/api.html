@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test datastrømmen – Bjerke IL Speakertjeneste</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topp"><a class="merke" href="/"><span class="blink" aria-hidden="true"></span><span><b>Bjerke IL</b> Speakertjeneste</span></a><div id="topp-renn">Test datastrømmen</div></header>
+<main><div class="velger">
+<h1>Test datastrømmen</h1>
+<p class="kildenote">For deg som vil koble egne skjermer til. Velg et renn og se hendelsene slik de sendes. <a href="https://github.com/trond-web/trond-repos/blob/main/bjerke-speaker/API.md">Les beskrivelsen med eksempelkode</a>.</p>
+<form class="filter" id="skjema">
+<label>Renn-id <input type="text" id="id" inputmode="numeric" pattern="\d+" value="83959" required size="8"></label>
+<label><input type="checkbox" id="reprise" checked> Reprise fra</label><input type="text" id="fra" value="09:45" size="6" aria-label="Fra klokkeslett">
+<button class="primar" id="koble">Koble til</button></form>
+<p><code id="adresse"></code></p>
+<p id="status" class="sammendrag">Ikke koblet til.</p>
+<section class="panel"><header><h2>Hendelser</h2><span class="dempet" id="antall"></span></header><div class="rull"><table><thead><tr><th>Hendelse</th><th>Klokka</th><th>Løper</th><th>Hva</th></tr></thead><tbody id="rader"></tbody></table></div></section>
+</div></main>
+<footer class="bunn">Versjon 1.4.0. Utviklet av Trond Harald Sand.</footer>
+<script type="module" src="api.js"></script>
+</body>
+</html>
