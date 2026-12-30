@@ -78,7 +78,20 @@ async function oppdaterLive() {
   live.kjorer = true;
   try {
     const { aktiveRenn, hentLive } = await import("./innsamling/live.mjs");
-    let aktive = aktiveRenn(await lesKommende());
+    // Når et renn har startet, er det ikke lenger med i kommende.json etter neste innsamling. Den lagrede
+    // prognosen (data/prognoser/<id>.json) har starttid og distanse, så de brukes også.
+    const kommende = await lesKommende();
+    const kandidater = new Map((kommende?.lop ?? []).map((l) => [l.id, l]));
+    try {
+      const iDag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
+      const liste = JSON.parse(await readFile(path.join(UT, "data", "prognoser.json"), "utf8")).prognoser ?? [];
+      for (const p of liste) {
+        if (p.dato !== iDag || kandidater.has(p.id)) continue;
+        const l = await readFile(path.join(UT, "data", "prognoser", `${p.id}.json`), "utf8").then(JSON.parse).catch(() => null);
+        if (l?.start) kandidater.set(l.id, { id: l.id, navn: l.navn, dato: l.dato, start: l.start, km: l.km });
+      }
+    } catch {}
+    let aktive = aktiveRenn({ lop: [...kandidater.values()] });
     let tilTid = null;
     if (process.env.LIVE_SIMULER) {
       const [id, tid] = process.env.LIVE_SIMULER.split("|");

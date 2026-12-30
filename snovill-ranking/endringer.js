@@ -6,7 +6,10 @@ const ENDRINGSLOGG = [
     versjon: "3.5.3",
     dato: "2026-12-30",
     tittel: "Live med mellomtider",
-    endringer: ["Live-stillingen henter nå også mellomtidene (f.eks. Heramsbekken ved 9 km i Romjulsrennet), ikke bare målpasseringene"],
+    endringer: [
+      "Live-stillingen henter nå også mellomtidene (f.eks. Heramsbekken ved 9 km i Romjulsrennet), ikke bare målpasseringene",
+      "Et renn som har startet, forsvant fra live-visningen etter neste innsamling. Nå brukes den lagrede prognosen, så det blir værende",
+    ],
   },
   {
     versjon: "3.5.2",
