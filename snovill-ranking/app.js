@@ -665,11 +665,14 @@ function filtrerTabell(boks) {
   for (const tr of tabell.tBodies[0].rows) {
     const vis = (!klasse || tr.dataset.klasse === klasse) && ord.every((o) => tr.dataset.sok.includes(o));
     tr.hidden = !vis;
-    // Plass i klassen i første kolonne når en klasse er valgt
+    // Plass i klassen i første kolonne når en klasse er valgt; plass totalt først i linja under navnet
     const celle = tr.cells[0];
     celle.dataset.orig ??= celle.innerHTML;
     if (vis) n++;
-    celle.innerHTML = klasse && vis ? `${n}.<span class="liten-tekst pg-plass">${tr.dataset.plass}. totalt</span>` : celle.dataset.orig;
+    celle.innerHTML = klasse && vis ? `${n}.` : celle.dataset.orig;
+    tr.querySelector(".klasse-tot")?.remove();
+    const under = tr.cells[1]?.querySelector(".liten-tekst");
+    if (klasse && vis && under) under.insertAdjacentHTML("afterbegin", `<span class="klasse-tot">${tr.dataset.plass}. totalt · </span>`);
   }
   boks.querySelector("[data-filterantall]").textContent = `${heltall.format(n)} ${klasse || ord.length ? `av ${heltall.format(tabell.tBodies[0].rows.length)} ` : ""}løpere`;
 }

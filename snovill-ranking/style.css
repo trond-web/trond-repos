@@ -661,3 +661,4 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .tabellfilter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .tabellfilter input { flex: 1 1 180px; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: inherit; }
 .tabellfilter select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate2); color: inherit; }
+.klasse-tot { font-weight: 600; color: var(--tekst); }
