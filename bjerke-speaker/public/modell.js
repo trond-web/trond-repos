@@ -37,6 +37,18 @@ export function leggTil(r, pass) {
   return nye;
 }
 
+// Nye eller endrede løpere (DNS, DNF, DSQ, starttid, klasse). Returnerer false hvis en klasse eller etappe er ukjent.
+export function oppdaterLopere(r, lopere) {
+  let kjent = true;
+  for (const l of lopere) {
+    if (!r.K.has(l.klasse) || !r.E.has(l.etappe)) { kjent = false; continue; }
+    const f = r.L.get(l.ed);
+    if (f) { delete f.statusKl; delete f.lag; Object.assign(f, l); } else { r.L.set(l.ed, l); r.lopere.push(l); }
+  }
+  r.median = new Map();
+  return kjent;
+}
+
 // Stasjonene som hører til hver skyteserie: inn på standplass, skiva, ut igjen.
 // En ny serie begynner ved første inn- eller skytestasjon etter at forrige serie er forlatt.
 export function finnSerier(stasjoner) {

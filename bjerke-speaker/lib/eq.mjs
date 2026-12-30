@@ -107,7 +107,7 @@ export function byggLopere(startliste) {
         klasse: d.Klasse?.UID ?? 0,
         etappe: ed.Etappe?.UID ?? 0,
         start: lokalMs(ed.Starttid),
-        status: ["DSQ", "DNF", "DNS", "DNQ", "LAP"].find((s) => ed[s]) ?? "",
+        status: STATUSER.find((s) => ed[s]) ?? "",
         lag: lag.length ? lag : undefined,
       });
     }
@@ -176,9 +176,11 @@ export async function hentRenn(id) {
   };
 }
 
-export async function hentSistePasseringer(id, antall = 200) {
-  return liste(await hent(`/Scroll/Total/${id}?count=${antall}&justTimeData=true`)).map((t) => passering(t)).filter(Boolean);
-}
+export const hentSisteTider = async (id, antall) => liste(await hent(`/Scroll/Total/${id}?count=${antall}&justTimeData=true`, { frist: 8000 }));
+export const hentStartliste = async (id) => byggLopere(await hent(`/Startlist/${id}?count=20000`));
+
+const STATUSER = ["DSQ", "DNF", "DNS", "DNQ", "LAP"];
+export const statusFra = (t) => (STATUSER.includes(t?.StatusTekst) && t.EtappeDeltakerUID ? t.StatusTekst : null);
 
 // Skive fra EQ: Flaps har ett tegn per blink fra venstre (0 = falt, 1 = står). ShotOrder er skuddene i rekkefølge:
 // M = bom, tall = treff på den blinken.

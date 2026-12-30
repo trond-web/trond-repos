@@ -21,7 +21,7 @@ const S = {
   liste: null, fane: null, sok: "", aar: "", bareBjerke: false,
   r: null, side: "speaker", klasse: null, klubb: minne.les("klubb", "Bjerke IL"), viktige: false, sagt: new Set(),
   modus: "ferdig", // live | reprise | ferdig | kommende
-  forskyv: 0, t: 0, fart: 1, spiller: false, forrige: 0, strom: null, brudd: false, skiver: new Map(), video: "",
+  forskyv: 0, t: 0, fart: 1, spiller: false, forrige: 0, strom: null, brudd: false, push: null, utc: null, maling: null, skiver: new Map(), video: "",
 };
 
 // Klokka appen regner ut fra: rennets lokale tid nå, tidspunktet i reprisen, eller "alt som har skjedd"
@@ -41,7 +41,7 @@ async function rute() {
 }
 function stengRenn() {
   S.strom?.close();
-  Object.assign(S, { r: null, strom: null, klasse: null, spiller: false, brudd: false });
+  Object.assign(S, { r: null, strom: null, klasse: null, spiller: false, brudd: false, push: null, maling: null });
   S.skiver.clear(); S.sagt.clear();
   document.body.classList.remove("stor");
   document.getElementById("topp-renn").textContent = "";
@@ -105,7 +105,7 @@ async function apneRenn(id) {
   S.video = minne.les(`video-${id}`, m.video || "");
   document.title = `${m.navn} – Bjerke IL Speakertjeneste`;
   document.getElementById("topp-renn").textContent = m.navn;
-  if (S.modus === "live") koble(id);
+  if (S.modus === "live") { koble(id); stillKlokke(); }
   return true;
 }
 async function friskOpp() {
@@ -128,8 +128,20 @@ function koble(id) {
     if (es.readyState === EventSource.CLOSED) setTimeout(() => { if (S.strom === es) koble(id); }, 10_000);
     tikk();
   };
-  es.addEventListener("puls", (e) => { S.forskyv = JSON.parse(e.data).naa - Date.now(); });
-  es.addEventListener("pass", (e) => { if (S.r?.id === id) { M.leggTil(S.r, JSON.parse(e.data)); tikk(); } });
+  es.addEventListener("puls", (e) => { const d = JSON.parse(e.data); S.forskyv = d.naa - Date.now(); S.push = d.hub; });
+  es.addEventListener("pass", (e) => {
+    if (S.r?.id !== id) return;
+    const d = JSON.parse(e.data);
+    M.leggTil(S.r, d.pass);
+    tikk();
+    maltForsinkelse(d);
+  });
+  es.addEventListener("lopere", (e) => {
+    if (S.r?.id !== id) return;
+    const d = JSON.parse(e.data);
+    if (M.oppdaterLopere(S.r, d.lopere)) tikk(); else friskOpp();
+  });
+  es.addEventListener("frisk", friskOpp);
   es.addEventListener("skive", (e) => {
     const s = JSON.parse(e.data);
     const f = S.skiver.get(s.skive);
@@ -140,6 +152,21 @@ function koble(id) {
   });
 }
 setInterval(friskOpp, 90_000);
+
+// Forsinkelse fra serveren fikk passeringen til den står på skjermen. Klokkene stilles med de raskeste av fem kall.
+async function stillKlokke() {
+  let best = Infinity;
+  for (let i = 0; i < 5; i++) try {
+    const a = Date.now();
+    const { utc } = await hent("/api/v1/tid");
+    const b = Date.now();
+    if (b - a < best) { best = b - a; S.utc = utc - (a + b) / 2; }
+  } catch {}
+}
+function maltForsinkelse(d) {
+  if (d.kilde === "kontroll" || S.utc === null) return;
+  requestAnimationFrame(() => { S.maling = Math.max(0, Date.now() + S.utc - d.mottatt); });
+}
 
 // ---------- Tegne rennet ----------
 const SIDER = [["speaker", "Speaker"], ["standplass", "Standplass"], ["resultater", "Resultater"], ["startliste", "Startliste"]];
@@ -156,7 +183,8 @@ function tegnRenn() {
     speaker: `<div class="speaker"><div><section class="panel"><header><h2>Si dette</h2><label><input type="checkbox" data-gjor="viktige" ${S.viktige ? "checked" : ""}> Bare det viktigste</label></header><div id="utsagn"></div></section></div>
       <div><section class="panel"><header><h2>På standplass</h2><span id="antall" class="dempet"></span></header><div id="skyttere"></div></section>
       <section class="panel"><header><h2>Ventes inn</h2><span class="dempet">Anslag</span></header><div id="ventes"></div></section>
-      <section class="panel" id="start-panel"><header><h2>Neste på start</h2></header><div id="neste"></div></section></div>
+      <section class="panel" id="start-panel"><header><h2>Neste på start</h2></header><div id="neste"></div></section>
+      <section class="panel" id="ute-panel"><header><h2>Startet ikke, brutt eller disket</h2></header><div id="ute"></div></section></div>
       <div><section class="panel"><header><h2 id="still-navn">Stilling</h2></header><div id="stilling"></div></section></div></div>`,
     standplass: `<div class="verktoy"><button data-gjor="stor">Storskjerm</button><button data-gjor="video">${S.video ? "Endre video" : "Legg til video fra standplass"}</button></div><p class="kildenote" id="note"></p>
       ${S.video ? `<div class="medvideo"><div class="video">${videoHtml(S.video)}</div><div class="standplass" id="baner"></div></div>` : '<div class="standplass" id="baner"></div>'}`,
@@ -166,7 +194,7 @@ function tegnRenn() {
   app.innerHTML = `<div class="verktoy"><nav class="faner" aria-label="Visning">${sider.map(([s, n]) => `<a href="#renn-${r.id}-${s}" ${s === S.side ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     <select id="klasse" aria-label="Klasse"><option value="">Alle klasser</option>${r.klasser.map((k) => `<option value="${k.id}">${esc(k.navn)}</option>`).join("")}</select>
     <button data-gjor="klubb">Uthev: ${esc(S.klubb || "ingen klubb")}</button>${spill}</div>
-    <div id="reprise"></div><div id="varsel"></div>${kropp}`;
+    <div id="reprise"></div><div id="varsel"></div><p id="linje" class="kildenote"></p>${kropp}`;
   const v = app.querySelector("#klasse");
   v.value = S.klasse ?? "";
   v.onchange = () => velgKlasse(Number(v.value) || null);
@@ -188,6 +216,7 @@ function tikk() {
   document.getElementById("klokke").textContent = Number.isFinite(t) && S.modus !== "kommende" ? M.klokke(t) : "";
   if (S.modus === "reprise") oppdaterReprise();
   sett("varsel", S.modus === "live" && S.brudd ? '<p class="feil">Mistet forbindelsen. Tallene kan være gamle, og siden prøver å koble til igjen.</p>' : "");
+  sett("linje", S.modus === "live" && !S.brudd && S.push !== null ? `${S.push ? "Direkte fra EQ." : "Direkteforbindelsen til EQ er nede, så passeringene hentes omtrent hvert sekund."}${S.maling !== null ? ` Siste passering kom fram på ${(S.maling / 1000).toFixed(1).replace(".", ",")} sekunder etter at serveren fikk den.` : ""}` : "");
   for (const [k, s] of S.skiver) if (s.borte && s.borte < Date.now()) S.skiver.delete(k);
   ({ speaker: tegnSpeaker, standplass: tegnStandplass, resultater: tegnResultater, startliste: tegnStartliste })[S.side](t);
 }
@@ -246,6 +275,8 @@ const klasseFor = (t) => { // uten valgt klasse følger stillingen klassen med f
   return siste ? S.r.L.get(siste[0]).klasse : S.r.klasser[0]?.id;
 };
 
+const STATUS = { DNS: "Startet ikke", DNF: "Brutt", DSQ: "Disket" };
+
 // ---------- Speaker ----------
 function tegnSpeaker(t) {
   const r = S.r;
@@ -274,6 +305,11 @@ function tegnSpeaker(t) {
   sett("neste", [...samtidig].slice(0, 5).map(([kl, ls]) => ls.length > 3
     ? `<div class="linje"><span class="tall">${M.klokke(kl, false)}</span><span><b>Fellesstart ${esc([...new Set(ls.map(klasseNavn))].join(", "))}</b><small>${ls.length} løpere</small></span></div>`
     : ls.map((l) => `<button class="linje${egen(l) ? " egen" : ""}" data-ed="${l.ed}"><span class="tall">${M.klokke(kl)}</span><span><b>${l.nr ?? ""} ${esc(l.navn)}</b><small>${esc(klasseNavn(l))}, ${esc(l.klubb)}</small></span></button>`).join("")).join(""));
+
+  // Statusene har ikke klokkeslett i ferdige renn, så listen vises bare direkte
+  const ute = S.modus === "live" ? r.lopere.filter((l) => STATUS[l.status] && (!S.klasse || l.klasse === S.klasse)).sort((a, b) => (b.statusKl ?? 0) - (a.statusKl ?? 0) || (a.nr ?? 0) - (b.nr ?? 0)) : [];
+  document.getElementById("ute-panel").hidden = !ute.length;
+  sett("ute", ute.slice(0, 15).map((l) => `<button class="linje${egen(l) ? " egen" : ""}" data-ed="${l.ed}"><span class="tall">${l.statusKl ? M.klokke(l.statusKl, false) : ""}</span><span><b>${l.nr ?? ""} ${esc(l.navn)}</b><small>${esc(klasseNavn(l))}, ${esc(l.klubb)}</small></span><span class="anslag">${STATUS[l.status]}</span></button>`).join(""));
 
   const kid = klasseFor(t);
   const k = r.K.get(kid);

@@ -5,7 +5,10 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzip } from "node:zlib";
 import { promisify } from "node:util";
-import { hentRennliste, hentRenn, hentSistePasseringer, hentSkiver, skive, passering, naaLokal, rennStatus } from "./lib/eq.mjs";
+import { hentRennliste, hentRenn, naaLokal, rennStatus } from "./lib/eq.mjs";
+import { Kanal } from "./lib/kanal.mjs";
+import * as apent from "./lib/apent.mjs";
+import { klargjor } from "./public/modell.js";
 import { Hub } from "./lib/hub.mjs";
 import { Historikk } from "./lib/historikk.mjs";
 
@@ -44,72 +47,82 @@ async function rennliste() {
 async function renn(id) {
   const r = (await rennliste()).find((x) => x.id === id);
   if (!r) return null;
-  const m = await mellomlagret(`renn-${id}`, r.status === "ferdig" ? 900_000 : r.status === "pagar" ? 8000 : 60_000, () => hentRenn(id));
+  const m = kanaler.get(id)?.modell() ?? await mellomlagret(`renn-${id}`, r.status === "ferdig" ? 900_000 : r.status === "pagar" ? 8000 : 60_000, () => hentRenn(id));
   return { ...m, status: r.status, naa: naaLokal(m.tidssone) };
 }
 
 // ---------- Live: én kanal per renn, uansett hvor mange som ser på ----------
 const kanaler = new Map();
-class Kanal {
-  lyttere = new Set(); sett = new Map(); skiver = new Map(); avslutt = []; timere = []; stoppet = false;
-  constructor(id) { this.id = id; }
-  send(type, data, til = this.lyttere) {
-    const tekst = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
-    for (const l of til) l.write(tekst);
-  }
-  nyePasseringer(pass) {
-    const nye = pass.filter((p) => p && this.sett.get(`${p[0]}-${p[1]}`) !== p.slice(2).join());
-    for (const p of nye) this.sett.set(`${p[0]}-${p[1]}`, p.slice(2).join());
-    if (nye.length) this.send("pass", nye);
-  }
-  nySkive(s) {
-    if (!s || (s.renn && s.renn !== this.id)) return;
-    const f = JSON.stringify(s);
-    if (this.skiver.get(s.skive) === f) return;
-    if (s.ferdig) this.skiver.delete(s.skive); else this.skiver.set(s.skive, f);
-    this.send("skive", s);
-  }
-  gjenta(ms, fn) {
-    const runde = async () => {
-      try { await fn(); } catch (feil) { console.warn(`Renn ${this.id}:`, feil.message); }
-      if (!this.stoppet) this.timere.push(setTimeout(runde, ms));
-      this.timere = this.timere.slice(-6);
-    };
-    runde();
-  }
-  start(m) {
-    for (const p of m.pass) this.sett.set(`${p[0]}-${p[1]}`, p.slice(2).join());
-    const stasjoner = [...new Set(m.stasjoner.map((s) => s.skive).filter(Boolean))];
-    this.avslutt.push(hub.abonner("EQLive", String(this.id), "JTDRankedRecentTimes", (d) => this.nyePasseringer(Object.values(d?.Items ?? d ?? {}).map((t) => passering(t)))));
-    for (const s of stasjoner) this.avslutt.push(hub.abonner("EQLiveLiveShooting", String(s), "", (d) => [d].flat().forEach((x) => this.nySkive(skive(x)))));
-    // Reserve når push-forbindelsen er nede, og fasit for det som eventuelt glapp
-    this.gjenta(4000, async () => this.nyePasseringer(await hentSistePasseringer(this.id)));
-    for (const s of stasjoner) this.gjenta(1500, async () => {
-      const naa = await hentSkiver(s);
-      naa.forEach((x) => this.nySkive(x));
-      const aktive = new Set(naa.map((x) => x.skive));
-      for (const [nr, f] of this.skiver) if (!aktive.has(nr)) this.nySkive({ ...JSON.parse(f), ferdig: true });
-    });
-    this.timere.push(setInterval(() => this.send("puls", { naa: naaLokal(m.tidssone), hub: hub.tilkoblet }), 10_000));
-  }
-  stopp() { this.stoppet = true; this.avslutt.forEach((f) => f()); this.timere.forEach((t) => { clearTimeout(t); clearInterval(t); }); }
+const MAKS_STROMMER = 1000;
+let strommer = 0;
+function apneStrom(req, res) {
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" });
+  res.write("retry: 1000\n\n");
+  req.socket.setNoDelay(true);
+  strommer++;
+  req.on("close", () => { strommer--; });
+  return (type, data) => {
+    // En seer som ikke henger med, kobles fra og får alt på nytt når den kobler til igjen
+    if (res.writableLength > 20_000_000) return res.destroy();
+    res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
 }
+function koblePa(m, req, lytter) {
+  let k = kanaler.get(m.id);
+  if (!k) kanaler.set(m.id, (k = new Kanal(m, hub).start()));
+  k.lyttere.add(lytter);
+  req.on("close", () => {
+    k.lyttere.delete(lytter);
+    // Vent litt før kanalen legges ned, så en omlasting ikke river alt
+    setTimeout(() => { if (k.lyttere.size === 0 && kanaler.get(m.id) === k) { kanaler.delete(m.id); k.stopp(); } }, 15_000);
+  });
+  return k;
+}
+const kanDirekte = (m) => m.status === "pagar" || (m.status === "kommende" && m.dato === new Date(m.naa).toISOString().slice(0, 10));
+
 async function strom(req, res, id) {
   const m = await renn(id);
   if (!m) return json(req, res, { feil: "Fant ikke rennet" }, 404);
-  if (m.status !== "pagar") return json(req, res, { feil: "Rennet pågår ikke" }, 409);
+  if (!kanDirekte(m)) return json(req, res, { feil: "Rennet pågår ikke" }, 409);
+  if (strommer >= MAKS_STROMMER) return json(req, res, { feil: "For mange som ser på" }, 503);
   if (req.destroyed) return;
-  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" });
-  let k = kanaler.get(id);
-  if (!k) { k = new Kanal(id); kanaler.set(id, k); k.start(m); }
-  k.lyttere.add(res);
-  k.send("puls", { naa: naaLokal(m.tidssone), hub: hub.tilkoblet }, [res]);
-  for (const s of k.skiver.values()) k.send("skive", JSON.parse(s), [res]);
-  req.on("close", () => {
-    k.lyttere.delete(res);
-    // Vent litt før kanalen legges ned, så en omlasting ikke river alt
-    setTimeout(() => { if (k.lyttere.size === 0 && kanaler.get(id) === k) { kanaler.delete(id); k.stopp(); } }, 15_000);
-  });
+  const send = apneStrom(req, res);
+  const k = koblePa(m, req, send);
+  send("puls", k.puls());
+  for (const s of k.skiver.values()) send("skive", JSON.parse(s));
+}
+async function apenStrom(req, res, id, valg) {
+  const m = await renn(id);
+  if (!m) return json(req, res, { feil: "Fant ikke rennet" }, 404);
+  const somReprise = valg.get("reprise") === "1";
+  if (somReprise ? !m.pass.length : !kanDirekte(m)) return json(req, res, { feil: somReprise ? "Rennet har ingen passeringer å spille av" : "Rennet pågår ikke. Bruk ?reprise=1 for å teste med et ferdig renn." }, 409);
+  if (strommer >= MAKS_STROMMER) return json(req, res, { feil: "For mange som ser på" }, 503);
+  if (req.destroyed) return;
+  const send = apneStrom(req, res);
+  if (somReprise) {
+    const fart = Math.min(60, Math.max(1, Number(valg.get("fart")) || 1));
+    const fra = /^\d\d:\d\d(:\d\d)?$/.test(valg.get("fra") ?? "") ? valg.get("fra").padEnd(8, ":00") : null;
+    return req.on("close", apent.reprise(m, { fart, fra }, send));
+  }
+  let k;
+  k = koblePa(m, req, (type, data) => { for (const h of apent.hendelser(k, type, data)) send(...h); });
+  send("oversikt", apent.oversikt(k.r, { status: m.status, skiver: [...k.skiver.values()].map((s) => JSON.parse(s)) }));
+  send("puls", { tid: new Date().toISOString(), push: k.push });
+}
+
+// Åpent for alle nettsider: bare lesing av data som allerede er offentlige, uten innlogging eller informasjonskapsler
+async function apentApi(req, res, sti, valg) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  if (sti === "/api/v1/tid") return json(req, res, { tid: new Date().toISOString(), utc: Date.now() });
+  if (sti === "/api/v1/renn") return json(req, res, { renn: (await rennliste()).map((r) => ({ id: r.id, navn: r.navn, dato: r.dato, sted: r.sted, arrangor: r.arrangor, status: r.status })) });
+  const [, id, del] = sti.match(/^\/api\/v1\/renn\/(\d{1,9})(?:\/(strom|maling))?$/) ?? [];
+  if (!id) return json(req, res, { feil: "Ukjent adresse" }, 404);
+  if (del === "strom") return apenStrom(req, res, Number(id), valg);
+  const k = kanaler.get(Number(id));
+  if (del === "maling") return json(req, res, k ? k.maling() : { feil: "Ingen ser på rennet direkte nå" }, k ? 200 : 404);
+  const m = await renn(Number(id));
+  if (!m) return json(req, res, { feil: "Fant ikke rennet" }, 404);
+  return json(req, res, apent.oversikt(k?.r ?? klargjor(m), { status: m.status, skiver: [...(k?.skiver.values() ?? [])].map((s) => JSON.parse(s)) }));
 }
 
 // ---------- HTTP ----------
@@ -127,8 +140,10 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   try {
     if (req.method !== "GET" && req.method !== "HEAD") return json(req, res, { feil: "Bare lesing" }, 405);
-    const sti = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    const adresse = new URL(req.url, "http://x");
+    const sti = decodeURIComponent(adresse.pathname);
     if (sti === "/healthz") return json(req, res, { ok: true });
+    if (sti.startsWith("/api/v1/")) return await apentApi(req, res, sti, adresse.searchParams);
     if (sti === "/api/renn") return json(req, res, { naa: naaLokal(), renn: await rennliste() });
     let m = sti.match(/^\/api\/renn\/(\d{1,9})$/);
     if (m) { const r = await renn(Number(m[1])); return json(req, res, r ?? { feil: "Fant ikke rennet" }, r ? 200 : 404); }

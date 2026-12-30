@@ -12,7 +12,7 @@ export function pakkUt(data) {
 }
 
 export class Hub {
-  #ws = null; #abo = new Map(); #forsok = 0; #timer = null; #puls = null; #kobler = false;
+  #ws = null; #abo = new Map(); #forsok = 0; #timer = null; #puls = null; #kobler = false; #sist = 0;
   tilkoblet = false;
 
   abonner(type, nokkel, prefiks, fn) {
@@ -31,7 +31,7 @@ export class Hub {
   }
   #prov() {
     if (this.#timer || this.#abo.size === 0) return;
-    this.#timer = setTimeout(() => { this.#timer = null; this.#koble(); }, Math.min(60_000, 2000 * 2 ** this.#forsok++));
+    this.#timer = setTimeout(() => { this.#timer = null; this.#koble(); }, Math.min(30_000, 500 * 2 ** this.#forsok++));
     this.#timer.unref?.();
   }
   async #koble() {
@@ -47,17 +47,13 @@ export class Hub {
       let rest = "";
       ws.onopen = () => ws.send(`{"protocol":"json","version":1}${SKILLE}`);
       ws.onmessage = (m) => {
+        this.#sist = Date.now();
         const deler = (rest + m.data).split(SKILLE);
         rest = deler.pop();
         for (const d of deler) if (d) this.#melding(JSON.parse(d));
       };
       ws.onerror = () => {};
-      ws.onclose = () => {
-        clearInterval(this.#puls);
-        this.#ws = null;
-        this.tilkoblet = false;
-        this.#prov();
-      };
+      ws.onclose = () => { if (this.#ws === ws) this.#brudd(); };
     } catch (feil) {
       console.warn("Hub:", feil.message);
       this.#ws = null;
@@ -66,12 +62,24 @@ export class Hub {
       this.#kobler = false;
     }
   }
+  #brudd() {
+    clearInterval(this.#puls);
+    const ws = this.#ws;
+    this.#ws = null;
+    this.tilkoblet = false;
+    try { ws?.close(); } catch {}
+    this.#prov();
+  }
   #melding(m) {
     if (m.type === undefined && !m.error) { // svar på håndtrykket
       this.tilkoblet = true;
       this.#forsok = 0;
       for (const id of this.#abo.keys()) this.#send("Subscribe", id);
-      this.#puls = setInterval(() => { try { this.#ws?.send(`{"type":6}${SKILLE}`); } catch {} }, 15_000);
+      this.#puls = setInterval(() => {
+        // EQ sender livstegn hvert 15. sekund. Blir det stille, er linja død selv om den ser åpen ut
+        if (Date.now() - this.#sist > 40_000) return this.#brudd();
+        try { this.#ws?.send(`{"type":6}${SKILLE}`); } catch {}
+      }, 10_000);
       this.#puls.unref?.();
     } else if (m.type === 1 && m.target === "DataReceived") {
       const [data, type, nokkel, prefiks] = m.arguments;

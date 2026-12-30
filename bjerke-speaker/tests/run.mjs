@@ -124,7 +124,7 @@ await test("server: live-strøm med passeringer og skudd for skudd", async () =>
     eq.skiver.pop();
     await vent(/"rekke":"M2".*"ferdig":true/);
     eq.pass(0, 3, naaLokal(), "1");
-    await vent(/event: pass\ndata: \[\[500,103/);
+    await vent(/event: pass\ndata: .*"kilde":"reserve","pass":\[\[500,103/);
     assert.equal(tekst.match(/event: pass/g).length, 1, "samme passering sendes bare én gang");
     stopp.abort();
   } finally { p.kill(); eq.server.close(); eq.server.closeAllConnections(); }

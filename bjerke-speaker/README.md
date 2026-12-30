@@ -19,6 +19,10 @@ EQ lagrer antall bom per serie, men ikke hvilke blinker det gjaldt. I reprise vi
 
 Klasser som ikke rangeres hos EQ (de yngste), får verken plass, tid eller historikk. Historikk vises heller ikke for utøvere under 13 år.
 
+## Koble til andre skjermer
+
+Alt appen vet direkte, kan strømmes til andre løsninger: passeringer, mellomtider, skyting, DNS/DNF/DSQ og skiver. Se [API.md](API.md), eller prøv det på `/api.html`.
+
 ## Kjøre
 
 Krever Node 22 eller nyere, ingen pakker.
@@ -39,7 +43,9 @@ På Railway: rotmappe `/bjerke-speaker`, oppsettet ligger i `railway.json`.
 ## Oppbygning
 
 - `lib/eq.mjs` henter fra JSON-API-et til EQ og lager en kompakt modell. Nettsidene til EQ lastes eller lenkes aldri.
-- `lib/hub.mjs` tar imot push fra EQ (passeringer og skiver). Serveren poller i tillegg, så et brudd i push stopper ikke sendingen.
+- `lib/hub.mjs` tar imot push fra EQ (passeringer og skiver). Kobler seg opp igjen selv.
 - `lib/historikk.mjs` leser inn tidligere resultater i bakgrunnen, høyst tre renn om gangen.
+- `lib/kanal.mjs` holder ett renn oppdatert mens det pågår: push fra EQ, reserve med tette kall når push er nede, og full kontroll hvert minutt.
+- `lib/apent.mjs` er det åpne grensesnittet (v1).
 - `server.mjs` deler én forbindelse til EQ på alle som ser på samme renn, og sender videre til nettleserne.
 - `public/modell.js` regner ut stilling, skyting, setninger og anslag «slik det så ut klokka t». Live og reprise bruker samme kode.
