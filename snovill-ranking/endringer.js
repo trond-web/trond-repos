@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.5.2",
+    dato: "2026-12-30",
+    tittel: "Del live-stillingen",
+    endringer: [
+      "Del-knapp på live-boksen: åpner delingsmenyen på mobil (Messenger, SMS, Slack …) eller kopierer lenken på PC",
+      "Delt lenke åpner forsiden og går rett til live-stillingen for rennet",
+    ],
+  },
+  {
     versjon: "3.5.1",
     dato: "2026-12-30",
     tittel: "Nedtelling til start",

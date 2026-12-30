@@ -639,3 +639,9 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .akt-nedtelling { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--aksent); font-variant-numeric: tabular-nums; }
 .akt-nedtelling.er-live { color: #d93a3a; }
 .live-klokke { margin: 6px 0 0; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+
+/* Del live */
+.live-del { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--linje, rgba(127,127,127,.35)); background: var(--flate2); color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.live-del:hover { border-color: #d93a3a; }
+.live-melding { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); padding: 10px 16px; border-radius: 999px; background: #222; color: #fff; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 1000; }
+.live-melding.vis { opacity: 1; transform: translate(-50%, 0); }
