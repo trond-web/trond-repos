@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.13.0",
+    dato: "2026-12-30",
+    tittel: "Formtrend mot forventet",
+    endringer: [
+      "Formtrenden måler nå hvert renn mot plassen rankingen ventet blant de rangerte i mål, ikke løpspoengene. Da teller ikke rennets nivå: 1600. i Marcialonga og 16. i et turrenn måles mot hvert sitt felt",
+      "Stigende, jevn eller fallende form vises først når løperen har minst 6 renn som kan måles mot rankingen",
+    ],
+  },
+  {
     versjon: "3.12.0",
     dato: "2026-12-30",
     tittel: "Stor framgang på forsiden",
