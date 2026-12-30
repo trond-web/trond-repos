@@ -136,11 +136,12 @@ test("feltstyrken holder seg mellom 0,8 og 1 også med delte plasser", () => {
   for (const l of r.lop) if (l.felt.M !== undefined) assert.ok(l.felt.M >= 0.8 && l.felt.M <= 1, `felt ${l.felt.M}`);
 });
 
-test("kommende renn: påmeldte kobles mot i fjor og i år, fjoråret teller 75 %", async () => {
+test("kommende renn: påmeldte kobles mot tidligere sesonger, eldre resultater teller etter alder", async () => {
   const { lagKommende } = await import("../innsamling/kommende.mjs");
+  const { aldersvekt } = await import("../innsamling/poeng.mjs");
   const lop = (id, dato, rader) => ({ id, kilde: "eq", navn: `Renn ${id}`, dato, km: 50, res: { M: rader, K: [] } });
   const fjor = lagRanking(
-    [lop("a", "2026-02-01", [rad("Ola Fjor", 100000, { eq: 1 }), rad("Per Begge", 101000, { eq: 2 }), rad("Kari Tredje", 102000)])],
+    [lop("a", "2025-07-10", [rad("Ola Fjor", 100000, { eq: 1 }), rad("Per Begge", 101000, { eq: 2 }), rad("Kari Tredje", 102000)])],
     { sesong: "2025-26", sesongNavn: "2025/26", oppdatert: "x" },
   );
   const iaar = lagRanking(
@@ -157,7 +158,11 @@ test("kommende renn: påmeldte kobles mot i fjor og i år, fjoråret teller 75 %
   assert.equal(forste[0], "Per Begge"); // resultater begge år slår bare i fjor
   const ola = k.M[l.pameldte.M[1]];
   const olaFjor = fjor.M.find((p) => p[0] === "Ola Fjor")[4];
-  assert.ok(Math.abs(ola[4] - olaFjor * 0.75) < 0.2, `${ola[4]} vs ${olaFjor}`);
+  const vekt = aldersvekt((Date.parse("2026-12-10") - Date.parse("2025-07-10")) / 86_400_000); // 17 måneder: ca. 79 %
+  assert.ok(vekt > 0.75 && vekt < 0.85);
+  assert.ok(Math.abs(ola[4] - olaFjor * vekt) < 0.2, `${ola[4]} vs ${olaFjor}`);
+  assert.equal(k.regler.aldring, true);
+  assert.equal(k.regler.ref, "2026-12-10");
   assert.deepEqual(l.pameldte.M[2], ["Helt Ukjent", "", null]);
   assert.ok(l.styrke.M > 0 && l.styrke.M <= 100);
 });

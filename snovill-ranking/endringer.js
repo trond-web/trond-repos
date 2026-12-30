@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.18.0",
+    dato: "2026-12-31",
+    tittel: "Formpoeng med samme aldersvekt som rankingen",
+    endringer: [
+      "Formpoengene for kommende renn bruker nå resultatene fra de siste tre årene med samme aldersvekting som rankingen: full verdi i 12 måneder, halv etter to år, ingenting etter tre. Før telte hele fjorårssesongen 75 %, også renn som bare var noen måneder gamle",
+      "Testet mot fasit fra 66 renn i 2025/26: bedre treff i 50 av dem (rangkorrelasjon 0,863 mot 0,852, topp 50 80,3 % mot 78,8 %)",
+      "Formpoeng og rankingpoeng bruker dermed de samme resultatene med samme vekt. Forskjellen er snitt av de 4 beste mot sum av de 8 beste",
+    ],
+  },
+  {
     versjon: "3.17.1",
     dato: "2026-12-30",
     tittel: "Alle reglene på Poeng-siden",
