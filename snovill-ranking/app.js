@@ -628,7 +628,16 @@ function sammenlignPrognose(prognose, liste) {
   const n = med.length;
   const topp = (k) => etterForventet.slice(0, k).filter((x) => x.rel <= k).length;
   const sumD2 = med.reduce((s, x) => s + x.diff ** 2, 0);
+  // Standardavviket for avviket (snittet er 0, siden begge er plasser 1..n blant de samme løperne).
+  // Godt treff: innenfor ett standardavvik. Overraskelse: mer enn to standardavvik.
+  const sigma = Math.sqrt(sumD2 / med.length);
+  const grense = Math.max(1, Math.round(sigma));
   return {
+    sigma,
+    grense,
+    eksakt: med.filter((x) => x.diff === 0).length,
+    innenfor: med.filter((x) => Math.abs(x.diff) <= grense).length,
+    overraskelser: med.filter((x) => Math.abs(x.diff) > 2 * sigma && Math.abs(x.diff) >= 2),
     med,
     etterForventet,
     n,
@@ -649,13 +658,16 @@ function prognoseHtml(prognose, s, kjonn) {
   const lagret = new Date(prognose.lagret);
   const lagretTekst = `${dato(lagret.toISOString().slice(0, 10))} kl. ${lagret.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" })}`;
   const navnCelle = (x) => `<div class="navn"><span class="nt">${esc(x.p[0])}</span>${laglogo(rankingLag(kjonn, x.nr))}</div><div class="liten-tekst nt">${esc([x.p[1], x.p[2]].filter(Boolean).join(" · "))}</div>`;
-  const diffTekst = (d) => (d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik">=</span>`);
+  const diffTekst = (d) => (d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik" title="Eksakt treff">🎯</span>`);
   const liste = (rader) =>
     rader.length
       ? `<ul class="pg-liste">${rader.map((x) => `<li class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}"><span class="pg-navn">${esc(x.p[0])}</span><span class="pg-detalj">ventet ${x.fRel}. · ble ${x.rel}.</span>${diffTekst(x.diff)}</li>`).join("")}</ul>`
       : `<p class="hint">Ingen.</p>`;
-  const opp = [...s.med].filter((x) => x.diff > 0).sort((a, b) => b.diff - a.diff || a.rel - b.rel).slice(0, 5);
-  const ned = [...s.med].filter((x) => x.diff < 0).sort((a, b) => a.diff - b.diff || a.fRel - b.fRel).slice(0, 5);
+  // Overraskelser: mer enn to standardavvik fra prognosen (ellers de største avvikene)
+  const overOpp = s.overraskelser.filter((x) => x.diff > 0), overNed = s.overraskelser.filter((x) => x.diff < 0);
+  const opp = (overOpp.length ? overOpp : s.med.filter((x) => x.diff > 0)).sort((a, b) => b.diff - a.diff || a.rel - b.rel).slice(0, 8);
+  const ned = (overNed.length ? overNed : s.med.filter((x) => x.diff < 0)).sort((a, b) => a.diff - b.diff || a.fRel - b.fRel).slice(0, 8);
+  const sigmaTekst = tallFormat.format(Math.round(s.sigma * 10) / 10);
   const fav = s.favoritt.plass ? `ble nr. ${s.favoritt.plass}` : "fullførte ikke";
   const tabell = s.etterForventet
     .slice(0, 300)
@@ -669,11 +681,14 @@ function prognoseHtml(prognose, s, kjonn) {
       <div><span class="nk-tall">${s.topp10} av ${s.topp10Av}</span><span class="nk-tekst">i topp ${s.topp10Av}</span><span class="nk-detalj">tippet riktig</span></div>
       <div><span class="nk-tall">${tallFormat.format(Math.round(s.avvik * 10) / 10)}</span><span class="nk-tekst">plasser i snitt</span><span class="nk-detalj">fra prognosen</span></div>
       <div><span class="nk-tall">${pst(Math.max(0, s.rho))}</span><span class="nk-tekst">treffsikkerhet</span><span class="nk-detalj">${vurdering} (rangkorrelasjon)</span></div>
+      <div><span class="nk-tall">🎯 ${heltall.format(s.eksakt)}</span><span class="nk-tekst">eksakt treff</span><span class="nk-detalj">${pst(s.eksakt / s.n)} fikk nøyaktig plassen de var rangert til</span></div>
+      <div><span class="nk-tall">${pst(s.innenfor / s.n)}</span><span class="nk-tekst">godt treff</span><span class="nk-detalj">${heltall.format(s.innenfor)} innenfor ±${s.grense} plasser (ett standardavvik)</span></div>
     </div>
+    <p class="hint">Standardavviket for avviket fra prognosen er ${sigmaTekst} plasser. Godt treff er innenfor ett standardavvik; overraskelser er løpere mer enn to standardavvik (±${tallFormat.format(Math.round(2 * s.sigma * 10) / 10)} plasser) fra rankingen.</p>
     <p class="pg-favoritt">Favoritten <b>${esc(s.favoritt.navn)}</b> ${fav}.${s.uteAvTopp10 ? ` ${s.uteAvTopp10} av de 10 høyest rangerte fullførte ikke.` : ""}</p>
     <div class="pg-to">
-      <div><h4>Bedre enn ventet</h4>${liste(opp)}</div>
-      <div><h4>Under forventning</h4>${liste(ned)}</div>
+      <div><h4>${overOpp.length ? `Overrasket positivt (${overOpp.length})` : "Bedre enn ventet"}</h4>${liste(opp)}</div>
+      <div><h4>${overNed.length ? `Under forventning (${overNed.length})` : "Under forventning"}</h4>${liste(ned)}</div>
     </div>
     <details class="pg-hele"><summary>Hele prognosen mot resultatet</summary>
       <div class="tabellramme"><table class="tabell pg-tabell">
