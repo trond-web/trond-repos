@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.10.0",
+    dato: "2026-12-30",
+    tittel: "Rennet på løperkortet",
+    endringer: [
+      "Trykker man på en løper i resultatlisten, viser løperkortet rennet øverst: plass, rangering før start mot plassen, og plass i rankingen før og etter rennet",
+      "For renn som ble fulgt live: plass, tid og avstand til lederen ved hver stasjon, og en kommentar til løpsutviklingen",
+      "Fun facts: poeng mot løperens andre resultater, avstand til vinneren og fart, plass i klassen, hvor mange rangert foran som ble slått og beste fra klubben",
+    ],
+  },
+  {
     versjon: "3.9.0",
     dato: "2026-12-30",
     tittel: "Del resultatene",
