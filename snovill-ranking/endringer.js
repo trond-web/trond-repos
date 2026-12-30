@@ -9,6 +9,7 @@ const ENDRINGSLOGG = [
     endringer: [
       "Del-knapp i rennboksen på løperkortet: hver løper i Romjulsrennet og alle renn etter det har en egen delingsside med forhåndsbilde for Facebook, Messenger, X, LinkedIn og Slack",
       "Bildet viser navn, klubb og klasse, plass og tid, rangering før start, plass i rankingen før og etter rennet og plassene underveis",
+      "Rankingen før og etter rennet på delingssiden regnes med den løpende 12-månedersrankingen, som i appen",
     ],
   },
   {
