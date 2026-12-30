@@ -57,6 +57,14 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = 
 // prognoser: valgfritt Map(løpsindeks -> prognosefil { M: [[navn, klubb, født, formpoeng]], K })
 // Returnerer Map(løpsindeks -> { verdi, ventet, ble, n, kilde }) med .grunner: Map(løpsindeks -> tekst)
 // for rennene som ikke kunne måles.
+// Vekten til et eldre resultat: full verdi de første 12 månedene, så jevnt ned til halv verdi etter
+// to år og ingenting etter tre: vekt = 1 − ½ · (alder − 12 mnd) / 12 mnd.
+function historiskVekt(alderDager) {
+  if (!(alderDager > 365)) return 1;
+  return Math.max(0, 1 - (0.5 * (alderDager - 365)) / 365);
+}
+const DAG_MS = 86_400_000;
+
 const FORM_LAGER = typeof WeakMap !== "undefined" ? new WeakMap() : null;
 const FORM_MIN_FELT = 5;
 const formNorm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -128,11 +136,13 @@ function formMotForventet(data, kj, idx, prognoser = null) {
     const nokkel = `${kj}|${li}`;
     if (!(nokkel in lager.lop)) {
       const dato = data.lop[li]?.dato ?? "";
+      const t = Date.parse(dato);
       const deltakere = alle
         .map(([pi, plass, tid]) => {
+          // Poengene før rennet, eldre resultater vektet ned (historiskVekt)
           const foer = data[kj][pi][7]
             .filter((r) => (data.lop[r[0]]?.dato ?? "") < dato)
-            .map((r) => r[3])
+            .map((r) => r[3] * historiskVekt((t - Date.parse(data.lop[r[0]].dato)) / DAG_MS))
             .sort((a, b) => b - a)
             .slice(0, n)
             .reduce((sum, v) => sum + v, 0);
@@ -252,4 +262,4 @@ function grunnlagHtml(g, esc, tall) {
   </table></div>`;
 }
 
-if (typeof module !== "undefined") module.exports = { beregnGrunnlag, grunnlagHtml, formTrendHtml, formMotForventet };
+if (typeof module !== "undefined") module.exports = { beregnGrunnlag, grunnlagHtml, formTrendHtml, formMotForventet, historiskVekt };

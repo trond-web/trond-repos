@@ -726,3 +726,13 @@ test("formtrend: plass mot forventet, uavhengig av rennets nivå", async () => {
   const fa = formTrendHtml([{ dato: "2026-02-01", navn: "x", poeng: 1, form: e }], String, String);
   assert.match(fa, /For få renn/);
 });
+
+test("historisk vekt: full i 12 måneder, halv etter to år, null etter tre", async () => {
+  const { historiskVekt } = (await import("node:module")).createRequire(import.meta.url)("../grunnlag.js");
+  assert.equal(historiskVekt(0), 1);
+  assert.equal(historiskVekt(365), 1);
+  assert.equal(historiskVekt(365 + 182.5), 0.75);
+  assert.equal(historiskVekt(730), 0.5);
+  assert.equal(historiskVekt(1095), 0);
+  assert.equal(historiskVekt(2000), 0);
+});

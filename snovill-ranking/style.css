@@ -681,3 +681,7 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .trend-ikke summary { cursor: pointer; }
 .trend-ikke ul { margin: 6px 0 0; padding-left: 18px; }
 .trend-ikke b { color: var(--tekst); font-weight: 600; }
+.eldre-tittel { margin: 18px 0 4px; font-size: 15px; }
+.eldre-tabell td { color: var(--dempet); }
+.eldre-tabell td:nth-child(2) > div:first-child { color: var(--tekst); }
+.eldre-vekt { display: block; font-weight: 400; }
