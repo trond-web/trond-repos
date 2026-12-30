@@ -302,6 +302,88 @@ export function sisteIMal(r, t, { klasse = null, maks = 10 } = {}) {
   return ut;
 }
 
+// ---------- Avvik og premier ----------
+
+const TELLER = { mangler: 1, slutt: 2, dns: 3, skyting: 4, passering: 5 };
+// Det rennkontoret bør se på. Sammenligner med resten av klassen, så stasjoner som ikke er i bruk, ikke gir varsel.
+export function avvik(r, t, klasse = null) {
+  const ut = [];
+  const slutt = !Number.isFinite(t);
+  const si = (type, l, kl, tekst) => ut.push({ type, l, kl, tekst });
+  const grupper = new Map();
+  for (const l of r.lopere) {
+    if (klasse && l.klasse !== klasse) continue;
+    const n = `${l.klasse}-${l.etappe}`;
+    grupper.set(n, [...(grupper.get(n) ?? []), l]);
+  }
+  for (const x of startoversikt(r, slutt ? Number.MAX_SAFE_INTEGER : t, klasse)) if (x.tilstand === "mangler" && !x.l.status) si("mangler", x.l, x.kl, "Har starttid, men ingen passering. Kan være en DNS som ikke er meldt");
+  for (const ls of grupper.values()) {
+    const e = r.E.get(ls[0].etappe);
+    if (!e) continue;
+    const mal = e.stasjoner.find((s) => s.type === "mal");
+    const rader = ls.map((l) => {
+      const ps = passert(r, l.ed, t);
+      return { l, ps, har: new Set(ps.map((p) => p[1])), langst: ps.reduce((a, p) => Math.max(a, r.S.get(p[1]).rekke), -Infinity) };
+    }).filter((x) => x.ps.length);
+    // En stasjon er i bruk når minst fire av fem som er kommet forbi, er registrert der
+    const iBruk = e.stasjoner.filter((s) => {
+      if (["start", "skyting", "resultat", "mal"].includes(s.type) || /^(etter|for|før)? ?start$/i.test(s.navn)) return false;
+      const forbi = rader.filter((x) => x.langst > s.rekke);
+      return forbi.length >= 5 && forbi.filter((x) => x.har.has(s.id)).length >= forbi.length * 0.8;
+    });
+    const skutt = rader.map((x) => ({ x, sk: skyting(r, x.l.ed, t) }));
+    const skyteBruk = e.serier.map((s, i) => {
+      const ferdige = skutt.filter(({ x }) => x.langst > r.S.get(s.ut ?? s.resultat ?? s.skyting ?? s.inn).rekke);
+      return ferdige.length >= 5 && ferdige.filter(({ sk }) => sk[i].bom !== null).length >= ferdige.length * 0.8;
+    });
+    for (const { x, sk } of skutt) {
+      const { l, ps, har, langst } = x;
+      const siste = ps.at(-1);
+      if (l.status === "DNS") { si("dns", l, siste[2], "Meldt som ikke startet, men er registrert i løypa"); continue; }
+      if (["DSQ", "DNF"].includes(l.status)) continue;
+      const mangler = iBruk.filter((s) => s.rekke < langst && !har.has(s.id));
+      if (mangler.length) si("passering", l, siste[2], `Mangler ${mangler.map((s) => s.navn).join(", ")}`);
+      const skyt = e.serier.map((s, i) => (skyteBruk[i] && langst > r.S.get(s.ut ?? s.resultat ?? s.skyting ?? s.inn).rekke && sk[i].bom === null ? i + 1 : 0)).filter(Boolean);
+      if (skyt.length) si("skyting", l, siste[2], `Mangler resultat fra skyting ${skyt.join(" og ")}`);
+      if (mal && !har.has(mal.id) && !l.status) {
+        const neste = [...iBruk, mal].filter((s) => s.rekke > langst).sort((a, b) => a.rekke - b.rekke)[0];
+        const bruk = typisk(r, l, siste[1], neste.id, t);
+        if (slutt || (bruk && t - siste[2] > bruk * 1.5 + 3 * 60_000)) si("slutt", l, siste[2], `Uten sluttresultat. Sist sett ved ${r.S.get(siste[1]).navn}`);
+      }
+    }
+  }
+  return ut.sort((a, b) => TELLER[a.type] - TELLER[b.type] || (b.kl ?? 0) - (a.kl ?? 0));
+}
+
+// Klassene med de tre beste, og om alle er ferdige slik at premiene kan deles ut
+export function premier(r, t = Infinity) {
+  const ut = [];
+  for (const k of r.klasser) for (const e of r.E.values()) {
+    const ls = r.lopere.filter((l) => l.klasse === k.id && l.etappe === e.id && l.status !== "DNS");
+    const mal = e.stasjoner.find((s) => s.type === "mal");
+    if (!ls.length || !mal) continue;
+    const inne = ls.map((l) => (r.P.get(l.ed) ?? []).find((p) => p[1] === mal.id)).filter((p) => p && p[2] <= t);
+    const ferdig = new Set(inne.map((p) => p[0]));
+    const igjen = ls.filter((l) => !ferdig.has(l.ed) && !l.status);
+    ut.push({
+      nokkel: `${k.id}-${e.id}`, k, etappe: e, iMal: inne.length, igjen, klar: inne.length > 0 && !igjen.length,
+      sist: inne.reduce((a, p) => Math.max(a, p[2]), 0) || null, topp: k.rangert ? rangering(r, k.id, mal.id, t).filter((x) => x.plass <= 3) : [],
+    });
+  }
+  return ut.sort((a, b) => b.klar - a.klar || (a.klar ? a.sist - b.sist : a.igjen.length - b.igjen.length));
+}
+
+// Søk på startnummer, navn, klubb og klasse. Alle ordene må passe; likt startnummer kommer først.
+export function finnLoper(r, sok, maks = 30) {
+  const ord = sok.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!ord.length) return [];
+  const verdi = (l) => (String(l.nr ?? "") === ord[0] ? 0 : l.navn.toLowerCase().startsWith(ord[0]) ? 1 : l.navn.toLowerCase().includes(ord[0]) ? 2 : 3);
+  return r.lopere.filter((l) => {
+    const tekst = `${l.navn} ${l.klubb} ${r.K.get(l.klasse)?.navn ?? ""} ${(l.lag ?? []).join(" ")}`.toLowerCase();
+    return ord.every((o) => (/^\d+$/.test(o) ? String(l.nr ?? "") === o : tekst.includes(o)));
+  }).sort((a, b) => verdi(a) - verdi(b) || (a.nr ?? 1e9) - (b.nr ?? 1e9)).slice(0, maks);
+}
+
 // ---------- Tekst ----------
 
 export function tid(ms, tideler = true) {
