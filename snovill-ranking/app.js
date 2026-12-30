@@ -580,8 +580,22 @@ async function hentLiveData() {
   if (document.visibilityState === "visible") liveTilstand.timer = setTimeout(hentLiveData, aktive ? 60_000 : 5 * 60_000);
 }
 
+async function apneLiveLenke() {
+  const id = new URLSearchParams(location.search).get("live");
+  if (!id) return;
+  await hentLiveData();
+  if (liveTilstand.data?.renn?.some((r) => r.id === id)) return; // pågår: live-boksen vises
+  for (let n = 0; n < 50 && !tilstand.data; n++) await new Promise((r) => setTimeout(r, 200));
+  const i = tilstand.data?.lop.findIndex((l) => l.id === id) ?? -1;
+  if (i >= 0) return visLopDetalj(i);
+  await lastKommende();
+  const k = kommende.data?.lop.findIndex((l) => l.id === id) ?? -1;
+  if (k >= 0) visKommendeDetalj(k);
+}
+
 function startLive() {
-  hentLiveData();
+  if (new URLSearchParams(location.search).has("live")) apneLiveLenke();
+  else hentLiveData();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") hentLiveData();
     else clearTimeout(liveTilstand.timer);
@@ -627,6 +641,41 @@ async function prognoseFor(l) {
   if (!prognoseLager.filer.has(treff.id)) prognoseLager.filer.set(treff.id, hentJson(`data/prognoser/${encodeURIComponent(treff.id)}.json`).catch(() => null));
   return prognoseLager.filer.get(treff.id);
 }
+
+// ---------- Filter i tabellene på rennsiden (søk og klasse) ----------
+const sokTekst = (...x) => normNavn(x.filter(Boolean).join(" "));
+
+function tabellFilterHtml(maal, klasser, antall) {
+  return `<div class="tabellfilter" data-filtermaal="${maal}">
+    <input type="search" data-filtersok placeholder="Søk navn eller klubb" aria-label="Søk navn eller klubb" autocomplete="off">
+    ${klasser.length > 1 ? `<select data-filterklasse aria-label="Klasse"><option value="">Alle klasser</option>${klasser.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select>` : ""}
+    <span class="liten-tekst" data-filterantall>${heltall.format(antall)} løpere</span>
+  </div>`;
+}
+
+function filtrerTabell(boks) {
+  const maal = boks.dataset.filtermaal;
+  const tabell = document.querySelector(`table[data-filter="${maal}"]`);
+  if (!tabell) return;
+  const ord = normNavn(boks.querySelector("[data-filtersok]").value).split(" ").filter(Boolean);
+  const klasse = boks.querySelector("[data-filterklasse]")?.value ?? "";
+  let n = 0;
+  for (const tr of tabell.tBodies[0].rows) {
+    const vis = (!klasse || tr.dataset.klasse === klasse) && ord.every((o) => tr.dataset.sok.includes(o));
+    tr.hidden = !vis;
+    // Plass i klassen i første kolonne når en klasse er valgt
+    const celle = tr.cells[0];
+    celle.dataset.orig ??= celle.innerHTML;
+    if (vis) n++;
+    celle.innerHTML = klasse && vis ? `${n}.<span class="liten-tekst pg-plass">${tr.dataset.plass}. totalt</span>` : celle.dataset.orig;
+  }
+  boks.querySelector("[data-filterantall]").textContent = `${heltall.format(n)} ${klasse || ord.length ? `av ${heltall.format(tabell.tBodies[0].rows.length)} ` : ""}løpere`;
+}
+
+$("#detalj-innhold").addEventListener("input", (e) => {
+  const boks = e.target.closest("[data-filtermaal]");
+  if (boks) filtrerTabell(boks);
+});
 
 // Løpsutviklingen: siste live-stilling med mellomtider (data/live/<id>.json), for renn som ble fulgt live
 async function utviklingFor(l) {
@@ -725,7 +774,7 @@ function sammenlignPrognose(prognose, liste) {
   };
 }
 
-function prognoseHtml(prognose, s, kjonn) {
+function prognoseHtml(prognose, s, kjonn, klasseFor = new Map(), klasser = []) {
   const pst = (x) => `${Math.round(x * 100)} %`;
   const vurdering = s.rho >= 0.8 ? "svært god" : s.rho >= 0.6 ? "god" : s.rho >= 0.4 ? "middels" : "svak";
   const lagret = new Date(prognose.lagret);
@@ -744,7 +793,7 @@ function prognoseHtml(prognose, s, kjonn) {
   const fav = s.favoritt.plass ? `ble nr. ${s.favoritt.plass}` : "fullførte ikke";
   const tabell = s.etterForventet
     .slice(0, 300)
-    .map((x) => `<tr class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}"><td class="tall">${x.fRel}.</td><td>${navnCelle(x)}</td><td class="tall">${x.rel}.${x.r[1] !== x.rel ? `<span class="liten-tekst pg-plass">${x.r[1]}. totalt</span>` : ""}</td><td class="tall">${diffTekst(x.diff)}</td></tr>`)
+    .map((x) => `<tr class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}" data-plass="${x.fRel}" data-sok="${esc(sokTekst(x.p[0], x.p[1]))}" data-klasse="${esc(klasseFor.get(normNavn(x.p[0])) ?? "")}"><td class="tall">${x.fRel}.</td><td>${navnCelle(x)}</td><td class="tall">${x.rel}.${x.r[1] !== x.rel ? `<span class="liten-tekst pg-plass">${x.r[1]}. totalt</span>` : ""}</td><td class="tall">${diffTekst(x.diff)}</td></tr>`)
     .join("");
   return `<section class="prognose" aria-label="Ranking mot resultat">
     <h3>🔮 Ranking mot resultat</h3>
@@ -764,7 +813,8 @@ function prognoseHtml(prognose, s, kjonn) {
       <div><h4>${overNed.length ? `Under forventning (${overNed.length})` : "Under forventning"}</h4>${liste(ned)}</div>
     </div>
     <details class="pg-hele"><summary>Hele prognosen mot resultatet</summary>
-      <div class="tabellramme"><table class="tabell pg-tabell">
+      ${tabellFilterHtml("pg", klasser, Math.min(300, s.etterForventet.length))}
+      <div class="tabellramme"><table class="tabell pg-tabell" data-filter="pg">
         <thead><tr><th class="tall">Ventet</th><th>Løper</th><th class="tall">Ble</th><th class="tall">±</th></tr></thead>
         <tbody>${tabell}</tbody>
       </table></div>
@@ -781,11 +831,14 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   const prognose = await prognoseFor(l);
   const sammenligning = prognose?.[kjonn]?.length ? sammenlignPrognose(prognose[kjonn], liste) : null;
   const utvikling = await utviklingFor(l);
+  // Klassene fra live-stillingen (EQ), for filteret
+  const klasseFor = new Map((utvikling?.[kjonn]?.rader ?? []).filter((r) => r[8]).map((r) => [normNavn(r[0]), r[8]]));
+  const klasser = [...new Set(klasseFor.values())].sort((a, b) => a.localeCompare(b, "nb", { numeric: true }));
   $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${esc([`${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""}`, l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
   const plassCelle = (p) => (MEDALJE[p] ? `<span class="medalje" role="img" aria-label="${MEDALJE_NAVN[p]}, ${p}. plass">${MEDALJE[p]}</span>` : `${p}.`);
   const rader = liste
     .slice(0, 1000)
-    .map(([nr, p, r]) => `<tr class="klikk" data-nr="${nr}" data-kjonn="${kjonn}">
+    .map(([nr, p, r]) => `<tr class="klikk" data-nr="${nr}" data-kjonn="${kjonn}" data-plass="${r[1]}" data-sok="${esc(sokTekst(p[0], p[1]))}" data-klasse="${esc(klasseFor.get(normNavn(p[0])) ?? "")}">
         <td class="tall ${plassKlasse(r[1])}">${plassCelle(r[1])}</td>
         <td><div class="navn"><span class="nt">${folgerMerke(kjonn, p)}${esc(p[0])}</span>${laglogo(rankingLag(kjonn, nr))}</div><div class="liten-tekst nt">${esc([p[1], p[2]].filter(Boolean).join(" · "))}</div></td>
         <td class="tall">${tid(r[2])}<span class="kun-smal poeng-smal">${tallFormat.format(r[3])} p</span></td>
@@ -838,11 +891,11 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     </div>
     ${pallHtml}
     ${tallHtml}
-    ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn) : ""}
+    ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn, klasseFor, klasser) : ""}
     ${utvikling ? utviklingHtml(utvikling, kjonn, liste) : ""}
     ${merHtml}
     <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
-    ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3><div class="tabellramme"><table class="tabell resultattabell">
+    ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3>${tabellFilterHtml("res", klasser, liste.length)}<div class="tabellramme"><table class="tabell resultattabell" data-filter="res">
       <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}
