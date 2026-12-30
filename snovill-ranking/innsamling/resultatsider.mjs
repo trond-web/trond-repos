@@ -351,11 +351,14 @@ tr:last-child td { border-bottom: 0; }
 }
 
 // rankinger: Map sesong -> ranking. opptatt: adresser som allerede brukes av delingssider for kommende renn.
+// Delingssider per løper gjelder fra Romjulsrennet 2026 og alle renn etter det (også når de er eldre enn `dager`)
+export const LOPERSIDER_FRA = "2026-12-30";
+
 export async function lagResultatsider(rankinger, { mappe, dataMappe, prognoseMappe, baseUrl, iDag, dager = 60, opptatt = new Set() }) {
   const Resvg = lastResvg();
   const skrifter = skriftfiler();
   const logo = await readFile(path.join(HER, "..", "icon.svg"), "utf8");
-  const fra = new Date(Date.parse(iDag) - dager * 864e5).toISOString().slice(0, 10);
+  const fra = [new Date(Date.parse(iDag) - dager * 864e5).toISOString().slice(0, 10), LOPERSIDER_FRA].sort()[0];
   const sett = new Set(), kart = {};
   for (const [, r] of rankinger) {
     for (const [i, l] of r.lop.entries()) {
@@ -388,7 +391,7 @@ export async function lagResultatsider(rankinger, { mappe, dataMappe, prognoseMa
       const bildeUrl = harBilde ? `${url}bilde.png?v=${encodeURIComponent(versjon)}` : `${baseUrl}icon-180.png`;
       await writeFile(path.join(dir, "index.html"), side(l, res, s, { url, bildeUrl, hovedUrl: baseUrl, harBilde }));
       // Løperdata til delingssidene per løper
-      try {
+      if (l.dato >= LOPERSIDER_FRA) try {
         const liveFil = path.join(path.dirname(prognoseMappe), "live", `${l.id}.json`);
         const live = existsSync(liveFil) ? await readFile(liveFil, "utf8").then(JSON.parse).catch(() => null) : null;
         const data = loperdata(r, i, prognose, live);

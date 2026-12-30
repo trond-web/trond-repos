@@ -7,7 +7,7 @@ const ENDRINGSLOGG = [
     dato: "2026-12-30",
     tittel: "Del en løpers renn",
     endringer: [
-      "Del-knapp i rennboksen på løperkortet: hver løper i hvert renn de siste 60 dagene har en egen delingsside med forhåndsbilde for Facebook, Messenger, X, LinkedIn og Slack",
+      "Del-knapp i rennboksen på løperkortet: hver løper i Romjulsrennet og alle renn etter det har en egen delingsside med forhåndsbilde for Facebook, Messenger, X, LinkedIn og Slack",
       "Bildet viser navn, klubb og klasse, plass og tid, rangering før start, plass i rankingen før og etter rennet og plassene underveis",
     ],
   },

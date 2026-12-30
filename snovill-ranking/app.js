@@ -313,7 +313,7 @@ async function lopKontekstHtml(nr, p, i) {
 
   resultatsider ??= hentJson("data/resultatsider.json").catch(() => ({ sider: {} }));
   const adresse = (await resultatsider).sider?.[l.id];
-  const delKnapp = adresse ? `<button class="live-del" data-delloper="${esc(adresse)}" data-navn="${esc(p[0])}" data-lopnavn="${esc(l.navn)}" data-kj="${kj}" aria-label="Del ${esc(p[0])} i ${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del</button>` : "";
+  const delKnapp = adresse && l.dato >= "2026-12-30" ? `<button class="live-del" data-delloper="${esc(adresse)}" data-navn="${esc(p[0])}" data-lopnavn="${esc(l.navn)}" data-kj="${kj}" aria-label="Del ${esc(p[0])} i ${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del</button>` : "";
   return `<section class="lopkontekst">
     <div class="lk-topp"><div><span class="liten-tekst">${esc(dato(l.dato))}${l.km ? ` · ${l.km} km` : ""}</span><h3>${esc(l.navn)}</h3></div>${delKnapp}</div>
     <div class="nokkeltall lk-tall">
