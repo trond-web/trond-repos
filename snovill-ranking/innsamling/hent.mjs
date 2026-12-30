@@ -632,4 +632,23 @@ try {
   logg(`ADVARSEL: prognosene ble ikke publisert: ${feil.message}`);
 }
 
+// Løypespor (GPX gjort om med innsamling/verktoy/gpx-spor.mjs) til kartet, høydeprofilen og avspillingen
+// på rennsiden: innsamling/spor/<løps-id>.json -> data/spor/<løps-id>.json, med oversikt i data/spor.json
+try {
+  const sporMappe = path.join(HER, "spor");
+  const sporOversikt = {};
+  if (existsSync(sporMappe)) {
+    for (const f of (await readdir(sporMappe)).filter((f) => f.endsWith(".json"))) {
+      const s = await lesJson(path.join(sporMappe, f));
+      if (!s?.id || !s.punkter?.length) continue;
+      await skrivJson(path.join(UT, "spor", f), s);
+      sporOversikt[s.id] = { km: s.km, stigning: s.stigning, fall: s.fall, hoyest: s.hoyest, lavest: s.lavest };
+    }
+  }
+  await skrivJson(path.join(UT, "spor.json"), { oppdatert: new Date().toISOString(), spor: sporOversikt });
+  logg(`Løypespor: ${Object.keys(sporOversikt).length}`);
+} catch (feil) {
+  logg(`ADVARSEL: løypesporene ble ikke publisert: ${feil.message}`);
+}
+
 await skrivJson(path.join(UT, "sesonger.json"), { oppdatert: new Date().toISOString(), sesonger: oversikt.filter((o) => o.lop > 0) });

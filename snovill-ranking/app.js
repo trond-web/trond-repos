@@ -1185,6 +1185,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     ${tallHtml}
     ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn, klasseFor, klasser) : ""}
     ${utvikling ? utviklingHtml(utvikling, kjonn, liste) : ""}
+    <div id="loype-boks" data-lop="${esc(l.id)}"></div>
     ${merHtml}
     <div class="lenker">${delside ? `<button class="live-del" data-delresultat="${esc(delside)}" data-navn="${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del resultatene</button>` : ""}${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3>${tabellFilterHtml("res", klasser, liste.length)}<div class="tabellramme"><table class="tabell resultattabell" data-filter="res">
@@ -1193,6 +1194,327 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}
     <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Rank er plassering i sesongrankingen. Trykk på en løper for å se alle løpene.</p>`;
   apneDetalj();
+  // Løypa (kart, høydeprofil, avspilling) når rennet har løypespor
+  sporFor(l).then((spor) => {
+    const boks = $("#loype-boks");
+    if (!spor || !boks || boks.dataset.lop !== l.id) return;
+    boks.innerHTML = loypeHtml(spor, utvikling, kjonn);
+    startLoype(boks, spor, utvikling, kjonn);
+  });
+}
+
+// ---------- Løypa: kart, høydeprofil, avspilling av rennet og etappene ----------
+// data/spor.json sier hvilke renn som har løypespor (GPX gjort om med innsamling/verktoy/gpx-spor.mjs);
+// data/spor/<id>.json: punkter [lat, lon, høyde, km]. Avspillingen flytter løperne langs løypa ut fra
+// mellomtidene i live-stillingen (lineært mellom stasjonene), så den viser omtrent hvor de var.
+const sporLager = { oversikt: null, filer: new Map() };
+async function sporFor(l) {
+  sporLager.oversikt ??= hentJson("data/spor.json").catch(() => ({ spor: {} }));
+  if (!(await sporLager.oversikt).spor?.[l.id]) return null;
+  if (!sporLager.filer.has(l.id)) sporLager.filer.set(l.id, hentJson(`data/spor/${encodeURIComponent(l.id)}.json`).catch(() => null));
+  return sporLager.filer.get(l.id);
+}
+const km1 = (km) => (Math.round(km * 10) / 10).toLocaleString("nb-NO");
+const LOYPE_FARGER = ["#f2c14e", "#c2ccd6", "#e09461", "#6aa5ff", "#74d39b", "#c3a6ff", "#ff8a8f", "#5fd3d3", "#f59ad4", "#b8d36a"];
+
+function sporPunkt(spor, km) {
+  const p = spor.punkter;
+  if (km <= p[0][3]) return p[0];
+  if (km >= p.at(-1)[3]) return p.at(-1);
+  let lo = 0, hi = p.length - 1;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (p[m][3] <= km) lo = m;
+    else hi = m;
+  }
+  const a = p[lo], b = p[hi], f = (km - a[3]) / (b[3] - a[3] || 1);
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, km];
+}
+
+// Kilometer ved tiden t (ms etter start), og tiden ved en kilometer, ut fra knutepunktene [[km, ms]]
+function kmVed(knuter, t) {
+  if (t <= 0) return 0;
+  for (let i = 1; i < knuter.length; i++) {
+    const [k0, t0] = knuter[i - 1], [k1, t1] = knuter[i];
+    if (t <= t1) return k0 + ((k1 - k0) * (t - t0)) / (t1 - t0 || 1);
+  }
+  return knuter.at(-1)[0];
+}
+function tidVed(knuter, km) {
+  for (let i = 1; i < knuter.length; i++) {
+    const [k0, t0] = knuter[i - 1], [k1, t1] = knuter[i];
+    if (km <= k1) return t0 + ((t1 - t0) * (km - k0)) / (k1 - k0 || 1);
+  }
+  return knuter.at(-1)[1];
+}
+const knuterFor = (r) => [[0, 0], ...r[9].map((m) => [m[0], m[2]])];
+// Avstand: «0:03», «1:12», «1:02:05»
+const loypeBak = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sek = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sek}` : `${m}:${sek}`;
+};
+const loypeKlokke = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+function stigningMellom(spor, fra, til) {
+  let opp = 0, ned = 0, forrige = sporPunkt(spor, fra)[2];
+  for (const p of spor.punkter) {
+    if (p[3] <= fra || p[3] >= til) continue;
+    const d = p[2] - forrige;
+    if (d > 0) opp += d;
+    else ned -= d;
+    forrige = p[2];
+  }
+  const d = sporPunkt(spor, til)[2] - forrige;
+  if (d > 0) opp += d;
+  else ned -= d;
+  return { opp: Math.round(opp), ned: Math.round(ned) };
+}
+
+function loypeHtml(spor, live, kjonn) {
+  const p = spor.punkter;
+  // Kartet: enkel projeksjon (lengdegrad skalert med cos(breddegrad)), nord opp
+  const lat0 = ((Math.min(...p.map((x) => x[0])) + Math.max(...p.map((x) => x[0]))) / 2) * (Math.PI / 180);
+  const xs = p.map((x) => x[1] * Math.cos(lat0)), ys = p.map((x) => -x[0]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pad = 18;
+  const s = Math.min((600 - 2 * pad) / (maxX - minX || 1), (420 - 2 * pad) / (maxY - minY || 1));
+  const KW = Math.round((maxX - minX) * s + 2 * pad), KH = Math.round((maxY - minY) * s + 2 * pad);
+  const xy = (q) => [pad + (q[1] * Math.cos(lat0) - minX) * s, pad + (-q[0] - minY) * s];
+  // Fargen på løypa etter stigningen over ±100 m
+  const klasse = (i) => {
+    let a = i, b = i;
+    while (a > 0 && p[i][3] - p[a][3] < 0.1) a--;
+    while (b < p.length - 1 && p[b][3] - p[i][3] < 0.1) b++;
+    const g = ((p[b][2] - p[a][2]) / ((p[b][3] - p[a][3]) * 1000 || 1)) * 100;
+    return g > 6 ? "bratt" : g > 2.5 ? "opp" : g < -2.5 ? "ned" : "flat";
+  };
+  const biter = [];
+  let bit = null;
+  for (let i = 1; i < p.length; i++) {
+    const k = klasse(i);
+    if (!bit || bit.k !== k) {
+      bit = { k, pkt: [xy(p[i - 1])] };
+      biter.push(bit);
+    }
+    bit.pkt.push(xy(p[i]));
+  }
+  const linje = (pkt) => pkt.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  const stasjoner = (live?.stasjoner ?? []).filter(([, km]) => km > 0);
+  const kmMerker = [];
+  for (let k = 5; k < spor.km - 1; k += 5) kmMerker.push(k);
+  const [sx, sy] = xy(p[0]), [mx, my] = xy(p.at(-1));
+  const runde = Math.hypot(sx - mx, sy - my) < 12;
+  const kart = `<svg class="loype-kart" viewBox="0 0 ${KW} ${KH}" role="img" aria-label="Kart over løypa">
+    <path class="lk-skygge" d="${linje(p.map(xy))}"/>
+    ${biter.map((b) => `<path class="lk-${b.k}" d="${linje(b.pkt)}"/>`).join("")}
+    ${kmMerker.map((k) => { const [x, y] = xy(sporPunkt(spor, k)); return `<g class="lk-km"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/><text x="${(x + 6).toFixed(1)}" y="${(y - 5).toFixed(1)}">${k}</text></g>`; }).join("")}
+    ${stasjoner.filter(([, km]) => km < spor.km - 0.05).map(([navn, km]) => { const [x, y] = xy(sporPunkt(spor, km)); return `<g class="lk-stasjon"><rect x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" rx="2"/><text x="${(x + 8).toFixed(1)}" y="${(y + 14).toFixed(1)}">${esc(navn)} ${km1(km)} km</text></g>`; }).join("")}
+    <g class="lk-start"><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="7"/><text x="${sx.toFixed(1)}" y="${(sy + 3.5).toFixed(1)}">${runde ? "S/M" : "S"}</text></g>
+    ${runde ? "" : `<g class="lk-mal"><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7"/><text x="${mx.toFixed(1)}" y="${(my + 3.5).toFixed(1)}">M</text></g>`}
+    <g class="lk-lopere"></g>
+    <circle class="lk-peker" r="6" cx="-20" cy="-20"/>
+  </svg>`;
+  // Høydeprofilen
+  const PW = 600, PH = 150, ML = 40, MR = 8, MT = 10, MB = 22;
+  const hMin = Math.floor(spor.lavest / 20) * 20, hMax = Math.ceil(spor.hoyest / 20) * 20;
+  const px = (km) => ML + (km / spor.km) * (PW - ML - MR);
+  const py = (h) => MT + (1 - (h - hMin) / (hMax - hMin || 1)) * (PH - MT - MB);
+  const profilLinje = p.map((q, i) => `${i ? "L" : "M"}${px(q[3]).toFixed(1)},${py(q[2]).toFixed(1)}`).join("");
+  const profil = `<svg class="loype-profil" viewBox="0 0 ${PW} ${PH}" role="img" aria-label="Høydeprofil">
+    <path class="lp-flate" d="${profilLinje}L${px(spor.km).toFixed(1)},${py(hMin)}L${px(0)},${py(hMin)}Z"/>
+    <path class="lp-linje" d="${profilLinje}"/>
+    <text x="${ML - 4}" y="${py(hMax) + 4}" text-anchor="end">${hMax}</text>
+    <text x="${ML - 4}" y="${py(hMin) + 4}" text-anchor="end">${hMin}</text>
+    ${[0, ...kmMerker, spor.km].map((k) => `<text x="${px(k).toFixed(1)}" y="${PH - 6}" text-anchor="middle">${km1(k)}</text>`).join("")}
+    ${stasjoner.filter(([, km]) => km < spor.km - 0.05).map(([navn, km]) => `<line class="lp-stasjon" x1="${px(km).toFixed(1)}" x2="${px(km).toFixed(1)}" y1="${MT}" y2="${PH - MB}"/><text class="lp-stasjon-tekst" x="${(px(km) - 3).toFixed(1)}" y="${MT + 10}" text-anchor="end">${esc(navn)}</text>`).join("")}
+    <g class="lp-lopere"></g>
+    <line class="lp-peker" x1="-10" x2="-10" y1="${MT}" y2="${PH - MB}"/>
+    <rect class="lp-flate-trykk" x="${ML}" y="0" width="${PW - ML - MR}" height="${PH}" fill="transparent"/>
+  </svg>`;
+  // Etappene: høydemeter og de raskeste (alle i mål med alle mellomtidene)
+  const rader = (live?.[kjonn]?.rader ?? []).filter((r) => r[7] && r[9]?.length);
+  const punkter = [0, ...stasjoner.map(([, km]) => km)];
+  const etapper = [];
+  for (let e = 1; e < punkter.length; e++) {
+    const fra = punkter[e - 1], til = punkter[e];
+    const tider = rader
+      .map((r) => {
+        const kn = knuterFor(r);
+        const a = kn.find((k) => Math.abs(k[0] - fra) < 0.01), b = kn.find((k) => Math.abs(k[0] - til) < 0.01);
+        return a && b ? { r, t: b[1] - a[1] } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.t - b.t);
+    if (!tider.length) continue;
+    const navnFra = e === 1 ? "Start" : stasjoner[e - 2][0], navnTil = stasjoner[e - 1][0];
+    etapper.push({ fra, til, navnFra, navnTil, ...stigningMellom(spor, fra, til), raskest: tider.slice(0, 3) });
+  }
+  const etappeHtml = etapper.length
+    ? `<h4>Etappene</h4><div class="tabellramme"><table class="tabell etappe-tabell">
+      <thead><tr><th>Etappe</th><th class="tall">Høydemeter</th><th>Raskest</th></tr></thead>
+      <tbody>${etapper
+        .map(
+          (e) => `<tr><td><b>${esc(e.navnFra)} → ${esc(e.navnTil)}</b><div class="liten-tekst">${km1(e.fra)}–${km1(e.til)} km · ${km1(e.til - e.fra)} km</div></td>
+          <td class="tall">+${e.opp}<div class="liten-tekst">−${e.ned}</div></td>
+          <td>${e.raskest.map((x, n) => `<div class="etappe-lop"><span>${n + 1}. ${esc(x.r[0])}</span><span class="tall">${loypeBak(x.t)}</span></div>`).join("")}</td></tr>`,
+        )
+        .join("")}</tbody></table></div>`
+    : "";
+  // Avspillingen: topp 10 og valgfri løper
+  const iMal = rader.slice().sort((a, b) => a[5] - b[5]);
+  const avspilling = iMal.length
+    ? `<div class="avspilling">
+      <div class="av-kontroller">
+        <button class="av-spill" data-avspill aria-label="Spill av rennet">▶</button>
+        <input type="range" class="av-tid" min="0" max="1000" value="0" aria-label="Tid i rennet">
+        <span class="av-klokke tall">0:00:00</span>
+      </div>
+      <label class="av-folg">Følg også <select data-avfolg><option value="">velg løper …</option>${iMal.map((r, n) => `<option value="${n}">${n + 1}. ${esc(r[0])}</option>`).join("")}</select></label>
+      <ol class="av-stilling"></ol>
+      <p class="hint">Posisjonene er regnet ut fra mellomtidene (jevn fart mellom stasjonene), så de viser omtrent hvor løperne var.</p>
+    </div>`
+    : "";
+  return `<section class="loype" aria-label="Løypa">
+    <h3><span aria-hidden="true">🗺️</span> Løypa</h3>
+    <p class="loype-fakta">${km1(spor.km)} km · <b>+${spor.stigning} m</b> / −${spor.fall} m · ${spor.lavest}–${spor.hoyest} moh.<span class="loype-lesing"></span></p>
+    <div class="loype-grid"><div>${kart}<div class="lk-forklaring"><span class="lkf flat"></span>flatt <span class="lkf opp"></span>stigning <span class="lkf bratt"></span>bratt <span class="lkf ned"></span>utfor</div></div>
+    <div>${profil}${avspilling}</div></div>
+    ${etappeHtml}
+  </section>`;
+}
+
+function startLoype(boks, spor, live, kjonn) {
+  const p = spor.punkter;
+  const kart = boks.querySelector(".loype-kart"), profil = boks.querySelector(".loype-profil");
+  if (!kart || !profil) return;
+  // Samme projeksjon som i loypeHtml
+  const lat0 = ((Math.min(...p.map((x) => x[0])) + Math.max(...p.map((x) => x[0]))) / 2) * (Math.PI / 180);
+  const xs = p.map((x) => x[1] * Math.cos(lat0)), ys = p.map((x) => -x[0]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const pad = 18, s = Math.min((600 - 2 * pad) / (maxX - minX || 1), (420 - 2 * pad) / (maxY - minY || 1));
+  const xy = (q) => [pad + (q[1] * Math.cos(lat0) - minX) * s, pad + (-q[0] - minY) * s];
+  const PW = 600, PH = 150, ML = 40, MR = 8, MT = 10, MB = 22;
+  const hMin = Math.floor(spor.lavest / 20) * 20, hMax = Math.ceil(spor.hoyest / 20) * 20;
+  const px = (km) => ML + (km / spor.km) * (PW - ML - MR);
+  const py = (h) => MT + (1 - (h - hMin) / (hMax - hMin || 1)) * (PH - MT - MB);
+  const lesing = boks.querySelector(".loype-lesing");
+  const peker = kart.querySelector(".lk-peker"), pekerP = profil.querySelector(".lp-peker");
+  const visKm = (km) => {
+    const q = sporPunkt(spor, km);
+    const [x, y] = xy(q);
+    peker.setAttribute("cx", x.toFixed(1));
+    peker.setAttribute("cy", y.toFixed(1));
+    pekerP.setAttribute("x1", px(km).toFixed(1));
+    pekerP.setAttribute("x2", px(km).toFixed(1));
+    lesing.textContent = ` · ${km1(km)} km: ${Math.round(q[2])} moh.`;
+  };
+  const svgPunkt = (svg, e) => {
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  };
+  profil.addEventListener("pointermove", (e) => {
+    const { x } = svgPunkt(profil, e);
+    visKm(Math.min(spor.km, Math.max(0, ((x - ML) / (PW - ML - MR)) * spor.km)));
+  });
+  kart.addEventListener("pointermove", (e) => {
+    const { x, y } = svgPunkt(kart, e);
+    let best = 0, bestD = Infinity;
+    p.forEach((q, i) => {
+      const [qx, qy] = xy(q);
+      const d = (qx - x) ** 2 + (qy - y) ** 2;
+      if (d < bestD) (bestD = d), (best = i);
+    });
+    if (bestD < 900) visKm(p[best][3]);
+  });
+
+  // Avspilling
+  const rader = (live?.[kjonn]?.rader ?? []).filter((r) => r[7] && r[9]?.length).sort((a, b) => a[5] - b[5]);
+  const spill = boks.querySelector("[data-avspill]");
+  if (!spill || !rader.length) return;
+  const glider = boks.querySelector(".av-tid"), klokkeEl = boks.querySelector(".av-klokke"), stilling = boks.querySelector(".av-stilling");
+  const valg = boks.querySelector("[data-avfolg]");
+  const gK = kart.querySelector(".lk-lopere"), gP = profil.querySelector(".lp-lopere");
+  let viste = [];
+  const velg = () => {
+    viste = rader.slice(0, 10).map((r, n) => ({ r, n, kn: knuterFor(r), farge: LOYPE_FARGER[n] }));
+    const ekstra = valg.value === "" ? null : Number(valg.value);
+    if (ekstra != null && ekstra >= 10) viste.push({ r: rader[ekstra], n: ekstra, kn: knuterFor(rader[ekstra]), farge: "#ffffff", folg: true });
+    if (ekstra != null && ekstra < 10) viste[ekstra].folg = true;
+    gK.innerHTML = viste.map((v) => `<g class="lk-loper${v.folg ? " folg" : ""}"><circle r="${v.folg ? 7 : 5.5}" fill="${v.farge}"/><text y="3.5">${v.n + 1}</text></g>`).join("");
+    gP.innerHTML = viste.map((v) => `<circle class="lp-loper${v.folg ? " folg" : ""}" r="${v.folg ? 5 : 4}" fill="${v.farge}"/>`).join("");
+  };
+  velg();
+  const slutt = () => Math.max(...viste.map((v) => v.kn.at(-1)[1]));
+  let t = 0, kjorer = false, sist = 0;
+  const VARIGHET = 30_000; // hele rennet på 30 sekunder
+  const tegn = () => {
+    const posisjoner = viste.map((v) => ({ ...v, km: kmVed(v.kn, t) }));
+    const kE = [...gK.children], pE = [...gP.children];
+    posisjoner.forEach((v, i) => {
+      const q = sporPunkt(spor, v.km);
+      const [x, y] = xy(q);
+      kE[i].setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+      pE[i].setAttribute("cx", px(v.km).toFixed(1));
+      pE[i].setAttribute("cy", py(q[2]).toFixed(1));
+    });
+    // Lederen tegnes øverst (sist i SVG-en)
+    const rekke = [...posisjoner].sort((a, b) => b.km - a.km || a.r[5] - b.r[5]);
+    for (const v of [...rekke].reverse()) {
+      const i = posisjoner.indexOf(v);
+      gK.appendChild(kE[i]);
+      gP.appendChild(pE[i]);
+    }
+    const leder = rekke[0];
+    stilling.innerHTML = rekke
+      .map((v, i) => {
+        const iMal = v.km >= spor.km - 0.001;
+        const bak = i && !iMal ? t - tidVed(leder.kn, v.km) : iMal ? v.kn.at(-1)[1] - leder.kn.at(-1)[1] : 0;
+        return `<li class="${v.folg ? "folg" : ""}"><span class="av-prikk" style="background:${v.farge}"></span><span class="av-navn">${esc(v.r[0])}</span><span class="tall">${iMal ? `${i ? `+${loypeBak(bak)}` : loypeKlokke(v.kn.at(-1)[1])} 🏁` : `${km1(v.km)} km${i && bak > 500 ? ` · +${loypeBak(bak)}` : ""}`}</span></li>`;
+      })
+      .join("");
+    klokkeEl.textContent = loypeKlokke(t);
+    glider.value = String(Math.round((t / slutt()) * 1000));
+  };
+  const steg = (naa) => {
+    if (!kjorer || !boks.isConnected) return;
+    const dt = naa - sist;
+    sist = naa;
+    t = Math.min(slutt(), t + (dt * slutt()) / VARIGHET);
+    tegn();
+    if (t >= slutt()) {
+      kjorer = false;
+      spill.textContent = "↺";
+      return;
+    }
+    requestAnimationFrame(steg);
+  };
+  spill.addEventListener("click", () => {
+    if (kjorer) {
+      kjorer = false;
+      spill.textContent = "▶";
+      return;
+    }
+    if (t >= slutt()) t = 0;
+    kjorer = true;
+    spill.textContent = "⏸";
+    sist = performance.now();
+    requestAnimationFrame(steg);
+  });
+  glider.addEventListener("input", () => {
+    t = (Number(glider.value) / 1000) * slutt();
+    tegn();
+  });
+  valg.addEventListener("change", () => {
+    velg();
+    tegn();
+  });
+  tegn();
 }
 
 // ---------- Regler ----------
