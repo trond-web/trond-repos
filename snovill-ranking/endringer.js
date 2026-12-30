@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.14.0",
+    dato: "2026-12-30",
+    tittel: "Sesongen 2024/25",
+    endringer: ["Sesongen 2024/25 er med i rankingen: 167 renn, med 39 265 menn og 12 378 kvinner rangert. Velg 2024/25 i sesongvelgeren øverst"],
+  },
+  {
     versjon: "3.13.2",
     dato: "2026-12-30",
     tittel: "Formtrend med prognosen",
