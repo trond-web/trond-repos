@@ -1,6 +1,6 @@
 {
   "name": "bjerke-speaker",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Bjerke IL Speakertjeneste: speakerstøtte og live standplass for skiskyting, med data fra EQ Timing",
   "type": "module",
