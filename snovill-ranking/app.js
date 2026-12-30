@@ -668,12 +668,20 @@ function visLive() {
   }
 }
 
+// Navn med store bokstaver fra EQ (også i lagrede live-stillinger) får vanlig skrivemåte
+const penNavn = (navn) => String(navn ?? "").replace(/\p{Lu}{2,}(?:['’]\p{Lu}+)?/gu, (ord) => ord.charAt(0) + ord.slice(1).toLowerCase());
+function penereLive(renn) {
+  for (const kj of ["M", "K"]) for (const r of renn?.[kj]?.rader ?? []) r[0] = penNavn(r[0]);
+  return renn;
+}
+
 async function hentLiveData() {
   clearTimeout(liveTilstand.timer);
   try {
     const svar = await fetch(LIVE_URL, { cache: "no-store" });
     if (svar.ok) {
       liveTilstand.data = await svar.json();
+      for (const renn of liveTilstand.data.renn ?? []) penereLive(renn);
       visLive();
     }
   } catch {}
@@ -810,7 +818,7 @@ async function utviklingFor(l) {
   const treff = (await prognoseLager.oversikt).prognoser.find((p) => p.id === l.id && p.utvikling);
   if (!treff) return null;
   const nokkel = `live-${treff.id}`;
-  if (!prognoseLager.filer.has(nokkel)) prognoseLager.filer.set(nokkel, hentJson(`data/live/${encodeURIComponent(treff.id)}.json`).catch(() => null));
+  if (!prognoseLager.filer.has(nokkel)) prognoseLager.filer.set(nokkel, hentJson(`data/live/${encodeURIComponent(treff.id)}.json`).then(penereLive).catch(() => null));
   return prognoseLager.filer.get(nokkel);
 }
 

@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.10.1",
+    dato: "2026-12-30",
+    tittel: "Navn uten store bokstaver",
+    endringer: ["Navn som EQ Timing skriver med store bokstaver (f.eks. «Runar Skaug MATHISEN»), vises nå som «Runar Skaug Mathisen» i live-stillingen og løpsutviklingen"],
+  },
+  {
     versjon: "3.10.0",
     dato: "2026-12-30",
     tittel: "Rennet på løperkortet",
