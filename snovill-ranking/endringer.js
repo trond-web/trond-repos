@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.8.0",
+    dato: "2026-12-30",
+    tittel: "Filter på rennsiden",
+    endringer: [
+      "Resultatene og «Hele prognosen» på rennsiden kan filtreres på navn eller klubb",
+      "For renn som ble fulgt live, kan de også filtreres på klasse, med plass i klassen og plass totalt",
+      "En delt live-lenke åpner rennsiden med resultatene når rennet er ferdig",
+    ],
+  },
+  {
     versjon: "3.7.0",
     dato: "2026-12-30",
     tittel: "Eksakte treff og overraskelser",

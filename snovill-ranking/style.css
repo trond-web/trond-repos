@@ -656,3 +656,8 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .utv-alle { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .utv-alle li { display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; padding: 6px 4px; border-bottom: 1px solid var(--linje); }
 .utvikling h4 { margin: 12px 0 6px; }
+
+/* Filter i tabellene på rennsiden */
+.tabellfilter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.tabellfilter input { flex: 1 1 180px; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: inherit; }
+.tabellfilter select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate2); color: inherit; }
