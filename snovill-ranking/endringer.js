@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.16.0",
+    dato: "2026-12-30",
+    tittel: "Løypa på rennsiden",
+    endringer: [
+      "Rennsiden viser løypa når vi har GPX-spor: kart farget etter stigning, høydeprofil med stasjonene, og høydemeter. Først ute er Romjulsrennet",
+      "Spill av rennet: topp 10 og en valgfri løper beveger seg langs løypa ut fra mellomtidene, med stillingen og avstanden underveis",
+      "Etappene: høydemeter og de tre raskeste mellom hver stasjon",
+    ],
+  },
+  {
     versjon: "3.15.0",
     dato: "2026-12-30",
     tittel: "Eldre resultater og lengre formkurve",

@@ -685,3 +685,51 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .eldre-tabell td { color: var(--dempet); }
 .eldre-tabell td:nth-child(2) > div:first-child { color: var(--tekst); }
 .eldre-vekt { display: block; font-weight: 400; }
+/* Løypa: kart, høydeprofil, avspilling og etapper */
+.loype { margin: 18px 0; padding: 14px; background: var(--flate); border: 1px solid var(--linje); border-radius: 14px; }
+.loype h3 { margin: 0 0 4px; font-size: 16px; }
+.loype h4 { margin: 14px 0 6px; }
+.loype-fakta { margin: 0 0 10px; font-size: 14px; color: var(--dempet); }
+.loype-fakta b { color: var(--tekst); }
+.loype-lesing { color: var(--aksent); font-variant-numeric: tabular-nums; }
+.loype-grid { display: grid; gap: 12px; }
+@media (min-width: 900px) { .loype-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+.loype svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.loype-kart { background: color-mix(in srgb, var(--tekst) 4%, transparent); border-radius: 10px; }
+.loype-kart path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 4; }
+.loype-kart .lk-skygge { stroke: var(--bg); stroke-width: 8; }
+.lk-flat { stroke: var(--aksent); } .lk-opp { stroke: #e3a21a; } .lk-bratt { stroke: #d9483b; } .lk-ned { stroke: #3fae74; }
+.lk-km circle { fill: var(--flate); stroke: var(--dempet); stroke-width: 1.5; }
+.lk-km text, .lk-stasjon text { font-size: 11px; fill: var(--dempet); paint-order: stroke; stroke: var(--flate); stroke-width: 3px; }
+.lk-stasjon rect { fill: var(--tekst); }
+.lk-start circle, .lk-mal circle { fill: var(--tekst); }
+.lk-start text, .lk-mal text { font-size: 7px; font-weight: 700; fill: var(--flate); text-anchor: middle; }
+.lk-peker { fill: none; stroke: var(--tekst); stroke-width: 2.5; }
+.lk-loper circle { stroke: #0e1a24; stroke-width: 1.5; }
+.lk-loper text { font-size: 7.5px; font-weight: 700; fill: #0e1a24; text-anchor: middle; pointer-events: none; }
+.lk-loper.folg circle { stroke: var(--aksent); stroke-width: 3; }
+.loype-profil text { font-size: 10px; fill: var(--dempet); }
+.lp-flate { fill: color-mix(in srgb, var(--aksent) 18%, transparent); }
+.lp-linje { fill: none; stroke: var(--aksent); stroke-width: 2; }
+.lp-stasjon { stroke: var(--dempet); stroke-dasharray: 3 3; }
+.lp-stasjon-tekst { font-size: 9px; }
+.lp-peker { stroke: var(--tekst); stroke-width: 1; }
+.lp-loper { stroke: #0e1a24; stroke-width: 1; }
+.lp-loper.folg { stroke: var(--aksent); stroke-width: 2.5; }
+.lk-forklaring { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--dempet); }
+.lkf { display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 2px; }
+.lkf.flat { background: var(--aksent); } .lkf.opp { background: #e3a21a; } .lkf.bratt { background: #d9483b; } .lkf.ned { background: #3fae74; }
+.avspilling { margin-top: 10px; }
+.av-kontroller { display: flex; align-items: center; gap: 10px; }
+.av-spill { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--aksent); color: #fff; font-size: 18px; cursor: pointer; }
+.av-tid { flex: 1; accent-color: var(--aksent); }
+.av-klokke { font-weight: 700; min-width: 64px; text-align: right; }
+.av-folg { display: flex; align-items: center; gap: 6px; margin: 8px 0; font-size: 13px; color: var(--dempet); }
+.av-folg select { flex: 1; min-width: 0; font: inherit; padding: 6px; border-radius: 8px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); }
+.av-stilling { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.av-stilling li { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--linje); }
+.av-stilling li.folg { font-weight: 700; }
+.av-prikk { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
+.av-navn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etappe-lop { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.etappe-lop span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
