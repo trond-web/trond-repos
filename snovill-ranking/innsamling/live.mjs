@@ -63,13 +63,55 @@ async function hentJson(url) {
   return svar.json();
 }
 
-// Live-stilling for ett renn (begge kjønn)
+// Offentlige målestasjoner (mellomtider og mål) for etappen, fra arrangementet hos EQ. Uten parameter viser
+// resultatlisten bare målpasseringer; med station=<UID> vises passeringene ved den stasjonen.
+const stasjonsLager = new Map();
+export function finnStasjoner(event, etappeId) {
+  const funnet = new Map();
+  const gaa = (o) => {
+    if (Array.isArray(o)) return o.forEach(gaa);
+    if (!o || typeof o !== "object") return;
+    if ("Km" in o && "Er_offentlig" in o && o.UID && String(o.EtappeUID) === String(etappeId) && o.Er_offentlig && !o.Er_start && Number(o.Km) > 0) funnet.set(o.UID, { uid: o.UID, navn: o.Navn, km: Number(o.Km) });
+    for (const v of Object.values(o)) gaa(v);
+  };
+  gaa(event);
+  return [...funnet.values()].sort((a, b) => a.km - b.km);
+}
+
+async function stasjoner(eqId, etappeId) {
+  const nokkel = `${eqId}-${etappeId}`;
+  const lagret = stasjonsLager.get(nokkel);
+  if (lagret && Date.now() - lagret.tid < 30 * 60_000) return lagret.liste;
+  let liste = [];
+  try {
+    liste = finnStasjoner(await hentJson(`${API}/Event/${eqId}`), etappeId);
+  } catch {}
+  stasjonsLager.set(nokkel, { tid: Date.now(), liste });
+  return liste;
+}
+
+// Live-stilling for ett renn (begge kjønn). Hver løper telles ved stasjonen lengst ut i løypa hen har passert.
 export async function hentLive(l, { tilTid = null } = {}) {
   const [, eqId, etappeId] = l.id.split("-");
   const ut = { id: l.id, navn: l.navn, dato: l.dato, start: l.start, km: l.km ?? null, url: `https://live.eqtiming.com/${eqId}#result`, oppdatert: new Date().toISOString(), felter: ["navn", "klubb", "nasjon", "født", "km", "tid (ms)", "passering", "i mål"] };
+  const st = await stasjoner(eqId, etappeId);
+  ut.stasjoner = st.map((s) => [s.navn, s.km]);
   for (const [kj, kjonn] of [["M", "male"], ["K", "female"]]) {
-    const data = await hentJson(`${API}/Result/Gender/${eqId}/${etappeId}/${kjonn}?count=20000`);
-    ut[kj] = byggStilling(data?.Items ?? [], { tilTid });
+    const lister = await Promise.all((st.length ? st.map((s) => `&station=${s.uid}`) : [""]).map((q) => hentJson(`${API}/Result/Gender/${eqId}/${etappeId}/${kjonn}?count=20000${q}`).then((d) => d?.Items ?? [])));
+    // Slå sammen: siste passering per deltaker (lengst km), statusene (DNF/DNS) fra listen med flest
+    const perDeltaker = new Map();
+    for (const items of lister) {
+      for (const i of items) {
+        if (i.StatusTekst !== "TIME" || !(i.AkkumulertTid > 0)) continue;
+        if (tilTid && i.PasseringsTid && i.PasseringsTid.slice(0, 19) > tilTid) continue;
+        const id = i.EtappeDeltakerUID ?? i.Deltaker?.UID ?? `${i.Deltaker?.Utover?.Fornavn} ${i.Deltaker?.Utover?.Etternavn}`;
+        const km = Number(i.StasjonsOppsett?.Km) || 0;
+        const f = perDeltaker.get(id);
+        if (!f || km > (Number(f.StasjonsOppsett?.Km) || 0)) perDeltaker.set(id, i);
+      }
+    }
+    const statusListe = lister.reduce((a, b) => (b.length > a.length ? b : a), []).filter((i) => i.StatusTekst && i.StatusTekst !== "TIME");
+    ut[kj] = byggStilling([...perDeltaker.values(), ...statusListe], { tilTid });
   }
   return ut;
 }

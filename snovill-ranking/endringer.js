@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.5.3",
+    dato: "2026-12-30",
+    tittel: "Live med mellomtider",
+    endringer: ["Live-stillingen henter nå også mellomtidene (f.eks. Heramsbekken ved 9 km i Romjulsrennet), ikke bare målpasseringene"],
+  },
+  {
     versjon: "3.5.2",
     dato: "2026-12-30",
     tittel: "Del live-stillingen",
