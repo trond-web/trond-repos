@@ -18,12 +18,14 @@ export function falskEq({ start = naaLokal() - 9 * 60_000 } = {}) {
   }));
   const passeringer = []; // legges til underveis av testen
   const skiver = [];
-  const pass = (i, stasjon, kl, tillegg = "") => passeringer.push({ EtappeDeltakerUID: 500 + i, StasjonsOppsettUID: 100 + stasjon, PasseringsTid: iso(kl), AkkumulertTid: kl - start - i * 30_000, RangeringsTid: kl - start - i * 30_000, PoengMS: 0, Tillegg: tillegg, StatusTekst: "TIME" });
+  const lag = (i, stasjon, kl, tillegg = "") => ({ EtappeDeltakerUID: 500 + i, StasjonsOppsettUID: 100 + stasjon, PasseringsTid: iso(kl), AkkumulertTid: kl - start - i * 30_000, RangeringsTid: kl - start - i * 30_000, PoengMS: 0, Tillegg: tillegg, StatusTekst: "TIME" });
+  const pass = (...a) => { passeringer.push(lag(...a)); };
+  const slett = (id) => { passeringer.splice(passeringer.findIndex((p) => `${p.EtappeDeltakerUID}-${p.StasjonsOppsettUID}` === id), 1); };
   const server = http.createServer((q, s) => {
     const sti = q.url.split("?")[0];
     const svar = sti === "/Events" ? [{ Id: 1, Name: "Prøverennet", Date: `${dag}T00:00:00`, Starttime: iso(start), EndTime: `${dag}T23:59:59`, Sport: { Id: 25 }, Organizer: { Name: "Prøvelaget" }, City: { Name: "Prøvebanen" }, Meta: { GotResults: true, GotContestants: true } }]
       : sti === "/Event/1" ? Event : sti === "/Startlist/1" ? { Items } : sti === "/Scroll/Total/1" ? { Items: passeringer } : sti.startsWith("/Result/Total/1/") ? { Items: [] } : sti === "/LiveShooting/202" ? skiver : null;
     s.writeHead(svar ? 200 : 404, { "Content-Type": "application/json" }).end(JSON.stringify(svar));
   });
-  return { server, pass, skiver, start, Event, Items };
+  return { server, pass, utenLagring: lag, slett, siste: () => passeringer.at(-1), skiver, start, Event, Items };
 }

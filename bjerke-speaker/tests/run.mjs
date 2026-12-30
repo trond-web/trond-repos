@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { gzipSync, deflateSync } from "node:zlib";
@@ -65,6 +66,39 @@ await test("ventes inn: fellesstart teller med dem som kommer først", () => {
   const r = renn(st, [{}, {}, {}, {}], [[1, 1, 0, 60_000, 0, ""], [1, 2, MIN, 120_000, 0, ""], [2, 1, 1000, 61_000, 0, ""], [2, 2, MIN + 1000, 121_000, 0, ""], [3, 1, 40_000, 100_000, 0, ""], [4, 1, 45_000, 105_000, 0, ""]]);
   assert.deepEqual(M.ventesInn(r, MIN + 2000).map((x) => [x.l.ed, x.plass]), [[3, 3], [4, 4]]);
 });
+const DAG = Date.UTC(2026, 0, 10), KL = DAG + 10 * 60 * MIN; // kl. 10
+await test("startoversikt: DNS, ute, i mål og løpere som burde vært passert", () => {
+  const st = [S("MT", "mellom", 1), S("Mål", "mal", 2)];
+  const lop = [0, 1, 2, 3, 4, 30].map((m, i) => ({ start: KL + m * MIN, status: i === 3 ? "DNS" : "" }));
+  const p = (ed, s, m) => [ed, s, KL + m * MIN, 1, 0, ""];
+  const r = renn(st, [...lop, { start: DAG }], [p(1, 1, 3), p(1, 2, 8), p(2, 1, 4), p(3, 1, 5)]);
+  const ved = (m) => M.startoversikt(r, KL + m * MIN).map((x) => x.tilstand);
+  assert.deepEqual(ved(-1), ["skal", "skal", "skal", "dns", "skal", "skal"]); // uten klokkeslett (midnatt) er ikke med
+  assert.deepEqual(ved(6), ["ute", "ute", "ute", "dns", "gatt", "skal"]);
+  assert.deepEqual(ved(12), ["mal", "ute", "ute", "dns", "mangler", "skal"]);
+});
+await test("standplass: gjenstående skyting, siste skytinger og ventede rett fra start", () => {
+  const p = (ed, s, m, b = "") => [ed, s, KL + m * MIN, m * MIN, 0, b];
+  const r = renn(SPRINT, [0, 0, 0, 0].map((x, i) => ({ start: KL + x, status: i === 3 ? "DNS" : "" })).concat({ start: KL + 4 * MIN }), [p(1, 1, 5), p(1, 2, 5.2, "1"), p(1, 3, 6, "1"), p(2, 1, 5), p(2, 3, 6.5, "0")]);
+  const [x] = M.igjenPaStandplass(r, KL + 7 * MIN);
+  assert.deepEqual([x.lopere, x.serier, x.totalt], [4, 6, 8]);
+  assert.deepEqual(M.sisteSkytinger(r, KL + 7 * MIN).map((y) => [y.l.ed, y.serie, y.bom]), [[2, 1, 0], [1, 1, 1]]);
+  assert.deepEqual(M.sisteSkytinger(r, KL + 5.5 * MIN), [], "avsløres ikke før løperen er ute");
+  assert.deepEqual(M.ventesInn(r, KL + 6.6 * MIN).map((y) => [y.l.ed, y.serie, (y.kl - KL) / MIN]), [[5, 1, 9]]);
+});
+await test("publikum: skjulte stasjoner brukes ikke, og urangerte klasser får verken tid eller plass", () => {
+  const st = [S("MT", "mellom", 1), S("Hemmelig", "mellom", 2, { vis: false }), S("Mål", "mal", 3)];
+  const pass = [[1, 1, 1000, 1000, 0, ""], [1, 2, 2000, 2000, 0, ""], [2, 1, 1500, 1500, 0, ""], [2, 3, 3000, 3000, 0, ""]];
+  const r = renn(st, [{}, {}], pass);
+  assert.deepEqual(M.stilling(r, 1, Infinity, { bareVis: true }).map((x) => x.stasjon.navn), ["Mål", "MT"]);
+  assert.deepEqual(M.sisteIMal(r, Infinity).map((x) => [x.l.ed, x.plass, x.tid]), [[2, 1, 3000]]);
+  assert.deepEqual(M.sisteIMal(renn(st, [{}, {}], pass, { rangert: false }), Infinity).map((x) => [x.plass, x.tid]), [[null, null]]);
+});
+await test("versjonsnummeret på sidene følger package.json", async () => {
+  const les = (f) => readFile(new URL(`../${f}`, import.meta.url), "utf8");
+  const { version } = JSON.parse(await les("package.json"));
+  for (const f of ["public/index.html", "public/api.html"]) assert.ok((await les(f)).includes(`Versjon ${version}.`), f);
+});
 await test("tidsformat", () => {
   assert.deepEqual([M.tid(596_740), M.tid(3_725_000), M.tid(5000, false), M.klokke(10 * 3_600_000)], ["9:56,7", "1:02:05,0", "0:05", "10:00:00"]);
 });
@@ -124,7 +158,7 @@ await test("server: live-strøm med passeringer og skudd for skudd", async () =>
     eq.skiver.pop();
     await vent(/"rekke":"M2".*"ferdig":true/);
     eq.pass(0, 3, naaLokal(), "1");
-    await vent(/event: pass\ndata: \[\[500,103/);
+    await vent(/event: pass\ndata: .*"kilde":"reserve","pass":\[\[500,103/);
     assert.equal(tekst.match(/event: pass/g).length, 1, "samme passering sendes bare én gang");
     stopp.abort();
   } finally { p.kill(); eq.server.close(); eq.server.closeAllConnections(); }

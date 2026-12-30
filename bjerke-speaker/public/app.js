@@ -1,4 +1,5 @@
 import * as M from "./modell.js";
+import { lagVisninger } from "./visninger.js";
 
 const app = document.getElementById("app");
 const kort = document.getElementById("kort");
@@ -21,7 +22,7 @@ const S = {
   liste: null, fane: null, sok: "", aar: "", bareBjerke: false,
   r: null, side: "speaker", klasse: null, klubb: minne.les("klubb", "Bjerke IL"), viktige: false, sagt: new Set(),
   modus: "ferdig", // live | reprise | ferdig | kommende
-  forskyv: 0, t: 0, fart: 1, spiller: false, forrige: 0, strom: null, brudd: false, skiver: new Map(), video: "",
+  forskyv: 0, t: 0, fart: 1, spiller: false, forrige: 0, strom: null, brudd: false, push: null, utc: null, maling: null, skiver: new Map(), video: "",
 };
 
 // Klokka appen regner ut fra: rennets lokale tid nå, tidspunktet i reprisen, eller "alt som har skjedd"
@@ -31,18 +32,24 @@ const naa = () => (S.modus === "live" ? Date.now() + S.forskyv : S.modus === "re
 addEventListener("hashchange", rute);
 async function rute() {
   if (kort.open) kort.close();
-  const [, id, side] = location.hash.match(/^#renn-(\d+)(?:-(\w+))?$/) ?? [];
+  // #renn-<id>-<side> er arbeidsflatene, #skjerm-<id>?vis=… er publikumsskjermene
+  const [, id, side, valg] = location.hash.match(/^#(?:renn|skjerm)-(\d+)(?:-(\w+))?(?:\?(.*))?$/) ?? [];
+  const skjerm = location.hash.startsWith("#skjerm-");
+  document.body.classList.toggle("skjerm", Boolean(id) && skjerm);
   if (!id) { stengRenn(); return visVelger(); }
   const n = Number(id);
-  if (S.r?.id !== n) { stengRenn(); if (!(await apneRenn(n))) return; }
+  // Fra skjerm og tilbake åpnes rennet på nytt, så en reprise på skjermen ikke henger igjen
+  if (S.r?.id !== n || S.side === "skjerm" || skjerm) { stengRenn(); if (!(await apneRenn(n))) return; }
+  if (skjerm) { S.side = "skjerm"; return V.apneSkjerm(new URLSearchParams(valg)); }
   if (side && side !== S.side) app.innerHTML = "";
-  S.side = side || (S.modus === "kommende" ? "startliste" : S.modus === "ferdig" ? "resultater" : "speaker");
+  S.side = side || (S.modus === "kommende" ? "startliste" : S.modus === "live" && !S.r.alle.length ? "start" : S.modus === "ferdig" ? "resultater" : "speaker");
   tegnRenn();
 }
 function stengRenn() {
   S.strom?.close();
-  Object.assign(S, { r: null, strom: null, klasse: null, spiller: false, brudd: false });
+  Object.assign(S, { r: null, strom: null, klasse: null, spiller: false, brudd: false, push: null, maling: null });
   S.skiver.clear(); S.sagt.clear();
+  S.skjerm = null; S.side = null;
   document.body.classList.remove("stor");
   document.getElementById("topp-renn").textContent = "";
 }
@@ -59,7 +66,7 @@ async function visVelger() {
   try { S.liste = (await hent("/api/renn")).renn; } catch (f) {
     if (!S.liste) { app.innerHTML = `<div class="velger"><p class="feil">${esc(f.message)}</p><button data-gjor="last">Prøv igjen</button></div>`; return; }
   }
-  if (location.hash.startsWith("#renn-")) return;
+  if (/^#(renn|skjerm)-/.test(location.hash)) return;
   S.fane ??= DEMO ? "ferdig" : S.liste.some((r) => r.status === "pagar") ? "pagar" : "kommende";
   app.innerHTML = `<div class="velger"><h1>Velg renn</h1>${DEMO ? '<p class="kildenote">Demo med tre ferdige renn. Pågående og kommende renn, løperhistorikk og direkte skiver krever serveren.</p>' : ""}<nav class="faner" id="v-faner" aria-label="Type renn"></nav>
     <div class="filter"><input type="search" id="sok" placeholder="Søk etter renn, sted eller arrangør" aria-label="Søk etter renn" value="${esc(S.sok)}">
@@ -96,28 +103,33 @@ async function apneRenn(id) {
   let m;
   try { m = await hent(`/api/renn/${id}`); } catch (f) {
     app.innerHTML = `<div class="velger"><p class="feil">${esc(f.message)}</p><a href="#renn">Til rennlisten</a></div>`;
+    // En skjerm står uten tilsyn og må prøve igjen selv
+    const her = location.hash;
+    if (her.startsWith("#skjerm-")) setTimeout(() => { if (location.hash === her && !S.r) rute(); }, 15_000);
     return false;
   }
-  if (!location.hash.startsWith(`#renn-${id}`)) return false;
+  if (!new RegExp(`^#(renn|skjerm)-${id}\\b`).test(location.hash)) return false;
   S.r = M.klargjor(m);
   S.forskyv = m.naa - Date.now();
-  S.modus = m.status === "pagar" ? "live" : m.status === "kommende" ? "kommende" : "ferdig";
+  S.modus = m.direkte ? "live" : m.status === "kommende" ? "kommende" : "ferdig";
   S.video = minne.les(`video-${id}`, m.video || "");
   document.title = `${m.navn} – Bjerke IL Speakertjeneste`;
   document.getElementById("topp-renn").textContent = m.navn;
-  if (S.modus === "live") koble(id);
+  if (S.modus === "live") { koble(id); stillKlokke(); }
   return true;
 }
 async function friskOpp() {
   const id = S.r?.id;
-  if (!id || S.modus !== "live") return;
+  if (!id || !["live", "kommende"].includes(S.modus)) return;
   try {
     const m = await hent(`/api/renn/${id}`);
-    if (S.r?.id !== id || S.modus !== "live") return;
+    if (S.r?.id !== id || !["live", "kommende"].includes(S.modus)) return;
     S.r = M.klargjor(m);
     S.forskyv = m.naa - Date.now();
-    if (m.status !== "pagar") { S.strom?.close(); S.strom = null; S.modus = "ferdig"; app.innerHTML = ""; }
-    tegnRenn();
+    // Går selv over til direkte når rennet begynner, og til resultater når det er slutt
+    if (m.direkte && S.modus === "kommende") { S.modus = "live"; koble(id); stillKlokke(); }
+    else if (!m.direkte && S.modus === "live") { S.strom?.close(); S.strom = null; S.modus = m.status === "kommende" ? "kommende" : "ferdig"; S.skiver.clear(); app.innerHTML = ""; }
+    if (S.side === "skjerm") V.tegnSkjermramme(); else if (kort.open) tikk(); else tegnRenn();
   } catch {}
 }
 function koble(id) {
@@ -128,8 +140,20 @@ function koble(id) {
     if (es.readyState === EventSource.CLOSED) setTimeout(() => { if (S.strom === es) koble(id); }, 10_000);
     tikk();
   };
-  es.addEventListener("puls", (e) => { S.forskyv = JSON.parse(e.data).naa - Date.now(); });
-  es.addEventListener("pass", (e) => { if (S.r?.id === id) { M.leggTil(S.r, JSON.parse(e.data)); tikk(); } });
+  es.addEventListener("puls", (e) => { const d = JSON.parse(e.data); S.forskyv = d.naa - Date.now(); S.push = d.hub; });
+  es.addEventListener("pass", (e) => {
+    if (S.r?.id !== id) return;
+    const d = JSON.parse(e.data);
+    M.leggTil(S.r, d.pass);
+    tikk();
+    maltForsinkelse(d);
+  });
+  es.addEventListener("lopere", (e) => {
+    if (S.r?.id !== id) return;
+    const d = JSON.parse(e.data);
+    if (M.oppdaterLopere(S.r, d.lopere)) tikk(); else friskOpp();
+  });
+  es.addEventListener("frisk", friskOpp);
   es.addEventListener("skive", (e) => {
     const s = JSON.parse(e.data);
     const f = S.skiver.get(s.skive);
@@ -141,32 +165,51 @@ function koble(id) {
 }
 setInterval(friskOpp, 90_000);
 
+// Forsinkelse fra serveren fikk passeringen til den står på skjermen. Klokkene stilles med de raskeste av fem kall.
+async function stillKlokke() {
+  let best = Infinity;
+  for (let i = 0; i < 5; i++) try {
+    const a = Date.now();
+    const { utc } = await hent("/api/v1/tid");
+    const b = Date.now();
+    if (b - a < best) { best = b - a; S.utc = utc - (a + b) / 2; }
+  } catch {}
+}
+function maltForsinkelse(d) {
+  if (d.kilde === "kontroll" || S.utc === null) return;
+  requestAnimationFrame(() => { S.maling = Math.max(0, Date.now() + S.utc - d.mottatt); });
+}
+
 // ---------- Tegne rennet ----------
-const SIDER = [["speaker", "Speaker"], ["standplass", "Standplass"], ["resultater", "Resultater"], ["startliste", "Startliste"]];
+const SIDER = [["speaker", "Speaker"], ["standplass", "Standplass"], ["leder", "Standplassleder"], ["start", "Start"], ["resultater", "Resultater"], ["startliste", "Startliste"], ["skjermer", "Skjermer"]];
 const sett = (id, html) => { const e = document.getElementById(id); if (e && e._html !== html) { e.innerHTML = html; e._html = html; } };
 const egen = (l) => Boolean(S.klubb) && l.klubb.toLowerCase().includes(S.klubb.toLowerCase());
 const klasseNavn = (l) => S.r.K.get(l.klasse)?.navn ?? "";
 
 function tegnRenn() {
   const r = S.r;
-  const sider = S.modus === "kommende" ? SIDER.slice(3) : SIDER;
+  const sider = S.modus === "kommende" ? SIDER.filter(([s]) => s === "startliste" || s === "skjermer") : SIDER;
   if (!sider.some(([s]) => s === S.side)) S.side = sider[0][0];
   const spill = S.modus === "ferdig" && r.alle.length ? '<button class="primar" data-gjor="reprise">Spill av rennet som direkte</button>' : "";
   const kropp = {
     speaker: `<div class="speaker"><div><section class="panel"><header><h2>Si dette</h2><label><input type="checkbox" data-gjor="viktige" ${S.viktige ? "checked" : ""}> Bare det viktigste</label></header><div id="utsagn"></div></section></div>
       <div><section class="panel"><header><h2>På standplass</h2><span id="antall" class="dempet"></span></header><div id="skyttere"></div></section>
       <section class="panel"><header><h2>Ventes inn</h2><span class="dempet">Anslag</span></header><div id="ventes"></div></section>
-      <section class="panel" id="start-panel"><header><h2>Neste på start</h2></header><div id="neste"></div></section></div>
+      <section class="panel" id="start-panel"><header><h2>Neste på start</h2></header><div id="neste"></div></section>
+      <section class="panel" id="ute-panel"><header><h2>Startet ikke, brutt eller disket</h2></header><div id="ute"></div></section></div>
       <div><section class="panel"><header><h2 id="still-navn">Stilling</h2></header><div id="stilling"></div></section></div></div>`,
     standplass: `<div class="verktoy"><button data-gjor="stor">Storskjerm</button><button data-gjor="video">${S.video ? "Endre video" : "Legg til video fra standplass"}</button></div><p class="kildenote" id="note"></p>
       ${S.video ? `<div class="medvideo"><div class="video">${videoHtml(S.video)}</div><div class="standplass" id="baner"></div></div>` : '<div class="standplass" id="baner"></div>'}`,
     resultater: '<div id="resultater"></div>',
     startliste: '<div id="startliste"></div>',
+    leder: V.lederRamme, start: V.startRamme, skjermer: '<div id="skjermer"></div>',
   }[S.side];
   app.innerHTML = `<div class="verktoy"><nav class="faner" aria-label="Visning">${sider.map(([s, n]) => `<a href="#renn-${r.id}-${s}" ${s === S.side ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     <select id="klasse" aria-label="Klasse"><option value="">Alle klasser</option>${r.klasser.map((k) => `<option value="${k.id}">${esc(k.navn)}</option>`).join("")}</select>
     <button data-gjor="klubb">Uthev: ${esc(S.klubb || "ingen klubb")}</button>${spill}</div>
-    <div id="reprise"></div><div id="varsel"></div>${kropp}`;
+    <div id="reprise"></div><div id="varsel"></div><p id="linje" class="kildenote"></p>${kropp}`;
+  const naaFane = app.querySelector(".faner [aria-current]");
+  if (naaFane) naaFane.parentElement.scrollLeft = naaFane.offsetLeft - 60;
   const v = app.querySelector("#klasse");
   v.value = S.klasse ?? "";
   v.onchange = () => velgKlasse(Number(v.value) || null);
@@ -185,11 +228,12 @@ function velgKlasse(k) {
 function tikk() {
   if (!S.r) return;
   const t = naa();
-  document.getElementById("klokke").textContent = Number.isFinite(t) && S.modus !== "kommende" ? M.klokke(t) : "";
+  document.getElementById("klokke").textContent = Number.isFinite(t) && (S.modus !== "kommende" || S.side === "skjerm") ? M.klokke(t) : "";
   if (S.modus === "reprise") oppdaterReprise();
   sett("varsel", S.modus === "live" && S.brudd ? '<p class="feil">Mistet forbindelsen. Tallene kan være gamle, og siden prøver å koble til igjen.</p>' : "");
+  sett("linje", S.modus === "live" && !S.brudd && S.push !== null ? `${S.push ? "Direkte fra EQ." : "Direkteforbindelsen til EQ er nede, så passeringene hentes omtrent hvert sekund."}${S.maling !== null ? ` Siste passering kom fram på ${(S.maling / 1000).toFixed(1).replace(".", ",")} sekunder etter at serveren fikk den.` : ""}` : "");
   for (const [k, s] of S.skiver) if (s.borte && s.borte < Date.now()) S.skiver.delete(k);
-  ({ speaker: tegnSpeaker, standplass: tegnStandplass, resultater: tegnResultater, startliste: tegnStartliste })[S.side](t);
+  ({ speaker: tegnSpeaker, standplass: tegnStandplass, resultater: tegnResultater, startliste: tegnStartliste, leder: V.tegnLeder, start: V.tegnStart, skjermer: V.tegnSkjermer, skjerm: V.tegnSkjerm })[S.side]?.(t);
 }
 setInterval(() => {
   if (!S.r) return;
@@ -197,7 +241,7 @@ setInterval(() => {
   if (S.modus === "reprise" && S.spiller) S.t = Math.min(S.slutt, S.t + (na - S.forrige) * S.fart);
   if (S.modus === "reprise" && S.t >= S.slutt && S.spiller) { S.spiller = false; tegnReprise(); }
   S.forrige = na;
-  if (S.modus === "live" || (S.modus === "reprise" && S.spiller)) tikk();
+  if (S.modus === "live" || S.side === "skjerm" || (S.modus === "reprise" && S.spiller)) tikk();
 }, 500);
 
 // ---------- Reprise ----------
@@ -207,7 +251,7 @@ function startReprise() {
   S.slutt = S.r.alle.at(-1)[2] + 30_000;
   Object.assign(S, { modus: "reprise", t: a[0][2] - 15_000, fart: 5, spiller: true, forrige: performance.now() });
   S.sagt.clear();
-  if (S.side === "speaker" || S.side === "standplass") tegnRenn(); else location.hash = `#renn-${S.r.id}-speaker`;
+  if (["speaker", "standplass", "leder", "start"].includes(S.side)) tegnRenn(); else location.hash = `#renn-${S.r.id}-speaker`;
 }
 function tegnReprise() {
   const e = document.getElementById("reprise");
@@ -246,6 +290,8 @@ const klasseFor = (t) => { // uten valgt klasse følger stillingen klassen med f
   return siste ? S.r.L.get(siste[0]).klasse : S.r.klasser[0]?.id;
 };
 
+const STATUS = { DNS: "Startet ikke", DNF: "Brutt", DSQ: "Disket" };
+
 // ---------- Speaker ----------
 function tegnSpeaker(t) {
   const r = S.r;
@@ -275,11 +321,18 @@ function tegnSpeaker(t) {
     ? `<div class="linje"><span class="tall">${M.klokke(kl, false)}</span><span><b>Fellesstart ${esc([...new Set(ls.map(klasseNavn))].join(", "))}</b><small>${ls.length} løpere</small></span></div>`
     : ls.map((l) => `<button class="linje${egen(l) ? " egen" : ""}" data-ed="${l.ed}"><span class="tall">${M.klokke(kl)}</span><span><b>${l.nr ?? ""} ${esc(l.navn)}</b><small>${esc(klasseNavn(l))}, ${esc(l.klubb)}</small></span></button>`).join("")).join(""));
 
+  // Statusene har ikke klokkeslett i ferdige renn, så listen vises bare direkte
+  const ute = S.modus === "live" ? r.lopere.filter((l) => STATUS[l.status] && (!S.klasse || l.klasse === S.klasse)).sort((a, b) => (b.statusKl ?? 0) - (a.statusKl ?? 0) || (a.nr ?? 0) - (b.nr ?? 0)) : [];
+  document.getElementById("ute-panel").hidden = !ute.length;
+  sett("ute", ute.slice(0, 15).map((l) => `<button class="linje${egen(l) ? " egen" : ""}" data-ed="${l.ed}"><span class="tall">${l.statusKl ? M.klokke(l.statusKl, false) : ""}</span><span><b>${l.nr ?? ""} ${esc(l.navn)}</b><small>${esc(klasseNavn(l))}, ${esc(l.klubb)}</small></span><span class="anslag">${STATUS[l.status]}</span></button>`).join(""));
+
   const kid = klasseFor(t);
   const k = r.K.get(kid);
   sett("still-navn", `Stilling ${esc(k?.navn ?? "")}`);
   sett("stilling", tabellStilling(kid, t, 25));
 }
+
+const V = lagVisninger(M, { S, app, esc, sett, egen, klasseNavn, etappeNr, stafett, bomRad, samletStandplass, baneHtml, STATUS, DEMO });
 
 function tabellStilling(kid, t, maks = Infinity) {
   const k = S.r.K.get(kid);
@@ -309,6 +362,7 @@ function samletStandplass(t) {
     ut.push({
       l, nr: s.nr, navn: s.navn, skive: s.skive, serie: s.serie, ferdig: s.ferdig, live: true,
       blink: `<span class="rad5" role="img" aria-label="${[...s.blinker].filter((x) => x === "0").length} treff">${blinker([...s.blinker].map((x) => (x === "0" ? "treff" : s.ferdig ? "bom" : "")))}</span>`,
+      antallSkudd: skudd.length, innMs: s.ferdig ? 0 : Date.now() - s.startet,
       skudd: skudd.map((x) => (x === "M" ? '<b class="m">✕</b>' : `<b>${x}</b>`)).join(""),
       for: l ? M.skyting(S.r, l.ed, t).slice(0, (s.serie ?? 1) - 1).map((x) => x.bom).filter((x) => x !== null).join("+") : "",
       tid: s.tid ? esc(s.tid) : s.ferdig ? "ferdig" : M.tid(Date.now() - s.startet, false),
@@ -318,7 +372,7 @@ function samletStandplass(t) {
     if (brukt.has(x.l.ed)) continue;
     const ferdig = x.bom !== null;
     ut.push({
-      l: x.l, nr: x.l.nr, serie: x.serie, ferdig, for: x.tidligere.filter((b) => b !== null).join("+"), skudd: "",
+      l: x.l, nr: x.l.nr, serie: x.serie, ferdig, for: x.tidligere.filter((b) => b !== null).join("+"), skudd: "", innMs: ferdig ? 0 : t - x.inn,
       blink: ferdig ? (stafett(x.l) ? `<b>${x.bom === 0 ? "Uten bom" : `EQ viser ${x.bom}`}</b>` : rad5(x.bom)) : `<span class="rad5" role="img" aria-label="Skyter">${blinker(Array(5).fill("venter"))}</span>`,
       tid: ferdig ? `ut etter ${M.tid(x.varighet, false)}` : `inne ${M.tid(t - x.inn, false)}`,
     });
@@ -330,10 +384,13 @@ function tegnStandplass(t) {
   sett("note", S.modus === "live"
     ? S.skiver.size ? "Direkte fra de elektroniske skivene. Hvit blink er treff, og skuddene vises i rekkefølge." : "Skivene sender ikke akkurat nå. Så lenge vises hvem som har passert inn på standplass, og resultatet når løperen er ute igjen."
     : S.modus === "reprise" ? "Reprise med de virkelige passeringstidene. EQ lagrer antall bom per serie, men ikke hvilke blinker det gjaldt. Bommene vises derfor alltid til høyre." : "Rennet er ferdig. Spill det av som direkte for å se standplass.");
-  sett("baner", b.map((x) => `<button class="bane${x.ferdig ? " ferdig" : ""}${x.l && egen(x.l) ? " egen" : ""}" ${x.l ? `data-ed="${x.l.ed}"` : ""}>
+  sett("baner", b.map(baneHtml).join("") || '<p class="tom">Ingen på standplass nå.</p>');
+}
+function baneHtml(x) {
+  return `<button class="bane${x.ferdig ? " ferdig" : ""}${x.l && egen(x.l) ? " egen" : ""}" ${x.l ? `data-ed="${x.l.ed}"` : ""}>
     <span class="linje1"><span class="nr">${x.nr ?? "–"}</span><b>${x.l ? esc(etappeNr(x.l, x.serie) ?? x.l.navn) : esc(x.navn || "Ukjent")}</b>${x.skive ? `<span>Skive ${x.skive}</span>` : ""}</span>
     <span class="linje2"><span>${x.l ? `${esc(klasseNavn(x.l))}, ${esc(x.l.lag ? x.l.navn : x.l.klubb)}` : ""}</span></span>${x.blink}
-    <span class="linje2"><span>${x.skudd ? `<span class="skudd">${x.skudd}</span>` : `${x.serie ? `Skyting ${x.serie}` : ""}${x.for ? `, før: ${x.for}` : ""}`}</span><strong>${x.tid}</strong></span></button>`).join("") || '<p class="tom">Ingen på standplass nå.</p>');
+    <span class="linje2"><span>${x.skudd ? `<span class="skudd">${x.skudd}</span>` : `${x.serie ? `Skyting ${x.serie}` : ""}${x.for ? `, før: ${x.for}` : ""}`}</span><strong>${x.tid}</strong></span></button>`;
 }
 function videoHtml(url) {
   let u;
@@ -398,6 +455,7 @@ function skjema(tittel, forklaring, verdi, type, lagre) {
 }
 document.addEventListener("click", (e) => {
   if (e.target === kort) return kort.close();
+  if (S.side === "skjerm") { if (app.contains(e.target)) document.documentElement.requestFullscreen?.().catch(() => {}); return; }
   const g = e.target.closest("[data-gjor]");
   const v = g?.dataset.v;
   switch (g?.dataset.gjor) {
@@ -411,6 +469,7 @@ document.addEventListener("click", (e) => {
     case "hopp": S.t = Math.max(S.start, Math.min(S.slutt, S.t + Number(v))); return tikk();
     case "neste": S.t = (nestePassering() ?? S.t) - 5000; return tikk();
     case "avslutt": S.modus = "ferdig"; S.spiller = false; return tegnRenn();
+    case "kopier": return navigator.clipboard.writeText(v).then(() => { g.textContent = "Kopiert"; }, () => { g.previousElementSibling?.select?.(); });
     case "stor": document.body.classList.add("stor"); document.documentElement.requestFullscreen?.().catch(() => {}); return;
     case "klubb": return skjema("Uthev klubb", "Løpere fra denne klubben merkes med gult og løftes fram i setningene.", S.klubb, "text", (x) => { S.klubb = x; minne.skriv("klubb", x); tegnRenn(); });
     case "video": return skjema("Video fra standplass", "Lim inn en lenke til en direktesending, for eksempel fra YouTube. La feltet stå tomt for å fjerne videoen.", S.video, "url", (x) => { S.video = videoHtml(x) ? x : ""; minne.skriv(`video-${S.r.id}`, S.video); tegnRenn(); });

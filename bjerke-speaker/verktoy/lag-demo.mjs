@@ -11,7 +11,8 @@ for (const id of valgt) demo[`/api/renn/${id}`] = { ...(await hentRenn(id)), sta
 const stil = await les("style.css");
 const modell = await les("modell.js");
 const navn = [...modell.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]);
-const app = (await les("app.js")).replace(/^import .*\n/, `const M = (() => {\n${modell.replace(/^export /gm, "")}\nreturn { ${navn.join(", ")} };\n})();\n`);
+const visninger = (await les("visninger.js")).replace(/^export /gm, "");
+const app = (await les("app.js")).replace(/^import .*visninger.*\n/m, "").replace(/^import .*modell.*\n/m, () => `const M = (() => {\n${modell.replace(/^export /gm, "")}\nreturn { ${navn.join(", ")} };\n})();\n${visninger}\n`);
 const html = (await les("index.html"))
   .replace(/<link rel="(icon|manifest)".*\n/g, "")
   .replace("</title>", '</title>\n<meta name="claude:search" content="Demo av en speakertjeneste for skiskyting. Velg et ferdig renn og spill det av som direkte: ferdige setninger for speakeren, hvem som står på standplass, hvem som ventes inn, stilling og resultater.">')
