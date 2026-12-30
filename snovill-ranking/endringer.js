@@ -3,6 +3,21 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.11.0",
+    dato: "2026-12-30",
+    tittel: "Del en løpers renn",
+    endringer: [
+      "Del-knapp i rennboksen på løperkortet: hver løper i Romjulsrennet og alle renn etter det har en egen delingsside med forhåndsbilde for Facebook, Messenger, X, LinkedIn og Slack",
+      "Bildet viser navn, klubb og klasse, plass og tid, rangering før start, plass i rankingen før og etter rennet og plassene underveis",
+    ],
+  },
+  {
+    versjon: "3.10.1",
+    dato: "2026-12-30",
+    tittel: "Navn uten store bokstaver",
+    endringer: ["Navn som EQ Timing skriver med store bokstaver (f.eks. «Runar Skaug MATHISEN»), vises nå som «Runar Skaug Mathisen» i live-stillingen og løpsutviklingen"],
+  },
+  {
     versjon: "3.10.0",
     dato: "2026-12-30",
     tittel: "Rennet på løperkortet",

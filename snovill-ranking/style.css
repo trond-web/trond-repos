@@ -671,3 +671,5 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 @media (max-width: 640px) { .lk-tall { grid-template-columns: 1fr; } }
 .lopkontekst h4 { margin: 10px 0 6px; font-size: 14px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
 .utv-tabell th, .utv-tabell td { padding: 6px 8px; }
+.lk-topp { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.lk-topp .live-del { margin-left: 0; flex: 0 0 auto; }

@@ -703,3 +703,12 @@ test("live: stilling og hvilke renn som pågår", async () => {
   assert.equal(aktiveRenn({ lop: [l] }, new Date("2026-12-30T15:00:00Z")).length, 0); // 16:00: ferdig
   assert.equal(aktiveRenn({ lop: [{ ...l, id: "sc-kommende-x" }] }, new Date("2026-12-30T13:00:00Z")).length, 0); // bare EQ
 });
+
+test("live: navn med store bokstaver", async () => {
+  const { penNavn } = await import("../innsamling/live.mjs");
+  assert.equal(penNavn("Runar Skaug MATHISEN"), "Runar Skaug Mathisen");
+  assert.equal(penNavn("Erik WIKLUND-ØSTBY"), "Erik Wiklund-Østby");
+  assert.equal(penNavn("Anne O'NEILL"), "Anne O'Neill");
+  assert.equal(penNavn("Ola Nordmann"), "Ola Nordmann");
+  assert.equal(penNavn("Per Ås"), "Per Ås");
+});

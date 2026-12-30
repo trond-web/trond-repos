@@ -31,10 +31,15 @@ export function aktiveRenn(kommende, naa = new Date()) {
   });
 }
 
+// Navn skrevet med store bokstaver hos EQ (f.eks. «Runar Skaug MATHISEN») får vanlig skrivemåte
+export function penNavn(navn) {
+  return String(navn ?? "").replace(/\p{Lu}{2,}(?:['’]\p{Lu}+)?/gu, (ord) => ord.charAt(0) + ord.slice(1).toLowerCase());
+}
+
 // Én rad fra EQ: [navn, klubb, nasjon, født, km, tid (ms), passering, i mål (1/0), klasse, mellomtider] eller null (ikke startet)
 export function liveRad(i) {
   const u = i.Deltaker?.Utover ?? {};
-  const navn = (u.NavnFormatert || `${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`).trim();
+  const navn = penNavn((u.NavnFormatert || `${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`).trim());
   const tid = i.AkkumulertTid || i.RangeringsTid || 0;
   const st = i.StasjonsOppsett ?? {};
   if (!navn || !(tid > 0) || i.StatusTekst !== "TIME") return null;
