@@ -673,3 +673,7 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .utv-tabell th, .utv-tabell td { padding: 6px 8px; }
 .lk-topp { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .lk-topp .live-del { margin-left: 0; flex: 0 0 auto; }
+.akt-under { font-size: 13px; font-weight: 400; color: var(--dempet); text-transform: none; letter-spacing: 0; }
+.framgang-kort .akt-dato { display: flex; width: 100%; justify-content: space-between; gap: 6px; }
+.framgang-opp { color: var(--tur); font-weight: 700; font-variant-numeric: tabular-nums; }
+.framgang-plass { font-variant-numeric: tabular-nums; }

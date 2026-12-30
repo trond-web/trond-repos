@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.12.0",
+    dato: "2026-12-30",
+    tittel: "Stor framgang på forsiden",
+    endringer: [
+      "Ny rad «🚀 Stor framgang» på forsiden: menn og kvinner blant de 300 beste som har klatret mest i rankingen de siste 30 dagene, med plass før → nå og beste resultat i perioden",
+      "Trykk på et kort for å åpne løperkortet",
+    ],
+  },
+  {
     versjon: "3.11.0",
     dato: "2026-12-30",
     tittel: "Del en løpers renn",
