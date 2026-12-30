@@ -581,10 +581,11 @@ async function hentLiveData() {
 }
 
 async function apneLiveLenke() {
-  const id = new URLSearchParams(location.search).get("live");
+  const q = new URLSearchParams(location.search);
+  const id = q.get("live") ?? q.get("lop");
   if (!id) return;
   await hentLiveData();
-  if (liveTilstand.data?.renn?.some((r) => r.id === id)) return; // pågår: live-boksen vises
+  if (q.has("live") && liveTilstand.data?.renn?.some((r) => r.id === id)) return; // pågår: live-boksen vises
   for (let n = 0; n < 50 && !tilstand.data; n++) await new Promise((r) => setTimeout(r, 200));
   const i = tilstand.data?.lop.findIndex((l) => l.id === id) ?? -1;
   if (i >= 0) return visLopDetalj(i);
@@ -594,7 +595,8 @@ async function apneLiveLenke() {
 }
 
 function startLive() {
-  if (new URLSearchParams(location.search).has("live")) apneLiveLenke();
+  const q = new URLSearchParams(location.search);
+  if (q.has("live") || q.has("lop")) apneLiveLenke();
   else hentLiveData();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") hentLiveData();
@@ -671,6 +673,26 @@ function filtrerTabell(boks) {
   }
   boks.querySelector("[data-filterantall]").textContent = `${heltall.format(n)} ${klasse || ord.length ? `av ${heltall.format(tabell.tBodies[0].rows.length)} ` : ""}løpere`;
 }
+
+let resultatsider = null;
+$("#detalj-innhold").addEventListener("click", async (e) => {
+  const k = e.target.closest("[data-delresultat]");
+  if (!k) return;
+  e.stopPropagation();
+  const url = new URL(`renn/${k.dataset.delresultat}/`, location.href.split(/[?#]/)[0]).href;
+  const tekst = `🏁 ${k.dataset.navn}: resultater og ranking mot resultat`;
+  try {
+    if (navigator.share) return await navigator.share({ title: `${k.dataset.navn} – resultater`, text: tekst, url });
+  } catch (feil) {
+    if (feil.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    liveMelding("Lenken er kopiert");
+  } catch {
+    prompt("Kopier lenken:", url);
+  }
+});
 
 $("#detalj-innhold").addEventListener("input", (e) => {
   const boks = e.target.closest("[data-filtermaal]");
@@ -831,6 +853,8 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   const prognose = await prognoseFor(l);
   const sammenligning = prognose?.[kjonn]?.length ? sammenlignPrognose(prognose[kjonn], liste) : null;
   const utvikling = await utviklingFor(l);
+  resultatsider ??= hentJson("data/resultatsider.json").catch(() => ({ sider: {} }));
+  const delside = (await resultatsider).sider?.[l.id] ?? null;
   // Klassene fra live-stillingen (EQ), for filteret
   const klasseFor = new Map((utvikling?.[kjonn]?.rader ?? []).filter((r) => r[8]).map((r) => [normNavn(r[0]), r[8]]));
   const klasser = [...new Set(klasseFor.values())].sort((a, b) => a.localeCompare(b, "nb", { numeric: true }));
@@ -894,7 +918,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn, klasseFor, klasser) : ""}
     ${utvikling ? utviklingHtml(utvikling, kjonn, liste) : ""}
     ${merHtml}
-    <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
+    <div class="lenker">${delside ? `<button class="live-del" data-delresultat="${esc(delside)}" data-navn="${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del resultatene</button>` : ""}${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3>${tabellFilterHtml("res", klasser, liste.length)}<div class="tabellramme"><table class="tabell resultattabell" data-filter="res">
       <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
       <tbody>${rader}</tbody>
