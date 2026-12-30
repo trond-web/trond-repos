@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.13.1",
+    dato: "2026-12-30",
+    tittel: "Madshus Skimaraton med i rankingen",
+    endringer: ["Madshus Skimaraton 15.2.2026 (36 km klassisk, Gjøvik) er med i rankingen, med 72 menn og 11 kvinner. Resultatene er lest ut av den offisielle PDF-en, fordi rennet ikke er på EQ Timing"],
+  },
+  {
     versjon: "3.13.0",
     dato: "2026-12-30",
     tittel: "Formtrend mot forventet",
