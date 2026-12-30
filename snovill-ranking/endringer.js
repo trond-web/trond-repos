@@ -3,6 +3,17 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.9.0",
+    dato: "2026-12-30",
+    tittel: "Del resultatene",
+    endringer: [
+      "Hvert renn de siste 60 dagene får en delingsside for resultatene med eget forhåndsbilde for Facebook, Messenger, X, LinkedIn og Slack: topp 5 for menn og kvinner med tider",
+      "Delingssiden viser vinnerne, topp 10 og hvordan rankingen før start traff (pallen, topp 10, eksakte treff, favoritten og største overraskelse)",
+      "Den har samme adresse som rennets delingsside før start, så en lenke som ble delt før rennet viser resultatene etterpå",
+      "«Del resultatene» på rennsiden i appen",
+    ],
+  },
+  {
     versjon: "3.8.0",
     dato: "2026-12-30",
     tittel: "Filter på rennsiden",

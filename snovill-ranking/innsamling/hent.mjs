@@ -18,6 +18,7 @@ import { lagKommende } from "./kommende.mjs";
 import { lagLagRanking } from "./lagranking.mjs";
 import { lagFunFacts } from "./funfacts.mjs";
 import { lagDelesider, STANDARD_URL } from "./delesider.mjs";
+import { lagResultatsider } from "./resultatsider.mjs";
 import { leggTilVaer } from "./vaer.mjs";
 import { leggTilSno } from "./snodybde.mjs";
 import { leggTilOmtale } from "./omtale.mjs";
@@ -586,6 +587,22 @@ await lagKommendeRenn();
   await skrivJson(path.join(UT, "aktuelt.json"), { oppdatert: new Date().toISOString(), iDag: I_DAG, neste, siste });
   logg(`Forsiden: ${neste.length} renn neste uke, ${siste.length} resultater siste to uker`);
 }
+// Delingssider for resultatene de siste 60 dagene (renn/<adresse>/, samme adresse som før start)
+if (SIDER) {
+  try {
+    await lagResultatsider(rankinger, {
+      mappe: path.resolve(SIDER),
+      dataMappe: UT,
+      prognoseMappe: path.join(DATA, "prognoser"),
+      baseUrl: process.env.SIDE_URL || STANDARD_URL,
+      iDag: I_DAG,
+      opptatt: new Set((kommendeUt?.lop ?? []).map((l) => l.side).filter(Boolean)),
+    });
+  } catch (feil) {
+    logg(`Resultatsider: ${feil.message}`);
+  }
+}
+
 // Prognosene publiseres (de siste 13 månedene) med en oversikt appen slår opp i
 try {
   const mappe = path.join(DATA, "prognoser");

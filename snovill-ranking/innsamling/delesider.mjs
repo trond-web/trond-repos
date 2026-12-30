@@ -634,3 +634,4 @@ export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL, la
 }
 
 export { bildeSvg };
+export { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler };
