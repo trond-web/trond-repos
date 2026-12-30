@@ -452,6 +452,7 @@ function liveRennHtml(renn) {
       <span class="live-merke"><span class="live-prikk" aria-hidden="true"></span>LIVE</span>
       <h2>${esc(renn.navn)}</h2>
       <span class="liten-tekst">oppdatert ${tiden}</span>
+      <button class="live-del" data-livedel="${esc(renn.id)}" aria-label="Del live-stillingen for ${esc(renn.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del</button>
     </div>
     ${renn.start ? `<p class="live-klokke nedtelling" data-start="${osloTilUtc(renn.start.slice(0, 10), renn.start.slice(11, 16))}" data-km="${renn.km ?? ""}" data-klokke="1"></p>` : ""}
     <p class="live-status">${heltall.format(iMal)} i mål · ${heltall.format(underveis)} underveis${renn.km ? ` · ${liveKm(renn.km)} km` : ""}</p>
@@ -467,6 +468,42 @@ function liveRennHtml(renn) {
   </article>`;
 }
 
+// Del live-stillingen: lenken åpner forsiden og ruller til rennet
+async function delLive(id) {
+  const renn = liveTilstand.data?.renn?.find((r) => r.id === id);
+  if (!renn) return;
+  const url = `${location.origin}${location.pathname}?live=${encodeURIComponent(id)}`;
+  const leder = (kj) => renn[kj]?.rader?.[0];
+  const lederTekst = ["M", "K"].map((kj) => leder(kj) && `${leder(kj)[0]} ${leder(kj)[7] ? "best i mål" : `leder ved ${liveKm(leder(kj)[4])} km`}`).filter(Boolean).join(", ");
+  const tekst = `🔴 ${renn.navn} live – stillingen mot rankingen før start, oppdatert hvert minutt.${lederTekst ? ` Nå: ${lederTekst}.` : ""}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: `${renn.navn} – live | Snøvill-ranking`, text: tekst, url });
+  } catch (e) {
+    if (e.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(`${tekst} ${url}`);
+    liveMelding("Lenken er kopiert");
+  } catch {
+    prompt("Kopier lenken:", url);
+  }
+}
+
+function liveMelding(tekst) {
+  let el = $("#live-melding");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "live-melding";
+    el.className = "live-melding";
+    el.setAttribute("role", "status");
+    document.body.append(el);
+  }
+  el.textContent = tekst;
+  el.classList.add("vis");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("vis"), 2500);
+}
+
 function visLive() {
   const el = $("#live");
   const renn = liveTilstand.data?.renn ?? [];
@@ -474,6 +511,12 @@ function visLive() {
   if (!renn.length) return (el.innerHTML = "");
   el.innerHTML = `<h2 class="live-overskrift">Pågår nå</h2>${renn.map(liveRennHtml).join("")}`;
   oppdaterNedtellinger();
+  // Delt lenke (?live=<id>): rull til rennet første gang
+  const delt = new URLSearchParams(location.search).get("live");
+  if (delt && !liveTilstand.rullet) {
+    liveTilstand.rullet = true;
+    (el.querySelector(`[data-liveid="${CSS.escape(delt)}"]`) ?? el).scrollIntoView({ block: "start" });
+  }
 }
 
 async function hentLiveData() {
@@ -497,6 +540,8 @@ function startLive() {
     else clearTimeout(liveTilstand.timer);
   });
   $("#live").addEventListener("click", (e) => {
+    const del = e.target.closest("[data-livedel]");
+    if (del) return delLive(del.dataset.livedel);
     const knapp = e.target.closest("[data-livekj]");
     if (!knapp) return;
     liveTilstand.kjonn[knapp.dataset.liveid] = knapp.dataset.livekj;
