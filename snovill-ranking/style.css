@@ -677,3 +677,7 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .framgang-kort .akt-dato { display: flex; width: 100%; justify-content: space-between; gap: 6px; }
 .framgang-opp { color: var(--tur); font-weight: 700; font-variant-numeric: tabular-nums; }
 .framgang-plass { font-variant-numeric: tabular-nums; }
+.trend-ikke { margin-top: 8px; font-size: 13px; color: var(--dempet); }
+.trend-ikke summary { cursor: pointer; }
+.trend-ikke ul { margin: 6px 0 0; padding-left: 18px; }
+.trend-ikke b { color: var(--tekst); font-weight: 600; }

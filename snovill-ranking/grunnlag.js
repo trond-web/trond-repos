@@ -30,6 +30,7 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = 
         vekt,
         vektet: Math.round(res[3] * vekt * 10) / 10,
         form: form.get(res[0]) ?? null,
+        grunn: form.grunner.get(res[0]) ?? null,
       });
     }
   });
@@ -48,14 +49,20 @@ function beregnGrunnlag(sesonger, kj, rank, { fjorVekt = 0.75, beste = 4, fis = 
   return { rader, sum, beste, fjorVekt };
 }
 
-// Form mot forventet: i hvert renn sammenlignes plassen blant de rangerte i mål med plassen rankingen
-// ventet (rangert etter poengene løperne hadde før rennet, de beste `besteAntall`). Verdien er hvor mange
-// prosent av feltet løperen kom foran (+) eller bak (−) det som var ventet. Det gjør renn på ulikt nivå
-// sammenlignbare: 1600. i Marcialonga og 16. i et turrenn måles begge mot sitt eget felt.
-// Returnerer Map(løpsindeks -> { verdi, ventet, ble, n }) for personen med indeks idx i data[kj].
+// Form mot forventet: i hvert renn sammenlignes plassen blant de rangerte i mål med plassen som var ventet.
+// Den ventede plassen tas fra prognosen som ble lagret før start (formpoeng, der også fjorårets resultater
+// teller) når den finnes, ellers fra rankingen (poengene løperne hadde før rennet, de beste `besteAntall`).
+// Verdien er hvor mange prosent av feltet løperen kom foran (+) eller bak (−) det som var ventet. Det gjør
+// renn på ulikt nivå sammenlignbare: 1600. i Marcialonga og 16. i et turrenn måles mot hvert sitt felt.
+// prognoser: valgfritt Map(løpsindeks -> prognosefil { M: [[navn, klubb, født, formpoeng]], K })
+// Returnerer Map(løpsindeks -> { verdi, ventet, ble, n, kilde }) med .grunner: Map(løpsindeks -> tekst)
+// for rennene som ikke kunne måles.
 const FORM_LAGER = typeof WeakMap !== "undefined" ? new WeakMap() : null;
-function formMotForventet(data, kj, idx) {
+const FORM_MIN_FELT = 5;
+const formNorm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function formMotForventet(data, kj, idx, prognoser = null) {
   const ut = new Map();
+  ut.grunner = new Map();
   const person = data?.[kj]?.[idx];
   if (!person || !data.lop) return ut;
   let lager = FORM_LAGER?.get(data);
@@ -75,12 +82,53 @@ function formMotForventet(data, kj, idx) {
     lager.felt[kj] = felt;
   }
   const n = data.regler?.besteAntall ?? 8;
+  const regn = (deltakere) => {
+    const resultat = new Map();
+    if (deltakere.length >= FORM_MIN_FELT) {
+      [...deltakere].sort((a, b) => a.plass - b.plass || a.tid - b.tid).forEach((x, i) => (x.ble = i + 1));
+      [...deltakere].sort((a, b) => a.rang - b.rang).forEach((x, i) => (x.ventet = i + 1));
+      for (const x of deltakere) resultat.set(x.pi, { verdi: Math.round(((x.ventet - x.ble) / deltakere.length) * 1000) / 10, ventet: x.ventet, ble: x.ble, n: deltakere.length });
+    }
+    resultat.antall = deltakere.length;
+    return resultat;
+  };
   for (const res of person[7] ?? []) {
     const li = res[0];
+    const alle = lager.felt[kj].get(li) ?? [];
+    // 1) Prognosen fra før start
+    const prognose = prognoser?.get(li)?.[kj];
+    if (prognose?.length) {
+      const nokkel = `${kj}|${li}|p`;
+      if (!(nokkel in lager.lop)) {
+        const medFodt = new Map(), utenFodt = new Map();
+        prognose.forEach((p, i) => {
+          medFodt.set(`${formNorm(p[0])}|${p[2] ?? ""}`, i);
+          const k = formNorm(p[0]);
+          utenFodt.set(k, utenFodt.has(k) ? -1 : i);
+        });
+        const brukt = new Set();
+        const deltakere = [];
+        for (const [pi, plass, tid] of [...alle].sort((a, b) => a[1] - b[1] || a[2] - b[2])) {
+          const q = data[kj][pi];
+          let i = medFodt.get(`${formNorm(q[0])}|${q[3] ?? ""}`);
+          if (i === undefined) i = utenFodt.get(formNorm(q[0]));
+          if (i === undefined || i < 0 || brukt.has(i)) continue;
+          brukt.add(i);
+          deltakere.push({ pi, plass, tid, rang: i });
+        }
+        lager.lop[nokkel] = regn(deltakere);
+      }
+      const f = lager.lop[nokkel].get(idx);
+      if (f) {
+        ut.set(li, { ...f, kilde: "prognose" });
+        continue;
+      }
+    }
+    // 2) Rankingen før rennet
     const nokkel = `${kj}|${li}`;
     if (!(nokkel in lager.lop)) {
       const dato = data.lop[li]?.dato ?? "";
-      const deltakere = (lager.felt[kj].get(li) ?? [])
+      const deltakere = alle
         .map(([pi, plass, tid]) => {
           const foer = data[kj][pi][7]
             .filter((r) => (data.lop[r[0]]?.dato ?? "") < dato)
@@ -91,16 +139,16 @@ function formMotForventet(data, kj, idx) {
           return { pi, plass, tid, foer };
         })
         .filter((x) => x.foer > 0);
-      const resultat = new Map();
-      if (deltakere.length >= 5) {
-        [...deltakere].sort((a, b) => a.plass - b.plass || a.tid - b.tid).forEach((x, i) => (x.ble = i + 1));
-        [...deltakere].sort((a, b) => b.foer - a.foer).forEach((x, i) => (x.ventet = i + 1));
-        for (const x of deltakere) resultat.set(x.pi, { verdi: Math.round(((x.ventet - x.ble) / deltakere.length) * 1000) / 10, ventet: x.ventet, ble: x.ble, n: deltakere.length });
-      }
-      lager.lop[nokkel] = resultat;
+      deltakere.sort((a, b) => b.foer - a.foer).forEach((x, i) => (x.rang = i));
+      lager.lop[nokkel] = regn(deltakere);
     }
     const f = lager.lop[nokkel].get(idx);
-    if (f) ut.set(li, f);
+    if (f) ut.set(li, { ...f, kilde: "ranking" });
+    else {
+      const egne = person[7].filter((r) => (data.lop[r[0]]?.dato ?? "") < (data.lop[li]?.dato ?? "")).length;
+      const k = lager.lop[nokkel].antall;
+      ut.grunner.set(li, !egne ? "første resultat i rankingen, og ingen prognose fra før start" : `bare ${k} i mål hadde rankingpoeng fra før (trenger ${FORM_MIN_FELT})`);
+    }
   }
   return ut;
 }
@@ -115,6 +163,13 @@ function formTrendHtml(resultater, esc, tall) {
     .filter((x) => x.dato && x.form)
     .sort((a, b) => a.dato.localeCompare(b.dato))
     .map((x) => ({ ...x, v: x.form.verdi }));
+  const ikkeMalt = resultater
+    .filter((x) => x.dato && !x.form && x.grunn)
+    .sort((a, b) => a.dato.localeCompare(b.dato));
+  const datoKort = (d) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.${d.slice(2, 4)}`;
+  const ikkeMaltHtml = ikkeMalt.length
+    ? `<details class="trend-ikke"><summary>${ikkeMalt.length === 1 ? "1 renn" : `${ikkeMalt.length} renn`} kunne ikke måles</summary><ul>${ikkeMalt.map((x) => `<li><b>${esc(x.navn)}</b> ${datoKort(x.dato)}: ${esc(x.grunn)}</li>`).join("")}</ul></details>`
+    : "";
   const prosent = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v))} %`;
   const omtale = (v) => (Math.abs(v) < 1 ? "som ventet" : `${Math.abs(Math.round(v))} % av feltet ${v > 0 ? "foran" : "bak"} det ventede`);
   let tekst;
@@ -126,9 +181,9 @@ function formTrendHtml(resultater, esc, tall) {
     const [pil, ord, klasse] = d >= 5 ? ["↗", "Stigende form", "opp"] : d <= -5 ? ["↘", "Fallende form", "ned"] : ["→", "Jevn form", "jevn"];
     tekst = `<p class="trend-tekst ${klasse}"><b>${pil} ${ord}</b> – de siste ${k} rennene i snitt ${omtale(sist)}, mot ${omtale(for_)} før</p>`;
   } else {
-    tekst = `<p class="trend-tekst">For få renn til å si noe om formen ennå (${pkt.length} av ${FORM_MIN_RENN} renn som kan måles mot rankingen).</p>`;
+    tekst = `<p class="trend-tekst">For få renn til å si noe om formen ennå: ${pkt.length} av ${resultater.filter((x) => x.dato).length} renn kan måles mot det som var ventet, og trenden trenger ${FORM_MIN_RENN}.</p>`;
   }
-  if (pkt.length < 2) return `<section class="formtrend" aria-label="Formtrend"><h3>Formtrend</h3>${tekst}</section>`;
+  if (pkt.length < 2) return `<section class="formtrend" aria-label="Formtrend"><h3>Formtrend</h3>${tekst}${ikkeMaltHtml}</section>`;
   const B = 320, H = 120, ML = 34, MR = 8, MT = 10, MB = 22;
   const grense = Math.max(10, Math.ceil(Math.max(...pkt.map((p) => Math.abs(p.v))) / 10) * 10);
   const xi = (i) => ML + (i / (pkt.length - 1)) * (B - ML - MR - 6) + 3;
@@ -155,11 +210,12 @@ function formTrendHtml(resultater, esc, tall) {
       ${skiller.map((sx) => `<line class="skiller" x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${MT - 4}" y2="${y(-grense)}"/>`).join("")}
       ${pkt.length >= 3 ? `<path class="snitt" d="${linje(snitt)}"/>` : ""}
       <path class="kurve" d="${linje(pkt.map((p) => p.v))}"/>
-      ${pkt.map((p, i) => `<circle cx="${xi(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.5"><title>${esc(p.navn)} ${kort(p.dato)}: ventet ${p.form.ventet}., ble ${p.form.ble}. av ${p.form.n} rangerte (${prosent(p.v)})</title></circle>`).join("")}
+      ${pkt.map((p, i) => `<circle cx="${xi(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.5"><title>${esc(p.navn)} ${kort(p.dato)}: ventet ${p.form.ventet}., ble ${p.form.ble}. av ${p.form.n} ${p.form.kilde === "prognose" ? "i prognosen" : "rangerte"} (${prosent(p.v)})</title></circle>`).join("")}
       <text x="${ML}" y="${H - 6}">${kort(pkt[0].dato)}</text>
       <text x="${B - MR}" y="${H - 6}" text-anchor="end">${kort(pkt.at(-1).dato)}</text>
     </svg>
-    <div class="trend-forklaring"><span class="pr-kurve"></span>% av feltet foran (+) eller bak (−) plassen rankingen ventet${pkt.length >= 3 ? ` <span class="pr-snitt"></span>snitt av 3 renn` : ""}${skiller.length ? ` <span class="pr-skiller"></span>ny sesong` : ""}</div>
+    <div class="trend-forklaring"><span class="pr-kurve"></span>% av feltet foran (+) eller bak (−) den ventede plassen${pkt.length >= 3 ? ` <span class="pr-snitt"></span>snitt av 3 renn` : ""}${skiller.length ? ` <span class="pr-skiller"></span>ny sesong` : ""}</div>
+    ${ikkeMaltHtml}
   </section>`;
 }
 
@@ -187,7 +243,7 @@ function grunnlagHtml(g, esc, tall) {
     )
     .join("");
   const tellende = g.rader.filter((r) => r.teller).length;
-  const trend = formTrendHtml(g.rader.filter((r) => !r.fis).map((r) => ({ dato: r.dato, navn: r.lop, poeng: r.poeng, form: r.form })), esc, tall);
+  const trend = formTrendHtml(g.rader.filter((r) => !r.fis).map((r) => ({ dato: r.dato, navn: r.lop, poeng: r.poeng, form: r.form, grunn: r.grunn })), esc, tall);
   return `${trend}<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %. Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
   <div class="tabellramme"><table class="grunnlag">
     <thead><tr><th>Renn</th><th class="tall">Løpspoeng</th><th class="tall">Teller</th></tr></thead>

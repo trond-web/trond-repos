@@ -220,6 +220,10 @@ ${harBilde ? `<meta property="og:image:width" content="1200">\n<meta property="o
 .trend-tekst b { color: var(--tekst); }
 .trend-tekst.opp b { color: var(--tur, #2d7a4b); }
 .trend-tekst.ned b { color: var(--pro, #b4232a); }
+.trend-ikke { margin-top: 8px; font-size: 13px; color: var(--dempet); }
+.trend-ikke summary { cursor: pointer; }
+.trend-ikke ul { margin: 6px 0 0; padding-left: 18px; }
+.trend-ikke b { color: var(--tekst); font-weight: 600; }
 .trend-forklaring { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--dempet); }
 .trend-forklaring span { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--aksent); }
 .formtrend .skiller { stroke: var(--dempet); stroke-width: 1; stroke-dasharray: 1 3; }

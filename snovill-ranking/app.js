@@ -327,6 +327,32 @@ async function lopKontekstHtml(nr, p, i) {
   </section>`;
 }
 
+// Formtrenden på løperkortet: først mot rankingen, så på nytt med prognosene fra før start når de er lastet
+function loperFormtrend(kj, nr, prognoser = null) {
+  const l = tilstand.data[kj][nr - 1];
+  const lop = tilstand.data.lop;
+  const form = formMotForventet(tilstand.data, kj, nr - 1, prognoser);
+  return formTrendHtml(l[7].map((r) => ({ dato: lop[r[0]]?.dato ?? "", navn: lop[r[0]]?.navn ?? "", poeng: r[3], form: form.get(r[0]) ?? null, grunn: form.grunner.get(r[0]) ?? null })), esc, (x) => tallFormat.format(x));
+}
+
+async function formtrendMedPrognoser(kj, nr) {
+  const data = tilstand.data;
+  const l = data[kj][nr - 1];
+  const prognoser = new Map();
+  await Promise.all(
+    l[7].map(async (r) => {
+      const p = await prognoseFor(data.lop[r[0]]);
+      if (p) prognoser.set(r[0], p);
+    }),
+  );
+  if (!prognoser.size || tilstand.data !== data) return;
+  const el = document.querySelector(`#detalj-innhold [data-formloper="${kj}|${nr}"]`);
+  if (!el) return;
+  const apen = el.querySelector(".trend-ikke")?.open;
+  el.innerHTML = loperFormtrend(kj, nr, prognoser);
+  if (apen) el.querySelector(".trend-ikke")?.setAttribute("open", "");
+}
+
 function visLoper(nr, kontekst = null) {
   const l = tilstand.data[tilstand.kjonn][nr - 1];
   if (!l) return;
@@ -358,16 +384,14 @@ function visLoper(nr, kontekst = null) {
       <div><b>${l[5]}</b><span>løp</span></div>
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
-    ${(() => {
-      const form = formMotForventet(tilstand.data, tilstand.kjonn, nr - 1);
-      return formTrendHtml(l[7].map((r) => ({ dato: lop[r[0]]?.dato ?? "", navn: lop[r[0]]?.navn ?? "", poeng: r[3], form: form.get(r[0]) ?? null })), esc, (x) => tallFormat.format(x));
-    })()}
+    <div data-formloper="${tilstand.kjonn}|${nr}">${loperFormtrend(tilstand.kjonn, nr)}</div>
     <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke. Trykk på et løp for hele resultatlisten.</p>
     <div class="tabellramme"><table class="tabell lopertabell">
       <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>`;
   apneDetalj();
+  formtrendMedPrognoser(tilstand.kjonn, nr);
 }
 
 // ---------- Løp ----------

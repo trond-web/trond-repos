@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.13.2",
+    dato: "2026-12-30",
+    tittel: "Formtrend med prognosen",
+    endringer: [
+      "Formtrenden bruker prognosen som ble lagret før start når den finnes. Prognosen tar med fjorårets resultater, så flere renn kan måles",
+      "Formtrenden viser hvilke renn som ikke kunne måles, og hvorfor (f.eks. første resultat i rankingen, eller for få i mål med poeng fra før)",
+    ],
+  },
+  {
     versjon: "3.13.1",
     dato: "2026-12-30",
     tittel: "Madshus Skimaraton med i rankingen",
