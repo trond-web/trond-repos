@@ -68,6 +68,17 @@ export class Historikk {
     await writeFile(this.fil + ".ny", JSON.stringify({ renn: this.renn }));
     await rename(this.fil + ".ny", this.fil);
   }
+  // Tidligere resultater for alle i et renn, slik de var kjent før rennet. Kompakt, siden det kan være flere hundre løpere.
+  forRenn(m) {
+    const rangert = new Set(m.klasser.filter((k) => k.rangert).map((k) => k.id));
+    const ut = { klar: this.totalt > 0 && Object.keys(this.renn).length >= this.totalt * 0.98, renn: {}, utovere: {} };
+    for (const l of m.lopere) {
+      if (!l.uid || !rangert.has(l.klasse)) continue;
+      const rader = [...(this.perUtover.get(l.uid)?.values() ?? [])].filter((x) => x.dato < m.dato).sort((a, b) => b.dato.localeCompare(a.dato));
+      if (rader.length) ut.utovere[l.uid] = rader.map((x) => { ut.renn[x.renn] = { dato: x.dato, navn: x.navn }; return [x.renn, x.klasse, x.plass, x.antall, x.skyting]; });
+    }
+    return ut;
+  }
   hentUtover(uid) {
     return { klare: Object.keys(this.renn).length, totalt: this.totalt, resultater: [...(this.perUtover.get(uid)?.values() ?? [])].sort((a, b) => b.dato.localeCompare(a.dato)) };
   }

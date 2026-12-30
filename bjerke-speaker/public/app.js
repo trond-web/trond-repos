@@ -1,4 +1,5 @@
 import * as M from "./modell.js";
+import { Kommentator, lesHistorikk } from "./kommentarer.js";
 import { lagVisninger } from "./visninger.js";
 
 const app = document.getElementById("app");
@@ -20,7 +21,7 @@ async function hent(sti) {
 
 const S = {
   liste: null, fane: null, sok: "", aar: "", bareBjerke: false,
-  r: null, side: "speaker", klasse: null, klubb: minne.les("klubb", "Bjerke IL"), viktige: false, sagt: new Set(),
+  r: null, side: "speaker", klasse: null, klubb: minne.les("klubb", "Bjerke IL"), viktige: false, krydder: minne.les("krydder", "ja") === "ja", komm: null, sagt: new Set(),
   modus: "ferdig", // live | reprise | ferdig | kommende
   forskyv: 0, t: 0, fart: 1, spiller: false, forrige: 0, strom: null, brudd: false, push: null, utc: null, maling: null, skiver: new Map(), video: "",
 };
@@ -49,7 +50,7 @@ function stengRenn() {
   S.strom?.close();
   Object.assign(S, { r: null, strom: null, klasse: null, spiller: false, brudd: false, push: null, maling: null });
   S.skiver.clear(); S.sagt.clear();
-  S.skjerm = null; S.side = null;
+  S.skjerm = null; S.side = null; S.komm = null;
   document.body.classList.remove("stor");
   document.getElementById("topp-renn").textContent = "";
 }
@@ -116,7 +117,21 @@ async function apneRenn(id) {
   document.title = `${m.navn} – Bjerke IL Speakertjeneste`;
   document.getElementById("topp-renn").textContent = m.navn;
   if (S.modus === "live") { koble(id); stillKlokke(); }
+  if (!location.hash.startsWith("#skjerm-")) hentKommentarer(id);
   return true;
+}
+// Tidligere resultater til speakerens kommentarer. Hentes på nytt når serveren ikke er ferdig med å lese dem inn, eller når løpere kommer til.
+async function hentKommentarer(id) {
+  if (DEMO || S.r?.id !== id) return;
+  const antall = S.r.lopere.length;
+  let klar = false;
+  try {
+    const d = await hent(`/api/renn/${id}/historikk`);
+    if (S.r?.id !== id) return;
+    klar = d.klar;
+    if (klar) { S.komm = new Kommentator(lesHistorikk(d), S.r.dato); S.komm.antall = antall; tikk(); }
+  } catch {}
+  if (!klar) setTimeout(() => { if (!S.komm) hentKommentarer(id); }, 60_000);
 }
 async function friskOpp() {
   const id = S.r?.id;
@@ -126,6 +141,7 @@ async function friskOpp() {
     if (S.r?.id !== id || !["live", "kommende"].includes(S.modus)) return;
     S.r = M.klargjor(m);
     S.forskyv = m.naa - Date.now();
+    if (S.komm && S.komm.antall !== S.r.lopere.length) hentKommentarer(id);
     // Går selv over til direkte når rennet begynner, og til resultater når det er slutt
     if (m.direkte && S.modus === "kommende") { S.modus = "live"; koble(id); stillKlokke(); }
     else if (!m.direkte && S.modus === "live") { S.strom?.close(); S.strom = null; S.modus = m.status === "kommende" ? "kommende" : "ferdig"; S.skiver.clear(); app.innerHTML = ""; }
@@ -192,7 +208,7 @@ function tegnRenn() {
   if (!sider.some(([s]) => s === S.side)) S.side = sider[0][0];
   const spill = S.modus === "ferdig" && r.alle.length ? '<button class="primar" data-gjor="reprise">Spill av rennet som direkte</button>' : "";
   const kropp = {
-    speaker: `<div class="speaker"><div><section class="panel"><header><h2>Si dette</h2><label><input type="checkbox" data-gjor="viktige" ${S.viktige ? "checked" : ""}> Bare det viktigste</label></header><div id="utsagn"></div></section></div>
+    speaker: `<div class="speaker"><div><section class="panel"><header><h2>Si dette</h2><label><input type="checkbox" data-gjor="krydder" ${S.krydder ? "checked" : ""}> Fra andre renn</label><label><input type="checkbox" data-gjor="viktige" ${S.viktige ? "checked" : ""}> Bare det viktigste</label></header><div id="utsagn"></div></section></div>
       <div><section class="panel"><header><h2>På standplass</h2><span id="antall" class="dempet"></span></header><div id="skyttere"></div></section>
       <section class="panel"><header><h2>Ventes inn</h2><span class="dempet">Anslag</span></header><div id="ventes"></div></section>
       <section class="panel" id="start-panel"><header><h2>Neste på start</h2></header><div id="neste"></div></section>
@@ -251,6 +267,7 @@ function startReprise() {
   S.slutt = S.r.alle.at(-1)[2] + 30_000;
   Object.assign(S, { modus: "reprise", t: a[0][2] - 15_000, fart: 5, spiller: true, forrige: performance.now() });
   S.sagt.clear();
+  if (S.komm) S.komm = Object.assign(new Kommentator(S.komm.hist, S.r.dato), { antall: S.komm.antall });
   if (["speaker", "standplass", "leder", "start"].includes(S.side)) tegnRenn(); else location.hash = `#renn-${S.r.id}-speaker`;
 }
 function tegnReprise() {
@@ -292,14 +309,19 @@ const klasseFor = (t) => { // uten valgt klasse følger stillingen klassen med f
 
 const STATUS = { DNS: "Startet ikke", DNF: "Brutt", DSQ: "Disket" };
 
+const krydderFor = (l) => { const f = S.komm && S.krydder ? S.komm.om(l, S.r.K.get(l.klasse)?.rangert)[0] : null; return f ? `<span class="krydder">${esc(f)}.</span>` : ""; };
+
 // ---------- Speaker ----------
 function tegnSpeaker(t) {
   const r = S.r;
   const slutt = Number.isFinite(t);
   const u = M.utsagnFor(r, slutt ? t : r.alle.at(-1)?.[2] ?? 0, { klasse: S.klasse, klubb: S.klubb, vinduMs: slutt ? 6 * 60_000 : Infinity, maks: 60 }).filter((x) => !S.viktige || x.vekt >= 3);
+  // Eldste først, så den viktigste kommentaren kommer første gang løperen nevnes
+  const krydder = new Map();
+  if (S.komm && S.krydder) for (const x of u.slice(0, 30).reverse()) krydder.set(x.nokkel, S.komm.til(x, x.ferdig ? M.andelIMal(r, x.l.klasse, x.kl) : 0));
   sett("utsagn", u.slice(0, 30).map((x) => `<button class="utsagn${x.vekt >= 4 ? " viktig" : ""}${x.egen ? " egen" : ""}${S.sagt.has(x.nokkel) ? " sagt" : ""}" data-gjor="sagt" data-v="${x.nokkel}" aria-pressed="${S.sagt.has(x.nokkel)}">
     <span class="meta"><span class="tall">${M.klokke(x.kl)}</span><span>${esc(x.klasse.navn)}</span><span>${esc(x.merke)}</span><span class="tall">nr ${x.l.nr ?? "–"}</span></span>
-    <span class="si"><b>${esc(x.l.navn)}</b>, ${esc(x.l.klubb)}, ${esc(x.tekst)}.</span></button>`).join("") || `<p class="tom">${S.viktige ? "Ingenting viktig de siste minuttene." : "Setninger kommer her etter hvert som løperne passerer, skyter og går i mål."}</p>`);
+    <span class="si"><b>${esc(x.l.navn)}</b>, ${esc(x.l.klubb)}, ${esc(x.tekst)}.</span>${krydder.get(x.nokkel) ? `<span class="krydder">${esc(krydder.get(x.nokkel))}.</span>` : ""}</button>`).join("") || `<p class="tom">${S.viktige ? "Ingenting viktig de siste minuttene." : "Setninger kommer her etter hvert som løperne passerer, skyter og går i mål."}</p>`);
 
   const inne = samletStandplass(t);
   sett("antall", inne.filter((x) => !x.ferdig).length ? `${inne.filter((x) => !x.ferdig).length} inne` : "");
@@ -319,7 +341,7 @@ function tegnSpeaker(t) {
   for (const l of n) samtidig.set(l.start, [...(samtidig.get(l.start) ?? []), l]);
   sett("neste", [...samtidig].slice(0, 5).map(([kl, ls]) => ls.length > 3
     ? `<div class="linje"><span class="tall">${M.klokke(kl, false)}</span><span><b>Fellesstart ${esc([...new Set(ls.map(klasseNavn))].join(", "))}</b><small>${ls.length} løpere</small></span></div>`
-    : ls.map((l) => `<button class="linje${egen(l) ? " egen" : ""}" data-ed="${l.ed}"><span class="tall">${M.klokke(kl)}</span><span><b>${l.nr ?? ""} ${esc(l.navn)}</b><small>${esc(klasseNavn(l))}, ${esc(l.klubb)}</small></span></button>`).join("")).join(""));
+    : ls.map((l) => `<button class="linje${egen(l) ? " egen" : ""}" data-ed="${l.ed}"><span class="tall">${M.klokke(kl)}</span><span><b>${l.nr ?? ""} ${esc(l.navn)}</b><small>${esc(klasseNavn(l))}, ${esc(l.klubb)}</small>${krydderFor(l)}</span></button>`).join("")).join(""));
 
   // Statusene har ikke klokkeslett i ferdige renn, så listen vises bare direkte
   const ute = S.modus === "live" ? r.lopere.filter((l) => STATUS[l.status] && (!S.klasse || l.klasse === S.klasse)).sort((a, b) => (b.statusKl ?? 0) - (a.statusKl ?? 0) || (a.nr ?? 0) - (b.nr ?? 0)) : [];
@@ -429,6 +451,7 @@ async function visKort(ed) {
   const straff = ps.at(-1)?.[4] ?? 0;
   kort.innerHTML = `<article class="kort"><header><div><h2>${l.nr ?? ""} ${esc(l.navn)}</h2><p>${esc([l.klubb, k.navn, l.fodt ? `født ${l.fodt}` : "", l.land].filter(Boolean).join(", "))}</p>${l.lag ? `<p>${l.lag.map(esc).join(", ")}</p>` : ""}</div><button data-gjor="lukk">Lukk</button></header>
     ${l.status && l.status !== "TIME" ? `<section><b>${esc({ DNS: "Startet ikke", DNF: "Fullførte ikke", DSQ: "Diskvalifisert", LAP: "Tatt igjen med en runde" }[l.status] ?? l.status)}</b></section>` : ""}
+    ${(() => { const f = S.komm?.om(l, k.rangert) ?? []; return f.length ? `<section><h3>Verdt å nevne</h3><ul class="nevne">${f.slice(0, 6).map((x) => `<li>${esc(x)}.</li>`).join("")}</ul></section>` : ""; })()}
     ${sk.length ? `<section><h3>Skyting i dag</h3><table><thead><tr><th>Serie</th><th>Resultat</th><th class="h">Tid inn til ut</th></tr></thead><tbody>${sk.map((s) => `<tr><td>${s.nr}${etappeNr(l, s.nr) ? `, ${esc(etappeNr(l, s.nr))}` : ""}</td><td>${stafett(l) ? s.bom : `${rad5(s.bom)} ${s.bom === 0 ? "" : `${s.bom} bom`}`}</td><td class="h">${M.tid(s.varighet, false) || "–"}</td></tr>`).join("")}</tbody></table></section>` : ""}
     ${ps.length && k.rangert ? `<section><h3>Passeringer</h3>${straff ? `<p class="dempet">Tidene inkluderer ${M.tid(straff, false)} i tillegg.</p>` : ""}<div class="rull"><table><thead><tr><th>Sted</th><th class="h">Klokka</th><th class="h">Tid</th><th class="h">Plass</th><th class="h">Bak teten</th></tr></thead><tbody>${ps.map((p) => { const x = M.rangering(r, l.klasse, p[1], t).find((y) => y.l === l); return `<tr><td>${esc(r.S.get(p[1]).navn)}</td><td class="h">${M.klokke(p[2])}</td><td class="h">${M.tid(p[3])}</td><td class="h">${x?.plass ?? "–"}</td><td class="h">${x ? M.tid(x.diff) : ""}</td></tr>`; }).join("")}</tbody></table></div></section>` : ""}
     <section id="hist">${l.uid && k.rangert ? '<p class="dempet">Henter tidligere resultater …</p>' : ""}</section></article>`;
@@ -463,6 +486,7 @@ document.addEventListener("click", (e) => {
     case "fane": S.fane = v; return tegnListe();
     case "lukk": return kort.close();
     case "viktige": S.viktige = g.checked; return tikk();
+    case "krydder": S.krydder = g.checked; minne.skriv("krydder", g.checked ? "ja" : "nei"); return tikk();
     case "sagt": S.sagt.has(v) ? S.sagt.delete(v) : S.sagt.add(v); return tikk();
     case "reprise": return startReprise();
     case "spill": S.spiller = !S.spiller; S.forrige = performance.now(); return tegnReprise();

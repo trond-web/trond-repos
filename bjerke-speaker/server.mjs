@@ -150,6 +150,8 @@ const server = http.createServer(async (req, res) => {
     if (m) { const r = await renn(Number(m[1])); return json(req, res, r ?? { feil: "Fant ikke rennet" }, r ? 200 : 404); }
     m = sti.match(/^\/api\/renn\/(\d{1,9})\/strom$/);
     if (m) return await strom(req, res, Number(m[1]));
+    m = sti.match(/^\/api\/renn\/(\d{1,9})\/historikk$/);
+    if (m) { const r = await renn(Number(m[1])); return json(req, res, r ? historikk.forRenn(r) : { feil: "Fant ikke rennet" }, r ? 200 : 404); }
     m = sti.match(/^\/api\/utover\/(\d{1,12})$/);
     if (m) return json(req, res, historikk.hentUtover(Number(m[1])));
     if (sti.startsWith("/api/")) return json(req, res, { feil: "Ukjent adresse" }, 404);
