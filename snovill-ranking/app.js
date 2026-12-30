@@ -311,8 +311,11 @@ async function lopKontekstHtml(nr, p, i) {
   const besteKlubb = liste.filter(([, q]) => q[1] && q[1] === p[1]);
   if (p[1] && besteKlubb.length > 1 && besteKlubb[0][0] === nr) fakta.push(`🏠 Beste fra ${esc(p[1])} (${besteKlubb.length} i mål).`);
 
+  resultatsider ??= hentJson("data/resultatsider.json").catch(() => ({ sider: {} }));
+  const adresse = (await resultatsider).sider?.[l.id];
+  const delKnapp = adresse ? `<button class="live-del" data-delloper="${esc(adresse)}" data-navn="${esc(p[0])}" data-lopnavn="${esc(l.navn)}" data-kj="${kj}" aria-label="Del ${esc(p[0])} i ${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del</button>` : "";
   return `<section class="lopkontekst">
-    <div class="lk-topp"><span class="liten-tekst">${esc(dato(l.dato))}${l.km ? ` · ${l.km} km` : ""}</span><h3>${esc(l.navn)}</h3></div>
+    <div class="lk-topp"><div><span class="liten-tekst">${esc(dato(l.dato))}${l.km ? ` · ${l.km} km` : ""}</span><h3>${esc(l.navn)}</h3></div>${delKnapp}</div>
     <div class="nokkeltall lk-tall">
       <div><b>${r[1]}.</b><span>plass i rennet</span><span class="nk-detalj">av ${heltall.format(liste.length)}${r[2] ? ` · ${tid(r[2])}` : ""}</span></div>
       <div><b>${x ? `${x.forventet}.` : "–"}</b><span>rangert før start</span><span class="nk-detalj">${x ? `ventet ${x.fRel}. blant de rangerte, ble ${x.rel}. ${pil(x.fRel - x.rel)}` : "ingen prognose"}</span></div>
@@ -788,6 +791,33 @@ function filtrerTabell(boks) {
 }
 
 let resultatsider = null;
+// Del en løper i et renn: delingssiden ligger alltid på Railway (lages der ved behov)
+const RAILWAY = "https://snovill-ranking-production.up.railway.app/";
+$("#detalj-innhold").addEventListener("click", async (e) => {
+  const k = e.target.closest("[data-delloper]");
+  if (!k) return;
+  e.stopPropagation();
+  let url = null;
+  try {
+    const d = await hentJson(`data/resultater/${encodeURIComponent(k.dataset.delloper)}.json`);
+    const x = (d[k.dataset.kj] ?? []).find((y) => y.navn === k.dataset.navn);
+    if (x) url = `${RAILWAY}renn/${k.dataset.delloper}/${x.s}/`;
+  } catch {}
+  if (!url) return liveMelding("Fant ikke delingssiden");
+  const tekst = `${k.dataset.navn} i ${k.dataset.lopnavn}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: tekst, text: `${tekst} – Snøvill-ranking`, url });
+  } catch (feil) {
+    if (feil.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    liveMelding("Lenken er kopiert");
+  } catch {
+    prompt("Kopier lenken:", url);
+  }
+});
+
 $("#detalj-innhold").addEventListener("click", async (e) => {
   const k = e.target.closest("[data-delresultat]");
   if (!k) return;

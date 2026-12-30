@@ -11,7 +11,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler } from "./delesider.mjs";
 import { sidenavn } from "./kommende.mjs";
-import { logg } from "./felles.mjs";
+import { logg, foldTekst } from "./felles.mjs";
+import { penNavn } from "./live.mjs";
 
 const HER = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,7 +32,7 @@ function resultater(ranking, i) {
   for (const kj of ["M", "K"]) {
     ut[kj] = [];
     for (const p of ranking[kj]) for (const x of p[7]) if (x[0] === i) ut[kj].push({ navn: p[0], klubb: p[1], nasjon: p[2], fodt: p[3], plass: x[1], tid: x[2] });
-    ut[kj].sort((a, b) => a.plass - b.plass);
+    ut[kj].sort((a, b) => a.plass - b.plass || a.tid - b.tid);
   }
   return ut;
 }
@@ -67,6 +68,89 @@ export function sammenlign(prognose, liste) {
     favoritt: { navn: prognose[0][0], plass: fav?.r.plass ?? null },
     overraskelse: med.filter((x) => x.rel <= 10).sort((a, b) => b.fRel - b.rel - (a.fRel - a.rel))[0] ?? null,
   };
+}
+
+// ---------- Løperdata til delingssidene per løper (lages av serveren ved behov, se innsamling/loperside.mjs) ----------
+
+// Plass i rankingen før og etter rennet: summen av de beste resultatene før rennets dato / til og med rennet
+function rankingRundt(ranking, i, kj) {
+  const lop = ranking.lop, dato = lop[i].dato, n = ranking.regler?.besteAntall ?? 8;
+  const sum = (x) => x.sort((a, b) => b - a).slice(0, n).reduce((s, v) => s + v, 0);
+  const foer = [], etter = [];
+  for (const p of ranking[kj]) {
+    const f = [], e = [];
+    for (const r of p[7]) {
+      const d = lop[r[0]].dato;
+      if (d < dato) f.push(r[3]);
+      if (d < dato || r[0] === i || (d === dato && r[0] < i)) e.push(r[3]);
+    }
+    foer.push(sum(f));
+    etter.push(sum(e));
+  }
+  const plass = (verdier) => {
+    const sortert = [...verdier].sort((a, b) => b - a);
+    return (v) => (v > 0 ? sortert.findIndex((x) => x <= v) + 1 : null);
+  };
+  const senere = lop.some((y, j) => y.dato > dato || (y.dato === dato && j > i));
+  const pf = plass(foer), pe = plass(etter);
+  return (idx) => ({ foer: pf(foer[idx]), etter: senere ? pe(etter[idx]) : idx + 1 });
+}
+
+function loperdata(ranking, i, prognose, live) {
+  const ut = {};
+  for (const kj of ["M", "K"]) {
+    const rundt = rankingRundt(ranking, i, kj);
+    const liste = [];
+    ranking[kj].forEach((p, idx) => {
+      const x = p[7].find((r) => r[0] === i);
+      if (x) liste.push({ idx, p, plass: x[1], tid: x[2], poeng: x[3] });
+    });
+    liste.sort((a, b) => a.plass - b.plass || a.tid - b.tid);
+    const s = sammenlignMed(prognose?.[kj], liste.map((y) => ({ navn: y.p[0], fodt: y.p[3], plass: y.plass })));
+    const liveRader = new Map((live?.[kj]?.rader ?? []).map((r) => [norm(penNavn(r[0])), r]));
+    const brukt = new Map();
+    ut[kj] = liste.map((y, k) => {
+      let slug = foldTekst(y.p[0]).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "loper";
+      const n = (brukt.get(slug) ?? 0) + 1;
+      brukt.set(slug, n);
+      if (n > 1) slug = `${slug}-${n}`;
+      const m = s?.perNavn.get(k);
+      const rr = rundt(y.idx);
+      const lv = liveRader.get(norm(y.p[0]));
+      const klasse = lv?.[8] || null;
+      const iKlassen = klasse ? live[kj].rader.filter((r) => r[8] === klasse && r[7]) : [];
+      return {
+        s: slug, navn: y.p[0], klubb: y.p[1], plass: y.plass, tid: y.tid, poeng: y.poeng, antall: liste.length,
+        rangert: m?.forventet ?? null, ventet: m?.fRel ?? null, ble: m?.rel ?? null,
+        foer: rr.foer, etter: rr.etter, mellom: lv?.[9]?.length ? lv[9] : null, maal: lv?.[7] ?? 0,
+        klasse, klassePlass: klasse ? iKlassen.indexOf(lv) + 1 || null : null, klasseAntall: iKlassen.length || null,
+      };
+    });
+    ut[`vinner${kj}`] = liste[0]?.tid ?? null;
+  }
+  return ut;
+}
+
+// Som sammenlign, men med oppslag fra plass i listen til prognosetallene
+function sammenlignMed(prognose, liste) {
+  if (!prognose?.length || liste.length < 3) return null;
+  const medFodt = new Map(), utenFodt = new Map();
+  prognose.forEach((p, i) => {
+    medFodt.set(`${norm(p[0])}|${p[2] ?? ""}`, i);
+    const k = norm(p[0]);
+    utenFodt.set(k, utenFodt.has(k) ? -1 : i);
+  });
+  const brukt = new Set(), med = [];
+  liste.forEach((r, k) => {
+    let i = medFodt.get(`${norm(r.navn)}|${r.fodt ?? ""}`);
+    if (i === undefined) i = utenFodt.get(norm(r.navn));
+    if (i === undefined || i < 0 || brukt.has(i)) return;
+    brukt.add(i);
+    med.push({ k, forventet: i + 1 });
+  });
+  [...med].sort((a, b) => a.forventet - b.forventet).forEach((x, i) => (x.fRel = i + 1));
+  med.forEach((x, i) => (x.rel = i + 1));
+  return { perNavn: new Map(med.map((x) => [x.k, x])) };
 }
 
 // ---------- Delingsbilde ----------
@@ -303,6 +387,16 @@ export async function lagResultatsider(rankinger, { mappe, dataMappe, prognoseMa
       const versjon = `${res.M.length + res.K.length}-${prognose?.lagret?.slice(0, 10) ?? ""}`;
       const bildeUrl = harBilde ? `${url}bilde.png?v=${encodeURIComponent(versjon)}` : `${baseUrl}icon-180.png`;
       await writeFile(path.join(dir, "index.html"), side(l, res, s, { url, bildeUrl, hovedUrl: baseUrl, harBilde }));
+      // Løperdata til delingssidene per løper
+      try {
+        const liveFil = path.join(path.dirname(prognoseMappe), "live", `${l.id}.json`);
+        const live = existsSync(liveFil) ? await readFile(liveFil, "utf8").then(JSON.parse).catch(() => null) : null;
+        const data = loperdata(r, i, prognose, live);
+        await mkdir(path.join(dataMappe, "resultater"), { recursive: true });
+        await writeFile(path.join(dataMappe, "resultater", `${adresse}.json`), JSON.stringify({ id: l.id, navn: l.navn, dato: l.dato, km: l.km ?? null, sted: l.sted ?? null, niva: l.niva, adresse, ...data }));
+      } catch (feil) {
+        logg(`  feil: løperdata ${l.navn}: ${feil.message}`);
+      }
     }
   }
   await mkdir(dataMappe, { recursive: true });

@@ -264,6 +264,12 @@ const server = http.createServer(async (req, res) => {
     }
     // Gamle GitHub Pages-stier
     if (sti.startsWith("/snovill-ranking/")) return videre(res, sti.slice("/snovill-ranking".length) + url.search);
+    // Delingsside per løper i et renn: /renn/<renn>/<løper>/ og .../bilde.png (lages ved behov)
+    const lm = /^\/renn\/([a-z0-9-]+)\/([a-z0-9-]+)(\/|\/bilde\.png)?$/.exec(sti);
+    if (lm && status.klar && !(await finnes(path.join(UT, "renn", lm[1], lm[2])))) {
+      if (!lm[3]) return videre(res, `${sti}/${url.search}`);
+      return loperside(req, res, lm[1], lm[2], lm[3] === "/bilde.png");
+    }
     // Mappeadresse uten skråstrek: /renn/xyz -> /renn/xyz/
     if (/^\/renn(\/[^/.]+)?$/.test(sti)) return videre(res, `${sti}/${url.search}`);
     // Til første innsamling er ferdig: data og delingssider fra GitHub Pages
@@ -299,6 +305,37 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) svar(res, 500, "Noe gikk galt");
   }
 });
+
+const rennData = new Map(); // adresse -> { mtime, data }
+async function loperside(req, res, adresse, slug, bilde) {
+  const fil = path.join(UT, "data", "resultater", `${adresse}.json`);
+  let info;
+  try {
+    info = await stat(fil);
+  } catch {
+    return svar(res, 404, "Fant ikke rennet");
+  }
+  let lagret = rennData.get(adresse);
+  if (!lagret || lagret.mtime !== info.mtimeMs) {
+    lagret = { mtime: info.mtimeMs, data: JSON.parse(await readFile(fil, "utf8")) };
+    rennData.set(adresse, lagret);
+  }
+  const { finnLoper, loperHtml, loperBilde } = await import("./innsamling/loperside.mjs");
+  const treff = finnLoper(lagret.data, slug);
+  if (!treff) return svar(res, 404, "Fant ikke løperen i dette rennet");
+  const url = `${OFFENTLIG}renn/${adresse}/${slug}/`;
+  if (bilde) {
+    const png = await loperBilde(lagret.data, treff.kj, treff.x, `${adresse}/${slug}/${info.mtimeMs}`, () => readFile(path.join(ROT, "icon.svg"), "utf8"));
+    if (!png) return videre(res, `${OFFENTLIG}icon-512.png`);
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Content-Length": png.length, ...SIKKERHET });
+    return res.end(req.method === "HEAD" ? undefined : png);
+  }
+  const html = Buffer.from(loperHtml(lagret.data, treff.kj, treff.x, { url, bildeUrl: `${url}bilde.png?v=${Math.round(info.mtimeMs).toString(36)}`, hovedUrl: OFFENTLIG }));
+  const brukGz = /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+  const kropp = brukGz ? await gzip(html) : html;
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", Vary: "Accept-Encoding", ...(brukGz ? { "Content-Encoding": "gzip" } : {}), "Content-Length": kropp.length, ...SIKKERHET });
+  res.end(req.method === "HEAD" ? undefined : kropp);
+}
 
 function svar(res, kode, tekst) {
   res.writeHead(kode, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...SIKKERHET });
