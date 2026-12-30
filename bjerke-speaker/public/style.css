@@ -50,7 +50,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--skog); }
 
 /* Renn */
 .verktoy { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.verktoy .faner { margin: 0; border: 0; flex: 1 1 720px; min-width: 0; }
+.verktoy .faner { margin: 0; border: 0; flex: 1 1 900px; min-width: 0; }
 .verktoy select { max-width: 260px; }
 .reprise { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--gul-lys); border: 1px solid #e8d37a; border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
 .reprise input[type=range] { flex: 1 1 200px; accent-color: var(--skog); min-height: 32px; }
@@ -152,6 +152,14 @@ dialog::backdrop { background: rgb(10 25 32 / .6); }
 .skjermvalg small { display: block; color: var(--dempet); }
 .skjermvalg input { min-width: 0; color: var(--dempet); }
 .knapp { display: inline-grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: var(--skog); color: #fff; font-weight: 600; text-decoration: none; }
+
+.kolonner { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
+.kolonner .panel + .panel { margin-top: 0; }
+.gruppe { font-size: 1.15rem; margin: 20px 0 10px; }
+.linje.klokkelinje { grid-template-columns: 76px 1fr auto; }
+.linje .under { grid-column: 2 / -1; font-size: .94rem; }
+#finn { width: 100%; font-size: 1.15rem; }
+#treff { padding-bottom: 10px; min-height: 120px; }
 
 /* Publikumsskjerm: alt måles i forhold til skjermen, så det leses på avstand uansett oppløsning */
 body.skjerm { background: #0a171d; color: #fff; height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-size: min(2.6vh, 2.4vw); cursor: default; --u: min(1vh, .75vw); }

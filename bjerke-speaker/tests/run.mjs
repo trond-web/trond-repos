@@ -117,6 +117,31 @@ await test("kommentarer: viktigst først, bare positivt, og aldri samme to gange
   assert.equal(k.til(u("9", L(4, 1), L(2, 2), { klasse: { rangert: false } })), null);
   assert.equal(lesHistorikk({ renn: { 5: { dato: "2026-01-01", navn: "N" } }, utovere: { 1: [[5, "K", 1, 9, "0"]] } }).get(1)[0].navn, "N");
 });
+await test("avvik: bare det som skiller seg fra resten av klassen", () => {
+  const st = [S("MT", "mellom", 1), ...SPRINT.slice(0, 3).map((s) => ({ ...s, id: s.id + 1, rekke: s.rekke + 1 })), S("Ubrukt", "mellom", 5), S("Mål", "mal", 6)];
+  const lop = (ed, uten = [], b = "0") => [[1, 2], [2, 4], [3, 4.2], [4, 5], [6, 10]].filter(([s]) => !uten.includes(s)).map(([s, m]) => [ed, s, KL + (ed + m) * MIN, m * MIN, 0, s >= 3 ? b : ""]);
+  const pass = [...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => lop(n)), ...lop(9, [1]), ...lop(10, [3], ""), ...lop(11, [6]), ...lop(12, [6]), ...lop(13), ...lop(14, [6])];
+  const r = renn(st, Array.from({ length: 15 }, (_, i) => ({ start: KL + (i + 1) * MIN, status: { 11: "DNF", 12: "DNS" }[i] ?? "" })), pass);
+  const f = (t) => M.avvik(r, t).map((x) => [x.type, x.l.ed]);
+  assert.deepEqual(f(Infinity), [["mangler", 15], ["slutt", 14], ["slutt", 11], ["dns", 13], ["skyting", 10], ["passering", 9]]);
+  assert.ok(!f(KL + 18 * MIN).some(([, ed]) => ed === 14 || ed === 15), "for tidlig å varsle");
+  assert.ok(!f(KL + 8 * MIN).length);
+});
+await test("premier: klar når alle er i mål eller ute, delt plass tas med, og urangerte får ikke plass", () => {
+  const st = [S("Mål", "mal", 1)];
+  const lop = [{}, {}, {}, {}, { status: "DNF" }, { status: "DNS" }];
+  const p = (ed, tid) => [ed, 1, tid, tid, 0, ""];
+  const r = renn(st, lop, [p(1, 100), p(2, 200), p(3, 300), p(4, 300)]);
+  assert.deepEqual([M.premier(r, 250)[0].klar, M.premier(r, 250)[0].igjen.length], [false, 2]);
+  const [x] = M.premier(r);
+  assert.deepEqual([x.klar, x.sist, x.topp.map((y) => [y.l.ed, y.plass])], [true, 300, [[1, 1], [2, 2], [3, 3], [4, 3]]]);
+  assert.deepEqual(M.premier(renn(st, lop, [p(1, 100)], { rangert: false }))[0].topp, []);
+});
+await test("finn løper på startnummer, navn og klubb", () => {
+  const r = renn(SPRINT, [{ navn: "Ada Prøve", klubb: "Bjerke IL", nr: 12 }, { navn: "Bo Adamsen", klubb: "Testlaget", nr: 2 }, { navn: "Cato Dummy", klubb: "Bjerke IL", nr: 3 }], []);
+  const f = (q) => M.finnLoper(r, q).map((l) => l.nr);
+  assert.deepEqual([f("2"), f("ada"), f("bjerke"), f("bjerke cato"), f("  "), f("xyz")], [[2], [12, 2], [3, 12], [3], [], []]);
+});
 await test("versjonsnummeret på sidene følger package.json", async () => {
   const les = (f) => readFile(new URL(`../${f}`, import.meta.url), "utf8");
   const { version } = JSON.parse(await les("package.json"));

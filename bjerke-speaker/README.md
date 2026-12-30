@@ -10,6 +10,9 @@ Speakerstøtte og live standplass for skiskyting. Alle data kommer fra EQ Timing
 - **Standplass:** én rute per skytter, med storskjermvisning og mulighet for å legge inn en videolenke.
 - **Standplassleder:** hvem som er inne og hvor lenge, hvem som er lenge inne, hvem som ventes de neste minuttene, antall inn per minutt, siste skytinger og hvor mye skyting som gjenstår i hver klasse.
 - **Start:** nedtelling, neste på start med DNS strøket ut, hvem som ikke har startet, og løpere som burde vært passert og kanskje er en DNS som ikke er meldt.
+- **Avvik:** løpere uten sluttresultat, manglende passeringer, skyting som ikke er registrert, og DNS som likevel er i løypa. Sammenlignes med resten av klassen.
+- **Premier:** hvilke klasser som er klare, de tre beste fra tredjeplass til vinner, og noe å si om hver.
+- **Finn løper:** søk på startnummer, navn eller klubb fra alle sidene. Tasten «/» åpner søket.
 - **Skjermer:** ferdige lenker til publikumsskjermer (automatisk veksling, standplass, stilling, siste i mål, start), eventuelt låst til én klasse. Skjermen kan åpnes før rennet og går selv over til direkte og til resultater. Den viser ikke tider fra stasjoner arrangøren har skjult.
 - **Resultater, startliste og løperkort:** passeringer, tid inne på standplass, og tidligere resultater med treffprosent siden januar 2025.
 - **Reprise:** ferdige renn kan spilles av som direkte med de virkelige passeringstidene, i 1–60 ganger fart.

@@ -197,7 +197,7 @@ function maltForsinkelse(d) {
 }
 
 // ---------- Tegne rennet ----------
-const SIDER = [["speaker", "Speaker"], ["standplass", "Standplass"], ["leder", "Standplassleder"], ["start", "Start"], ["resultater", "Resultater"], ["startliste", "Startliste"], ["skjermer", "Skjermer"]];
+const SIDER = [["speaker", "Speaker"], ["standplass", "Standplass"], ["leder", "Standplassleder"], ["start", "Start"], ["avvik", "Avvik"], ["resultater", "Resultater"], ["premier", "Premier"], ["startliste", "Startliste"], ["skjermer", "Skjermer"]];
 const sett = (id, html) => { const e = document.getElementById(id); if (e && e._html !== html) { e.innerHTML = html; e._html = html; } };
 const egen = (l) => Boolean(S.klubb) && l.klubb.toLowerCase().includes(S.klubb.toLowerCase());
 const klasseNavn = (l) => S.r.K.get(l.klasse)?.navn ?? "";
@@ -218,11 +218,11 @@ function tegnRenn() {
       ${S.video ? `<div class="medvideo"><div class="video">${videoHtml(S.video)}</div><div class="standplass" id="baner"></div></div>` : '<div class="standplass" id="baner"></div>'}`,
     resultater: '<div id="resultater"></div>',
     startliste: '<div id="startliste"></div>',
-    leder: V.lederRamme, start: V.startRamme, skjermer: '<div id="skjermer"></div>',
+    leder: V.lederRamme, start: V.startRamme, skjermer: '<div id="skjermer"></div>', avvik: '<div id="avvik"></div>', premier: '<div id="premier"></div>',
   }[S.side];
   app.innerHTML = `<div class="verktoy"><nav class="faner" aria-label="Visning">${sider.map(([s, n]) => `<a href="#renn-${r.id}-${s}" ${s === S.side ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     <select id="klasse" aria-label="Klasse"><option value="">Alle klasser</option>${r.klasser.map((k) => `<option value="${k.id}">${esc(k.navn)}</option>`).join("")}</select>
-    <button data-gjor="klubb">Uthev: ${esc(S.klubb || "ingen klubb")}</button>${spill}</div>
+    <button data-gjor="finn">Finn løper</button><button data-gjor="klubb">Uthev: ${esc(S.klubb || "ingen klubb")}</button>${spill}</div>
     <div id="reprise"></div><div id="varsel"></div><p id="linje" class="kildenote"></p>${kropp}`;
   const naaFane = app.querySelector(".faner [aria-current]");
   if (naaFane) naaFane.parentElement.scrollLeft = naaFane.offsetLeft - 60;
@@ -249,7 +249,7 @@ function tikk() {
   sett("varsel", S.modus === "live" && S.brudd ? '<p class="feil">Mistet forbindelsen. Tallene kan være gamle, og siden prøver å koble til igjen.</p>' : "");
   sett("linje", S.modus === "live" && !S.brudd && S.push !== null ? `${S.push ? "Direkte fra EQ." : "Direkteforbindelsen til EQ er nede, så passeringene hentes omtrent hvert sekund."}${S.maling !== null ? ` Siste passering kom fram på ${(S.maling / 1000).toFixed(1).replace(".", ",")} sekunder etter at serveren fikk den.` : ""}` : "");
   for (const [k, s] of S.skiver) if (s.borte && s.borte < Date.now()) S.skiver.delete(k);
-  ({ speaker: tegnSpeaker, standplass: tegnStandplass, resultater: tegnResultater, startliste: tegnStartliste, leder: V.tegnLeder, start: V.tegnStart, skjermer: V.tegnSkjermer, skjerm: V.tegnSkjerm })[S.side]?.(t);
+  ({ speaker: tegnSpeaker, standplass: tegnStandplass, resultater: tegnResultater, startliste: tegnStartliste, leder: V.tegnLeder, start: V.tegnStart, avvik: V.tegnAvvik, premier: V.tegnPremier, skjermer: V.tegnSkjermer, skjerm: V.tegnSkjerm })[S.side]?.(t);
 }
 setInterval(() => {
   if (!S.r) return;
@@ -268,7 +268,7 @@ function startReprise() {
   Object.assign(S, { modus: "reprise", t: a[0][2] - 15_000, fart: 5, spiller: true, forrige: performance.now() });
   S.sagt.clear();
   if (S.komm) S.komm = Object.assign(new Kommentator(S.komm.hist, S.r.dato), { antall: S.komm.antall });
-  if (["speaker", "standplass", "leder", "start"].includes(S.side)) tegnRenn(); else location.hash = `#renn-${S.r.id}-speaker`;
+  if (["speaker", "standplass", "leder", "start", "avvik", "premier"].includes(S.side)) tegnRenn(); else location.hash = `#renn-${S.r.id}-speaker`;
 }
 function tegnReprise() {
   const e = document.getElementById("reprise");
@@ -354,7 +354,7 @@ function tegnSpeaker(t) {
   sett("stilling", tabellStilling(kid, t, 25));
 }
 
-const V = lagVisninger(M, { S, app, esc, sett, egen, klasseNavn, etappeNr, stafett, bomRad, samletStandplass, baneHtml, STATUS, DEMO });
+const V = lagVisninger(M, { S, app, minne, esc, sett, egen, klasseNavn, etappeNr, stafett, bomRad, samletStandplass, baneHtml, STATUS, DEMO });
 
 function tabellStilling(kid, t, maks = Infinity) {
   const k = S.r.K.get(kid);
@@ -455,7 +455,8 @@ async function visKort(ed) {
     ${sk.length ? `<section><h3>Skyting i dag</h3><table><thead><tr><th>Serie</th><th>Resultat</th><th class="h">Tid inn til ut</th></tr></thead><tbody>${sk.map((s) => `<tr><td>${s.nr}${etappeNr(l, s.nr) ? `, ${esc(etappeNr(l, s.nr))}` : ""}</td><td>${stafett(l) ? s.bom : `${rad5(s.bom)} ${s.bom === 0 ? "" : `${s.bom} bom`}`}</td><td class="h">${M.tid(s.varighet, false) || "–"}</td></tr>`).join("")}</tbody></table></section>` : ""}
     ${ps.length && k.rangert ? `<section><h3>Passeringer</h3>${straff ? `<p class="dempet">Tidene inkluderer ${M.tid(straff, false)} i tillegg.</p>` : ""}<div class="rull"><table><thead><tr><th>Sted</th><th class="h">Klokka</th><th class="h">Tid</th><th class="h">Plass</th><th class="h">Bak teten</th></tr></thead><tbody>${ps.map((p) => { const x = M.rangering(r, l.klasse, p[1], t).find((y) => y.l === l); return `<tr><td>${esc(r.S.get(p[1]).navn)}</td><td class="h">${M.klokke(p[2])}</td><td class="h">${M.tid(p[3])}</td><td class="h">${x?.plass ?? "–"}</td><td class="h">${x ? M.tid(x.diff) : ""}</td></tr>`; }).join("")}</tbody></table></div></section>` : ""}
     <section id="hist">${l.uid && k.rangert ? '<p class="dempet">Henter tidligere resultater …</p>' : ""}</section></article>`;
-  kort.showModal();
+  if (!kort.open) kort.showModal();
+  kort.scrollTop = 0;
   if (!l.uid || !k.rangert) return;
   const boks = kort.querySelector("#hist");
   try {
@@ -468,6 +469,25 @@ async function visKort(ed) {
     boks.innerHTML = `<h3>Tidligere renn siden januar 2025</h3>${alle.length ? `<div class="nokkel"><span><b>${alle.length}</b>renn</span>${Number.isFinite(beste) ? `<span><b>${beste}.</b>beste plass</span>` : ""}<span><b>${alle.filter((x) => x.plass && x.plass <= 3).length}</b>pallplasser</span>${serier.length ? `<span><b>${Math.round((100 * M.sum(serier.map((x) => Math.max(0, 5 - x)))) / (5 * serier.length))} %</b>treff på ${serier.length * 5} skudd</span>` : ""}</div>
       <div class="rull"><table><thead><tr><th>Dato</th><th>Renn</th><th class="h">Plass</th><th class="h">Skyting</th></tr></thead><tbody>${alle.slice(0, 12).map((x) => `<tr><td>${x.dato.split("-").reverse().join(".")}</td><td>${esc(x.navn)}<small>${esc(x.klasse)}</small></td><td class="h">${x.plass ? `${x.plass} av ${x.antall}` : esc(x.status)}</td><td class="h">${esc(x.skyting)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="dempet">Ingen tidligere renn funnet.</p>'}${ufullstendig}`;
   } catch { boks.innerHTML = `<p class="dempet">${DEMO ? "Tidligere resultater vises når løsningen kjører på server." : "Fikk ikke hentet tidligere resultater."}</p>`; }
+}
+
+// ---------- Finn løper ----------
+function visSok() {
+  kort.innerHTML = `<article class="kort"><header><div><h2>Finn løper</h2></div><button data-gjor="lukk">Lukk</button></header><section><form><input type="search" id="finn" placeholder="Startnummer, navn eller klubb" aria-label="Søk etter løper" autocomplete="off"></form></section><div id="treff" aria-live="polite"></div></article>`;
+  const felt = kort.querySelector("#finn");
+  felt.oninput = () => {
+    const t = naa();
+    const treff = M.finnLoper(S.r, felt.value);
+    kort.querySelector("#treff").innerHTML = treff.map((l) => {
+      const siste = M.passert(S.r, l.ed, t).at(-1);
+      const s = siste && S.r.S.get(siste[1]);
+      const plass = s?.type === "mal" && S.r.K.get(l.klasse)?.rangert ? M.rangering(S.r, l.klasse, s.id, t).find((x) => x.l === l)?.plass : null;
+      return `<button class="linje${egen(l) ? " egen" : ""}" data-ed="${l.ed}"><span class="tall">${l.nr ?? "–"}</span><span><b>${esc(l.navn)}</b><small>${esc(klasseNavn(l))}, ${esc(l.klubb)}</small></span><span class="anslag">${STATUS[l.status] ?? (plass ? `Nummer ${plass}` : s?.type === "mal" ? "I mål" : s ? "Ute i løypa" : l.start && l.start % 86_400_000 ? `Start ${M.klokke(l.start, false)}` : "")}</span></button>`;
+    }).join("") || (felt.value.trim() ? '<p class="tom">Ingen løpere passer med søket.</p>' : "");
+  };
+  kort.querySelector("form").onsubmit = (e) => { e.preventDefault(); kort.querySelector("#treff [data-ed]")?.click(); };
+  if (!kort.open) kort.showModal();
+  felt.focus();
 }
 
 // ---------- Hendelser ----------
@@ -486,6 +506,8 @@ document.addEventListener("click", (e) => {
     case "fane": S.fane = v; return tegnListe();
     case "lukk": return kort.close();
     case "viktige": S.viktige = g.checked; return tikk();
+    case "finn": return visSok();
+    case "delt": { const d = new Set(minne.les(`premier-${S.r.id}`).split(",").filter(Boolean)); g.checked ? d.add(v) : d.delete(v); minne.skriv(`premier-${S.r.id}`, [...d].join(",")); return tikk(); }
     case "krydder": S.krydder = g.checked; minne.skriv("krydder", g.checked ? "ja" : "nei"); return tikk();
     case "sagt": S.sagt.has(v) ? S.sagt.delete(v) : S.sagt.add(v); return tikk();
     case "reprise": return startReprise();
@@ -502,6 +524,8 @@ document.addEventListener("click", (e) => {
   if (rad) visKort(Number(rad.dataset.ed));
 });
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) document.body.classList.remove("stor"); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.body.classList.remove("stor"); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && S.r && S.side !== "skjerm" && !kort.open && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); return visSok(); }
+  if (e.key === "Escape") document.body.classList.remove("stor"); });
 
 rute();

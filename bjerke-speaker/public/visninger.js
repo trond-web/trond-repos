@@ -72,6 +72,32 @@ export function lagVisninger(M, h) {
     sett("s-sist", sist.map((x) => linje(x.l, M.klokke(x.kl), "")).join(""));
   }
 
+  // ---------- Avvik ----------
+  const AVVIK = { mangler: "Burde vært passert", slutt: "Uten sluttresultat", dns: "DNS som er i løypa", skyting: "Skyting ikke registrert", passering: "Mangler passering" };
+  function tegnAvvik(t) {
+    const alle = M.avvik(S.r, t, S.klasse);
+    const typer = Object.entries(AVVIK).map(([n, navn]) => [navn, alle.filter((x) => x.type === n)]).filter(([, x]) => x.length);
+    sett("avvik", `<div class="nokkeltall">${tallene(typer.length ? typer.map(([navn, x]) => [x.length, navn.toLowerCase()]) : [[0, "avvik"]])}</div>
+      ${typer.length ? `<p class="kildenote">Funnet ved å sammenligne løperne med resten av klassen. Kontroller mot tidtakeren før noe rettes. Rettelser gjøres i EQ og vises her av seg selv.</p><div class="kolonner">${typer.map(([navn, xs]) => `<section class="panel"><header><h2>${navn}</h2><span class="dempet">${xs.length}</span></header>${xs.map((x) => `<button class="linje klokkelinje${egen(x.l) ? " egen" : ""}" data-ed="${x.l.ed}"><span class="tall">${x.kl ? M.klokke(x.kl) : ""}</span><span><b>${x.l.nr ?? ""} ${esc(x.l.navn)}</b><small>${esc(klasseNavn(x.l))}</small></span><span></span><span class="under">${esc(x.tekst)}.</span></button>`).join("")}</section>`).join("")}</div>` : tom("Ingen avvik funnet.")}`);
+  }
+
+  // ---------- Premier ----------
+  const PALL = ["", "Vinner", "Nummer to", "Nummer tre"];
+  function tegnPremier(t) {
+    const delt = new Set(h.minne.les(`premier-${S.r.id}`).split(","));
+    const alle = M.premier(S.r, t).filter((x) => !S.klasse || x.k.id === S.klasse);
+    const flere = new Set(alle.map((x) => x.etappe.id)).size > 1;
+    const grupper = [["Klare for premieutdeling", alle.filter((x) => x.klar && !delt.has(x.nokkel))], ["Venter på løpere", alle.filter((x) => !x.klar && !delt.has(x.nokkel))], ["Delt ut", alle.filter((x) => delt.has(x.nokkel))]];
+    const kort = (x) => `<section class="panel"><header><h2>${esc(x.k.navn)}${flere ? `, ${esc(x.etappe.navn)}` : ""}</h2><label><input type="checkbox" data-gjor="delt" data-v="${x.nokkel}" ${delt.has(x.nokkel) ? "checked" : ""}> Delt ut</label></header>
+      <p class="sammendrag">${x.iMal} i mål${x.klar ? `, den siste ${M.klokke(x.sist, false)}` : x.igjen.length ? `, ${x.igjen.length} gjenstår${x.igjen.length <= 3 ? `: ${x.igjen.map((l) => `${l.nr ?? ""} ${esc(l.navn)}`).join(", ")}` : ""}` : ""}.</p>
+      ${x.k.rangert ? [...x.topp].reverse().map((y) => { // tredjeplassen leses opp først
+        const fakta = S.krydder && S.komm ? S.komm.om(y.l, true).slice(0, 2) : [];
+        const bom = M.skyting(S.r, y.l.ed, t).map((s) => s.bom).filter((b) => b !== null);
+        return `<button class="utsagn${egen(y.l) ? " egen" : ""}" data-ed="${y.l.ed}"><span class="meta"><span>${PALL[y.plass]}</span><span class="tall">nr ${y.l.nr ?? "–"}</span></span><span class="si"><b>${esc(y.l.navn)}</b>, ${esc(y.l.klubb)}, ${M.tid(y.tid)}${y.diff ? `, ${M.tid(y.diff)} bak` : ""}${bom.length && !stafett(y.l) ? `, ${M.sum(bom) ? `${M.sum(bom)} bom` : "feilfri skyting"}` : ""}.</span>${y.l.lag ? `<span class="krydder">${y.l.lag.map(esc).join(", ")}</span>` : ""}${fakta.map((f) => `<span class="krydder">${esc(f)}.</span>`).join("")}</button>`;
+      }).join("") : '<p class="sammendrag">Klassen rangeres ikke, så alle premieres likt.</p>'}</section>`;
+    sett("premier", `<p class="kildenote">En klasse er klar når alle som har startet, er i mål eller har brutt. Vent på godkjent resultatliste før premiene deles ut. «Delt ut» lagres bare på denne enheten.</p>${grupper.filter(([, x]) => x.length).map(([n, x]) => `<h2 class="gruppe">${n} (${x.length})</h2><div class="kolonner">${x.map(kort).join("")}</div>`).join("") || tom("Ingen klasser å vise.")}`);
+  }
+
   // ---------- Oppsett av publikumsskjermer ----------
   const SKJERMER = [["auto", "Automatisk", "Veksler mellom det som skjer: standplass, stilling, siste i mål og neste på start. Passer når du har én skjerm."],
     ["standplass", "Standplass", "Skytterne som er inne, med treff og bom."], ["stilling", "Stilling", "Stillingen i klassen som er i gang, eller i klassen du velger."],
@@ -216,5 +242,5 @@ export function lagVisninger(M, h) {
     sett("scene", html);
   }
 
-  return { lederRamme, tegnLeder, startRamme, tegnStart, tegnSkjermer, apneSkjerm, tegnSkjermramme, tegnSkjerm };
+  return { tegnAvvik, tegnPremier, lederRamme, tegnLeder, startRamme, tegnStart, tegnSkjermer, apneSkjerm, tegnSkjermramme, tegnSkjerm };
 }
