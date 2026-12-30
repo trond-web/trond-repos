@@ -5,7 +5,7 @@
 //
 // --data   Hvor løpsresultatene lagres (standard: snovill-ranking/data). Løp som er ferdige hentes aldri på nytt.
 // --ut     Hvor rankingfilene skrives (standard: samme som --data).
-// --sesong Hvilke sesonger. Standard: 2025-26 og sesongen vi er i nå.
+// --sesong Hvilke sesonger. Standard: alle fra 2024-25 til sesongen vi er i nå.
 // --uten-nett  Bare regn ut rankingen på nytt fra lagrede løp.
 // --sider  Mappe for delingssider for kommende renn (lages bare når den er gitt). SIDE_URL = sidens adresse.
 import { mkdir, readFile, writeFile, readdir, copyFile } from "node:fs/promises";
@@ -44,7 +44,7 @@ const UT = path.resolve(arg("--ut", DATA));
 const UTEN_NETT = args.includes("--uten-nett");
 // --sider <mappe>: lag delingssider for kommende renn (brukes i publiseringen: _site/snovill-ranking/renn)
 const SIDER = arg("--sider", null);
-const FORSTE_SESONG = "2025-26";
+const FORSTE_SESONG = "2024-25";
 const SESONGER = arg("--sesong", null)?.split(",") ?? [...new Set([FORSTE_SESONG, sesongFor(new Date())])].sort();
 const I_DAG = new Date().toISOString().slice(0, 10);
 
