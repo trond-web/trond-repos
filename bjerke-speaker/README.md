@@ -7,6 +7,9 @@ Speakerstøtte og live standplass for skiskyting. Alle data kommer fra EQ Timing
 - **Velg renn:** pågående, neste og tidligere skiskytterrenn fra 2025 og 2026 (kommende renn også inn i 2027). Bjerkes egne renn er merket med gult.
 - **Speaker:** ferdige setninger å si («skyter fullt hus på andre skyting og har 10 av 10. Ut i ledelsen, 5,7 sekunder foran …»), hvem som er på standplass, hvem som ventes inn til skyting og mål med anslått plass, neste på start, og stillingen. Trykk på en setning når den er sagt.
 - **Standplass:** én rute per skytter, med storskjermvisning og mulighet for å legge inn en videolenke.
+- **Standplassleder:** hvem som er inne og hvor lenge, hvem som er lenge inne, hvem som ventes de neste minuttene, antall inn per minutt, siste skytinger og hvor mye skyting som gjenstår i hver klasse.
+- **Start:** nedtelling, neste på start med DNS strøket ut, hvem som ikke har startet, og løpere som burde vært passert og kanskje er en DNS som ikke er meldt.
+- **Skjermer:** ferdige lenker til publikumsskjermer (automatisk veksling, standplass, stilling, siste i mål, start), eventuelt låst til én klasse. Skjermen kan åpnes før rennet og går selv over til direkte og til resultater. Den viser ikke tider fra stasjoner arrangøren har skjult.
 - **Resultater, startliste og løperkort:** passeringer, tid inne på standplass, og tidligere resultater med treffprosent siden januar 2025.
 - **Reprise:** ferdige renn kan spilles av som direkte med de virkelige passeringstidene, i 1–60 ganger fart.
 
@@ -48,4 +51,7 @@ På Railway: rotmappe `/bjerke-speaker`, oppsettet ligger i `railway.json`.
 - `lib/kanal.mjs` holder ett renn oppdatert mens det pågår: push fra EQ, reserve med tette kall når push er nede, og full kontroll hvert minutt.
 - `lib/apent.mjs` er det åpne grensesnittet (v1).
 - `server.mjs` deler én forbindelse til EQ på alle som ser på samme renn, og sender videre til nettleserne.
+- `public/visninger.js` tegner standplassleder, start og publikumsskjermer.
 - `public/modell.js` regner ut stilling, skyting, setninger og anslag «slik det så ut klokka t». Live og reprise bruker samme kode.
+
+Utviklet av Trond Harald Sand. Versjonsnummeret står i `package.json` og nederst på sidene.

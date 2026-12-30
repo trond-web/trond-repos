@@ -123,11 +123,12 @@ export function rangering(r, klasse, stasjon, t = Infinity) {
 }
 
 // Stillingen i en klasse: lengst kommet først, deretter tid ved siste felles målepunkt
-export function stilling(r, klasse, t = Infinity) {
+// bareVis utelater stasjoner arrangøren ikke har gjort offentlige (for publikumsskjermer).
+export function stilling(r, klasse, t = Infinity, { bareVis = false } = {}) {
   const rader = [];
   const lagret = new Map();
   for (const l of r.lopere.filter((x) => x.klasse === klasse)) {
-    const ps = passert(r, l.ed, t).filter((p) => !["skyting"].includes(r.S.get(p[1]).type));
+    const ps = passert(r, l.ed, t).filter((p) => { const s = r.S.get(p[1]); return s.type !== "skyting" && (!bareVis || s.vis || s.type === "mal"); });
     const siste = ps.at(-1);
     if (!siste) { rader.push({ l, venter: true, rekke: -1, tid: l.start ?? Infinity }); continue; }
     const s = r.S.get(siste[1]);
@@ -162,16 +163,19 @@ export function paStandplass(r, t, klasse = null) {
   return [...inne.sort((a, b) => a.inn - b.inn), ...nyss.sort((a, b) => b.inn - a.inn)];
 }
 
-// Typisk tid mellom to stasjoner: median i klassen, ellers i hele etappen. Bruker bare det som er kjent klokka t.
+// Starttid med klokkeslett. EQ bruker midnatt når tiden ikke er satt.
+export const starttid = (l) => (l.start && l.start % 86_400_000 ? l.start : null);
+
+// Typisk tid mellom to stasjoner (fra = null er starten): median i klassen, ellers i hele etappen. Bruker bare det som er kjent klokka t.
 function typisk(r, l, fra, til, t) {
   const mal = (lik) => {
     const d = [];
     for (const x of r.lopere) {
       if (!lik(x)) continue;
       const ps = r.P.get(x.ed) ?? [];
-      const a = ps.find((p) => p[1] === fra);
-      const b = ps.find((p) => p[1] === til);
-      if (a && b && b[2] <= t && b[2] > a[2]) d.push(b[2] - a[2]);
+      const a = fra === null ? starttid(x) : ps.find((p) => p[1] === fra)?.[2];
+      const b = ps.find((p) => p[1] === til)?.[2];
+      if (a != null && b != null && b <= t && b > a) d.push(b - a);
     }
     return d;
   };
@@ -185,19 +189,20 @@ function typisk(r, l, fra, til, t) {
   return verdi;
 }
 
-// Hvem ventes inn til standplass eller mål de neste minuttene, med anslått plass
+// Hvem ventes inn til standplass eller mål de neste minuttene, med anslått plass. Før første målepunkt regnes det fra starten.
 export function ventesInn(r, t, { klasse = null, framMs = 4 * 60_000 } = {}) {
   const ut = [];
   for (const l of r.lopere) {
-    if ((klasse && l.klasse !== klasse) || l.status === "DSQ") continue;
+    if ((klasse && l.klasse !== klasse) || l.status === "DSQ" || l.status === "DNS" || (l.status === "DNF" && l.statusKl <= t)) continue;
     const ps = passert(r, l.ed, t);
-    const siste = ps.at(-1);
+    const fra = starttid(l);
+    const siste = ps.at(-1) ?? (fra && fra <= t + framMs ? [l.ed, null, fra, 0] : null);
     if (!siste || t - siste[2] > 30 * 60_000) continue;
     const e = r.E.get(l.etappe);
-    const her = r.S.get(siste[1]);
+    const her = siste[1] === null ? { id: null, type: "start", rekke: -Infinity } : r.S.get(siste[1]);
     if (her.type === "mal") continue;
     const inn = new Set(e.serier.map((s) => s.inn));
-    const neste = e.stasjoner.find((s) => s.rekke > her.rekke && (s.type === "mal" || inn.has(s.id)));
+    const neste = e.stasjoner.find((s) => s.rekke > her.rekke && s.type !== "start" && (s.type === "mal" || inn.has(s.id)));
     if (!neste || inn.has(her.id)) continue;
     const bruk = typisk(r, l, her.id, neste.id, t);
     if (!bruk) continue;
@@ -211,6 +216,84 @@ export function ventesInn(r, t, { klasse = null, framMs = 4 * 60_000 } = {}) {
   for (const x of ut) x.foran = x.plass === null ? 0 : ut.filter((y) => y !== x && y.l.klasse === x.l.klasse && y.neste === x.neste && y.kl < x.kl && y.tid < x.tid).length;
   for (const x of ut) if (x.plass !== null) x.plass += x.foran;
   return ut.sort((a, b) => a.kl - b.kl);
+}
+
+// ---------- Arrangement: start og standplass ----------
+
+const MANGLER_ETTER = 2 * 60_000;
+// Alle med starttid, sortert, med tilstand klokka t: "skal", "gatt" (ingen passering ennå), "mangler" (burde vært passert), "ute", "mal" eller "dns"
+export function startoversikt(r, t, klasse = null) {
+  const ut = [];
+  for (const l of r.lopere) {
+    const kl = starttid(l);
+    if ((klasse && l.klasse !== klasse) || (!kl && l.status !== "DNS")) continue;
+    const ps = passert(r, l.ed, t);
+    let tilstand;
+    if (ps.length) tilstand = r.S.get(ps.at(-1)[1]).type === "mal" ? "mal" : "ute";
+    else if (l.status === "DNS") tilstand = "dns";
+    else if (kl > t) tilstand = "skal";
+    else {
+      const forste = r.E.get(l.etappe).stasjoner.find((s) => s.type !== "start" && r.alle.some((p) => p[1] === s.id && p[2] <= t));
+      const bruk = forste ? typisk(r, l, null, forste.id, t) : null;
+      tilstand = l.status || (bruk && t - kl > bruk * 1.3 + MANGLER_ETTER) ? "mangler" : "gatt";
+    }
+    ut.push({ l, kl, tilstand });
+  }
+  return ut.sort((a, b) => (a.kl ?? 0) - (b.kl ?? 0) || (a.l.nr ?? 1e9) - (b.l.nr ?? 1e9));
+}
+
+// Hvor mye skyting som gjenstår i hver klasse, så standplass vet når en klasse er ferdig
+export function igjenPaStandplass(r, t) {
+  const ut = [];
+  for (const k of r.klasser) {
+    const x = { k, lopere: 0, serier: 0, totalt: 0 };
+    for (const l of r.lopere) {
+      if (l.klasse !== k.id || l.status === "DNS" || l.status === "DSQ" || (l.status === "DNF" && !(l.statusKl > t))) continue;
+      const e = r.E.get(l.etappe);
+      const naadd = passert(r, l.ed, t).reduce((a, p) => Math.max(a, r.S.get(p[1]).rekke), -Infinity);
+      const igjen = e.serier.filter((s) => r.S.get(s.ut ?? s.resultat ?? s.skyting ?? s.inn).rekke > naadd).length;
+      x.totalt += e.serier.length;
+      x.serier += igjen;
+      if (igjen) x.lopere++;
+    }
+    if (x.totalt) ut.push(x);
+  }
+  return ut;
+}
+
+// De siste ferdige skytingene, nyeste først
+export function sisteSkytinger(r, t, { klasse = null, maks = 12 } = {}) {
+  const ut = [];
+  const sett = new Set();
+  for (let i = r.alle.length - 1; i >= 0 && ut.length < maks; i--) {
+    const p = r.alle[i];
+    if (p[2] > t || sett.has(p[0])) continue;
+    const l = r.L.get(p[0]);
+    if (klasse && l.klasse !== klasse) continue;
+    sett.add(p[0]);
+    for (const s of skyting(r, p[0], t)) if (s.bom !== null) ut.push({ l, serie: s.nr, bom: s.bom, kl: s.ut ?? p[2], varighet: s.varighet });
+  }
+  return ut.sort((a, b) => b.kl - a.kl).slice(0, maks);
+}
+
+// Typisk tid inne på standplass i rennet så langt
+export function typiskInne(r, t) {
+  const d = [];
+  for (const l of r.lopere) for (const s of skyting(r, l.ed, t)) if (s.varighet && s.varighet < MAKS_PA_STANDPLASS) d.push(s.varighet);
+  return d.length >= 5 ? median(d) : null;
+}
+
+export function sisteIMal(r, t, { klasse = null, maks = 10 } = {}) {
+  const ut = [];
+  for (let i = r.alle.length - 1; i >= 0 && ut.length < maks; i--) {
+    const p = r.alle[i];
+    const l = r.L.get(p[0]);
+    if (p[2] > t || r.S.get(p[1]).type !== "mal" || (klasse && l.klasse !== klasse) || l.status === "DSQ") continue;
+    const k = r.K.get(l.klasse);
+    const x = k?.rangert ? rangering(r, l.klasse, p[1], t).find((y) => y.l === l) : null;
+    ut.push({ l, kl: p[2], tid: x ? p[3] : null, plass: x?.plass ?? null, diff: x?.diff ?? null, bom: skyting(r, l.ed, t).map((y) => y.bom).filter((y) => y !== null) });
+  }
+  return ut;
 }
 
 // ---------- Tekst ----------

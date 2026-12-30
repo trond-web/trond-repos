@@ -48,7 +48,8 @@ async function renn(id) {
   const r = (await rennliste()).find((x) => x.id === id);
   if (!r) return null;
   const m = kanaler.get(id)?.modell() ?? await mellomlagret(`renn-${id}`, r.status === "ferdig" ? 900_000 : r.status === "pagar" ? 8000 : 60_000, () => hentRenn(id));
-  return { ...m, status: r.status, naa: naaLokal(m.tidssone) };
+  const ut = { ...m, status: r.status, naa: naaLokal(m.tidssone) };
+  return { ...ut, direkte: kanDirekte(ut) };
 }
 
 // ---------- Live: én kanal per renn, uansett hvor mange som ser på ----------
