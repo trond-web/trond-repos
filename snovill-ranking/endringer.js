@@ -10,6 +10,8 @@ const ENDRINGSLOGG = [
       "«Ranking mot resultat» viser eksakte treff (🎯 nøyaktig riktig plass) og gode treff innenfor ett standardavvik",
       "Overraskelsene er løperne mer enn to standardavvik fra rankingen, både positivt og negativt",
       "Gjelder alle renn med lagret prognose, fra og med Romjulsrennet",
+      "Løpsutvikling: live-stillingen viser plassen ved første og siste passering for hver løper (f.eks. 9 km: 25. → 22,5 km: 12. ▲13), og fun fact om største fremgang",
+      "Rennsiden for renn som ble fulgt live, viser hvem som ledet ved hver stasjon, sterkest avslutning, hvem som tapte mest og en kommentar til løpsutviklingen for hver løper",
     ],
   },
   {

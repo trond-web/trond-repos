@@ -599,6 +599,15 @@ try {
       oversiktP.push({ id: p.id, navn: p.navn, dato: p.dato, km: p.km, lagret: p.lagret, antall: { M: p.M.length, K: p.K.length } });
     }
   }
+  // Siste live-stilling (med mellomtider) for renn med prognose, til løpsutviklingen på rennsiden
+  const liveMappe = path.join(DATA, "live");
+  for (const p of oversiktP) {
+    const fil = path.join(liveMappe, `${p.id}.json`);
+    if (existsSync(fil)) {
+      await skrivJson(path.join(UT, "live", `${p.id}.json`), await lesJson(fil));
+      p.utvikling = true;
+    }
+  }
   oversiktP.sort((a, b) => a.dato.localeCompare(b.dato) || a.navn.localeCompare(b.navn));
   await skrivJson(path.join(UT, "prognoser.json"), { oppdatert: new Date().toISOString(), prognoser: oversiktP });
 } catch (feil) {

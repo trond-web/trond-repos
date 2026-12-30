@@ -11,7 +11,7 @@
 // - Til første innsamling er ferdig, sendes data og delingssider videre til GitHub Pages-utgaven.
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { cp, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { gzip as gzipCb } from "node:zlib";
 import { promisify } from "node:util";
 import path from "node:path";
@@ -108,6 +108,12 @@ async function oppdaterLive() {
         const prognose = await readFile(path.join(UT, "data", "prognoser", `${l.id}.json`), "utf8").then(JSON.parse).catch(() => null);
         if (prognose) stilling.prognose = { lagret: prognose.lagret, M: prognose.M ?? [], K: prognose.K ?? [] };
         live.renn.set(l.id, stilling);
+        // Siste stilling lagres på volumet, så løpsutviklingen kan vises på rennsiden etterpå
+        if (!tilTid && (stilling.M.rader.length || stilling.K.rader.length)) {
+          await mkdir(path.join(LAGER, "live"), { recursive: true });
+          const { prognose: _, ...lagre } = stilling;
+          await writeFile(path.join(LAGER, "live", `${l.id}.json`), JSON.stringify(lagre));
+        }
       } catch (feil) {
         logg(`Live ${l.navn}: ${feil.message}`);
       }
