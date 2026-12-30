@@ -590,7 +590,8 @@ await lagKommendeRenn();
 // Delingssider for resultatene de siste 60 dagene (renn/<adresse>/, samme adresse som før start)
 if (SIDER) {
   try {
-    await lagResultatsider(rankinger, {
+    // Den løpende rankingen først, så rankingen før og etter rennet blir den samme som i appen
+    await lagResultatsider(new Map([...(rullerende ? [["løpende", rullerende]] : []), ...rankinger]), {
       mappe: path.resolve(SIDER),
       dataMappe: UT,
       prognoseMappe: path.join(DATA, "prognoser"),
