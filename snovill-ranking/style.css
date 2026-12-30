@@ -645,3 +645,8 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .live-del:hover { border-color: #d93a3a; }
 .live-melding { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); padding: 10px 16px; border-radius: 999px; background: #222; color: #fff; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 1000; }
 .live-melding.vis { opacity: 1; transform: translate(-50%, 0); }
+
+/* Live-filter */
+.live-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.live-filter .kjonn { margin: 0; }
+.live-klasse select { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate2); color: inherit; max-width: 100%; }

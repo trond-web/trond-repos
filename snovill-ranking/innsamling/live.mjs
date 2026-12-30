@@ -31,7 +31,7 @@ export function aktiveRenn(kommende, naa = new Date()) {
   });
 }
 
-// Én rad fra EQ: [navn, klubb, nasjon, født, km, tid (ms), passering, i mål (1/0)] eller null (ikke startet)
+// Én rad fra EQ: [navn, klubb, nasjon, født, km, tid (ms), passering, i mål (1/0), klasse] eller null (ikke startet)
 export function liveRad(i) {
   const u = i.Deltaker?.Utover ?? {};
   const navn = (u.NavnFormatert || `${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`).trim();
@@ -40,7 +40,7 @@ export function liveRad(i) {
   if (!navn || !(tid > 0) || i.StatusTekst !== "TIME") return null;
   const km = Number(st.Km) || 0;
   const maal = st.Er_stopp || /^m[aå]l$|finish/i.test(st.Navn ?? st.Stasjon?.Navn ?? "") ? 1 : 0;
-  return [navn, i.Deltaker?.Klubbnavn || u.Klubbnavn || "", u.Land?.IOC || u.Land?.ISO3 || "", u.Aar || null, km, tid, st.Navn || st.Stasjon?.Navn || "", maal];
+  return [navn, i.Deltaker?.Klubbnavn || u.Klubbnavn || "", u.Land?.IOC || u.Land?.ISO3 || "", u.Aar || null, km, tid, st.Navn || st.Stasjon?.Navn || "", maal, i.Deltaker?.Klasse?.Navn || ""];
 }
 
 // Stillingen for ett kjønn fra EQ sine rader. tilTid: bare passeringer til og med dette tidspunktet (for testing).
@@ -93,7 +93,7 @@ async function stasjoner(eqId, etappeId) {
 // Live-stilling for ett renn (begge kjønn). Hver løper telles ved stasjonen lengst ut i løypa hen har passert.
 export async function hentLive(l, { tilTid = null } = {}) {
   const [, eqId, etappeId] = l.id.split("-");
-  const ut = { id: l.id, navn: l.navn, dato: l.dato, start: l.start, km: l.km ?? null, url: `https://live.eqtiming.com/${eqId}#result`, oppdatert: new Date().toISOString(), felter: ["navn", "klubb", "nasjon", "født", "km", "tid (ms)", "passering", "i mål"] };
+  const ut = { id: l.id, navn: l.navn, dato: l.dato, start: l.start, km: l.km ?? null, url: `https://live.eqtiming.com/${eqId}#result`, oppdatert: new Date().toISOString(), felter: ["navn", "klubb", "nasjon", "født", "km", "tid (ms)", "passering", "i mål", "klasse"] };
   const st = await stasjoner(eqId, etappeId);
   ut.stasjoner = st.map((s) => [s.navn, s.km]);
   for (const [kj, kjonn] of [["M", "male"], ["K", "female"]]) {

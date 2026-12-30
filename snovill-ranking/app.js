@@ -385,7 +385,7 @@ setInterval(() => document.visibilityState === "visible" && oppdaterNedtellinger
 // GitHub Pages-utgaven henter den fra Railway.
 
 const LIVE_URL = location.hostname.endsWith("railway.app") || location.hostname === "localhost" ? "live.json" : "https://snovill-ranking-production.up.railway.app/live.json";
-const liveTilstand = { data: null, kjonn: {}, timer: null };
+const liveTilstand = { data: null, kjonn: {}, valg: {}, timer: null };
 
 function liveTid(ms) {
   const s = Math.round(ms / 1000);
@@ -402,6 +402,8 @@ function liveSammenligning(renn, kj) {
   const liste = rader.map((r, i) => [null, [r[0], r[1], r[2], r[3]], [0, i + 1]]);
   const s = sammenlignPrognose(prognose, liste);
   if (!s) return null;
+  // Live: ▲/▼ er rangering før start minus plass nå, så tallet stemmer med «rangert N.»
+  for (const x of s.med) x.diff = x.forventet - x.r[1];
   s.perPlass = new Map(s.med.map((x) => [x.r[1], x]));
   return s;
 }
@@ -434,18 +436,33 @@ function liveRennHtml(renn) {
   const tiden = new Date(renn.oppdatert).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
   const iMal = (renn.M?.iMal ?? 0) + (renn.K?.iMal ?? 0);
   const underveis = (renn.M?.underveis ?? 0) + (renn.K?.underveis ?? 0);
+  // Filter: klasse og topp 10 / alle
+  const valg = (liveTilstand.valg[`${renn.id}-${kj}`] ??= { klasse: "", alle: false });
+  const klasser = [...new Set(st.rader.map((r) => r[8]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "nb", { numeric: true }));
+  if (valg.klasse && !klasser.includes(valg.klasse)) valg.klasse = "";
+  const utvalg = st.rader.map((r, i) => ({ r, total: i + 1 })).filter((x) => !valg.klasse || x.r[8] === valg.klasse);
+  const vises = valg.alle ? utvalg : utvalg.slice(0, 10);
   const lederVed = new Map();
-  for (const r of st.rader) if (!lederVed.has(r[4])) lederVed.set(r[4], r[5]);
-  const rader = st.rader
-    .slice(0, 10)
-    .map((r, i) => {
-      const x = s?.perPlass.get(i + 1);
+  for (const { r } of utvalg) if (!lederVed.has(r[4])) lederVed.set(r[4], r[5]);
+  const rader = vises
+    .map(({ r, total }, i) => {
+      const x = s?.perPlass.get(total);
       const best = lederVed.get(r[4]);
       const tidTekst = r[5] === best ? liveTid(r[5]) : `+${liveTid(r[5] - best)}`;
       const diff = x ? (x.diff > 0 ? `<span class="pg-opp">▲ ${x.diff}</span>` : x.diff < 0 ? `<span class="pg-ned">▼ ${-x.diff}</span>` : `<span class="pg-lik">=</span>`) : `<span class="pg-lik" title="Ikke rangert før start">–</span>`;
-      return `<tr><td class="tall">${i + 1}.</td><td><div class="nt"><b>${esc(r[0])}</b></div><div class="liten-tekst nt">${esc([r[1], x ? `rangert ${x.forventet}.` : null].filter(Boolean).join(" · "))}</div></td><td class="tall">${tidTekst}<span class="liten-tekst live-sted">${r[7] ? "i mål" : `${liveKm(r[4])} km`}</span></td><td class="tall">${diff}</td></tr>`;
+      const info = [r[1], valg.klasse ? `${total}. totalt` : r[8], x ? `rangert ${x.forventet}.` : null].filter(Boolean).join(" · ");
+      return `<tr><td class="tall">${i + 1}.</td><td><div class="nt"><b>${esc(r[0])}</b></div><div class="liten-tekst nt">${esc(info)}</div></td><td class="tall">${tidTekst}<span class="liten-tekst live-sted">${r[7] ? "i mål" : `${liveKm(r[4])} km`}</span></td><td class="tall">${diff}</td></tr>`;
     })
     .join("");
+  const filter = st.rader.length
+    ? `<div class="live-filter">
+      ${klasser.length > 1 ? `<label class="live-klasse"><select aria-label="Klasse" data-liveklasse="${esc(renn.id)}" data-livekjonn="${kj}"><option value="">Alle klasser</option>${klasser.map((k) => `<option value="${esc(k)}"${k === valg.klasse ? " selected" : ""}>${esc(k)} (${st.rader.filter((r) => r[8] === k).length})</option>`).join("")}</select></label>` : ""}
+      <div class="kjonn live-antall" role="group" aria-label="Antall">
+        <button data-livealle="0" data-liveid="${esc(renn.id)}" class="${valg.alle ? "" : "aktiv"}">Topp 10</button>
+        <button data-livealle="1" data-liveid="${esc(renn.id)}" class="${valg.alle ? "aktiv" : ""}">Alle (${heltall.format(utvalg.length)})</button>
+      </div>
+    </div>`
+    : "";
   const fakta = liveFakta(renn, kj, s);
   return `<article class="live-renn" data-liveid="${esc(renn.id)}">
     <div class="live-topp">
@@ -461,6 +478,7 @@ function liveRennHtml(renn) {
       <button data-livekj="K" data-liveid="${esc(renn.id)}" class="${kj === "K" ? "aktiv" : ""}">Kvinner (${heltall.format(renn.K?.rader?.length ?? 0)})</button>
     </div>
     ${fakta.length ? `<ul class="live-fakta">${fakta.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
+    ${filter}
     ${st.rader.length ? `<div class="tabellramme"><table class="tabell live-tabell">
       <thead><tr><th class="tall">#</th><th>Løper</th><th class="tall">Tid</th><th class="tall" title="Mot rankingen før start">±</th></tr></thead>
       <tbody>${rader}</tbody></table></div>` : `<p class="hint">Ingen passeringer ennå. Første tider kommer når løperne passerer en målestasjon.</p>`}
@@ -539,9 +557,23 @@ function startLive() {
     if (document.visibilityState === "visible") hentLiveData();
     else clearTimeout(liveTilstand.timer);
   });
+  $("#live").addEventListener("change", (e) => {
+    const sel = e.target.closest("[data-liveklasse]");
+    if (!sel) return;
+    (liveTilstand.valg[`${sel.dataset.liveklasse}-${sel.dataset.livekjonn}`] ??= { klasse: "", alle: false }).klasse = sel.value;
+    visLive();
+  });
   $("#live").addEventListener("click", (e) => {
     const del = e.target.closest("[data-livedel]");
     if (del) return delLive(del.dataset.livedel);
+    const alle = e.target.closest("[data-livealle]");
+    if (alle) {
+      const id = alle.dataset.liveid;
+      const renn = liveTilstand.data?.renn?.find((r) => r.id === id);
+      const kj = liveTilstand.kjonn[id] ?? (renn?.M?.rader?.length || !renn?.K?.rader?.length ? "M" : "K");
+      (liveTilstand.valg[`${id}-${kj}`] ??= { klasse: "", alle: false }).alle = alle.dataset.livealle === "1";
+      return visLive();
+    }
     const knapp = e.target.closest("[data-livekj]");
     if (!knapp) return;
     liveTilstand.kjonn[knapp.dataset.liveid] = knapp.dataset.livekj;

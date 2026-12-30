@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.6.0",
+    dato: "2026-12-30",
+    tittel: "Live: klasse og alle",
+    endringer: [
+      "Live-stillingen kan filtreres på klasse, med plass i klassen og plass totalt",
+      "Velg mellom topp 10 og alle løperne",
+      "▲/▼ i live-stillingen er nå rangering før start minus plass nå, så tallet stemmer med «rangert N.»",
+    ],
+  },
+  {
     versjon: "3.5.3",
     dato: "2026-12-30",
     tittel: "Live med mellomtider",
