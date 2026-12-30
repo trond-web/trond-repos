@@ -31,7 +31,7 @@ export function aktiveRenn(kommende, naa = new Date()) {
   });
 }
 
-// Én rad fra EQ: [navn, klubb, nasjon, født, km, tid (ms), passering, i mål (1/0), klasse] eller null (ikke startet)
+// Én rad fra EQ: [navn, klubb, nasjon, født, km, tid (ms), passering, i mål (1/0), klasse, mellomtider] eller null (ikke startet)
 export function liveRad(i) {
   const u = i.Deltaker?.Utover ?? {};
   const navn = (u.NavnFormatert || `${u.Fornavn ?? ""} ${u.Etternavn ?? ""}`).trim();
@@ -40,7 +40,7 @@ export function liveRad(i) {
   if (!navn || !(tid > 0) || i.StatusTekst !== "TIME") return null;
   const km = Number(st.Km) || 0;
   const maal = st.Er_stopp || /^m[aå]l$|finish/i.test(st.Navn ?? st.Stasjon?.Navn ?? "") ? 1 : 0;
-  return [navn, i.Deltaker?.Klubbnavn || u.Klubbnavn || "", u.Land?.IOC || u.Land?.ISO3 || "", u.Aar || null, km, tid, st.Navn || st.Stasjon?.Navn || "", maal, i.Deltaker?.Klasse?.Navn || ""];
+  return [navn, i.Deltaker?.Klubbnavn || u.Klubbnavn || "", u.Land?.IOC || u.Land?.ISO3 || "", u.Aar || null, km, tid, st.Navn || st.Stasjon?.Navn || "", maal, i.Deltaker?.Klasse?.Navn || "", i.__mellom ?? []];
 }
 
 // Stillingen for ett kjønn fra EQ sine rader. tilTid: bare passeringer til og med dette tidspunktet (for testing).
@@ -93,24 +93,31 @@ async function stasjoner(eqId, etappeId) {
 // Live-stilling for ett renn (begge kjønn). Hver løper telles ved stasjonen lengst ut i løypa hen har passert.
 export async function hentLive(l, { tilTid = null } = {}) {
   const [, eqId, etappeId] = l.id.split("-");
-  const ut = { id: l.id, navn: l.navn, dato: l.dato, start: l.start, km: l.km ?? null, url: `https://live.eqtiming.com/${eqId}#result`, oppdatert: new Date().toISOString(), felter: ["navn", "klubb", "nasjon", "født", "km", "tid (ms)", "passering", "i mål", "klasse"] };
+  const ut = { id: l.id, navn: l.navn, dato: l.dato, start: l.start, km: l.km ?? null, url: `https://live.eqtiming.com/${eqId}#result`, oppdatert: new Date().toISOString(), felter: ["navn", "klubb", "nasjon", "født", "km", "tid (ms)", "passering", "i mål", "klasse", "mellomtider [km, plass, tid]"] };
   const st = await stasjoner(eqId, etappeId);
   ut.stasjoner = st.map((s) => [s.navn, s.km]);
   for (const [kj, kjonn] of [["M", "male"], ["K", "female"]]) {
     const lister = await Promise.all((st.length ? st.map((s) => `&station=${s.uid}`) : [""]).map((q) => hentJson(`${API}/Result/Gender/${eqId}/${etappeId}/${kjonn}?count=20000${q}`).then((d) => d?.Items ?? [])));
-    // Slå sammen: siste passering per deltaker (lengst km), statusene (DNF/DNS) fra listen med flest
+    // Slå sammen: siste passering per deltaker (lengst km), statusene (DNF/DNS) fra listen med flest.
+    // Plassen ved hver stasjon (blant kjønnet) tas vare på, til løpsutviklingen.
     const perDeltaker = new Map();
+    const mellom = new Map(); // deltaker -> [[km, plass, tid (ms)], ...]
+    const deltakerId = (i) => i.EtappeDeltakerUID ?? i.Deltaker?.UID ?? `${i.Deltaker?.Utover?.Fornavn} ${i.Deltaker?.Utover?.Etternavn}`;
     for (const items of lister) {
-      for (const i of items) {
-        if (i.StatusTekst !== "TIME" || !(i.AkkumulertTid > 0)) continue;
-        if (tilTid && i.PasseringsTid && i.PasseringsTid.slice(0, 19) > tilTid) continue;
-        const id = i.EtappeDeltakerUID ?? i.Deltaker?.UID ?? `${i.Deltaker?.Utover?.Fornavn} ${i.Deltaker?.Utover?.Etternavn}`;
+      const gyldige = items
+        .filter((i) => i.StatusTekst === "TIME" && i.AkkumulertTid > 0 && !(tilTid && i.PasseringsTid && i.PasseringsTid.slice(0, 19) > tilTid))
+        .sort((a, b) => a.AkkumulertTid - b.AkkumulertTid);
+      gyldige.forEach((i, n) => {
+        const id = deltakerId(i);
         const km = Number(i.StasjonsOppsett?.Km) || 0;
+        if (!mellom.has(id)) mellom.set(id, []);
+        mellom.get(id).push([km, n + 1, i.AkkumulertTid]);
         const f = perDeltaker.get(id);
         if (!f || km > (Number(f.StasjonsOppsett?.Km) || 0)) perDeltaker.set(id, i);
-      }
+      });
     }
     const statusListe = lister.reduce((a, b) => (b.length > a.length ? b : a), []).filter((i) => i.StatusTekst && i.StatusTekst !== "TIME");
+    for (const i of perDeltaker.values()) i.__mellom = (mellom.get(deltakerId(i)) ?? []).sort((a, b) => a[0] - b[0]);
     ut[kj] = byggStilling([...perDeltaker.values(), ...statusListe], { tilTid });
   }
   return ut;

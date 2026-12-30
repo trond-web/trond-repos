@@ -394,6 +394,28 @@ function liveTid(ms) {
 }
 const liveKm = (km) => String(Math.round(km * 10) / 10).replace(".", ",");
 
+// Løpsutvikling fra mellomtidene: [[km, plass, tid], ...] sortert på km (plass blant kjønnet ved stasjonen)
+function utviklingLinje(mellom, maal) {
+  if (!mellom || mellom.length < 2) return "";
+  const f = mellom[0], s = mellom[mellom.length - 1];
+  const d = f[1] - s[1];
+  const pil = d > 0 ? ` ▲${d}` : d < 0 ? ` ▼${-d}` : "";
+  return `${liveKm(f[0])} km: ${f[1]}. → ${maal ? "mål" : `${liveKm(s[0])} km`}: ${s[1]}.${pil}`;
+}
+function utviklingKommentar(navn, mellom, maal) {
+  if (!mellom?.length) return "";
+  const f = mellom[0], s = mellom[mellom.length - 1];
+  if (mellom.length < 2) return `${navn} passerte ${liveKm(f[0])} km som nr. ${f[1]}.`;
+  const d = f[1] - s[1];
+  const start = `${navn} lå ${f[1]}. ved ${liveKm(f[0])} km og ${maal ? `endte ${s[1]}.` : `er ${s[1]}. ved ${liveKm(s[0])} km`}`;
+  if (s[1] === 1 && f[1] === 1) return `${start} – ledet hele veien.`;
+  if (d >= 10) return `${start} – en sterk ${maal ? "avslutning" : "andre del"}, ${d} plasser tatt.`;
+  if (d >= 3) return `${start} – jobbet seg fram ${d} plasser.`;
+  if (d <= -10) return `${start} – tapte ${-d} plasser${maal ? " mot slutten" : ""}.`;
+  if (d <= -3) return `${start} – mistet ${-d} plasser.`;
+  return `${start} – jevnt løp.`;
+}
+
 // Live-stilling mot prognosen for ett kjønn: plassene regnes blant løperne som er med i begge
 function liveSammenligning(renn, kj) {
   const rader = renn[kj]?.rader ?? [];
@@ -426,7 +448,13 @@ function liveFakta(renn, kj, s) {
     if (klatrer) fakta.push(`🚀 <b>${esc(klatrer.p[0])}</b> (rangert ${klatrer.forventet}.) ligger ${klatrer.r[1]}. – ${klatrer.diff} plasser bedre enn ventet.`);
     if (s.n >= 10) fakta.push(`🎯 ${s.topp10} av de 10 høyest rangerte ligger i topp 10.`);
   }
-  return fakta.slice(0, 4);
+  // Største fremgang mellom første og siste passering, blant de 20 beste nå
+  const fram = rader.slice(0, 20).filter((r) => r[9]?.length >= 2).map((r) => ({ r, d: r[9][0][1] - r[9][r[9].length - 1][1] })).sort((a, b) => b.d - a.d)[0];
+  if (fram && fram.d >= 3) {
+    const m = fram.r[9];
+    fakta.push(`📈 <b>${esc(fram.r[0])}</b> har gått fra ${m[0][1]}. ved ${liveKm(m[0][0])} km til ${m[m.length - 1][1]}. ${fram.r[7] ? "i mål" : `ved ${liveKm(m[m.length - 1][0])} km`}.`);
+  }
+  return fakta.slice(0, 5);
 }
 
 function liveRennHtml(renn) {
@@ -451,7 +479,8 @@ function liveRennHtml(renn) {
       const tidTekst = r[5] === best ? liveTid(r[5]) : `+${liveTid(r[5] - best)}`;
       const diff = x ? (x.diff > 0 ? `<span class="pg-opp">▲ ${x.diff}</span>` : x.diff < 0 ? `<span class="pg-ned">▼ ${-x.diff}</span>` : `<span class="pg-lik">=</span>`) : `<span class="pg-lik" title="Ikke rangert før start">–</span>`;
       const info = [r[1], valg.klasse ? `${total}. totalt` : r[8], x ? `rangert ${x.forventet}.` : null].filter(Boolean).join(" · ");
-      return `<tr><td class="tall">${i + 1}.</td><td><div class="nt"><b>${esc(r[0])}</b></div><div class="liten-tekst nt">${esc(info)}</div></td><td class="tall">${tidTekst}<span class="liten-tekst live-sted">${r[7] ? "i mål" : `${liveKm(r[4])} km`}</span></td><td class="tall">${diff}</td></tr>`;
+      const utv = utviklingLinje(r[9], r[7]);
+      return `<tr><td class="tall">${i + 1}.</td><td><div class="nt"><b>${esc(r[0])}</b></div><div class="liten-tekst nt">${esc(info)}</div>${utv ? `<div class="liten-tekst nt live-utv">${esc(utv)}</div>` : ""}</td><td class="tall">${tidTekst}<span class="liten-tekst live-sted">${r[7] ? "i mål" : `${liveKm(r[4])} km`}</span></td><td class="tall">${diff}</td></tr>`;
     })
     .join("");
   const filter = st.rader.length
@@ -599,6 +628,50 @@ async function prognoseFor(l) {
   return prognoseLager.filer.get(treff.id);
 }
 
+// Løpsutviklingen: siste live-stilling med mellomtider (data/live/<id>.json), for renn som ble fulgt live
+async function utviklingFor(l) {
+  prognoseLager.oversikt ??= hentJson("data/prognoser.json").catch(() => ({ prognoser: [] }));
+  const treff = (await prognoseLager.oversikt).prognoser.find((p) => p.id === l.id && p.utvikling);
+  if (!treff) return null;
+  const nokkel = `live-${treff.id}`;
+  if (!prognoseLager.filer.has(nokkel)) prognoseLager.filer.set(nokkel, hentJson(`data/live/${encodeURIComponent(treff.id)}.json`).catch(() => null));
+  return prognoseLager.filer.get(nokkel);
+}
+
+function utviklingHtml(u, kjonn, liste) {
+  const rader = (u[kjonn]?.rader ?? []).filter((r) => r[9]?.length);
+  if (!rader.some((r) => r[9].length >= 2)) return "";
+  const nrFor = new Map(liste.map(([nr, p]) => [normNavn(p[0]), nr]));
+  const klikk = (r) => (nrFor.has(normNavn(r[0])) ? ` class="klikk" data-nr="${nrFor.get(normNavn(r[0]))}" data-kjonn="${kjonn}"` : "");
+  // Ledere ved hver stasjon
+  const stasjoner = [...new Set(rader.flatMap((r) => r[9].map((m) => m[0])))].sort((a, b) => a - b);
+  const ledere = stasjoner
+    .map((km) => {
+      const r = rader.find((r) => r[9].some((m) => m[0] === km && m[1] === 1));
+      const m = r?.[9].find((m) => m[0] === km);
+      return r ? `<li${klikk(r)}><span class="pg-navn">${km === stasjoner[stasjoner.length - 1] && r[7] ? "Mål" : `${liveKm(km)} km`}</span><span class="pg-detalj">${esc(r[0])}</span><span class="tall">${liveTid(m[2])}</span></li>` : "";
+    })
+    .join("");
+  const iMal = rader.filter((r) => r[7] && r[9].length >= 2).map((r) => ({ r, d: r[9][0][1] - r[9][r[9].length - 1][1] }));
+  const linje = ({ r, d }) => `<li${klikk(r)}><span class="pg-navn">${esc(r[0])}</span><span class="pg-detalj">${esc(utviklingLinje(r[9], r[7]).replace(/ [▲▼]\d+$/, ""))}</span>${d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik">=</span>`}</li>`;
+  const opp = [...iMal].filter((x) => x.d > 0).sort((a, b) => b.d - a.d || a.r[9].at(-1)[1] - b.r[9].at(-1)[1]).slice(0, 5);
+  const ned = [...iMal].filter((x) => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 5);
+  const alle = rader
+    .slice(0, 400)
+    .map((r, i) => `<li${klikk(r)}><span class="tall pg-nr">${r[7] ? `${r[9].at(-1)[1]}.` : "–"}</span><span>${esc(utviklingKommentar(r[0], r[9], r[7]))}</span></li>`)
+    .join("");
+  return `<section class="prognose utvikling" aria-label="Løpsutvikling">
+    <h3>📈 Løpsutvikling</h3>
+    <p class="hint">Fra mellomtidene hos EQ Timing, slik de ble hentet under rennet. Plassene er blant ${kjonn === "M" ? "menn" : "kvinner"} ved hver stasjon.</p>
+    <h4>Ledet ved</h4><ul class="pg-liste">${ledere}</ul>
+    <div class="pg-to">
+      <div><h4>Sterkest avslutning</h4>${opp.length ? `<ul class="pg-liste">${opp.map(linje).join("")}</ul>` : `<p class="hint">Ingen.</p>`}</div>
+      <div><h4>Tapte mest</h4>${ned.length ? `<ul class="pg-liste">${ned.map(linje).join("")}</ul>` : `<p class="hint">Ingen.</p>`}</div>
+    </div>
+    <details class="pg-hele"><summary>Løpsutviklingen for alle</summary><ul class="utv-alle">${alle}</ul></details>
+  </section>`;
+}
+
 // Sammenligner prognosen med resultatlisten ([nr, person, resultat] sortert på plass).
 // Plassene regnes om blant løperne som er med i begge, så urangerte løpere i resultatet ikke teller.
 function sammenlignPrognose(prognose, liste) {
@@ -628,7 +701,16 @@ function sammenlignPrognose(prognose, liste) {
   const n = med.length;
   const topp = (k) => etterForventet.slice(0, k).filter((x) => x.rel <= k).length;
   const sumD2 = med.reduce((s, x) => s + x.diff ** 2, 0);
+  // Standardavviket for avviket (snittet er 0, siden begge er plasser 1..n blant de samme løperne).
+  // Godt treff: innenfor ett standardavvik. Overraskelse: mer enn to standardavvik.
+  const sigma = Math.sqrt(sumD2 / med.length);
+  const grense = Math.max(1, Math.round(sigma));
   return {
+    sigma,
+    grense,
+    eksakt: med.filter((x) => x.diff === 0).length,
+    innenfor: med.filter((x) => Math.abs(x.diff) <= grense).length,
+    overraskelser: med.filter((x) => Math.abs(x.diff) > 2 * sigma && Math.abs(x.diff) >= 2),
     med,
     etterForventet,
     n,
@@ -649,13 +731,16 @@ function prognoseHtml(prognose, s, kjonn) {
   const lagret = new Date(prognose.lagret);
   const lagretTekst = `${dato(lagret.toISOString().slice(0, 10))} kl. ${lagret.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" })}`;
   const navnCelle = (x) => `<div class="navn"><span class="nt">${esc(x.p[0])}</span>${laglogo(rankingLag(kjonn, x.nr))}</div><div class="liten-tekst nt">${esc([x.p[1], x.p[2]].filter(Boolean).join(" · "))}</div>`;
-  const diffTekst = (d) => (d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik">=</span>`);
+  const diffTekst = (d) => (d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik" title="Eksakt treff">🎯</span>`);
   const liste = (rader) =>
     rader.length
       ? `<ul class="pg-liste">${rader.map((x) => `<li class="klikk" data-nr="${x.nr}" data-kjonn="${kjonn}"><span class="pg-navn">${esc(x.p[0])}</span><span class="pg-detalj">ventet ${x.fRel}. · ble ${x.rel}.</span>${diffTekst(x.diff)}</li>`).join("")}</ul>`
       : `<p class="hint">Ingen.</p>`;
-  const opp = [...s.med].filter((x) => x.diff > 0).sort((a, b) => b.diff - a.diff || a.rel - b.rel).slice(0, 5);
-  const ned = [...s.med].filter((x) => x.diff < 0).sort((a, b) => a.diff - b.diff || a.fRel - b.fRel).slice(0, 5);
+  // Overraskelser: mer enn to standardavvik fra prognosen (ellers de største avvikene)
+  const overOpp = s.overraskelser.filter((x) => x.diff > 0), overNed = s.overraskelser.filter((x) => x.diff < 0);
+  const opp = (overOpp.length ? overOpp : s.med.filter((x) => x.diff > 0)).sort((a, b) => b.diff - a.diff || a.rel - b.rel).slice(0, 8);
+  const ned = (overNed.length ? overNed : s.med.filter((x) => x.diff < 0)).sort((a, b) => a.diff - b.diff || a.fRel - b.fRel).slice(0, 8);
+  const sigmaTekst = tallFormat.format(Math.round(s.sigma * 10) / 10);
   const fav = s.favoritt.plass ? `ble nr. ${s.favoritt.plass}` : "fullførte ikke";
   const tabell = s.etterForventet
     .slice(0, 300)
@@ -669,11 +754,14 @@ function prognoseHtml(prognose, s, kjonn) {
       <div><span class="nk-tall">${s.topp10} av ${s.topp10Av}</span><span class="nk-tekst">i topp ${s.topp10Av}</span><span class="nk-detalj">tippet riktig</span></div>
       <div><span class="nk-tall">${tallFormat.format(Math.round(s.avvik * 10) / 10)}</span><span class="nk-tekst">plasser i snitt</span><span class="nk-detalj">fra prognosen</span></div>
       <div><span class="nk-tall">${pst(Math.max(0, s.rho))}</span><span class="nk-tekst">treffsikkerhet</span><span class="nk-detalj">${vurdering} (rangkorrelasjon)</span></div>
+      <div><span class="nk-tall">🎯 ${heltall.format(s.eksakt)}</span><span class="nk-tekst">eksakt treff</span><span class="nk-detalj">${pst(s.eksakt / s.n)} fikk nøyaktig plassen de var rangert til</span></div>
+      <div><span class="nk-tall">${pst(s.innenfor / s.n)}</span><span class="nk-tekst">godt treff</span><span class="nk-detalj">${heltall.format(s.innenfor)} innenfor ±${s.grense} plasser (ett standardavvik)</span></div>
     </div>
+    <p class="hint">Standardavviket for avviket fra prognosen er ${sigmaTekst} plasser. Godt treff er innenfor ett standardavvik; overraskelser er løpere mer enn to standardavvik (±${tallFormat.format(Math.round(2 * s.sigma * 10) / 10)} plasser) fra rankingen.</p>
     <p class="pg-favoritt">Favoritten <b>${esc(s.favoritt.navn)}</b> ${fav}.${s.uteAvTopp10 ? ` ${s.uteAvTopp10} av de 10 høyest rangerte fullførte ikke.` : ""}</p>
     <div class="pg-to">
-      <div><h4>Bedre enn ventet</h4>${liste(opp)}</div>
-      <div><h4>Under forventning</h4>${liste(ned)}</div>
+      <div><h4>${overOpp.length ? `Overrasket positivt (${overOpp.length})` : "Bedre enn ventet"}</h4>${liste(opp)}</div>
+      <div><h4>${overNed.length ? `Under forventning (${overNed.length})` : "Under forventning"}</h4>${liste(ned)}</div>
     </div>
     <details class="pg-hele"><summary>Hele prognosen mot resultatet</summary>
       <div class="tabellramme"><table class="tabell pg-tabell">
@@ -692,6 +780,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   const info = (await lopinfoFor(tilstand.sesong))[l.id] ?? (l.dato < `${tilstand.sesong.slice(0, 4)}-07-01` ? (await lopinfoFor(forrige))[l.id] : null) ?? {};
   const prognose = await prognoseFor(l);
   const sammenligning = prognose?.[kjonn]?.length ? sammenlignPrognose(prognose[kjonn], liste) : null;
+  const utvikling = await utviklingFor(l);
   $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${esc([`${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""}`, l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
   const plassCelle = (p) => (MEDALJE[p] ? `<span class="medalje" role="img" aria-label="${MEDALJE_NAVN[p]}, ${p}. plass">${MEDALJE[p]}</span>` : `${p}.`);
   const rader = liste
@@ -750,6 +839,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     ${pallHtml}
     ${tallHtml}
     ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn) : ""}
+    ${utvikling ? utviklingHtml(utvikling, kjonn, liste) : ""}
     ${merHtml}
     <div class="lenker">${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3><div class="tabellramme"><table class="tabell resultattabell">

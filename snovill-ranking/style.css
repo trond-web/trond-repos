@@ -650,3 +650,9 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .live-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
 .live-filter .kjonn { margin: 0; }
 .live-klasse select { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate2); color: inherit; max-width: 100%; }
+
+/* Løpsutvikling */
+.live-utv { color: var(--aksent); }
+.utv-alle { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.utv-alle li { display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; padding: 6px 4px; border-bottom: 1px solid var(--linje); }
+.utvikling h4 { margin: 12px 0 6px; }
