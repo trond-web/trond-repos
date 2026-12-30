@@ -476,7 +476,7 @@ function visLoper(nr, kontekst = null) {
     ${kontekst?.lop != null ? `<div id="lopkontekst" data-nr="${nr}"></div>` : ""}
     <div class="nokkeltall">
       <div><b>${nr}.</b><span>plass i rankingen</span></div>
-      <div><b>${tallFormat.format(l[4])}</b><span>sesongpoeng</span></div>
+      <div><b>${tallFormat.format(l[4])}</b><span>${tilstand.data.periode?.aldring ? "rankingpoeng" : "sesongpoeng"}</span></div>
       <div><b>${l[5]}</b><span>løp</span></div>
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
@@ -2088,7 +2088,7 @@ function visNasjonsranking() {
   const n = nasjonsdata();
   const liste = n[nasjonKjonn];
   const kjonnTekst = { alle: "menn og kvinner", M: "menn", K: "kvinner" }[nasjonKjonn];
-  $("#nasjonhint").textContent = `${liste.length} nasjoner, ${kjonnTekst}, ${periodeTekst()}. Poeng = sesongpoengene til nasjonens ${NASJON_TOPP} beste løpere${nasjonKjonn === "alle" ? " av hvert kjønn" : ""}. Trykk på en nasjon for løperne.`;
+  $("#nasjonhint").textContent = `${liste.length} nasjoner, ${kjonnTekst}, ${periodeTekst()}. Poeng = ${tilstand.data.periode?.aldring ? "rankingpoengene" : "sesongpoengene"} til nasjonens ${NASJON_TOPP} beste løpere${nasjonKjonn === "alle" ? " av hvert kjønn" : ""}. Trykk på en nasjon for løperne.`;
   $("#nasjontabell").classList.toggle("kun-kjonn", nasjonKjonn !== "alle");
   $("#nasjontabell tbody").innerHTML = liste
     .map((x, i) => {

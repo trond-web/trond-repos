@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.17.1",
+    dato: "2026-12-30",
+    tittel: "Alle reglene på Poeng-siden",
+    endringer: [
+      "Poeng-siden forklarer nå ranking mot resultat (eksakt treff, godt treff, overraskelser), ranking før og etter et renn, formtrend og Stor framgang",
+      "Kildelista har fått Madshus Skimaraton, og det står at resultatene går tilbake til 2024/25",
+      "«Rankingpoeng» i stedet for «sesongpoeng» i den løpende rankingen",
+    ],
+  },
+  {
     versjon: "3.17.0",
     dato: "2026-12-30",
     tittel: "Eldre resultater teller i rankingen",
