@@ -227,9 +227,109 @@ function visRanking() {
   $("#flere").textContent = `Vis flere (${heltall.format(rader.length - tilstand.vist)} til)`;
 }
 
-function visLoper(nr) {
+// ---------- Rennet på løperkortet ----------
+// Rankingen før og etter et renn: poengene er summen av de beste resultatene (regler.besteAntall), regnet med
+// resultatene før rennets dato og til og med rennet. Mellomlagret per kjønn og renn.
+const rankingRundt = new Map();
+function rankingFoerEtter(kj, i) {
+  const nokkel = `${tilstand.sesong}|${kj}|${i}`;
+  if (rankingRundt.has(nokkel)) return rankingRundt.get(nokkel);
+  const lop = tilstand.data.lop, dato = lop[i].dato, n = tilstand.data.regler.besteAntall;
+  const sum = (liste) => liste.sort((a, b) => b - a).slice(0, n).reduce((s, x) => s + x, 0);
+  const foer = [], etter = [];
+  for (const p of tilstand.data[kj]) {
+    const f = [], e = [];
+    for (const r of p[7]) {
+      const d = lop[r[0]].dato;
+      if (d < dato) f.push(r[3]);
+      if (d < dato || r[0] === i || (d === dato && r[0] < i)) e.push(r[3]);
+    }
+    foer.push(sum(f));
+    etter.push(sum(e));
+  }
+  const plass = (verdier) => {
+    const sortert = [...verdier].sort((a, b) => b - a);
+    return (v) => (v > 0 ? sortert.findIndex((x) => x <= v) + 1 : null);
+  };
+  const ut = { foer, etter, plassFoer: plass(foer), plassEtter: plass(etter) };
+  rankingRundt.set(nokkel, ut);
+  return ut;
+}
+
+async function lopKontekstHtml(nr, p, i) {
+  const kj = tilstand.kjonn;
+  const l = tilstand.data.lop[i];
+  const r = p[7].find((x) => x[0] === i);
+  if (!r) return "";
+  const liste = lopIndeks()[kj][i];
+  const vinner = liste[0]?.[2];
+  const [prognose, utvikling] = await Promise.all([prognoseFor(l), utviklingFor(l)]);
+  const s = prognose?.[kj]?.length ? sammenlignPrognose(prognose[kj], liste) : null;
+  const x = s?.med.find((m) => m.nr === nr);
+  const rr = rankingFoerEtter(kj, i);
+  // Uten senere renn i rankingen er «etter» rankingen nå (samme rekkefølge ved like poeng)
+  const senere = tilstand.data.lop.some((y, j) => y.dato > l.dato || (y.dato === l.dato && j > i));
+  const foer = rr.plassFoer(rr.foer[nr - 1]), etter = senere ? rr.plassEtter(rr.etter[nr - 1]) : nr;
+  const pil = (d) => (d > 0 ? `<span class="pg-opp">▲ ${d}</span>` : d < 0 ? `<span class="pg-ned">▼ ${-d}</span>` : `<span class="pg-lik">=</span>`);
+
+  // Løpsutviklingen fra live-stillingen
+  const liveRad = (utvikling?.[kj]?.rader ?? []).find((u) => normNavn(u[0]) === normNavn(p[0]));
+  let utv = "";
+  if (liveRad?.[9]?.length) {
+    const beste = new Map();
+    for (const u of utvikling[kj].rader) for (const m of u[9] ?? []) if (!beste.has(m[0]) || m[2] < beste.get(m[0])) beste.set(m[0], m[2]);
+    const sisteKm = Math.max(...liveRad[9].map((m) => m[0]));
+    utv = `<h4>Underveis</h4><div class="tabellramme"><table class="tabell utv-tabell"><thead><tr><th>Stasjon</th><th class="tall">Plass</th><th class="tall">Tid</th><th class="tall">Bak</th></tr></thead><tbody>${liveRad[9]
+      .map((m, k) => {
+        const d = k ? liveRad[9][k - 1][1] - m[1] : 0;
+        const bak = m[2] - beste.get(m[0]);
+        return `<tr><td>${m[0] === sisteKm && liveRad[7] ? "Mål" : `${liveKm(m[0])} km`}</td><td class="tall">${m[1]}.${k ? ` ${pil(d)}` : ""}</td><td class="tall">${liveTid(m[2])}</td><td class="tall">${bak > 0 ? `+${liveTid(bak)}` : "–"}</td></tr>`;
+      })
+      .join("")}</tbody></table></div><p class="hint">${esc(utviklingKommentar(p[0].split(" ")[0], liveRad[9], liveRad[7]))}</p>`;
+  }
+
+  // Fun facts
+  const fakta = [];
+  const poengListe = p[7].map((y) => y[3]).sort((a, b) => b - a);
+  if (p[7].length === 1) fakta.push(`🆕 ${tallFormat.format(r[3])} poeng – første resultat i rankingen.`);
+  else if (r[3] === poengListe[0]) fakta.push(`⭐ ${tallFormat.format(r[3])} poeng – beste resultat i rankingen.`);
+  else fakta.push(`🏅 ${tallFormat.format(r[3])} poeng – ${poengListe.indexOf(r[3]) + 1}. beste av ${p[7].length} resultater${r[4] ? "" : " (teller ikke)"}.`);
+  if (r[1] === 1) fakta.push(`🥇 Vant rennet${p[7].filter((y) => y[1] === 1).length === 1 ? " – første seier i rankingen" : ""}.`);
+  else if (vinner && r[2] && vinner[2]) {
+    const pst = ((r[2] - vinner[2]) / vinner[2]) * 100;
+    fakta.push(`⏱️ ${tid(r[2] - vinner[2])} bak vinneren (${pst < 0.1 ? "under 0,1" : tallFormat.format(Math.round(pst * 10) / 10)} %)${l.km ? `, ${tallFormat.format(Math.round((l.km / (r[2] / 36000)) * 10) / 10)} km/t i snitt` : ""}.`);
+  }
+  if (liveRad?.[8]) {
+    const iKlassen = utvikling[kj].rader.filter((u) => u[8] === liveRad[8] && u[7]);
+    const kp = iKlassen.findIndex((u) => u === liveRad) + 1;
+    if (kp) fakta.push(`🏷️ ${kp}. av ${iKlassen.length} i ${esc(liveRad[8])}.`);
+  }
+  if (x) {
+    const slo = s.med.filter((m) => m.fRel < x.fRel && m.rel > x.rel).length;
+    if (slo) fakta.push(`💪 Slo ${slo} som var rangert foran ${p[0].split(" ")[0]} før start.`);
+  }
+  const besteKlubb = liste.filter(([, q]) => q[1] && q[1] === p[1]);
+  if (p[1] && besteKlubb.length > 1 && besteKlubb[0][0] === nr) fakta.push(`🏠 Beste fra ${esc(p[1])} (${besteKlubb.length} i mål).`);
+
+  return `<section class="lopkontekst">
+    <div class="lk-topp"><span class="liten-tekst">${esc(dato(l.dato))}${l.km ? ` · ${l.km} km` : ""}</span><h3>${esc(l.navn)}</h3></div>
+    <div class="nokkeltall lk-tall">
+      <div><b>${r[1]}.</b><span>plass i rennet</span><span class="nk-detalj">av ${heltall.format(liste.length)}${r[2] ? ` · ${tid(r[2])}` : ""}</span></div>
+      <div><b>${x ? `${x.forventet}.` : "–"}</b><span>rangert før start</span><span class="nk-detalj">${x ? `ventet ${x.fRel}. blant de rangerte, ble ${x.rel}. ${pil(x.fRel - x.rel)}` : "ingen prognose"}</span></div>
+      <div><b>${foer ? `${foer}.` : "–"} → ${etter ? `${etter}.` : "–"}</b><span>i rankingen før → etter</span><span class="nk-detalj">${foer && etter ? pil(foer - etter) : "første resultat i rankingen"}${senere && etter !== nr ? ` · nå ${nr}.` : ""}</span></div>
+    </div>
+    ${utv}
+    ${fakta.length ? `<ul class="live-fakta">${fakta.map((f) => `<li>${f}</li>`).join("")}</ul>` : ""}
+  </section>`;
+}
+
+function visLoper(nr, kontekst = null) {
   const l = tilstand.data[tilstand.kjonn][nr - 1];
   if (!l) return;
+  if (kontekst?.lop != null) lopKontekstHtml(nr, l, kontekst.lop).then((html) => {
+    const el = $("#lopkontekst");
+    if (el && el.dataset.nr === String(nr)) el.outerHTML = html;
+  });
   const lop = tilstand.data.lop;
   const tellende = l[7].filter((r) => r[4]).length;
   const kode = rankingLag(tilstand.kjonn, nr);
@@ -247,6 +347,7 @@ function visLoper(nr) {
     })
     .join("");
   $("#detalj-innhold").innerHTML = `
+    ${kontekst?.lop != null ? `<div id="lopkontekst" data-nr="${nr}"></div>` : ""}
     <div class="nokkeltall">
       <div><b>${nr}.</b><span>plass i rankingen</span></div>
       <div><b>${tallFormat.format(l[4])}</b><span>sesongpoeng</span></div>
@@ -407,7 +508,8 @@ function utviklingKommentar(navn, mellom, maal) {
   const f = mellom[0], s = mellom[mellom.length - 1];
   if (mellom.length < 2) return `${navn} passerte ${liveKm(f[0])} km som nr. ${f[1]}.`;
   const d = f[1] - s[1];
-  const start = `${navn} lå ${f[1]}. ved ${liveKm(f[0])} km og ${maal ? `endte ${s[1]}.` : `er ${s[1]}. ved ${liveKm(s[0])} km`}`;
+  const ledet = mellom.slice(0, -1).filter((m) => m[1] === 1).map((m) => `${liveKm(m[0])} km`);
+  const start = `${navn} ${ledet.length && s[1] !== 1 ? `ledet ved ${ledet.join(" og ")}` : `lå ${f[1]}. ved ${liveKm(f[0])} km`} og ${maal ? `endte ${s[1]}.` : `er ${s[1]}. ved ${liveKm(s[0])} km`}`;
   if (s[1] === 1 && f[1] === 1) return `${start} – ledet hele veien.`;
   if (d >= 10) return `${start} – en sterk ${maal ? "avslutning" : "andre del"}, ${d} plasser tatt.`;
   if (d >= 3) return `${start} – jobbet seg fram ${d} plasser.`;
@@ -848,6 +950,7 @@ function prognoseHtml(prognose, s, kjonn, klasseFor = new Map(), klasser = []) {
 }
 
 async function visLopDetalj(i, kjonn = tilstand.kjonn) {
+  tilstand.aktivtLop = i;
   const l = tilstand.data.lop[i];
   const liste = lopIndeks()[kjonn][i];
   const vekt = l.vekt[kjonn];
@@ -1677,7 +1780,9 @@ $("#detalj").addEventListener("click", (e) => {
   const loperRad = e.target.closest("tr[data-nr], li[data-nr], .pall-kort[data-nr]");
   if (loperRad) {
     if (loperRad.dataset.kjonn && loperRad.dataset.kjonn !== tilstand.kjonn) settKjonn(loperRad.dataset.kjonn);
-    visLoper(Number(loperRad.dataset.nr));
+    // Fra en rennside: løperkortet viser rennet øverst
+    const fraLop = tilstand.aktivtLop != null && loperRad.closest("#detalj-innhold") ? tilstand.aktivtLop : null;
+    visLoper(Number(loperRad.dataset.nr), fraLop != null ? { lop: fraLop } : null);
   }
 });
 

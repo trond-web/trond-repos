@@ -662,3 +662,12 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .tabellfilter input { flex: 1 1 180px; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate); color: inherit; }
 .tabellfilter select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linje); background: var(--flate2); color: inherit; }
 .klasse-tot { font-weight: 600; color: var(--tekst); }
+
+/* Rennet øverst på løperkortet */
+.lopkontekst { padding: 12px 14px; border: 2px solid var(--aksent); border-radius: 14px; background: var(--flate); margin: 0 0 14px; min-width: 0; }
+.lk-topp h3 { margin: 0 0 8px; font-size: 17px; }
+.lk-tall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lk-tall b { font-size: 20px; white-space: nowrap; }
+@media (max-width: 640px) { .lk-tall { grid-template-columns: 1fr; } }
+.lopkontekst h4 { margin: 10px 0 6px; font-size: 14px; color: var(--dempet); text-transform: uppercase; letter-spacing: 0.04em; }
+.utv-tabell th, .utv-tabell td { padding: 6px 8px; }
