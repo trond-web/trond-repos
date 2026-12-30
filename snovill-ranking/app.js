@@ -68,6 +68,7 @@ async function start() {
     valg.addEventListener("change", () => lastSesong(valg.value));
     await Promise.all([lastLaglogoer(), lastSikkerhet()]);
     await lastSesong(forvalgt.sesong);
+    if (forvalgt === oversikt.sesonger[0]) visFramgang();
     apneFraAdresse();
   } catch (feil) {
     $("#status").textContent = "klarte ikke å laste data";
@@ -1963,7 +1964,7 @@ async function visAktuelt() {
     .join("");
   $("#akt-neste-blokk").hidden = !neste.length;
   $("#akt-siste-blokk").hidden = !siste.length;
-  $("#aktuelt").hidden = !neste.length && !siste.length;
+  $("#aktuelt").hidden = !neste.length && !siste.length && $("#akt-framgang-blokk").hidden;
   oppdaterNedtellinger();
 }
 
@@ -1992,6 +1993,75 @@ $("#aktuelt").addEventListener("click", async (e) => {
     const i = tilstand.data?.lop.findIndex((l) => l.id === lop.dataset.aktLop) ?? -1;
     if (i >= 0) visLopDetalj(i);
   }
+});
+
+// «Stor framgang» på forsiden: løperne som har klatret mest i den løpende rankingen de siste 30 dagene
+// (rankingen nå mot rankingen regnet med resultatene før perioden). Blant de 300 beste nå, og sortert etter
+// hvor mange ganger bedre plassen er, så 20. → 5. teller mer enn 480. → 250.
+const framgang = { data: null, sesong: null };
+function finnFramgang(d, dager) {
+  const iDag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
+  const fra = new Date(Date.parse(iDag) - dager * 864e5).toISOString().slice(0, 10);
+  const n = d.regler.besteAntall;
+  const ut = {};
+  for (const kj of ["M", "K"]) {
+    const foer = d[kj].map((p) => p[7].filter((r) => d.lop[r[0]].dato <= fra).map((r) => r[3]).sort((a, b) => b - a).slice(0, n).reduce((s, x) => s + x, 0));
+    const sortert = [...foer].sort((a, b) => b - a);
+    const plassFoer = (v) => sortert.findIndex((x) => x <= v) + 1;
+    const kandidater = [];
+    d[kj].slice(0, 300).forEach((p, i) => {
+      const nye = p[7].filter((r) => d.lop[r[0]].dato > fra && d.lop[r[0]].dato <= iDag);
+      if (!nye.length || !(foer[i] > 0)) return;
+      const f = plassFoer(foer[i]), naa = i + 1;
+      if (f - naa < 5) return;
+      const beste = nye.reduce((a, b) => (b[3] > a[3] ? b : a));
+      kandidater.push({ kj, p, naa, foer: f, opp: f - naa, faktor: f / naa, beste });
+    });
+    ut[kj] = kandidater.sort((a, b) => b.faktor - a.faktor || b.opp - a.opp).slice(0, 6);
+  }
+  return ut;
+}
+
+function visFramgang() {
+  const d = tilstand.data;
+  if (!d?.lop?.length) return;
+  let dager = 30, liste = finnFramgang(d, dager);
+  for (const flere of [60, 90]) {
+    if (liste.M.length + liste.K.length >= 4) break;
+    dager = flere;
+    liste = finnFramgang(d, dager);
+  }
+  framgang.data = d;
+  framgang.sesong = tilstand.sesong;
+  const kort = [];
+  for (let k = 0; k < 6; k++) for (const kj of ["M", "K"]) if (liste[kj][k]) kort.push(liste[kj][k]);
+  $("#akt-framgang").innerHTML = kort
+    .map((x) => {
+      const l = d.lop[x.beste[0]];
+      return `<button class="akt-kort framgang-kort" data-framgang-kj="${x.kj}" data-framgang-navn="${esc(x.p[0])}" data-framgang-fodt="${esc(x.p[3] ?? "")}">
+        <span class="akt-dato">${x.kj === "M" ? "Menn" : "Kvinner"}<span class="framgang-opp">▲ ${heltall.format(x.opp)}</span></span>
+        <b class="akt-navn">${esc(x.p[0])}</b>
+        <span class="akt-info"><span class="framgang-plass">${heltall.format(x.foer)}. → <b>${heltall.format(x.naa)}.</b></span> i rankingen</span>
+        <span class="akt-bunn"><span class="liten-tekst">${x.beste[1]}. i ${esc(l.navn)}</span></span>
+      </button>`;
+    })
+    .join("");
+  $("#akt-framgang-periode").textContent = `siste ${dager} dager`;
+  $("#akt-framgang-blokk").hidden = !kort.length;
+  if (kort.length) $("#aktuelt").hidden = false;
+}
+
+$("#akt-framgang").addEventListener("click", async (e) => {
+  const k = e.target.closest("[data-framgang-kj]");
+  if (!k || !framgang.data) return;
+  if (tilstand.sesong !== framgang.sesong) {
+    $("#sesong").value = framgang.sesong;
+    await lastSesong(framgang.sesong);
+  }
+  const kj = k.dataset.framgangKj;
+  if (tilstand.kjonn !== kj) settKjonn(kj);
+  const nr = tilstand.data[kj].findIndex((p) => p[0] === k.dataset.framgangNavn && String(p[3] ?? "") === k.dataset.framgangFodt) + 1;
+  if (nr) visLoper(nr);
 });
 
 async function visFunFacts() {
