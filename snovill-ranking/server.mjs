@@ -265,10 +265,10 @@ const server = http.createServer(async (req, res) => {
     // Gamle GitHub Pages-stier
     if (sti.startsWith("/snovill-ranking/")) return videre(res, sti.slice("/snovill-ranking".length) + url.search);
     // Delingsside per løper i et renn: /renn/<renn>/<løper>/ og .../bilde.png (lages ved behov)
-    const lm = /^\/renn\/([a-z0-9-]+)\/([a-z0-9-]+)(\/|\/bilde\.png)?$/.exec(sti);
+    const lm = /^\/renn\/([a-z0-9-]+)\/([a-z0-9-]+)(\/|\/bilde\.png|\/story\.png)?$/.exec(sti);
     if (lm && status.klar && !(await finnes(path.join(UT, "renn", lm[1], lm[2])))) {
       if (!lm[3]) return videre(res, `${sti}/${url.search}`);
-      return loperside(req, res, lm[1], lm[2], lm[3] === "/bilde.png");
+      return loperside(req, res, lm[1], lm[2], lm[3] === "/bilde.png" ? "bilde" : lm[3] === "/story.png" ? "story" : null);
     }
     // Mappeadresse uten skråstrek: /renn/xyz -> /renn/xyz/
     if (/^\/renn(\/[^/.]+)?$/.test(sti)) return videre(res, `${sti}/${url.search}`);
@@ -325,9 +325,10 @@ async function loperside(req, res, adresse, slug, bilde) {
   if (!treff) return svar(res, 404, "Fant ikke løperen i dette rennet");
   const url = `${OFFENTLIG}renn/${adresse}/${slug}/`;
   if (bilde) {
-    const png = await loperBilde(lagret.data, treff.kj, treff.x, `${adresse}/${slug}/${info.mtimeMs}`, () => readFile(path.join(ROT, "icon.svg"), "utf8"));
+    const png = await loperBilde(lagret.data, treff.kj, treff.x, `${adresse}/${slug}/${info.mtimeMs}`, () => readFile(path.join(ROT, "icon.svg"), "utf8"), bilde === "story");
     if (!png) return videre(res, `${OFFENTLIG}icon-512.png`);
-    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Content-Length": png.length, ...SIKKERHET });
+    // Appen på GitHub Pages henter storybildet herfra for å dele det
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*", "Content-Length": png.length, ...SIKKERHET });
     return res.end(req.method === "HEAD" ? undefined : png);
   }
   const html = Buffer.from(loperHtml(lagret.data, treff.kj, treff.x, { url, bildeUrl: `${url}bilde.png?v=${Math.round(info.mtimeMs).toString(36)}`, hovedUrl: OFFENTLIG }));

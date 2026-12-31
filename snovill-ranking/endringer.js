@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.22.0",
+    dato: "2026-12-31",
+    tittel: "Del resultater på Instagram",
+    endringer: [
+      "Ny knapp «Bilde til Instagram» på rennsiden: et storybilde (1080 × 1920) med pallen for menn og kvinner, antall som fullførte og hvor godt rankingen traff",
+      "Løperkortet har en Instagram-knapp ved siden av Del: storybilde med plassering, tid, tid bak vinneren, rangert før start mot resultat, rankingen før og etter, og plass i klassen",
+      "På mobilen deles bildet som fil, så Instagram (Story eller Innlegg) kommer opp i delemenyen. På PC lastes bildet ned",
+    ],
+  },
+  {
     versjon: "3.21.0",
     dato: "2026-12-31",
     tittel: "Rennet i media",

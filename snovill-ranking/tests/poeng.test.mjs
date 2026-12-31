@@ -796,3 +796,21 @@ test("media: frase for navn av korte ord, ingen tag-sider eller tomme resultatsi
   assert.ok(!relevantSak("Tag: budorrennet", t, b));
   assert.ok(relevantSak("Budorrennet får ny trasé", t, b));
 });
+
+test("storybilder til Instagram: 1080 × 1920 med pallen og løperens tall", async () => {
+  const { storySvg } = await import("../innsamling/resultatsider.mjs");
+  const { loperStorySvg } = await import("../innsamling/loperside.mjs");
+  const l = { navn: "Romjulsrennet Sjusjøen", dato: "2026-12-30", km: 23, niva: "tur", vinnerM: 33976 };
+  const r = (plass, navn, tid) => ({ plass, navn, klubb: "Lag", tid });
+  const res = { M: [r(1, "Runar Skaug Mathisen", 33976), r(2, "Leopold Strand", 33986), r(3, "Vetle Thyli", 33986)], K: [r(1, "Magni Smedås", 37650)] };
+  const svg = storySvg(l, res, { M: { topp10: 6, topp10Av: 10, favoritt: { plass: 1 } } }, "<svg/>");
+  assert.match(svg, /width="1080" height="1920"/);
+  assert.match(svg, /Runar Skaug Mathisen/);
+  assert.match(svg, /Rankingen traff 6 av 10/);
+  const x = { navn: "Heikki Sakari Korpela", klubb: "Lag", plass: 37, antall: 234, tid: 37620, rangert: 29, ventet: 27, ble: 37, foer: 490, etter: 384, klasse: "M36-40", klassePlass: 5, klasseAntall: 21 };
+  const ls = loperStorySvg(l, "M", x, "<svg/>");
+  assert.match(ls, />37\.</);
+  assert.match(ls, /▼ 10 under ventet/);
+  assert.match(ls, /490\. → 384\./);
+  assert.match(ls, /av 21/);
+});

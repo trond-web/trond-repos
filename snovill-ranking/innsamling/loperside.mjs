@@ -2,7 +2,7 @@
 // Serveren (server.mjs) lager dem ved behov fra data/resultater/<renn>.json (skrevet av resultatsider.mjs),
 // så det ikke må lages tusenvis av filer ved hver innsamling. Facebook, Messenger, X, LinkedIn og Slack
 // henter siden og bildet når lenken deles.
-import { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler } from "./delesider.mjs";
+import { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler, brytLinjer, storyRamme } from "./delesider.mjs";
 import { tidTekst } from "./resultatsider.mjs";
 
 const kmTekst = (km) => String(Math.round(km * 10) / 10).replace(".", ",");
@@ -64,14 +64,57 @@ export function loperSvg(renn, kj, x, logo) {
 </svg>`;
 }
 
+// Instagram-story (1080 × 1920) for en løper i et renn
+export function loperStorySvg(renn, kj, x, logo) {
+  const navn = brytLinjer(x.navn, 18, 2);
+  const nStr = navn.length > 1 ? 84 : 96;
+  let y = 400;
+  let ut = `<text x="80" y="${y}" font-size="36" fill="#dbe7fb">${esc(kort(`${renn.navn} · ${datoTekst(renn.dato)}`, 48))}</text>`;
+  y += 110;
+  ut += navn.map((t, i) => `<text x="80" y="${y + i * (nStr + 8)}" font-size="${nStr}" font-weight="bold" fill="#ffffff">${esc(t)}</text>`).join("");
+  y += (navn.length - 1) * (nStr + 8) + 60;
+  const klubb = [x.klubb, x.klasse].filter(Boolean).join("  ·  ");
+  if (klubb) ut += `<text x="80" y="${y}" font-size="36" fill="#dbe7fb">${esc(kort(klubb, 44))}</text>`;
+  y += 60;
+  // Stor plassering
+  const vinner = renn[`vinner${kj}`];
+  const bak = x.plass === 1 ? "Vinner!" : vinner && x.tid ? `+${tidTekst(x.tid - vinner)} bak vinneren` : "";
+  ut += `<rect x="80" y="${y}" width="920" height="330" rx="30" fill="#ffffff" fill-opacity="0.16"/>
+    <text x="130" y="${y + 190}" font-size="${String(x.plass).length > 3 ? 150 : 180}" font-weight="bold" fill="${x.plass <= 3 ? ["#f2c14e", "#dfe6ee", "#e8a16e"][x.plass - 1] : "#ffffff"}">${x.plass}.</text>
+    <text x="960" y="${y + 120}" font-size="40" fill="#dbe7fb" text-anchor="end">av ${heltall(x.antall)}</text>
+    <text x="960" y="${y + 185}" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="end">${x.tid ? tidTekst(x.tid) : ""}</text>
+    <text x="130" y="${y + 280}" font-size="36" fill="#f2c14e">${esc(bak)}</text>`;
+  y += 380;
+  // Tre bokser
+  const rangert = x.rangert ? `${x.rangert}.` : "–";
+  const mot = x.ventet && x.ble ? (x.ventet === x.ble ? "= som ventet" : x.ventet > x.ble ? `▲ ${x.ventet - x.ble} bedre enn ventet` : `▼ ${x.ble - x.ventet} under ventet`) : "ikke rangert før";
+  const ranking = x.foer && x.etter ? `${x.foer}. → ${x.etter}.` : x.etter ? `${x.etter}.` : "–";
+  const rDetalj = x.foer && x.etter ? (x.foer > x.etter ? `▲ ${x.foer - x.etter} plasser` : x.foer < x.etter ? `▼ ${x.etter - x.foer} plasser` : "uendret") : x.etter ? "inn i rankingen" : "";
+  const boks = (by, tall, tekst, detalj) => `<rect x="80" y="${by}" width="920" height="150" rx="24" fill="#ffffff" fill-opacity="0.12"/>
+    <text x="120" y="${by + 70}" font-size="30" fill="#dbe7fb">${esc(tekst)}</text>
+    <text x="120" y="${by + 120}" font-size="32" fill="#f2c14e">${esc(detalj)}</text>
+    <text x="960" y="${by + 98}" font-size="${tall.length > 9 ? 50 : 62}" font-weight="bold" fill="#ffffff" text-anchor="end">${esc(tall)}</text>`;
+  ut += boks(y, rangert, "Rangert før start", mot);
+  y += 170;
+  ut += boks(y, ranking, "I rankingen", rDetalj);
+  y += 170;
+  if (x.klasse && x.klassePlass) {
+    ut += boks(y, `${x.klassePlass}.`, `I klassen ${x.klasse}`, x.klasseAntall ? `av ${heltall(x.klasseAntall)}` : "");
+    y += 170;
+  }
+  return storyRamme(ut, logo, { topp: NIVA[renn.niva] ?? "" });
+}
+
 const bildeLager = new Map();
 let logoSvg = null;
-export async function loperBilde(renn, kj, x, nokkel, lesLogo) {
+export async function loperBilde(renn, kj, x, nokkel, lesLogo, story = false) {
+  nokkel = `${nokkel}${story ? "/story" : ""}`;
   if (bildeLager.has(nokkel)) return bildeLager.get(nokkel);
   const Resvg = lastResvg();
   if (!Resvg) return null;
   logoSvg ??= await lesLogo();
-  const png = new Resvg(loperSvg(renn, kj, x, logoSvg), { font: { loadSystemFonts: true, fontFiles: skriftfiler(), defaultFontFamily: "DejaVu Sans" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
+  const svg = story ? loperStorySvg(renn, kj, x, logoSvg) : loperSvg(renn, kj, x, logoSvg);
+  const png = new Resvg(svg, { font: { loadSystemFonts: true, fontFiles: skriftfiler(), defaultFontFamily: "DejaVu Sans" }, fitTo: { mode: "width", value: story ? 1080 : 1200 } }).render().asPng();
   if (bildeLager.size > 400) bildeLager.delete(bildeLager.keys().next().value);
   bildeLager.set(nokkel, png);
   return png;

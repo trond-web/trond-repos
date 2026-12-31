@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler } from "./delesider.mjs";
+import { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler, brytLinjer, storyRamme } from "./delesider.mjs";
 import { sidenavn } from "./kommende.mjs";
 import { logg, foldTekst } from "./felles.mjs";
 import { penNavn } from "./live.mjs";
@@ -203,6 +203,45 @@ function bildeSvg(l, res, s, logo) {
 </svg>`;
 }
 
+// ---------- Instagram-story (1080 × 1920) ----------
+
+const MEDALJE = ["#f2c14e", "#dfe6ee", "#e8a16e"];
+export function storySvg(l, res, s, logo) {
+  const tittel = brytLinjer(l.navn, 20, 2);
+  const tStr = tittel.length > 1 ? 82 : 92;
+  let y = 400;
+  const tittelSvg = tittel.map((t, i) => `<text x="80" y="${y + i * (tStr + 8)}" font-size="${tStr}" font-weight="bold" fill="#ffffff">${esc(t)}</text>`).join("");
+  y += (tittel.length - 1) * (tStr + 8) + 70;
+  const meta = [datoTekst(l.dato), l.km ? `${l.km} km` : null].filter(Boolean).join("  ·  ");
+  let ut = `${tittelSvg}<text x="80" y="${y}" font-size="38" fill="#dbe7fb">${esc(meta)}</text>`;
+  y += 90;
+  for (const kj of ["M", "K"]) {
+    const liste = res[kj].slice(0, 3);
+    if (!liste.length) continue;
+    ut += `<text x="80" y="${y}" font-size="32" font-weight="bold" fill="#dbe7fb" letter-spacing="2">${kj === "M" ? "MENN" : "KVINNER"}</text>`;
+    y += 30;
+    const vinner = liste[0].tid;
+    liste.forEach((r, i) => {
+      const tid = i === 0 ? tidTekst(r.tid) : `+${tidTekst(r.tid - vinner)}`;
+      ut += `<rect x="80" y="${y}" width="920" height="118" rx="22" fill="#ffffff" fill-opacity="${i === 0 ? 0.2 : 0.12}"/>
+        <circle cx="146" cy="${y + 59}" r="36" fill="${MEDALJE[i]}"/><text x="146" y="${y + 72}" font-size="38" font-weight="bold" fill="#0b2e70" text-anchor="middle">${r.plass}</text>
+        <text x="210" y="${y + 56}" font-size="40" font-weight="bold" fill="#ffffff">${esc(kort(r.navn, 24))}</text>
+        <text x="210" y="${y + 96}" font-size="28" fill="#dbe7fb">${esc(kort(r.klubb || r.nasjon || "", 34))}</text>
+        <text x="970" y="${y + 72}" font-size="36" fill="#ffffff" text-anchor="end">${tid}</text>`;
+      y += 134;
+    });
+    y += 60;
+  }
+  const iMal = res.M.length + res.K.length;
+  const linjer = [`🏁 ${heltall(iMal)} fullførte`];
+  if (s.M) linjer.push(`🔮 Rankingen traff ${s.M.topp10} av ${s.M.topp10Av} i topp ${s.M.topp10Av}`);
+  if (s.M?.favoritt?.plass === 1) linjer.push("⭐ Favoritten vant");
+  // Emoji tegnes ikke av alle skrifter: én linje per tall, uten emoji
+  y = Math.min(y, 1640 - linjer.length * 50);
+  linjer.forEach((t, i) => (ut += `<text x="80" y="${y + i * 50}" font-size="34" fill="#ffffff">${esc(t.replace(/^\S+\s/, ""))}</text>`));
+  return storyRamme(ut, logo, { topp: NIVA[l.niva] ?? "Resultater" });
+}
+
 // ---------- Siden ----------
 
 function tabell(liste) {
@@ -386,6 +425,8 @@ export async function lagResultatsider(rankinger, { mappe, dataMappe, prognoseMa
           const png = new Resvg(bildeSvg(l, res, s, logo), { font: { loadSystemFonts: true, fontFiles: skrifter, defaultFontFamily: "DejaVu Sans" }, fitTo: { mode: "width", value: 1200 } }).render().asPng();
           await writeFile(path.join(dir, "bilde.png"), png);
           harBilde = true;
+          const story = new Resvg(storySvg(l, res, s, logo), { font: { loadSystemFonts: true, fontFiles: skrifter, defaultFontFamily: "DejaVu Sans" }, fitTo: { mode: "width", value: 1080 } }).render().asPng();
+          await writeFile(path.join(dir, "story.png"), story);
         } catch (feil) {
           logg(`  feil: resultatbilde ${l.navn}: ${feil.message}`);
         }
