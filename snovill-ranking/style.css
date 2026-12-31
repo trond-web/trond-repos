@@ -733,3 +733,5 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .av-navn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .etappe-lop { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .etappe-lop span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Ranking mot resultat, løpsutvikling og løypa ligger i «Mer om rennet»-kortene: ingen ekstra ramme */
+.mer-innhold > .prognose, .mer-innhold > .loype { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }

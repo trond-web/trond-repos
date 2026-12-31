@@ -1115,11 +1115,11 @@ function prognoseHtml(prognose, s, kjonn, klasseFor = new Map(), klasser = []) {
       <div><span class="nk-tall">${s.pall} av ${Math.min(3, s.n)}</span><span class="nk-tekst">på pallen</span><span class="nk-detalj">tippet riktig</span></div>
       <div><span class="nk-tall">${s.topp10} av ${s.topp10Av}</span><span class="nk-tekst">i topp ${s.topp10Av}</span><span class="nk-detalj">tippet riktig</span></div>
       <div><span class="nk-tall">${tallFormat.format(Math.round(s.avvik * 10) / 10)}</span><span class="nk-tekst">plasser i snitt</span><span class="nk-detalj">fra prognosen</span></div>
-      <div><span class="nk-tall">${pst(Math.max(0, s.rho))}</span><span class="nk-tekst">treffsikkerhet</span><span class="nk-detalj">${vurdering} (rangkorrelasjon)</span></div>
+      <div><span class="nk-tall">${pst(Math.max(0, s.rho))}</span><span class="nk-tekst">treffsikkerhet</span><span class="nk-detalj">${vurdering}</span></div>
       <div><span class="nk-tall">🎯 ${heltall.format(s.eksakt)}</span><span class="nk-tekst">eksakt treff</span><span class="nk-detalj">${pst(s.eksakt / s.n)} fikk nøyaktig plassen de var rangert til</span></div>
-      <div><span class="nk-tall">${pst(s.innenfor / s.n)}</span><span class="nk-tekst">godt treff</span><span class="nk-detalj">${heltall.format(s.innenfor)} innenfor ±${s.grense} plasser (ett standardavvik)</span></div>
+      <div><span class="nk-tall">${pst(s.innenfor / s.n)}</span><span class="nk-tekst">godt treff</span><span class="nk-detalj">${heltall.format(s.innenfor)} innenfor ±${s.grense} plasser</span></div>
     </div>
-    <p class="hint">Standardavviket for avviket fra prognosen er ${sigmaTekst} plasser. Godt treff er innenfor ett standardavvik; overraskelser er løpere mer enn to standardavvik (±${tallFormat.format(Math.round(2 * s.sigma * 10) / 10)} plasser) fra rankingen.</p>
+    <p class="hint">Godt treff: innenfor ±${s.grense} plasser fra det ventede. Overraskelse: mer enn ±${heltall.format(Math.round(2 * s.sigma))} plasser. Grensene følger hvor mye rankingen bommet i dette rennet (se Poeng-siden).</p>
     <p class="pg-favoritt">Favoritten <b>${esc(s.favoritt.navn)}</b> ${fav}.${s.uteAvTopp10 ? ` ${s.uteAvTopp10} av de 10 høyest rangerte fullførte ikke.` : ""}</p>
     <div class="pg-to">
       <div><h4>${overOpp.length ? `Overrasket positivt (${overOpp.length})` : "Bedre enn ventet"}</h4>${liste(opp)}</div>
@@ -1188,13 +1188,21 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   ].filter(Boolean);
   const tallHtml = `<div class="nokkeltall">${tall.map((t) => `<div><span class="nk-tall"><span aria-hidden="true">${esc(t.ikon)}</span> ${esc(t.tall)}</span><span class="nk-tekst">${esc(t.tekst)}</span>${t.detalj ? `<span class="nk-detalj">${esc(t.detalj)}</span>` : ""}</div>`).join("")}</div>`;
 
-  // Mer om rennet: vær, fakta og media
+  // Mer om rennet: korte, sammenleggbare kort med en oppsummering (ranking mot resultat, løpsutvikling, løypa,
+  // vær, fakta og media), så resultatlisten kommer høyt opp
   const deler = [];
+  if (sammenligning) {
+    const s = sammenligning;
+    deler.push({ id: "prognose", ikon: "🔮", navn: "Ranking mot resultat", teaser: `Favoritten ${s.favoritt.navn} ${s.favoritt.plass ? `ble nr. ${s.favoritt.plass}` : "fullførte ikke"} · ${s.pall} av ${Math.min(3, s.n)} på pallen tippet riktig`, html: prognoseHtml(prognose, s, kjonn, klasseFor, klasser).replace(/<h3>.*?<\/h3>/, "") });
+  }
+  const utviklingInnhold = utvikling ? utviklingHtml(utvikling, kjonn, liste) : "";
+  if (utviklingInnhold) deler.push({ id: "utvikling", ikon: "📈", navn: "Løpsutvikling", teaser: "Hvem ledet underveis, og hvem avsluttet sterkest", html: utviklingInnhold.replace(/<h3>.*?<\/h3>/, "") });
+  deler.push({ id: "loype", plassholder: true });
   if (info.vaer) deler.push({ id: "vaer", ikon: info.vaer.ikon, navn: "Været under rennet", teaser: info.vaer.oppsummering, html: resultatVaerHtml(info.vaer) });
   if (info.fakta?.length) deler.push({ id: "fakta", ikon: "💡", navn: "Visste du at …", teaser: info.fakta[0].tekst, html: faktaHtml(info.fakta).replace(/<h3>.*?<\/h3>/, "") });
   if (info.media?.length) deler.push({ id: "media", ikon: "📰", navn: "I media", teaser: `${info.media.length} ${info.media.length === 1 ? "sak" : "saker"} om rennet`, html: mediaListeHtml(info.media) });
   const merHtml = deler.length
-    ? `<div class="mer-om">${deler.map((d, n) => `<details class="mer-del" data-del="${d.id}"${n === 0 && innerWidth > 900 ? " open" : ""}><summary><span class="mer-ikon" aria-hidden="true">${esc(d.ikon)}</span><span class="mer-tekst"><b>${esc(d.navn)}</b><span>${esc(d.teaser)}</span></span></summary><div class="mer-innhold">${d.html}</div></details>`).join("")}</div>`
+    ? `<div class="mer-om">${deler.map((d, n) => d.plassholder ? `<details class="mer-del" data-del="loype" id="loype-boks" data-lop="${esc(l.id)}" hidden></details>` : `<details class="mer-del" data-del="${d.id}"${n === 0 && innerWidth > 900 ? " open" : ""}><summary><span class="mer-ikon" aria-hidden="true">${esc(d.ikon)}</span><span class="mer-tekst"><b>${esc(d.navn)}</b><span>${esc(d.teaser)}</span></span></summary><div class="mer-innhold">${d.html}</div></details>`).join("")}</div>`
     : "";
 
   $("#detalj-innhold").innerHTML = `
@@ -1207,22 +1215,21 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     </div>
     ${pallHtml}
     ${tallHtml}
-    ${sammenligning ? prognoseHtml(prognose, sammenligning, kjonn, klasseFor, klasser) : ""}
-    ${utvikling ? utviklingHtml(utvikling, kjonn, liste) : ""}
-    <div id="loype-boks" data-lop="${esc(l.id)}"></div>
     ${merHtml}
     <div class="lenker">${delside ? `<button class="live-del" data-delresultat="${esc(delside)}" data-navn="${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del resultatene</button>` : ""}${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3>${tabellFilterHtml("res", klasser, liste.length)}<div class="tabellramme"><table class="tabell resultattabell" data-filter="res">
-      <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Rank</th></tr></thead>
+      <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Ranking</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}
-    <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Rank er plassering i sesongrankingen. Trykk på en løper for å se alle løpene.</p>`;
+    <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Ranking er plassen i rankingen nå. Trykk på en løper for å se alle løpene.</p>`;
   apneDetalj();
   // Løypa (kart, høydeprofil, avspilling) når rennet har løypespor
   sporFor(l).then((spor) => {
     const boks = $("#loype-boks");
     if (!spor || !boks || boks.dataset.lop !== l.id) return;
-    boks.innerHTML = loypeHtml(spor, utvikling, kjonn);
+    const avspilling = (utvikling?.[kjonn]?.rader ?? []).some((r) => r[7] && r[9]?.length);
+    boks.innerHTML = `<summary><span class="mer-ikon" aria-hidden="true">🗺️</span><span class="mer-tekst"><b>Løypa</b><span>${esc(`${km1(spor.km)} km · +${spor.stigning} høydemeter${avspilling ? " · spill av rennet" : ""}`)}</span></span></summary><div class="mer-innhold">${loypeHtml(spor, utvikling, kjonn).replace(/<h3>.*?<\/h3>/, "")}</div>`;
+    boks.hidden = false;
     startLoype(boks, spor, utvikling, kjonn);
   });
 }
@@ -1587,9 +1594,12 @@ async function lastKommende() {
   return kommende.laster;
 }
 
-function styrkeBar(verdi, maks) {
+// Nivået på feltet (0–100) vises først når minst 10 påmeldte har formpoeng; med færre sier tallet lite
+const NIVA_MIN_RANGERTE = 10;
+function styrkeBar(verdi, maks, rangerte = NIVA_MIN_RANGERTE) {
+  if (rangerte < NIVA_MIN_RANGERTE) return "";
   const bredde = maks > 0 ? Math.max(2, Math.round((100 * verdi) / maks)) : 0;
-  return `<div class="styrke"><span>Feltstyrke</span><div class="bar"><span style="width:${bredde}%"></span></div><b class="tall">${tallFormat.format(verdi)}</b></div>`;
+  return `<div class="styrke"><span>Nivå</span><div class="bar"><span style="width:${bredde}%"></span></div><b class="tall">${tallFormat.format(verdi)}</b></div>`;
 }
 
 function visKommende() {
@@ -1636,7 +1646,7 @@ function visKommende() {
         <div class="tittel">${esc(l.navn)}</div>
         <div class="vinnere">${favoritter ? `Favoritter: ${favoritter}` : "Ingen påmeldte med resultater ennå"}</div>
         ${l.antattListe ? `<div class="liten-tekst">Antatt startliste: registrerte Pro Team-løpere</div>` : ""}
-        ${styrkeBar(l.styrke[kj], maks)}
+        ${styrkeBar(l.styrke[kj], maks, l.rangerte?.[kj] ?? 0)}
       </div>
       <div class="hoyre">${merke(l.niva)}${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).length ? `<span>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}</span>` : ""}<span>${heltall.format(l.antall[kj])} ${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</span></div>
     </button>`);
@@ -1754,7 +1764,6 @@ async function visGrunnlag(kj, idx, tilbake) {
       ${forventet}
       <div class="nokkeltall">
         <div><b>${tallFormat.format(p[4])}</b><span>formpoeng</span></div>
-        <div><b>${p[5] ? `${p[5]}.` : "–"}</b><span>i formrankingen</span></div>
         ${d.plass ? `<div><b>${d.plass[kj]?.[idx] ? `${heltall.format(d.plass[kj][idx])}.` : "–"}</b><span>plass i rankingen</span></div>` : ""}
         ${d.sesonger.map((s, si) => `<div><b>${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</b><span>i rankingen ${esc(s.navn)}</span></div>`).join("")}
       </div>
@@ -1947,7 +1956,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
   for (const k of klasser) if (k) klasseTeller.set(k, (klasseTeller.get(k) ?? 0) + 1);
   const klasseValg = [...klasseTeller].sort((a, b) => a[0].localeCompare(b[0], "nb", { numeric: true }));
   $("#detalj-tittel").innerHTML = `<h2>${esc(l.navn)}</h2><div class="liten-tekst">${dato(l.dato)}${l.datoAnslatt ? " (anslått dato)" : ""} · ${esc([l.km ? `${l.km} km` : null, l.sted, l.land].filter(Boolean).join(" · "))}</div>`;
-  const sesongKolonner = d.sesonger.map((s) => `<th class="tall skjul-smal">Rank ${esc(s.navn)}</th>`).join("");
+  const sesongKolonner = d.sesonger.map((s) => `<th class="tall skjul-smal">Ranking ${esc(s.navn)}</th>`).join("");
   const rader = kjente
     .map((p, n) => {
       const sesonger = d.sesonger.map((_, si) => `<td class="tall skjul-smal">${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</td>`).join("");
@@ -1969,7 +1978,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       ${merke(l.niva)}
     </div>
     <div class="nokkeltall">
-      <div><b>${tallFormat.format(l.styrke[kj] ?? 0)}</b><span>feltstyrke (100 = hele toppen)</span></div>
+      ${(l.rangerte?.[kj] ?? 0) >= NIVA_MIN_RANGERTE ? `<div><b>${tallFormat.format(l.styrke[kj] ?? 0)}</b><span>nivå på feltet (100 = hele toppen)</span></div>` : ""}
       <div><b>${heltall.format(l.antall[kj] ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</span></div>
       <div><b>${heltall.format(l.rangerte[kj] ?? 0)}</b><span>med resultater</span></div>
     </div>
@@ -1997,7 +2006,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
     ${kjente.length ? `<div class="tabellramme"><table class="tabell">
-      <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i den løpende rankingen">Rank</th>${sesongKolonner}</tr></thead>
+      <thead><tr><th class="tall"><span class="skjul-smal">Forventet</span><span class="kun-smal">Forv.</span></th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i rankingen">Ranking</th>${sesongKolonner}</tr></thead>
       <tbody>${rader}</tbody>
     </table></div>` : `<div class="tom">Ingen av de påmeldte har resultater fra i fjor eller i år.</div>`}
     ${ukjente.length ? `<p class="ukjente"><b>Uten resultater i fjor og i år (${heltall.format(ukjente.length)}):</b> ${ukjente.map((p, j) => `<span class="uk" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[kjente.length + j] ?? "")}">${esc(p[0])}</span>`).join("")}</p>` : ""}`;
@@ -2153,7 +2162,7 @@ function visNasjonDetalj(kode) {
       .join("");
     return `<h3>${kj === "M" ? "Menn" : "Kvinner"}: ${tallFormat.format(d.poeng)} poeng · ${heltall.format(d.antall)} løpere · ${d.seire} seire · ${d.pall} pallplasser</h3>
       <div class="tabellramme"><table class="tabell">
-        <thead><tr><th class="tall">Rank</th><th>Løper</th><th class="tall">Sesongpoeng</th></tr></thead>
+        <thead><tr><th class="tall">Ranking</th><th>Løper</th><th class="tall">${tilstand.data?.periode?.aldring ? "Rankingpoeng" : "Sesongpoeng"}</th></tr></thead>
         <tbody>${rader}</tbody>
       </table></div>${d.antall > 25 ? `<p class="hint">Viser de 25 beste av ${heltall.format(d.antall)}.</p>` : ""}`;
   };
