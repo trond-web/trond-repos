@@ -240,7 +240,9 @@ function formTrendHtml(resultater, esc, tall) {
 }
 
 // HTML-tabell for grunnlaget. esc: escape-funksjon, tall: formatering av desimaltall.
-function grunnlagHtml(g, esc, tall) {
+// trendHtml (valgfri): ferdig formtrend fra den løpende rankingen, som på løperkortet. Uten den regnes trenden
+// fra sesongfilene i grunnlaget.
+function grunnlagHtml(g, esc, tall, trendHtml = null) {
   const fisRad = g.rader.find((r) => r.fis);
   if (!g.rader.length) return '<p class="hint">Ingen resultater i fjor eller i år, så løperen kan ikke seedes og kommer sist.</p>';
   const tid = (t) => {
@@ -263,7 +265,7 @@ function grunnlagHtml(g, esc, tall) {
     )
     .join("");
   const tellende = g.rader.filter((r) => r.teller).length;
-  const trend = formTrendHtml(g.rader.filter((r) => !r.fis).map((r) => ({ dato: r.dato, navn: r.lop, poeng: r.poeng, form: r.form, grunn: r.grunn })), esc, tall);
+  const trend = trendHtml ?? formTrendHtml(g.rader.filter((r) => !r.fis).map((r) => ({ dato: r.dato, navn: r.lop, poeng: r.poeng, form: r.form, grunn: r.grunn })), esc, tall);
   return `${trend}<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene ${g.aldring ? "de siste tre årene. Resultater eldre enn 12 måneder teller mindre, som i rankingen: halv verdi etter to år, ingenting etter tre." : `i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %.`} Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
   <div class="tabellramme"><table class="grunnlag">
     <thead><tr><th>Renn</th><th class="tall">Løpspoeng</th><th class="tall">Teller</th></tr></thead>
