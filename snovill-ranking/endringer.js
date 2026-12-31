@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.23.0",
+    dato: "2026-12-31",
+    tittel: "Gi tilbakemelding",
+    endringer: [
+      "Ny knapp «⭐ Gi tilbakemelding» nederst på siden: gi 1–5 stjerner, skriv navnet ditt og eventuelt en kommentar",
+      "Navnet og kommentaren vises ikke for andre, bare for utvikleren på en egen side med innlogging",
+    ],
+  },
+  {
     versjon: "3.22.1",
     dato: "2026-12-31",
     tittel: "Storybildet for rennet",
