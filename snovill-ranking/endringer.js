@@ -3,6 +3,18 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.20.0",
+    dato: "2026-12-31",
+    tittel: "Ryddigere og enklere",
+    endringer: [
+      "Rennsiden: resultatlisten kommer rett etter pallen og nøkkeltallene. Ranking mot resultat, løpsutvikling og løypa er nå kort med en kort oppsummering som åpnes ved behov, sammen med vær, fakta og media",
+      "Ranking mot resultat forklares i klartekst i stedet for med standardavvik",
+      "Kommende renn: «Nivå på feltet» i stedet for «feltstyrke» (som betyr noe annet i resultatene), og det vises bare når minst 10 påmeldte har formpoeng",
+      "Kortet for en påmeldt løper viser ikke lenger «i formrankingen»; forventet plass i rennet sier det samme",
+      "Samme ord overalt: fanen heter «Ranking», og kolonnene heter «Ranking» og «Forventet»",
+    ],
+  },
+  {
     versjon: "3.19.1",
     dato: "2026-12-31",
     tittel: "Rank-kolonnen på delingssidene",

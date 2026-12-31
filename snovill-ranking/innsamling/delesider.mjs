@@ -119,7 +119,7 @@ function bildeSvg(kommende, l, logo) {
   };
   const antall = (l.antall.M ?? 0) + (l.antall.K ?? 0);
   const styrke = Math.max(l.styrke?.M ?? 0, l.styrke?.K ?? 0);
-  const bunn = `${heltall(antall)} ${l.antattListe ? "Pro Team-løpere (antatt startliste)" : "påmeldte"}  ·  feltstyrke ${tall(styrke)}`;
+  const bunn = `${heltall(antall)} ${l.antattListe ? "Pro Team-løpere (antatt startliste)" : "påmeldte"}  ·  nivå ${tall(styrke)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1546a6"/><stop offset="1" stop-color="#2f7ad8"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#g)"/>
@@ -160,7 +160,7 @@ function logoHtml(kode) {
 function tabell(liste, kj) {
   if (!liste.length) return `<p class="tom">Ingen påmeldte ${kj === "M" ? "menn" : "kvinner"} med resultater ennå.</p>`;
   return `<table>
-    <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i den løpende rankingen">Rank</th></tr></thead>
+    <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i rankingen">Ranking</th></tr></thead>
     <tbody>${liste
       .map(
         (f, i) => `<tr><td class="tall${i < 3 ? ` p${i + 1}` : ""}">${i + 1}.</td><td><span class="navn">${esc(f.navn)}${logoHtml(f.lag)}</span><span class="liten">${esc([f.klubb, f.nasjon].filter(Boolean).join(" · "))}</span></td><td class="tall"><b>${tall(f.form)}</b></td><td class="tall">${f.plass ? `${heltall(f.plass)}.` : "–"}</td></tr>`,
@@ -403,8 +403,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   <div class="tall-rad">
     <div><b>${heltall(l.antall.M ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere, menn" : "påmeldte menn"}</span></div>
     <div><b>${heltall(l.antall.K ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere, kvinner" : "påmeldte kvinner"}</span></div>
-    <div><b>${tall(l.styrke?.M ?? 0)}</b><span>feltstyrke menn</span></div>
-    <div><b>${tall(l.styrke?.K ?? 0)}</b><span>feltstyrke kvinner</span></div>
+    <div><b>${tall(l.styrke?.M ?? 0)}</b><span>nivå på feltet, menn</span></div>
+    <div><b>${tall(l.styrke?.K ?? 0)}</b><span>nivå på feltet, kvinner</span></div>
   </div>
 
   <div class="kolonner" id="statisk">
@@ -424,7 +424,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     </div>
     <p class="hint" id="info"></p>
     <table>
-      <thead><tr><th class="tall">Forv.</th><th class="tall" id="klasse-kol" hidden>I klassen</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i den løpende rankingen">Rank</th></tr></thead>
+      <thead><tr><th class="tall">Forv.</th><th class="tall" id="klasse-kol" hidden>I klassen</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i rankingen">Ranking</th></tr></thead>
       <tbody id="liste"></tbody>
     </table>
   </section>
@@ -510,7 +510,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     }).join("") : '<tr><td colspan="5" class="tom">Ingen påmeldte passer filteret.</td></tr>';
     var totalt = rader.length, rangert = rader.filter(function (x) { return x.forv; }).length;
     $("info").textContent = (klasse ? klasse + ": " : "") + totalt + " påmeldte, " + rangert + " med resultater. " +
-      (alle || sok ? "Viser alle." : "Viser de " + Math.min(TOPP, rangert) + " beste.") + " Trykk på en løper for grunnlaget." + (klasse ? " «I klassen» er forventet plassering i klassen." : "") + " Forv. er forventet plassering blant alle " + (kj === "M" ? "menn" : "kvinner") + ", Rank er plassen i rankingen.";
+      (alle || sok ? "Viser alle." : "Viser de " + Math.min(TOPP, rangert) + " beste.") + " Trykk på en løper for grunnlaget." + (klasse ? " «I klassen» er forventet plassering i klassen." : "") + " Forv. er forventet plassering blant alle " + (kj === "M" ? "menn" : "kvinner") + ", Ranking er plassen i rankingen.";
     $("alle").textContent = alle ? "Vis topp " + TOPP : "Vis alle";
   }
   document.querySelectorAll(".bryter button").forEach(function (b) {
