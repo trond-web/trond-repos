@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.19.1",
+    dato: "2026-12-31",
+    tittel: "Rank-kolonnen på delingssidene",
+    endringer: ["Delingssidene for kommende renn: «Rank» har fått overskrift i den fullstendige påmeldingslisten og verdier i favorittlistene"],
+  },
+  {
     versjon: "3.19.0",
     dato: "2026-12-31",
     tittel: "Plass i rankingen på påmeldingslistene",

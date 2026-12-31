@@ -60,7 +60,7 @@ function favoritter(kommende, l, kj, antall) {
     .slice(0, antall)
     .map((p) => {
       const [navn, klubb, nasjon, fodt, form] = kommende[kj][p];
-      return { navn, klubb, nasjon, fodt, form, lag: kommende.lag?.[kj]?.[p] ?? null };
+      return { navn, klubb, nasjon, fodt, form, lag: kommende.lag?.[kj]?.[p] ?? null, plass: kommende.plass?.[kj]?.[p] ?? null };
     });
 }
 
@@ -163,7 +163,7 @@ function tabell(liste, kj) {
     <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i den løpende rankingen">Rank</th></tr></thead>
     <tbody>${liste
       .map(
-        (f, i) => `<tr><td class="tall${i < 3 ? ` p${i + 1}` : ""}">${i + 1}.</td><td><span class="navn">${esc(f.navn)}${logoHtml(f.lag)}</span><span class="liten">${esc([f.klubb, f.nasjon].filter(Boolean).join(" · "))}</span></td><td class="tall"><b>${tall(f.form)}</b></td></tr>`,
+        (f, i) => `<tr><td class="tall${i < 3 ? ` p${i + 1}` : ""}">${i + 1}.</td><td><span class="navn">${esc(f.navn)}${logoHtml(f.lag)}</span><span class="liten">${esc([f.klubb, f.nasjon].filter(Boolean).join(" · "))}</span></td><td class="tall"><b>${tall(f.form)}</b></td><td class="tall">${f.plass ? `${heltall(f.plass)}.` : "–"}</td></tr>`,
       )
       .join("")}</tbody>
   </table>`;
@@ -424,7 +424,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     </div>
     <p class="hint" id="info"></p>
     <table>
-      <thead><tr><th class="tall">Forv.</th><th class="tall" id="klasse-kol" hidden>I klassen</th><th>Løper</th><th class="tall">Formpoeng</th></tr></thead>
+      <thead><tr><th class="tall">Forv.</th><th class="tall" id="klasse-kol" hidden>I klassen</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i den løpende rankingen">Rank</th></tr></thead>
       <tbody id="liste"></tbody>
     </table>
   </section>
