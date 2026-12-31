@@ -4,13 +4,17 @@
 // Alt mellomlagres i DATA/resultat-lager.json; vær og saker for renn som er over tre uker gamle hentes ikke på nytt.
 import { avkodHtml, logg, NETTLESER } from "./felles.mjs";
 import { punkterFor } from "./vaer.mjs";
-import { sokeord, treffer } from "./omtale.mjs";
+import { sokeord, treffer, kjerne } from "./omtale.mjs";
 import { sidenavn } from "./kommende.mjs";
 
 const DOGN = 86_400_000;
 const STANDARD_START = "10:00";
 const MAKS_VAER = 60; // nye værsøk per kjøring (resten tas neste gang)
-const MAKS_MEDIA = 40;
+const MAKS_MEDIA = 40; // renn med nye mediesøk per kjøring
+const MEDIA_MAKS_SAKER = 10;
+// Den første uka etter rennet sjekkes media ved hver innsamling (7 ganger i døgnet), så hver 12. time i tre uker
+const MEDIA_HYPPIG_DAGER = 7;
+const MEDIA_HYPPIG_MS = 90 * 60_000;
 const IKKE_KLUBB = /^(|-+|ingen( klubb)?|uten klubb|privat|ukjent|none|no club|individuell|ikke medlem.*)$/i;
 
 // ---------- Fakta om resultatene ----------
@@ -165,45 +169,134 @@ export function oppsummerVaer({ serie, tz }, { start, varighetTimer, sted }) {
   return v;
 }
 
-// ---------- I media (Bing Nyheter) ----------
+// ---------- I media (Google Nyheter og Bing Nyheter) ----------
 
 const MARKED = { NOR: "nb-NO", SWE: "sv-SE", FIN: "fi-FI", ITA: "it-IT", AUT: "de-AT", SUI: "de-CH", GER: "de-DE", FRA: "fr-FR", USA: "en-US", CAN: "en-CA", AUS: "en-AU" };
+const GOOGLE = { NOR: ["no", "NO", "NO:no"], SWE: ["sv", "SE", "SE:sv"], FIN: ["fi", "FI", "FI:fi"], ITA: ["it", "IT", "IT:it"], GER: ["de", "DE", "DE:de"], AUT: ["de", "AT", "AT:de"], SUI: ["de", "CH", "CH:de"], FRA: ["fr", "FR", "FR:fr"], CZE: ["cs", "CZ", "CZ:cs"] };
 const vask = (s) => avkodHtml(String(s ?? "").replace(/<!\[CDATA\[|\]\]>/g, "")).trim();
+const ordIn = (t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
-// Saker fra rett før rennet til tre uker etter, som nevner rennet i tittelen
-export function lesBing(xml, ord, dato) {
+// Ord som skiller andre renn med samme kjernenavn fra dette («Rauland» og «Mosetertoppen» for Romjulsrennet
+// Sjusjøen). En sak som nevner et av dem, men ikke dette rennets sted, handler om et annet renn.
+const GENERELLE = new Set(["classic", "classics", "klassisk", "skøyting", "fristil", "distanse", "trim", "mosjon", "turklasse", "januar", "februar", "mars", "april", "desember", "skistadion", "langrennsarena", "stadion", "arena", "rennet", "løpet", "loppet", "lang", "kort", "halv", "junior", "ungdom", "barn", "stafett", "team", "sprint"]);
+export function andreStederFor(l, alleLop) {
+  const k = sokeord(l.navn)[0]?.toLowerCase();
+  if (!k) return new Set();
+  const egne = new Set(ordIn(`${l.navn} ${l.sted ?? ""} ${l.arrangement ?? ""}`));
+  const ut = new Set();
+  for (const a of alleLop) {
+    if (a.id === l.id || sokeord(a.navn)[0]?.toLowerCase() !== k) continue;
+    for (const o of ordIn(`${a.navn} ${a.sted ?? ""} ${a.arrangement ?? ""}`)) if (o.length >= 4 && !egne.has(o) && !/\d/.test(o) && !GENERELLE.has(o)) ut.add(o);
+  }
+  return ut;
+}
+
+// Er saken relevant for rennet? Den må være fra tre dager før til tre uker etter, og nevne rennet i tittelen
+// (eller en vinner med fullt navn de første fem dagene), og ikke et annet renn med samme navn.
+const VANLIGE_ETTER = new Set(["direkte", "live", "results", "resultater", "resultat", "bilder", "video", "startliste", "etter", "før", "med", "og", "er", "ble", "var", "the", "og", "classic", "classics", "pro", "tour", "challengers", "visma", "ski", "team"]);
+export function relevantSak(tittel, tid, { ord, andre = new Set(), egneSted = [], vinnere = [], dato, fra, til, frase = null }) {
   const d0 = Date.parse(dato);
+  if (!tittel || !tid || tid < (fra ?? d0 - 3 * DOGN) || tid > (til ?? d0 + 22 * DOGN)) return false;
+  if (/sykkel|terrengløp|startlist|påmelding|^tag:/i.test(tittel)) return false;
+  // Resultatsider publisert før rennet er tomme
+  if (tid < d0 && /^resultater?\b/i.test(tittel)) return false;
+  // Navn av korte, vanlige ord («Åk en mil vinn en bil»): hele navnet må stå i tittelen
+  if (frase) return tittel.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").includes(frase);
+  const tOrd = new Set(ordIn(tittel));
+  if ([...andre].some((o) => tOrd.has(o)) && !egneSted.some((o) => tOrd.has(o))) return false;
+  // «Romjulsrennet Rauland», «Romjulsrennet på Mosetertoppen»: et stedsnavn rett etter rennavnet som ikke er
+  // dette rennets sted, betyr et annet renn med samme navn
+  if (ord.length) {
+    const etter = new RegExp(`${ord[0].slice(0, Math.max(5, ord[0].length - 3))}\\p{L}*\\s+(?:(?:på|i|ved)\\s+)?(\\p{Lu}\\p{L}{2,})`, "u").exec(tittel)?.[1];
+    if (etter && !VANLIGE_ETTER.has(etter.toLowerCase()) && !egneSted.includes(etter.toLowerCase()) && !ord.some((o) => o.toLowerCase() === etter.toLowerCase())) return false;
+  }
+  if (treffer(tittel, ord)) return true;
+  const t = tittel.toLowerCase();
+  return tid >= d0 - DOGN / 2 && tid <= d0 + 5 * DOGN && vinnere.some((v) => v && t.includes(v.toLowerCase()));
+}
+
+// «(+) Tittel» -> { tittel: "Tittel", pluss: true }; «Tittel - Kilde» (Google) -> tittel og kilde
+function rensTittel(tittel, kilde) {
+  let t = tittel;
+  if (kilde && t.endsWith(` - ${kilde}`)) t = t.slice(0, -(kilde.length + 3));
+  const pluss = /^\(\+\)\s*/.test(t);
+  t = t.replace(/^\(\+\)\s*/, "").replace(/^[^|]{1,40}\|\s*/, "");
+  return { tittel: t, pluss };
+}
+
+export function lesNyheter(xml, krav, kildeType) {
   const ut = [];
   for (const [, it] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
-    const tittel = vask(it.match(/<title>([\s\S]*?)<\/title>/)?.[1]);
+    const raaTittel = vask(it.match(/<title>([\s\S]*?)<\/title>/)?.[1]);
     const lenke = vask(it.match(/<link>([\s\S]*?)<\/link>/)?.[1]);
-    const kilde = vask(it.match(/<News:Source>([\s\S]*?)<\/News:Source>/i)?.[1]).replace(/ on MSN$/, "") || null;
+    const kilde = (kildeType === "google" ? vask(it.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1]) : vask(it.match(/<News:Source>([\s\S]*?)<\/News:Source>/i)?.[1]).replace(/ on MSN$/, "")) || null;
     const tid = Date.parse(vask(it.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]));
     let url = lenke;
     try {
       url = new URL(lenke).searchParams.get("url") || lenke; // Bing sender via apiclick.aspx?url=…
     } catch {}
-    if (!tittel || !/^https:\/\//.test(url) || !tid || tid < d0 - 2 * DOGN || tid > d0 + 21 * DOGN) continue;
-    if (!treffer(tittel, ord)) continue;
-    if (/sykkel|terrengløp|startlist/i.test(tittel) || /amazon|^msn$/i.test(kilde ?? "")) continue;
-    ut.push({ tittel, kilde, lenke: url, dato: new Date(tid).toISOString() });
+    if (!/^https:\/\//.test(url) || /amazon|^msn$/i.test(kilde ?? "")) continue;
+    const { tittel, pluss } = rensTittel(raaTittel, kilde);
+    const helTittel = raaTittel.replace(/^\(\+\)\s*/, "").replace(kilde ? ` - ${kilde}` : /$^/, "");
+    if (!relevantSak(tittel, tid, krav) && !(helTittel !== tittel && relevantSak(helTittel.replace("|", " – "), tid, krav))) continue;
+    ut.push({ tittel, kilde, lenke: url, dato: new Date(tid).toISOString(), ...(pluss ? { pluss: true } : {}) });
   }
-  const sett = new Set();
-  return ut.filter((s) => !sett.has(s.tittel.toLowerCase()) && sett.add(s.tittel.toLowerCase())).slice(0, 5);
+  return ut;
 }
 
-async function mediesaker(l) {
+// Bakoverkompatibel: bare Bing, bare rennavnet
+export function lesBing(xml, ord, dato) {
+  return lesNyheter(xml, { ord, dato }, "bing").slice(0, 5);
+}
+
+const isoDag = (ms) => new Date(ms).toISOString().slice(0, 10);
+async function hentRss(url) {
+  const svar = await fetch(url, { headers: { "User-Agent": NETTLESER }, signal: AbortSignal.timeout(20_000) });
+  if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
+  return svar.text();
+}
+
+// kommende: saker fra det siste halvåret fram til nå (forhåndssaker), uten vinnersøk
+export async function mediesaker(l, { andre = new Set(), vinnere = [], naa = Date.now(), kommende = false }) {
   const ord = sokeord(l.navn);
   if (!ord.length) return [];
-  const q = ord.map((o) => `"${o}"`).join(" ");
-  const mkt = MARKED[l.land] ?? "nb-NO";
-  const svar = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setmkt=${mkt}&count=50`, {
-    headers: { "User-Agent": NETTLESER },
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
-  const saker = lesBing(await svar.text(), ord, l.dato);
-  return saker;
+  const egneSted = ordIn(`${l.sted ?? ""} ${l.navn}`).filter((o) => o.length >= 4 && !ord.some((w) => w.toLowerCase() === o));
+  const d0 = Date.parse(l.dato);
+  const fra = kommende ? naa - 180 * DOGN : d0 - 3 * DOGN;
+  const til = kommende ? naa + DOGN : d0 + 22 * DOGN;
+  // Står under halvparten av ordene i navnet igjen som søkeord, søkes det på hele navnet som frase
+  const navnOrd = kjerne(l.navn).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const frase = ord.length * 2 < navnOrd.split(" ").length ? navnOrd : null;
+  const krav = { ord, andre, egneSted, vinnere: kommende ? [] : vinnere, dato: l.dato, fra, til, frase };
+  const q = frase ? `"${frase}"` : ord.map((o) => `"${o}"`).join(" ");
+  const [hl, gl, ceid] = GOOGLE[l.land] ?? GOOGLE.NOR;
+  const google = (sok) => `https://news.google.com/rss/search?q=${encodeURIComponent(`${sok} after:${isoDag(fra - DOGN)} before:${isoDag(til + DOGN)}`)}&hl=${hl}&gl=${gl}&ceid=${ceid}`;
+  const sok = [
+    ["google", google(q)],
+    ["bing", `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setmkt=${MARKED[l.land] ?? "nb-NO"}&count=50`],
+  ];
+  // Vinnerne de første dagene: saker som «Smedås og Skaug Mathisen strålte …» nevner ikke alltid rennet
+  if (!kommende && naa - d0 < 6 * DOGN) for (const v of vinnere.filter(Boolean)) sok.push(["google", google(`"${v}"`)]);
+  const saker = [];
+  let feil = 0;
+  for (const [type, url] of sok) {
+    try {
+      saker.push(...lesNyheter(await hentRss(url), krav, type));
+    } catch (e) {
+      feil++;
+      if (feil === sok.length) throw e;
+    }
+  }
+  const sett = new Set();
+  const norm = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return saker
+    .sort((a, b) => b.dato.localeCompare(a.dato))
+    // Samme sak med litt ulik tittel («Dette var næringslivets raskeste i Marcialonga:» med og uten sitat)
+    .filter((s) => {
+      const k = norm(s.tittel).slice(0, 40);
+      return !sett.has(k) && !sett.has(s.lenke) && sett.add(k) && sett.add(s.lenke);
+    })
+    .slice(0, MEDIA_MAKS_SAKER);
 }
 
 // ---------- Samlet ----------
@@ -225,6 +318,7 @@ export async function lagResultatinfo(rankinger, { lagret = new Map(), lager, va
     r.lop.forEach((l, i) => alle.push({ sesong, l, liste: per[i] }));
   }
   alle.sort((a, b) => b.l.dato.localeCompare(a.l.dato));
+  const alleLop = alle.map((x) => x.l);
 
   for (const { sesong, l, liste } of alle) {
     const info = {};
@@ -266,17 +360,22 @@ export async function lagResultatinfo(rankinger, { lagret = new Map(), lager, va
 
     // Media
     let m = lager.media[l.id];
-    const mediaFerdig = m && (gammel ? true : naa - Date.parse(m.hentet) < DOGN / 2);
-    if (nett && !mediaFerdig && nyeMedia < MAKS_MEDIA && naa - Date.parse(l.dato) > -DOGN) {
+    const alder = naa - Date.parse(l.dato);
+    const intervall = alder < MEDIA_HYPPIG_DAGER * DOGN ? MEDIA_HYPPIG_MS : DOGN / 2;
+    // Ferdig når saken er hentet nylig nok, eller rennet er over tre uker gammelt og sjekket etter at det ble det
+    const mediaFerdig = m && (gammel ? Date.parse(m.hentet) - Date.parse(l.dato) > 21 * DOGN || m.v === 2 : naa - Date.parse(m.hentet) < intervall && m.v === 2);
+    if (nett && !mediaFerdig && nyeMedia < MAKS_MEDIA && alder > -DOGN && alder < 30 * DOGN) {
       nyeMedia++;
       try {
-        m = { saker: await mediesaker(l), hentet: new Date(naa).toISOString() };
+        const vinnere = [liste.M[0]?.[0], liste.K[0]?.[0]];
+        m = { v: 2, saker: await mediesaker(l, { andre: andreStederFor(l, alleLop), vinnere, naa }), hentet: new Date(naa).toISOString() };
         lager.media[l.id] = m;
       } catch (e) {
         logg(`Resultatmedia for ${l.navn}: ${e.message}`);
       }
     }
     if (m?.saker?.length) info.media = m.saker.map(({ bilde, ...sak }) => sak);
+    if (m?.hentet) info.mediaSjekket = m.hentet;
 
     if (!ut.has(sesong)) ut.set(sesong, {});
     ut.get(sesong)[l.id] = info;

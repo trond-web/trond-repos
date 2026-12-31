@@ -767,3 +767,32 @@ test("historisk vekt: full i 12 måneder, halv etter to år, null etter tre", as
   assert.equal(historiskVekt(1095), 0);
   assert.equal(historiskVekt(2000), 0);
 });
+
+test("resultatmedia: rennet eller vinnerne i tittelen, dagene rundt rennet, ikke samme navn et annet sted", async () => {
+  const { relevantSak, andreStederFor } = await import("../innsamling/resultatinfo.mjs");
+  const krav = { ord: ["Romjulsrennet"], egneSted: ["sjusjøen", "langrennsarena"], vinnere: ["Runar Skaug Mathisen", "Magni Smedås"], dato: "2026-12-30" };
+  const t = Date.parse("2026-12-30T15:00:00Z");
+  assert.ok(relevantSak("Magni Smedås og Runar Skaug Mathisen strålte som sola i Romjulsrennet", t, krav));
+  assert.ok(relevantSak("Resultater Romjulsrennet Sjusjøen 2026", t, krav));
+  assert.ok(relevantSak("Runar Skaug Mathisen vant igjen", t + 86_400_000, krav)); // vinner de første dagene
+  assert.ok(!relevantSak("Runar Skaug Mathisen vant igjen", t + 10 * 86_400_000, krav)); // men ikke senere
+  assert.ok(!relevantSak("Resultater Romjulsrennet Rauland 2026", t, krav));
+  assert.ok(!relevantSak("Resultater Romjulsrennet på Mosetertoppen 2026", t, krav));
+  assert.ok(!relevantSak("Romjulsrennet Sjusjøen 2026", t + 30 * 86_400_000, krav)); // for lenge etter
+  assert.ok(!relevantSak("Romjulsrennet på sykkel", t, krav));
+  const andre = andreStederFor({ id: "a", navn: "Romjulsrennet Sjusjøen", sted: "Sjusjøen" }, [{ id: "a", navn: "Romjulsrennet Sjusjøen" }, { id: "b", navn: "Romjulsrennet Rauland", sted: "Rauland" }]);
+  assert.ok(andre.has("rauland") && !andre.has("sjusjøen"));
+});
+
+test("media: frase for navn av korte ord, ingen tag-sider eller tomme resultatsider før rennet", async () => {
+  const { relevantSak } = await import("../innsamling/resultatinfo.mjs");
+  const t = Date.parse("2026-12-28T12:00:00Z");
+  const k = { ord: ["vinn"], dato: "2027-03-26", fra: t - 1e10, til: t + 1e9, frase: "åk en mil vinn en bil" };
+  assert.ok(!relevantSak("Vinn ny frisyr!", t, k));
+  assert.ok(relevantSak("Åk en mil, vinn en bil – nå er påmeldingen åpen", t, { ...k, frase: "åk en mil vinn en bil" }) === false); // påmelding hoppes over
+  assert.ok(relevantSak("Åk en mil vinn en bil fyller 30 år", t, k));
+  const b = { ord: ["Budorrennet"], dato: "2027-01-09", fra: t - 1e10, til: t + 1e9 };
+  assert.ok(!relevantSak("Resultater Budorrennet 2027", t, b));
+  assert.ok(!relevantSak("Tag: budorrennet", t, b));
+  assert.ok(relevantSak("Budorrennet får ny trasé", t, b));
+});

@@ -46,13 +46,14 @@ function snoHtml(s, esc, { tittel = "h3" } = {}) {
   </section>`;
 }
 
-// Rennet i media (Google Nyheter)
-function mediaHtml(media, esc, { tittel = "h3" } = {}) {
+// Rennet i media (Google Nyheter og Bing Nyheter)
+function mediaHtml(media, esc, { tittel = "h3", sjekket = null } = {}) {
   if (!media?.length) return "";
   const dato = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" });
+  const sist = sjekket ? ` Sist sjekket ${new Date(sjekket).toLocaleDateString("nb-NO", { day: "numeric", month: "short", timeZone: "Europe/Oslo" })} kl. ${new Date(sjekket).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" })}.` : "";
   return `<section class="media" aria-label="I media"><${tittel}>I media</${tittel}><ul>${media
-    .map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dato(m.dato)].filter(Boolean).join(" · "))}</span></li>`)
-    .join("")}</ul><p class="hint">Siste saker fra Google Nyheter som nevner rennet.</p></section>`;
+    .map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${m.pluss ? '<span class="pluss" title="Krever abonnement">🔒</span> ' : ""}${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dato(m.dato)].filter(Boolean).join(" · "))}</span></li>`)
+    .join("")}</ul><p class="hint">Saker fra Google Nyheter og Bing Nyheter som nevner rennet, fra det siste halvåret. Sjekkes to ganger i døgnet, og flere ganger i døgnet den siste uka før rennet.${sist}</p></section>`;
 }
 
 // Løypekart og løypeprofil fra arrangørens nettside: bilder vises, PDF-er som lenker
@@ -113,7 +114,7 @@ function merOmRennetHtml(l, esc, { tittel = "h3", prefiks = "data/", fakta = "",
     deler.push({ id: "loype", ikon: "🗺️", navn: "Løypa", teaser: l.loype.kart && l.loype.profil ? "Løypekart og profil" : l.loype.kart ? "Løypekart" : "Løypeprofil", html: loypeHtml(l.loype, esc, { tittel, prefiks }) });
   }
   if (fakta && l.fakta?.length) deler.push({ id: "fakta", ikon: "💡", navn: "Visste du at …", teaser: `${l.fakta.length} fakta om feltet`, html: fakta });
-  if (l.media?.length) deler.push({ id: "media", ikon: "📰", navn: "I media", teaser: `${l.media.length} ${l.media.length === 1 ? "sak" : "saker"}`, html: mediaHtml(l.media, esc, { tittel }) });
+  if (l.media?.length) deler.push({ id: "media", ikon: "📰", navn: `I media (${l.media.length})`, teaser: l.media[0].tittel, html: mediaHtml(l.media, esc, { tittel, sjekket: l.mediaSjekket }) });
   if (!deler.length) return "";
   return `<div class="mer-om" aria-label="Mer om rennet">${deler
     .map(

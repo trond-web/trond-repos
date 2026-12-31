@@ -3,6 +3,18 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.21.0",
+    dato: "2026-12-31",
+    tittel: "Rennet i media",
+    endringer: [
+      "Resultatsiden har kortet «I media» med saker om rennet fra Google Nyheter og Bing Nyheter: forhåndssaker, referater og resultatlister. Inntil 10 saker, nyeste først, med 🔒 på saker som krever abonnement",
+      "Sakene må nevne rennet (eller vinnerne med fullt navn de første dagene) og være fra dagene rundt rennet. Saker om et annet renn med samme navn (Romjulsrennet Rauland) holdes utenfor",
+      "Overvåkes ved hver innsamling, sju ganger i døgnet, den første uka etter rennet, deretter to ganger i døgnet i tre uker. Kortet viser når det sist ble sjekket",
+      "Kommende renn bruker de samme kildene og reglene: Google og Bing, ikke andre renn med samme navn, ingen tag-sider eller tomme resultatsider. Sjekkes to ganger i døgnet, og ved hver innsamling den siste uka før rennet",
+      "Renn med navn av korte, vanlige ord (som «Åk en mil vinn en bil») søkes på hele navnet, så konkurranser av typen «Vinn …» ikke dukker opp",
+    ],
+  },
+  {
     versjon: "3.20.0",
     dato: "2026-12-31",
     tittel: "Ryddigere og enklere",
