@@ -43,7 +43,8 @@ function nivaFraTidligere(lop, rankinger) {
 
 // rankinger: [{ sesong, data }] (sesongene fra de siste tre årene, eldst først). data = lagRanking(...)
 // kommendeLop: [{ id, kilde: "eq", navn, arrangement, dato, km, ..., res: { M: [rad...], K: [rad...] } }]
-export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map(), lagNavn = {}, fisPoeng = null }) {
+// lopende (valgfri): den løpende rankingen, for plassen hver løper har i den (ut.plass[kj][indeks])
+export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag = new Map(), lagNavn = {}, fisPoeng = null, lopende = null }) {
   const iaar = rankinger.at(-1)?.sesong;
   const lop = slaSammenKlasser(kommendeLop)
     .filter((l) => (l.res.M?.length ?? 0) + (l.res.K?.length ?? 0) > 0 && l.dato >= iDag)
@@ -118,6 +119,28 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
       } else p.sesonger.push(r);
     });
 
+    // Plass i den løpende rankingen: kobles på EQ-, FIS- og NIF-ID, ellers på navn og fødselsår
+    const plassFor = new Map();
+    (lopende?.[kj] ?? []).forEach((x, i) => {
+      const intern = x.intern ?? {};
+      for (const [felt, ider] of [["eq", intern.eq], ["fis", intern.fis], ["nif", intern.nif]]) for (const id of ider ?? []) if (!plassFor.has(`${felt}:${id}`)) plassFor.set(`${felt}:${id}`, i + 1);
+      const n = `n:${foldTekst(x[0])}|${x[3] ?? ""}`;
+      if (!plassFor.has(n)) plassFor.set(n, i + 1);
+    });
+    const finnPlass = (p) => {
+      for (const s of p.sesonger) {
+        const intern = s.person.intern ?? {};
+        for (const [felt, ider] of [["eq", intern.eq], ["fis", intern.fis], ["nif", intern.nif]]) for (const id of ider ?? []) if (plassFor.has(`${felt}:${id}`)) return plassFor.get(`${felt}:${id}`);
+      }
+      const pr = p.pameldtRad;
+      for (const felt of ["eq", "fis", "nif"]) if (pr?.[felt] && plassFor.has(`${felt}:${pr[felt]}`)) return plassFor.get(`${felt}:${pr[felt]}`);
+      for (const s of p.sesonger) {
+        const n = `n:${foldTekst(s.person[0])}|${s.person[3] ?? ""}`;
+        if (plassFor.has(n)) return plassFor.get(n);
+      }
+      return null;
+    };
+
     const liste = [];
     for (const p of personer.values()) {
       const vektet = [];
@@ -168,6 +191,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
         klasser: p.klasser,
         historikk: p.sesonger,
         fis,
+        plass: lopende ? finnPlass(p) : null,
         // Pro Team denne sesongen (via FIS-kode fra påmeldingen eller rankingen)
         lag: [...p.sesonger.flatMap((s) => s.person.intern?.fis ?? []), pr?.fis]
           .filter(Boolean)
@@ -196,6 +220,12 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
     ut.fis[kj] = {};
     medIUt.forEach((p, i) => {
       if (p.fis) ut.fis[kj][i] = p.fis;
+    });
+    // Plass i den løpende rankingen: { indeks: plass }
+    ut.plass ??= {};
+    ut.plass[kj] = {};
+    medIUt.forEach((p, i) => {
+      if (p.plass) ut.plass[kj][i] = p.plass;
     });
 
     // Per renn: påmeldte sortert etter formpoeng; ukjente til slutt som [navn, klubb, født]

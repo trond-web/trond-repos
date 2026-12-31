@@ -163,6 +163,15 @@ test("kommende renn: påmeldte kobles mot tidligere sesonger, eldre resultater t
   assert.ok(Math.abs(ola[4] - olaFjor * vekt) < 0.2, `${ola[4]} vs ${olaFjor}`);
   assert.equal(k.regler.aldring, true);
   assert.equal(k.regler.ref, "2026-12-10");
+  // Plass i den løpende rankingen kobles på ID (Per Begge har eq 2)
+  const lopende = lagRanking(
+    [lop("c", "2026-11-01", [rad("Nils Ny", 100000, { eq: 3 }), rad("Per Begge", 101000, { eq: 2 }), rad("Kari Tredje", 102000)])],
+    { sesong: "2026-27", sesongNavn: "x", oppdatert: "x", refDato: "2026-12-10" },
+  );
+  const k2 = lagKommende([{ sesong: "2025-26", data: fjor }, { sesong: "2026-27", data: iaar }], pameldt, { oppdatert: "x", iDag: "2026-12-10", lopende });
+  const perIdx = k2.M.findIndex((p) => p[0] === "Per Begge");
+  assert.equal(k2.plass.M[perIdx], 2);
+  assert.equal(k2.plass.M[k2.M.findIndex((p) => p[0] === "Ola Fjor")], undefined);
   assert.deepEqual(l.pameldte.M[2], ["Helt Ukjent", "", null]);
   assert.ok(l.styrke.M > 0 && l.styrke.M <= 100);
 });

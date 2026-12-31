@@ -64,7 +64,8 @@ function favoritter(kommende, l, kj, antall) {
     });
 }
 
-// Alle påmeldte for siden, i forventet rekkefølge: [navn, klubb, nasjon, formpoeng, klasse]
+// Alle påmeldte for siden, i forventet rekkefølge:
+// [navn, klubb, nasjon, formpoeng, klasse, lag, rank per sesong, født, FIS, plass i den løpende rankingen]
 function sidedata(kommende, l) {
   const ut = {};
   for (const kj of ["M", "K"]) {
@@ -75,9 +76,9 @@ function sidedata(kommende, l) {
         const [navn, klubb, nasjon, , form] = rad;
         // plassering i hver sesongs ranking, til grunnlaget for formpoengene
         const rank = (kommende.sesonger ?? []).map((_, si) => rad[7 + si * 2] ?? null);
-        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null, rank, rad[3] ?? null, kommende.fis?.[kj]?.[p] ?? null];
+        return [navn, klubb, nasjon, form, klasse, kommende.lag?.[kj]?.[p] ?? null, rank, rad[3] ?? null, kommende.fis?.[kj]?.[p] ?? null, kommende.plass?.[kj]?.[p] ?? null];
       }
-      return [p[0], p[1], null, 0, klasse, null, null, p[2] ?? null, null];
+      return [p[0], p[1], null, 0, klasse, null, null, p[2] ?? null, null, null];
     });
   }
   return ut;
@@ -159,7 +160,7 @@ function logoHtml(kode) {
 function tabell(liste, kj) {
   if (!liste.length) return `<p class="tom">Ingen påmeldte ${kj === "M" ? "menn" : "kvinner"} med resultater ennå.</p>`;
   return `<table>
-    <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th></tr></thead>
+    <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i den løpende rankingen">Rank</th></tr></thead>
     <tbody>${liste
       .map(
         (f, i) => `<tr><td class="tall${i < 3 ? ` p${i + 1}` : ""}">${i + 1}.</td><td><span class="navn">${esc(f.navn)}${logoHtml(f.lag)}</span><span class="liten">${esc([f.klubb, f.nasjon].filter(Boolean).join(" · "))}</span></td><td class="tall"><b>${tall(f.form)}</b></td></tr>`,
@@ -504,11 +505,12 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
       return '<tr class="' + (x.forv ? "klikk" : "uten") + '"' + (x.forv ? ' data-i="' + x.i + '" tabindex="0"' : "") + '><td class="tall' + (klasse ? "" : p) + '">' + (x.forv ? x.forv + "." : "–") + "</td>" +
         (klasse ? '<td class="tall' + p + '">' + (x.iKlasse ? x.iKlasse + "." : "–") + "</td>" : "") +
         '<td><span class="navn">' + esc(x.r[0]) + logo(x.r[5]) + '</span><span class="liten">' + esc([x.r[1], x.r[2], klasse ? null : x.r[4]].filter(Boolean).join(" · ")) + "</span></td>" +
-        '<td class="tall">' + (x.r[3] > 0 ? "<b>" + fmt(x.r[3]) + "</b>" : "–") + "</td></tr>";
-    }).join("") : '<tr><td colspan="4" class="tom">Ingen påmeldte passer filteret.</td></tr>';
+        '<td class="tall">' + (x.r[3] > 0 ? "<b>" + fmt(x.r[3]) + "</b>" : "–") + "</td>" +
+        '<td class="tall">' + (x.r[9] ? x.r[9].toLocaleString("nb-NO") + "." : "–") + "</td></tr>";
+    }).join("") : '<tr><td colspan="5" class="tom">Ingen påmeldte passer filteret.</td></tr>';
     var totalt = rader.length, rangert = rader.filter(function (x) { return x.forv; }).length;
     $("info").textContent = (klasse ? klasse + ": " : "") + totalt + " påmeldte, " + rangert + " med resultater. " +
-      (alle || sok ? "Viser alle." : "Viser de " + Math.min(TOPP, rangert) + " beste.") + " Trykk på en løper for grunnlaget." + (klasse ? " «I klassen» er forventet plassering i klassen." : "") + " Forv. er forventet plassering blant alle " + (kj === "M" ? "menn." : "kvinner.");
+      (alle || sok ? "Viser alle." : "Viser de " + Math.min(TOPP, rangert) + " beste.") + " Trykk på en løper for grunnlaget." + (klasse ? " «I klassen» er forventet plassering i klassen." : "") + " Forv. er forventet plassering blant alle " + (kj === "M" ? "menn" : "kvinner") + ", Rank er plassen i rankingen.";
     $("alle").textContent = alle ? "Vis topp " + TOPP : "Vis alle";
   }
   document.querySelectorAll(".bryter button").forEach(function (b) {

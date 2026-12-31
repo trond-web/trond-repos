@@ -1755,6 +1755,7 @@ async function visGrunnlag(kj, idx, tilbake) {
       <div class="nokkeltall">
         <div><b>${tallFormat.format(p[4])}</b><span>formpoeng</span></div>
         <div><b>${p[5] ? `${p[5]}.` : "–"}</b><span>i formrankingen</span></div>
+        ${d.plass ? `<div><b>${d.plass[kj]?.[idx] ? `${heltall.format(d.plass[kj][idx])}.` : "–"}</b><span>plass i rankingen</span></div>` : ""}
         ${d.sesonger.map((s, si) => `<div><b>${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</b><span>i rankingen ${esc(s.navn)}</span></div>`).join("")}
       </div>
       ${grunnlagHtml(g, esc, (x) => tallFormat.format(x), trend)}`;
@@ -1954,6 +1955,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
         <td class="tall ${plassKlasse(n + 1)}">${n + 1}.</td>
         <td><div class="navn">${esc(p[0])}${laglogo(d.lag?.[kj]?.[kjenteIdx[n]])}</div><div class="liten-tekst">${esc([p[1], p[2], p[3] ? `f. ${p[3]}` : null, klasser[n]].filter(Boolean).join(" · "))}</div></td>
         <td class="tall poeng">${tallFormat.format(p[4])}</td>
+        <td class="tall">${d.plass?.[kj]?.[kjenteIdx[n]] ? `${heltall.format(d.plass[kj][kjenteIdx[n]])}.` : "–"}</td>
         ${sesonger}
       </tr>`;
     })
@@ -1995,7 +1997,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     <div class="kontroller"><input id="kdsok" type="search" placeholder="Finn påmeldt løper eller klubb" aria-label="Finn påmeldt løper eller klubb" value="${esc(forhandsSok)}">${klasseValg.length ? `<select id="kdklasse" aria-label="Klasse"><option value="">Alle klasser</option>${klasseValg.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${heltall.format(n)})</option>`).join("")}</select>` : ""}</div>
     <p class="hint" id="kdinfo"></p>
     ${kjente.length ? `<div class="tabellramme"><table class="tabell">
-      <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th>${sesongKolonner}</tr></thead>
+      <thead><tr><th class="tall">Forv.</th><th>Løper</th><th class="tall">Formpoeng</th><th class="tall" title="Plass i den løpende rankingen">Rank</th>${sesongKolonner}</tr></thead>
       <tbody>${rader}</tbody>
     </table></div>` : `<div class="tom">Ingen av de påmeldte har resultater fra i fjor eller i år.</div>`}
     ${ukjente.length ? `<p class="ukjente"><b>Uten resultater i fjor og i år (${heltall.format(ukjente.length)}):</b> ${ukjente.map((p, j) => `<span class="uk" data-s="${esc(`${p[0]} ${p[1]}`.toLowerCase())}" data-k="${esc(klasser[kjente.length + j] ?? "")}">${esc(p[0])}</span>`).join("")}</p>` : ""}`;
