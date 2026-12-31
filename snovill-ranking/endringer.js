@@ -3,6 +3,12 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.22.1",
+    dato: "2026-12-31",
+    tittel: "Storybildet for rennet",
+    endringer: ["Tallene nederst på storybildet for rennet havnet oppå bronseplassen for kvinner. Pallen er litt tettere, og tallene ligger under"],
+  },
+  {
     versjon: "3.22.0",
     dato: "2026-12-31",
     tittel: "Del resultater på Instagram",
