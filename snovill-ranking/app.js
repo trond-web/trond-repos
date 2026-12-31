@@ -424,6 +424,28 @@ function eldreResultaterHtml(samlet, kj, nr) {
     </table></div>`;
 }
 
+// Formtrenden til en påmeldt løper, regnet likt som på løperkortet: fra den løpende rankingen (tre år med
+// renn) og prognosene fra før start. Løperen finnes på navn og fødselsår. null når løperen ikke er rangert.
+async function formtrendFraRankingen(sesong, kj, navn, fodt) {
+  try {
+    const data = await rankingFor(sesong);
+    if (!data?.periode?.rullerende) return null;
+    const n = normNavn(navn);
+    const i = data[kj].findIndex((x) => normNavn(x[0]) === n && (!fodt || !x[3] || x[3] === fodt));
+    if (i < 0) return null;
+    const prognoser = new Map();
+    await Promise.all(
+      data[kj][i][7].map(async (r) => {
+        const p = await prognoseFor(data.lop[r[0]]);
+        if (p) prognoser.set(r[0], p);
+      }),
+    );
+    return loperFormtrend(data, kj, i + 1, prognoser);
+  } catch {
+    return null;
+  }
+}
+
 // Etter at kortet er vist: hent eldre sesonger og prognosene, og tegn formkurven og eldre resultater
 async function oppdaterLoperkort(kj, nr) {
   const data = tilstand.data;
@@ -1706,6 +1728,7 @@ async function visGrunnlag(kj, idx, tilbake) {
   try {
     const sesonger = await Promise.all(d.sesonger.map(async (s) => ({ ...s, data: await sesongRanking(s.sesong) })));
     const rank = d.sesonger.map((_, si) => p[7 + si * 2] ?? null);
+    const trend = await formtrendFraRankingen(d.sesonger.at(-1).sesong, kj, p[0], p[3]);
     const g = beregnGrunnlag(sesonger, kj, rank, { fjorVekt: d.regler.fjorVekt, aldring: !!d.regler.aldring, ref: d.regler.ref ?? null, beste: d.regler.beste, fis: d.fis?.[kj]?.[idx] ?? null, fisVekt: d.regler.fisVekt ?? 0.7, fisListe: d.fisListe?.navn ?? null });
     // Forventet plass i rennet (påmeldte med formpoeng, i rekkefølge) og i klassen hos arrangøren
     let forventet = "";
@@ -1734,7 +1757,7 @@ async function visGrunnlag(kj, idx, tilbake) {
         <div><b>${p[5] ? `${p[5]}.` : "–"}</b><span>i formrankingen</span></div>
         ${d.sesonger.map((s, si) => `<div><b>${p[7 + si * 2] ? `${p[7 + si * 2]}.` : "–"}</b><span>i rankingen ${esc(s.navn)}</span></div>`).join("")}
       </div>
-      ${grunnlagHtml(g, esc, (x) => tallFormat.format(x))}`;
+      ${grunnlagHtml(g, esc, (x) => tallFormat.format(x), trend)}`;
   } catch {
     $("#detalj-innhold").innerHTML = `${tilbakeKnapp}<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>`;
   }

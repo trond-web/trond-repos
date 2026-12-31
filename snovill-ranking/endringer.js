@@ -3,6 +3,14 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.18.1",
+    dato: "2026-12-31",
+    tittel: "Samme formtrend overalt",
+    endringer: [
+      "Formtrenden for en påmeldt løper (påmeldingslisten og delingssidene for kommende renn) regnes nå likt som på løperkortet: fra den løpende rankingen med tre år med renn og prognosene fra før start. Før ble den regnet sesong for sesong uten prognosene, og kunne vise fallende form der løperkortet viste jevn form",
+    ],
+  },
+  {
     versjon: "3.18.0",
     dato: "2026-12-31",
     tittel: "Formpoeng med samme aldersvekt som rankingen",

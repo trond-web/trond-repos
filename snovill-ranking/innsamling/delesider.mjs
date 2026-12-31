@@ -527,7 +527,35 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   var lager = {};
   var hentFil = function (f) { return fetch("../../data/" + f).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
   // Den løpende rankingen har fjorårets renn med; grunnlaget bruker ren sesong (egen fil)
-  var hentRanking = function (s) { return lager[s] || (lager[s] = hentFil("ranking-" + s + ".json").then(function (d) { return d.periode && d.periode.rullerende ? hentFil("ranking-" + s + "-sesong.json") : d; })); };
+  var lopende = {};
+  var hentRanking = function (s) { return lager[s] || (lager[s] = hentFil("ranking-" + s + ".json").then(function (d) { if (d.periode && d.periode.rullerende) { lopende[s] = d; return hentFil("ranking-" + s + "-sesong.json"); } return d; })); };
+  // Formtrenden regnes likt som på løperkortet i appen: fra den løpende rankingen og prognosene fra før start
+  var normNavn = function (t) { return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); };
+  var prognoseOversikt = null, prognoseFiler = {};
+  function formtrend(r) {
+    var d = lopende[gd.sesonger.length ? gd.sesonger[gd.sesonger.length - 1].sesong : ""];
+    if (!d) return Promise.resolve(null);
+    var n = normNavn(r[0]), fodt = r[7];
+    var idx = -1;
+    for (var i = 0; i < d[kj].length; i++) if (normNavn(d[kj][i][0]) === n && (!fodt || !d[kj][i][3] || d[kj][i][3] === fodt)) { idx = i; break; }
+    if (idx < 0) return Promise.resolve(null);
+    var p = d[kj][idx];
+    prognoseOversikt = prognoseOversikt || hentFil("prognoser.json").catch(function () { return { prognoser: [] }; });
+    return prognoseOversikt.then(function (o) {
+      var ider = {};
+      (o.prognoser || []).forEach(function (x) { ider[x.id] = true; });
+      var prognoser = new Map();
+      return Promise.all(p[7].map(function (res) {
+        var id = d.lop[res[0]].id;
+        if (!ider[id]) return null;
+        prognoseFiler[id] = prognoseFiler[id] || hentFil("prognoser/" + encodeURIComponent(id) + ".json").catch(function () { return null; });
+        return prognoseFiler[id].then(function (f) { if (f) prognoser.set(res[0], f); });
+      })).then(function () {
+        var form = formMotForventet(d, kj, idx, prognoser);
+        return formTrendHtml(p[7].map(function (res) { var l = d.lop[res[0]]; return { dato: l.dato, navn: l.navn, poeng: res[3], form: form.get(res[0]) || null, grunn: form.grunner.get(res[0]) || null }; }), esc, fmt);
+      });
+    }).catch(function () { return null; });
+  }
   // Forventet plass totalt og i klassen (de påmeldte står i forventet rekkefølge)
   function forventetHtml(r) {
     if (!(r[3] > 0)) return "";
@@ -552,7 +580,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
       history.pushState({ grunnlag: true }, "");
     }
     Promise.all(gd.sesonger.map(function (s) { return hentRanking(s.sesong).then(function (data) { return { sesong: s.sesong, navn: s.navn, data: data }; }); }))
-      .then(function (sesonger) { $("grunnlag-innhold").innerHTML = forventetHtml(r) + grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], Object.assign({}, gd.regler, { fis: r[8] || null })), esc, fmt); })
+      .then(function (sesonger) { return formtrend(r).then(function (trend) { $("grunnlag-innhold").innerHTML = forventetHtml(r) + grunnlagHtml(beregnGrunnlag(sesonger, kj, r[6] || [], Object.assign({}, gd.regler, { fis: r[8] || null })), esc, fmt, trend); }); })
       .catch(function () { $("grunnlag-innhold").innerHTML = '<p class="hint">Klarte ikke å hente resultatene. Prøv igjen om litt.</p>'; });
   }
   $("liste").addEventListener("click", function (e) { var tr = e.target.closest("tr[data-i]"); if (tr) visGrunnlag(data[kj][Number(tr.dataset.i)]); });
