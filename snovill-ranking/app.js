@@ -588,11 +588,17 @@ function resultatVaerHtml(v) {
   </section>`;
 }
 
-function mediaListeHtml(media) {
+// sjekket: når mediene sist ble sjekket (resultatsiden); uten den er det kommende renn (Google Nyheter)
+function mediaListeHtml(media, sjekket = null) {
   const dag = (d) => new Date(d).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" });
-  return `<section class="media"><ul>${media
-    .map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dag(m.dato)].filter(Boolean).join(" · "))}</span></li>`)
-    .join("")}</ul><p class="hint">Saker fra Bing Nyheter som nevner rennet, fra dagene rundt rennet.</p></section>`;
+  const sist = sjekket ? `${new Date(sjekket).toLocaleDateString("nb-NO", { day: "numeric", month: "short", timeZone: "Europe/Oslo" })} kl. ${new Date(sjekket).toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" })}` : "";
+  const liste = media.length
+    ? `<ul>${media.map((m) => `<li><a href="${esc(m.lenke)}" target="_blank" rel="noopener nofollow">${m.pluss ? '<span class="pluss" title="Krever abonnement">🔒</span> ' : ""}${esc(m.tittel)}</a><span class="liten">${esc([m.kilde, dag(m.dato)].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>`
+    : `<p class="hint">Ingen saker funnet ennå.</p>`;
+  const hint = sjekket
+    ? `Saker fra Google Nyheter og Bing Nyheter som nevner rennet eller vinnerne, fra dagene rundt rennet. Sjekkes flere ganger i døgnet den første uka etter rennet, deretter to ganger i døgnet i tre uker. Sist sjekket ${esc(sist)}.`
+    : "Saker fra Google Nyheter som nevner rennet.";
+  return `<section class="media">${liste}<p class="hint">${hint}</p></section>`;
 }
 
 // ---------- Nedtelling til start ----------
@@ -1197,10 +1203,16 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
   }
   const utviklingInnhold = utvikling ? utviklingHtml(utvikling, kjonn, liste) : "";
   if (utviklingInnhold) deler.push({ id: "utvikling", ikon: "📈", navn: "Løpsutvikling", teaser: "Hvem ledet underveis, og hvem avsluttet sterkest", html: utviklingInnhold.replace(/<h3>.*?<\/h3>/, "") });
+  // I media: vises når det er saker, eller rennet er så nytt at det fortsatt overvåkes
+  const nyttRenn = Date.now() - Date.parse(l.dato) < 21 * 86_400_000;
+  if (info.media?.length || (nyttRenn && info.mediaSjekket)) {
+    const n = info.media?.length ?? 0;
+    deler.push({ id: "media", ikon: "📰", navn: n ? `I media (${n})` : "I media", teaser: n ? info.media[0].tittel : "Ingen saker ennå – sjekkes flere ganger i døgnet", html: mediaListeHtml(info.media ?? [], info.mediaSjekket ?? null) });
+  }
   deler.push({ id: "loype", plassholder: true });
   if (info.vaer) deler.push({ id: "vaer", ikon: info.vaer.ikon, navn: "Været under rennet", teaser: info.vaer.oppsummering, html: resultatVaerHtml(info.vaer) });
   if (info.fakta?.length) deler.push({ id: "fakta", ikon: "💡", navn: "Visste du at …", teaser: info.fakta[0].tekst, html: faktaHtml(info.fakta).replace(/<h3>.*?<\/h3>/, "") });
-  if (info.media?.length) deler.push({ id: "media", ikon: "📰", navn: "I media", teaser: `${info.media.length} ${info.media.length === 1 ? "sak" : "saker"} om rennet`, html: mediaListeHtml(info.media) });
+
   const merHtml = deler.length
     ? `<div class="mer-om">${deler.map((d, n) => d.plassholder ? `<details class="mer-del" data-del="loype" id="loype-boks" data-lop="${esc(l.id)}" hidden></details>` : `<details class="mer-del" data-del="${d.id}"${n === 0 && innerWidth > 900 ? " open" : ""}><summary><span class="mer-ikon" aria-hidden="true">${esc(d.ikon)}</span><span class="mer-tekst"><b>${esc(d.navn)}</b><span>${esc(d.teaser)}</span></span></summary><div class="mer-innhold">${d.html}</div></details>`).join("")}</div>`
     : "";

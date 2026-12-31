@@ -767,3 +767,19 @@ test("historisk vekt: full i 12 måneder, halv etter to år, null etter tre", as
   assert.equal(historiskVekt(1095), 0);
   assert.equal(historiskVekt(2000), 0);
 });
+
+test("resultatmedia: rennet eller vinnerne i tittelen, dagene rundt rennet, ikke samme navn et annet sted", async () => {
+  const { relevantSak, andreStederFor } = await import("../innsamling/resultatinfo.mjs");
+  const krav = { ord: ["Romjulsrennet"], egneSted: ["sjusjøen", "langrennsarena"], vinnere: ["Runar Skaug Mathisen", "Magni Smedås"], dato: "2026-12-30" };
+  const t = Date.parse("2026-12-30T15:00:00Z");
+  assert.ok(relevantSak("Magni Smedås og Runar Skaug Mathisen strålte som sola i Romjulsrennet", t, krav));
+  assert.ok(relevantSak("Resultater Romjulsrennet Sjusjøen 2026", t, krav));
+  assert.ok(relevantSak("Runar Skaug Mathisen vant igjen", t + 86_400_000, krav)); // vinner de første dagene
+  assert.ok(!relevantSak("Runar Skaug Mathisen vant igjen", t + 10 * 86_400_000, krav)); // men ikke senere
+  assert.ok(!relevantSak("Resultater Romjulsrennet Rauland 2026", t, krav));
+  assert.ok(!relevantSak("Resultater Romjulsrennet på Mosetertoppen 2026", t, krav));
+  assert.ok(!relevantSak("Romjulsrennet Sjusjøen 2026", t + 30 * 86_400_000, krav)); // for lenge etter
+  assert.ok(!relevantSak("Romjulsrennet på sykkel", t, krav));
+  const andre = andreStederFor({ id: "a", navn: "Romjulsrennet Sjusjøen", sted: "Sjusjøen" }, [{ id: "a", navn: "Romjulsrennet Sjusjøen" }, { id: "b", navn: "Romjulsrennet Rauland", sted: "Rauland" }]);
+  assert.ok(andre.has("rauland") && !andre.has("sjusjøen"));
+});
