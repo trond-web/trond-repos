@@ -261,6 +261,7 @@
   <footer class="bunn">
     Data fra <a href="https://live.eqtiming.com" rel="noopener">EQ Timing</a>, <a href="https://birken.no/no/resultatservice" rel="noopener">Birken</a>, <a href="https://results.vasaloppet.se" rel="noopener">Vasaloppet</a> og <a href="https://skiclassics.com/results/" rel="noopener">Ski Classics</a>. Rankingen er laget her og er ikke offisiell.
     <p class="signatur">Utviklet av Trond Harald Sand</p>
+    <p class="tilbakemelding-lenke"><button class="versjonknapp" id="tilbakemelding-knapp" type="button">⭐ Gi tilbakemelding</button></p>
     <p class="besok" id="besok" hidden></p>
     <p class="installer-lenke" id="installer-lenke" hidden><button class="versjonknapp" id="installer-hjelp" type="button">Installer som app på mobil eller PC</button></p>
     <p class="versjon"><button class="versjonknapp" id="versjonknapp" type="button">Versjon <span id="versjon"></span> · Hva er nytt?<span class="ny-prikk" id="ny-prikk" hidden>Nytt</span></button></p>
@@ -268,6 +269,33 @@
 </div>
 
 <button class="til-toppen" id="til-toppen" aria-label="Til toppen" hidden>↑</button>
+
+<dialog id="tilbakemelding" class="tilbakemelding" aria-labelledby="tb-tittel">
+  <form id="tb-skjema" method="dialog" novalidate>
+    <div class="tb-topp"><h2 id="tb-tittel">Hva synes du om Snøvill-ranking?</h2><button type="button" class="lukk" id="tb-lukk" aria-label="Lukk">×</button></div>
+    <fieldset class="tb-stjerner">
+      <legend>Gi en karakter <span class="kreves">(må velges)</span></legend>
+      <!-- I omvendt rekkefølge: row-reverse viser 1 til venstre, og «~ label» fyller stjernene til venstre for den valgte -->
+      <div class="stjernerad" role="radiogroup" aria-label="Antall stjerner">
+        <input type="radio" name="stjerner" id="tb-s5" value="5"><label for="tb-s5" title="5 stjerner">★<span class="sr">5 stjerner</span></label>
+        <input type="radio" name="stjerner" id="tb-s4" value="4"><label for="tb-s4" title="4 stjerner">★<span class="sr">4 stjerner</span></label>
+        <input type="radio" name="stjerner" id="tb-s3" value="3"><label for="tb-s3" title="3 stjerner">★<span class="sr">3 stjerner</span></label>
+        <input type="radio" name="stjerner" id="tb-s2" value="2"><label for="tb-s2" title="2 stjerner">★<span class="sr">2 stjerner</span></label>
+        <input type="radio" name="stjerner" id="tb-s1" value="1"><label for="tb-s1" title="1 stjerne">★<span class="sr">1 stjerne</span></label>
+      </div>
+      <p class="tb-stjernetekst" id="tb-stjernetekst" aria-live="polite"></p>
+    </fieldset>
+    <label for="tb-navn">Navn <span class="kreves">(må fylles ut)</span></label>
+    <input id="tb-navn" name="navn" maxlength="80" autocomplete="name" required>
+    <label for="tb-kommentar">Kommentar <span class="valgfri">(valgfritt)</span></label>
+    <textarea id="tb-kommentar" name="kommentar" rows="4" maxlength="2000" placeholder="Hva er bra, og hva kan bli bedre?"></textarea>
+    <input class="tb-honning" name="nettside" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="hint">Navnet og kommentaren vises ikke for andre. Bare utvikleren av Snøvill-ranking leser dem.</p>
+    <p class="tb-feil" id="tb-feil" role="alert" hidden></p>
+    <button type="submit" class="tb-send" id="tb-send">Send tilbakemelding</button>
+  </form>
+  <div class="tb-takk" id="tb-takk" hidden><p class="tb-takk-ikon" aria-hidden="true">🙏</p><h2>Takk for tilbakemeldingen!</h2><p>Den hjelper til å gjøre Snøvill-ranking bedre.</p><button type="button" class="tb-send" id="tb-ferdig">Lukk</button></div>
+</dialog>
 
 <dialog id="detalj" class="detalj">
   <div class="detalj-topp">

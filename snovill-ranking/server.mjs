@@ -16,6 +16,7 @@ import { gzip as gzipCb } from "node:zlib";
 import { promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { lagTilbakemelding } from "./tilbakemelding.mjs";
 
 const gzip = promisify(gzipCb);
 const ROT = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +54,7 @@ const SIKKERHET = {
 };
 
 const logg = (...x) => console.log(new Date().toISOString(), ...x);
+const tilbakemelding = lagTilbakemelding({ dataDir: DATA_DIR, sikkerhet: SIKKERHET, logg });
 
 // ---------- Live-resultater ----------
 // Hvert minutt hentes stillingen fra EQ Timing for renn som pågår (se innsamling/live.mjs). Den holdes i minnet
@@ -235,6 +237,9 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
     let sti = decodeURIComponent(url.pathname);
     if (sti.includes("..") || sti.includes("\0")) return svar(res, 400, "Ugyldig adresse");
+    // Tilbakemeldinger (åpen innsending) og adminsiden med innlogging
+    if (sti === "/api/tilbakemelding") return await tilbakemelding.sendInn(req, res);
+    if (sti === "/admin" || sti.startsWith("/admin/")) return await tilbakemelding.admin(req, res, sti);
     if (req.method !== "GET" && req.method !== "HEAD") return svar(res, 405, "Ikke tillatt");
     if (sti === "/healthz") return svar(res, 200, "ok");
     // Filliste for speilingen til GitHub Pages (innsamling/speil.mjs), så bare Railway henter fra kildene

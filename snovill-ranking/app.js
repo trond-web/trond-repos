@@ -2841,3 +2841,85 @@ visAktuelt();
 startLive();
 visVersjon();
 visBesok();
+
+// ---------- Tilbakemelding ----------
+// Sendes til serveren på Railway (også fra GitHub Pages). Navn og kommentar vises bare på adminsiden.
+(() => {
+  const dlg = document.getElementById("tilbakemelding");
+  const knapp = document.getElementById("tilbakemelding-knapp");
+  if (!dlg || !knapp) return;
+  const skjema = document.getElementById("tb-skjema");
+  const takk = document.getElementById("tb-takk");
+  const feil = document.getElementById("tb-feil");
+  const send = document.getElementById("tb-send");
+  const tekst = document.getElementById("tb-stjernetekst");
+  const ORD = ["", "Dårlig", "Ikke så bra", "Greit", "Bra", "Veldig bra!"];
+  const visFeil = (t) => {
+    feil.textContent = t;
+    feil.hidden = !t;
+  };
+  knapp.addEventListener("click", () => {
+    skjema.hidden = false;
+    takk.hidden = true;
+    visFeil("");
+    try {
+      const navn = localStorage.getItem("tb-navn");
+      if (navn && !skjema.navn.value) skjema.navn.value = navn;
+    } catch {}
+    dlg.showModal();
+  });
+  const lukk = () => dlg.close();
+  document.getElementById("tb-lukk").addEventListener("click", lukk);
+  document.getElementById("tb-ferdig").addEventListener("click", lukk);
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) lukk();
+  });
+  skjema.addEventListener("input", (e) => {
+    if (e.target.name === "navn" && e.target.value.trim()) visFeil("");
+  });
+  skjema.addEventListener("change", (e) => {
+    if (e.target.name === "stjerner") {
+      tekst.textContent = `${e.target.value} av 5 – ${ORD[e.target.value]}`;
+      visFeil("");
+    }
+  });
+  skjema.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const stjerner = Number(skjema.querySelector("input[name=stjerner]:checked")?.value ?? 0);
+    const navn = skjema.navn.value.trim();
+    if (!stjerner) return visFeil("Velg hvor mange stjerner du vil gi.");
+    if (!navn) {
+      skjema.navn.focus();
+      return visFeil("Skriv inn navnet ditt.");
+    }
+    send.disabled = true;
+    send.textContent = "Sender …";
+    visFeil("");
+    try {
+      // På Railway (og lokalt med server.mjs) til samme server, ellers (GitHub Pages) til Railway
+      const url = location.hostname.endsWith(".up.railway.app") || location.port === "8080" ? "/api/tilbakemelding" : `${RAILWAY}api/tilbakemelding`;
+      const svar = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stjerner, navn, kommentar: skjema.kommentar.value, nettside: skjema.nettside.value, versjon: document.getElementById("versjon")?.textContent ?? "", visning: tilstandFane() }),
+      });
+      const data = await svar.json().catch(() => ({}));
+      if (!svar.ok) throw new Error(data.feil || "Noe gikk galt. Prøv igjen.");
+      try {
+        localStorage.setItem("tb-navn", navn);
+      } catch {}
+      skjema.reset();
+      tekst.textContent = "";
+      skjema.hidden = true;
+      takk.hidden = false;
+    } catch (feilen) {
+      visFeil(feilen.message === "Failed to fetch" ? "Fikk ikke kontakt med serveren. Prøv igjen." : feilen.message);
+    } finally {
+      send.disabled = false;
+      send.textContent = "Send tilbakemelding";
+    }
+  });
+  function tilstandFane() {
+    return document.querySelector("[data-fane][aria-selected=true], [data-fane].aktiv")?.dataset.fane ?? "";
+  }
+})();

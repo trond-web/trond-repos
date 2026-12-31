@@ -822,3 +822,48 @@ test("storybilder til Instagram: 1080 × 1920 med pallen og løperens tall", asy
   assert.match(ls, /490\. → 384\./);
   assert.match(ls, /av 21/);
 });
+
+test("tilbakemelding: innsending, validering og innlogging til adminsiden", async () => {
+  const http = await import("node:http");
+  const { mkdtemp, readFile } = await import("node:fs/promises");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { lagTilbakemelding, lagHash } = await import("../tilbakemelding.mjs");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "tb-"));
+  process.env.ADMIN_BRUKER = "Admin";
+  process.env.ADMIN_PASSORD_HASH = await lagHash("hemmelig123");
+  const tb = lagTilbakemelding({ dataDir: dir });
+  const srv = http.createServer((req, res) => (req.url.startsWith("/api/") ? tb.sendInn(req, res) : tb.admin(req, res, new URL(req.url, "http://x").pathname)));
+  await new Promise((r) => srv.listen(0, r));
+  const B = `http://127.0.0.1:${srv.address().port}`;
+  const post = (sti, body, headers = {}) => fetch(B + sti, { method: "POST", body, headers, redirect: "manual" });
+  const json = (o) => post("/api/tilbakemelding", JSON.stringify(o), { "Content-Type": "application/json" });
+  try {
+    assert.equal((await json({ navn: "Ola", stjerner: 5, kommentar: "Bra" })).status, 200);
+    assert.equal((await json({ navn: "Kari", stjerner: 3 })).status, 200); // kommentar er valgfri
+    assert.equal((await json({ navn: "", stjerner: 4 })).status, 400); // navn må fylles ut
+    assert.equal((await json({ navn: "Per", stjerner: 0 })).status, 400);
+    assert.equal((await json({ navn: "Per", stjerner: 6 })).status, 400);
+    assert.equal((await post("/api/tilbakemelding", JSON.stringify({ navn: "X", stjerner: 1 }), { "Content-Type": "application/json", Origin: "https://ukjent.example" })).status, 403);
+    const linjer = (await readFile(path.join(dir, "tilbakemeldinger.jsonl"), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+    assert.deepEqual(linjer.map((l) => [l.navn, l.stjerner, l.kommentar]), [["Ola", 5, "Bra"], ["Kari", 3, ""]]);
+    // Uten innlogging: bare innloggingsskjemaet, ingen navn
+    const uten = await (await fetch(`${B}/admin`)).text();
+    assert.match(uten, /Logg inn/);
+    assert.ok(!uten.includes("Ola"));
+    assert.equal((await post("/admin/logg-inn", "bruker=Admin&passord=feil")).status, 401);
+    const inn = await post("/admin/logg-inn", "bruker=admin&passord=hemmelig123");
+    assert.equal(inn.status, 303);
+    const kapsel = inn.headers.get("set-cookie").split(";")[0];
+    const side = await (await fetch(`${B}/admin`, { headers: { Cookie: kapsel } })).text();
+    assert.match(side, /Ola/);
+    assert.match(side, /4,0/); // snitt av 5 og 3
+    // Forfalsket kapsel slipper ikke inn
+    const falsk = await (await fetch(`${B}/admin`, { headers: { Cookie: kapsel.slice(0, -2) + "xx" } })).text();
+    assert.ok(!falsk.includes("Ola"));
+  } finally {
+    srv.close();
+    delete process.env.ADMIN_BRUKER;
+    delete process.env.ADMIN_PASSORD_HASH;
+  }
+});

@@ -735,3 +735,32 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .etappe-lop span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Ranking mot resultat, løpsutvikling og løypa ligger i «Mer om rennet»-kortene: ingen ekstra ramme */
 .mer-innhold > .prognose, .mer-innhold > .loype { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* ---------- Tilbakemelding ---------- */
+.bunn .tilbakemelding-lenke { margin: 8px 0 0; }
+.tilbakemelding { width: min(460px, calc(100% - 24px)); border: 1px solid var(--linje); border-radius: 18px; padding: 20px; background: var(--flate); color: var(--tekst); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.tilbakemelding::backdrop { background: rgba(8, 20, 32, 0.55); }
+.tb-topp { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tb-topp h2, .tb-takk h2 { font-size: 20px; margin: 0; }
+.tilbakemelding .lukk { border: 0; background: none; color: var(--dempet); font-size: 28px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.tb-stjerner { border: 0; padding: 0; margin: 16px 0 4px; }
+.tb-stjerner legend, .tilbakemelding label[for] { font-weight: 600; font-size: 15px; }
+.tilbakemelding .kreves, .tilbakemelding .valgfri { font-weight: 400; color: var(--dempet); font-size: 13px; }
+.stjernerad { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.stjernerad input { position: absolute; opacity: 0; pointer-events: none; }
+.stjernerad label { font-size: 42px; line-height: 1; color: var(--linje); cursor: pointer; transition: color 0.1s, transform 0.1s; -webkit-tap-highlight-color: transparent; }
+.stjernerad label:hover, .stjernerad label:hover ~ label, .stjernerad input:checked ~ label { color: #f2b705; }
+.stjernerad input:checked + label { transform: scale(1.08); }
+.stjernerad input:focus-visible + label { outline: 2px solid var(--aksent); outline-offset: 3px; border-radius: 6px; }
+.tilbakemelding .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tb-stjernetekst { margin: 4px 0 0; min-height: 20px; color: var(--dempet); font-size: 14px; }
+.tilbakemelding label[for] { display: block; margin: 14px 0 4px; }
+.tilbakemelding input:not([type=radio]), .tilbakemelding textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 16px; border: 1px solid var(--linje); border-radius: 10px; background: var(--bg); color: inherit; }
+.tilbakemelding textarea { resize: vertical; min-height: 90px; }
+.tilbakemelding .tb-honning { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.tilbakemelding .hint { font-size: 13px; color: var(--dempet); margin: 10px 0 0; }
+.tb-feil { color: #c0392b; font-weight: 600; margin: 10px 0 0; }
+.tb-send { margin-top: 14px; width: 100%; padding: 12px; font: inherit; font-weight: 700; border: 0; border-radius: 12px; background: var(--aksent); color: #fff; cursor: pointer; }
+.tb-send:disabled { opacity: 0.6; cursor: default; }
+.tb-takk { text-align: center; padding: 10px 0 0; }
+.tb-takk-ikon { font-size: 44px; margin: 0; }
