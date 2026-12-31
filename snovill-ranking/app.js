@@ -315,7 +315,7 @@ async function lopKontekstHtml(nr, p, i) {
 
   resultatsider ??= hentJson("data/resultatsider.json").catch(() => ({ sider: {} }));
   const adresse = (await resultatsider).sider?.[l.id];
-  const delKnapp = adresse && l.dato >= "2026-12-30" ? `<button class="live-del" data-delloper="${esc(adresse)}" data-navn="${esc(p[0])}" data-lopnavn="${esc(l.navn)}" data-kj="${kj}" aria-label="Del ${esc(p[0])} i ${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del</button>` : "";
+  const delKnapp = adresse && l.dato >= "2026-12-30" ? `<button class="live-del" data-delloper="${esc(adresse)}" data-navn="${esc(p[0])}" data-lopnavn="${esc(l.navn)}" data-kj="${kj}" aria-label="Del ${esc(p[0])} i ${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del</button><button class="live-del" data-storyloper="${esc(adresse)}" data-navn="${esc(p[0])}" data-kj="${kj}" title="Bilde til Instagram" aria-label="Bilde til Instagram av ${esc(p[0])} i ${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg></button>` : "";
   return `<section class="lopkontekst">
     <div class="lk-topp"><div><span class="liten-tekst">${esc(dato(l.dato))}${l.km ? ` · ${l.km} km` : ""}</span><h3>${esc(l.navn)}</h3></div>${delKnapp}</div>
     <div class="nokkeltall lk-tall">
@@ -972,6 +972,50 @@ $("#detalj-innhold").addEventListener("click", async (e) => {
   }
 });
 
+// Storybilde (1080 × 1920) til Instagram: deles som fil, så Instagram (Story/Innlegg) kommer opp i
+// delemenyen på mobilen. Der filer ikke kan deles (PC), lastes bildet ned.
+async function delBilde(url, filnavn, tittel) {
+  liveMelding("Lager bildet …");
+  let blob;
+  try {
+    const svar = await fetch(url, { cache: "no-cache" });
+    if (!svar.ok || !/^image\//.test(svar.headers.get("content-type") ?? "")) throw new Error(svar.status);
+    blob = await svar.blob();
+  } catch {
+    return liveMelding("Fant ikke bildet");
+  }
+  const fil = new File([blob], filnavn, { type: "image/png" });
+  try {
+    if (navigator.canShare?.({ files: [fil] })) return await navigator.share({ files: [fil], title: tittel });
+  } catch (feil) {
+    if (feil.name === "AbortError") return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filnavn;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  liveMelding("Bildet er lastet ned – legg det ut på Instagram");
+}
+
+$("#detalj-innhold").addEventListener("click", async (e) => {
+  const r = e.target.closest("[data-storyrenn]");
+  const k = e.target.closest("[data-storyloper]");
+  if (!r && !k) return;
+  e.stopPropagation();
+  if (r) return delBilde(new URL(`renn/${r.dataset.storyrenn}/story.png`, location.href.split(/[?#]/)[0]).href, `${r.dataset.storyrenn}.png`, r.dataset.navn);
+  let url = null;
+  try {
+    const d = await hentJson(`data/resultater/${encodeURIComponent(k.dataset.storyloper)}.json`);
+    const x = (d[k.dataset.kj] ?? []).find((y) => y.navn === k.dataset.navn);
+    if (x) url = `${RAILWAY}renn/${k.dataset.storyloper}/${x.s}/story.png`;
+  } catch {}
+  if (!url) return liveMelding("Fant ikke løperen");
+  delBilde(url, `${k.dataset.navn.toLowerCase().replace(/[^a-zæøå0-9]+/g, "-")}.png`, `${k.dataset.navn} i ${k.dataset.storyloper}`);
+});
+
 $("#detalj-innhold").addEventListener("click", async (e) => {
   const k = e.target.closest("[data-delresultat]");
   if (!k) return;
@@ -1228,7 +1272,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     ${pallHtml}
     ${tallHtml}
     ${merHtml}
-    <div class="lenker">${delside ? `<button class="live-del" data-delresultat="${esc(delside)}" data-navn="${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del resultatene</button>` : ""}${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
+    <div class="lenker">${delside ? `<button class="live-del" data-delresultat="${esc(delside)}" data-navn="${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Del resultatene</button><button class="live-del" data-storyrenn="${esc(delside)}" data-navn="${esc(l.navn)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>Bilde til Instagram</button>` : ""}${ekstern(l.url, "Offisielle resultater")}${ekstern(l.scUrl, "Ski Classics")}</div>
     ${liste.length ? `<h3 class="resultat-tittel">Resultater ${kjonn === "M" ? "menn" : "kvinner"}</h3>${tabellFilterHtml("res", klasser, liste.length)}<div class="tabellramme"><table class="tabell resultattabell" data-filter="res">
       <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Ranking</th></tr></thead>
       <tbody>${rader}</tbody>

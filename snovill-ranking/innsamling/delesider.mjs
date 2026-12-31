@@ -668,4 +668,37 @@ export async function lagDelesider(kommende, { mappe, baseUrl = STANDARD_URL, la
 }
 
 export { bildeSvg };
+// Bryter tekst i linjer på maks tegn (for SVG, som ikke bryter selv)
+export function brytLinjer(tekst, maks, maksLinjer = 3) {
+  const linjer = [];
+  let linje = "";
+  for (const ord of String(tekst).split(/\s+/)) {
+    if (linje && (linje + " " + ord).length > maks) {
+      linjer.push(linje);
+      linje = ord;
+    } else linje = linje ? `${linje} ${ord}` : ord;
+  }
+  if (linje) linjer.push(linje);
+  if (linjer.length > maksLinjer) linjer.splice(maksLinjer - 1, linjer.length, kort(linjer.slice(maksLinjer - 1).join(" "), maks));
+  return linjer;
+}
+
+// Ramme for Instagram-story (1080 × 1920): bakgrunn, logo øverst og adressen nederst. Innholdet legges i
+// området y 300–1640, utenfor feltene Instagram dekker med profilnavn og svarfelt.
+export const STORY = { W: 1080, H: 1920 };
+export function storyRamme(innhold, logo, { adresse = "snovill-ranking-production.up.railway.app", topp = "" } = {}) {
+  const { W, H } = STORY;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2e70"/><stop offset="0.55" stop-color="#1d5fd1"/><stop offset="1" stop-color="#3b8ae6"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#g)"/>
+  <path d="M0 1700 L200 1620 L380 1680 L600 1580 L820 1660 L1080 1590 L1080 1920 L0 1920 Z" fill="#ffffff" opacity="0.10"/>
+  <path d="M0 1780 L260 1720 L520 1770 L760 1700 L1080 1760 L1080 1920 L0 1920 Z" fill="#ffffff" opacity="0.10"/>
+  <image x="80" y="190" width="76" height="76" href="data:image/svg+xml;base64,${Buffer.from(logo).toString("base64")}"/>
+  <text x="176" y="244" font-size="40" font-weight="bold" fill="#ffffff">Snøvill-ranking</text>
+  ${topp ? `<text x="${W - 80}" y="244" font-size="30" fill="#dbe7fb" text-anchor="end">${esc(topp)}</text>` : ""}
+  ${innhold}
+  <text x="${W / 2}" y="1700" font-size="30" fill="#ffffff" text-anchor="middle" opacity="0.9">${esc(adresse)}</text>
+</svg>`;
+}
+
 export { esc, heltall, datoTekst, kort, NIVA, lastResvg, skriftfiler };
