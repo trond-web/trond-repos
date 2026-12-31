@@ -807,6 +807,14 @@ test("storybilder til Instagram: 1080 × 1920 med pallen og løperens tall", asy
   assert.match(svg, /width="1080" height="1920"/);
   assert.match(svg, /Runar Skaug Mathisen/);
   assert.match(svg, /Rankingen traff 6 av 10/);
+  // Ingen tekst nederst oppå pallen: full pall for begge kjønn og tolinjers tittel
+  const full = { M: res.M, K: [r(1, "Magni Smedås", 37650), r(2, "Hanna Lodin", 37696), r(3, "Amalie Ous Mollatt", 37812)] };
+  const svg2 = storySvg({ ...l, navn: "Romjulsrennet Sjusjøen Langrennsarena" }, full, { M: { topp10: 6, topp10Av: 10, favoritt: { plass: 1 } } }, "<svg/>");
+  const bokser = [...svg2.matchAll(/<rect x="80" y="(\d+)" width="920" height="106"/g)].map((m) => +m[1] + 106);
+  const tekstY = [...svg2.matchAll(/<text x="80" y="(\d+)" font-size="34"/g)].map((m) => +m[1] - 30);
+  assert.equal(tekstY.length, 3);
+  assert.ok(Math.min(...tekstY) > Math.max(...bokser));
+  assert.ok(Math.max(...tekstY) < 1650);
   const x = { navn: "Heikki Sakari Korpela", klubb: "Lag", plass: 37, antall: 234, tid: 37620, rangert: 29, ventet: 27, ble: 37, foer: 490, etter: 384, klasse: "M36-40", klassePlass: 5, klasseAntall: 21 };
   const ls = loperStorySvg(l, "M", x, "<svg/>");
   assert.match(ls, />37\.</);

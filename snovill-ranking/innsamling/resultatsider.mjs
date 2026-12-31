@@ -214,7 +214,7 @@ export function storySvg(l, res, s, logo) {
   y += (tittel.length - 1) * (tStr + 8) + 70;
   const meta = [datoTekst(l.dato), l.km ? `${l.km} km` : null].filter(Boolean).join("  ·  ");
   let ut = `${tittelSvg}<text x="80" y="${y}" font-size="38" fill="#dbe7fb">${esc(meta)}</text>`;
-  y += 90;
+  y += 80;
   for (const kj of ["M", "K"]) {
     const liste = res[kj].slice(0, 3);
     if (!liste.length) continue;
@@ -223,22 +223,23 @@ export function storySvg(l, res, s, logo) {
     const vinner = liste[0].tid;
     liste.forEach((r, i) => {
       const tid = i === 0 ? tidTekst(r.tid) : `+${tidTekst(r.tid - vinner)}`;
-      ut += `<rect x="80" y="${y}" width="920" height="118" rx="22" fill="#ffffff" fill-opacity="${i === 0 ? 0.2 : 0.12}"/>
-        <circle cx="146" cy="${y + 59}" r="36" fill="${MEDALJE[i]}"/><text x="146" y="${y + 72}" font-size="38" font-weight="bold" fill="#0b2e70" text-anchor="middle">${r.plass}</text>
-        <text x="210" y="${y + 56}" font-size="40" font-weight="bold" fill="#ffffff">${esc(kort(r.navn, 24))}</text>
-        <text x="210" y="${y + 96}" font-size="28" fill="#dbe7fb">${esc(kort(r.klubb || r.nasjon || "", 34))}</text>
-        <text x="970" y="${y + 72}" font-size="36" fill="#ffffff" text-anchor="end">${tid}</text>`;
-      y += 134;
+      ut += `<rect x="80" y="${y}" width="920" height="106" rx="22" fill="#ffffff" fill-opacity="${i === 0 ? 0.2 : 0.12}"/>
+        <circle cx="146" cy="${y + 53}" r="34" fill="${MEDALJE[i]}"/><text x="146" y="${y + 66}" font-size="36" font-weight="bold" fill="#0b2e70" text-anchor="middle">${r.plass}</text>
+        <text x="210" y="${y + 50}" font-size="38" font-weight="bold" fill="#ffffff">${esc(kort(r.navn, 24))}</text>
+        <text x="210" y="${y + 88}" font-size="28" fill="#dbe7fb">${esc(kort(r.klubb || r.nasjon || "", 34))}</text>
+        <text x="970" y="${y + 66}" font-size="36" fill="#ffffff" text-anchor="end">${tid}</text>`;
+      y += 120;
     });
-    y += 60;
+    y += 50;
   }
   const iMal = res.M.length + res.K.length;
   const linjer = [`🏁 ${heltall(iMal)} fullførte`];
   if (s.M) linjer.push(`🔮 Rankingen traff ${s.M.topp10} av ${s.M.topp10Av} i topp ${s.M.topp10Av}`);
   if (s.M?.favoritt?.plass === 1) linjer.push("⭐ Favoritten vant");
   // Emoji tegnes ikke av alle skrifter: én linje per tall, uten emoji
-  y = Math.min(y, 1640 - linjer.length * 50);
-  linjer.forEach((t, i) => (ut += `<text x="80" y="${y + i * 50}" font-size="34" fill="#ffffff">${esc(t.replace(/^\S+\s/, ""))}</text>`));
+  // Aldri oppå pallen: tall som ikke får plass over adressen, droppes
+  y += 10;
+  linjer.filter((_, i) => y + i * 50 <= 1640).forEach((t, i) => (ut += `<text x="80" y="${y + i * 50}" font-size="34" fill="#ffffff">${esc(t.replace(/^\S+\s/, ""))}</text>`));
   return storyRamme(ut, logo, { topp: NIVA[l.niva] ?? "Resultater" });
 }
 
