@@ -783,3 +783,16 @@ test("resultatmedia: rennet eller vinnerne i tittelen, dagene rundt rennet, ikke
   const andre = andreStederFor({ id: "a", navn: "Romjulsrennet Sjusjøen", sted: "Sjusjøen" }, [{ id: "a", navn: "Romjulsrennet Sjusjøen" }, { id: "b", navn: "Romjulsrennet Rauland", sted: "Rauland" }]);
   assert.ok(andre.has("rauland") && !andre.has("sjusjøen"));
 });
+
+test("media: frase for navn av korte ord, ingen tag-sider eller tomme resultatsider før rennet", async () => {
+  const { relevantSak } = await import("../innsamling/resultatinfo.mjs");
+  const t = Date.parse("2026-12-28T12:00:00Z");
+  const k = { ord: ["vinn"], dato: "2027-03-26", fra: t - 1e10, til: t + 1e9, frase: "åk en mil vinn en bil" };
+  assert.ok(!relevantSak("Vinn ny frisyr!", t, k));
+  assert.ok(relevantSak("Åk en mil, vinn en bil – nå er påmeldingen åpen", t, { ...k, frase: "åk en mil vinn en bil" }) === false); // påmelding hoppes over
+  assert.ok(relevantSak("Åk en mil vinn en bil fyller 30 år", t, k));
+  const b = { ord: ["Budorrennet"], dato: "2027-01-09", fra: t - 1e10, til: t + 1e9 };
+  assert.ok(!relevantSak("Resultater Budorrennet 2027", t, b));
+  assert.ok(!relevantSak("Tag: budorrennet", t, b));
+  assert.ok(relevantSak("Budorrennet får ny trasé", t, b));
+});

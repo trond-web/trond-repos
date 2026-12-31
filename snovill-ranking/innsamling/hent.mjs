@@ -414,7 +414,7 @@ async function lagKommendeRenn() {
   if (!UTEN_NETT) await skrivJson(snoFil, snoLager);
   logg(`Værmelding: ${ut.lop.filter((l) => l.vaer).length} renn (${vaerPunkter} punkter). Snødybde: ${ut.lop.filter((l) => l.sno).length} renn (${snoHentet} punkter hentet)`);
   logg(`Smøretips: ${leggTilSmoring(ut.lop)} renn`);
-  // Rennet i media (Google Nyheter)
+  // Rennet i media (Google Nyheter og Bing Nyheter)
   const omtaleFil = path.join(DATA, "kommende", "omtale-lager.json");
   const omtaleLager = await lesJson(omtaleFil, {});
   const omtaleHentet = await leggTilOmtale(ut.lop, { lager: omtaleLager, nett: !UTEN_NETT });

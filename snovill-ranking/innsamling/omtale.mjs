@@ -61,28 +61,32 @@ export function lesRss(xml, ord, naa = Date.now()) {
   return ut.filter((s) => !sett.has(s.tittel) && sett.add(s.tittel)).slice(0, 5);
 }
 
-// Legger l.media = [{ tittel, kilde, lenke, dato }] på kommende renn
+// Legger l.media = [{ tittel, kilde, lenke, dato, pluss? }] på kommende renn, med samme kilder og regler som
+// resultatsiden (Google Nyheter og Bing Nyheter, ikke andre renn med samme navn). Sjekkes hver 12. time, og
+// ved hver innsamling (sju ganger i døgnet) den siste uka før rennet.
 export async function leggTilOmtale(lop, { lager, nett = true, naa = Date.now() }) {
+  const { mediesaker, andreStederFor } = await import("./resultatinfo.mjs");
   lager.sok ??= {};
   let hentet = 0;
   for (const l of lop) {
     const ord = sokeord(l.navn);
     if (!ord.length) continue;
-    const q = ord.map((o) => `"${o}"`).join(" ");
-    let lagret = lager.sok[q];
-    if (nett && (!lagret || naa - Date.parse(lagret.hentet) > MAKS_ALDER_TIMER * 3_600_000)) {
+    const andre = andreStederFor(l, lop);
+    const nokkel = `v2|${ord.join(" ")}|${l.sted ?? ""}|${l.land ?? ""}`;
+    let lagret = lager.sok[nokkel];
+    const dagerTil = (Date.parse(l.dato) - naa) / 86_400_000;
+    const maks = dagerTil < 7 ? 1.5 : MAKS_ALDER_TIMER;
+    if (nett && (!lagret || naa - Date.parse(lagret.hentet) > maks * 3_600_000)) {
       try {
-        const url = `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:${DAGER}d`)}&hl=no&gl=NO&ceid=NO:no`;
-        const svar = await fetch(url, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20_000) });
-        if (!svar.ok) throw new Error(`HTTP ${svar.status}`);
-        lagret = { hentet: new Date(naa).toISOString(), saker: lesRss(await svar.text(), ord, naa) };
-        lager.sok[q] = lagret;
+        lagret = { hentet: new Date(naa).toISOString(), saker: await mediesaker(l, { andre, naa, kommende: true }) };
+        lager.sok[nokkel] = lagret;
         hentet++;
       } catch (e) {
         logg(`Omtale for ${l.navn}: ${e.message}`);
       }
     }
     if (lagret?.saker?.length) l.media = lagret.saker;
+    if (lagret?.hentet) l.mediaSjekket = lagret.hentet;
   }
   // Søk som ikke er brukt på en måned, ryddes bort
   for (const [k, v] of Object.entries(lager.sok)) if (naa - Date.parse(v.hentet) > 30 * 86_400_000) delete lager.sok[k];
