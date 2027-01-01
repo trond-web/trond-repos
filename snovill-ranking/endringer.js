@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.24.1",
+    dato: "2027-01-01",
+    tittel: "Renn i stedet for løp",
+    endringer: [
+      "Fanen heter «Renn», og «renn» brukes i stedet for «løp» i hele appen og på delingssidene: «Alle renn», «196 renn», «Søk etter renn», kolonnen «Renn» og Poeng-siden",
+      "Også i sammensatte ord: rennpoeng, rennvekt, renndagen og «Rennutvikling» på rennsiden",
+    ],
+  },
+  {
     versjon: "3.24.0",
     dato: "2027-01-01",
     tittel: "Statistikk",

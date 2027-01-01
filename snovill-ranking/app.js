@@ -153,7 +153,7 @@ async function lastSesong(sesong) {
   tilstand.vist = SIDE;
   tilstand.lopIndeks = null;
   const oppdatert = new Date(data.oppdatert);
-  $("#status").textContent = `${periodeTekst(data)} · ${data.lop.filter((l) => l.dato > (data.periode?.fullVekt ?? "")).length} løp · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
+  $("#status").textContent = `${periodeTekst(data)} · ${data.lop.filter((l) => l.dato > (data.periode?.fullVekt ?? "")).length} renn · oppdatert ${oppdatert.toLocaleDateString("nb-NO", { day: "numeric", month: "long" })} kl. ${oppdatert.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}`;
   fyllNasjoner();
   visRanking();
   visLop();
@@ -419,7 +419,7 @@ function eldreResultaterHtml(samlet, kj, nr) {
   return `<h3 class="eldre-tittel">Eldre resultater</h3>
     <p class="hint">${eldre.length} renn fra før ${esc(dato(samlet.periode.fra))} (${esc(samlet.sesonger.join(" og "))}). De teller ikke i rankingen, men brukes i formkurven: full verdi de første 12 månedene, halv verdi etter to år og ingenting etter tre. Prosenten viser vekten i dag.</p>
     <div class="tabellramme"><table class="tabell lopertabell eldre-tabell">
-      <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
+      <thead><tr><th class="tall">Dato</th><th>Renn</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>`;
 }
@@ -499,13 +499,13 @@ function visLoper(nr, kontekst = null) {
     <div class="nokkeltall">
       <div><b>${nr}.</b><span>plass i rankingen</span></div>
       <div><b>${tallFormat.format(l[4])}</b><span>${tilstand.data.periode?.aldring ? "rankingpoeng" : "sesongpoeng"}</span></div>
-      <div><b>${l[5]}</b><span>løp</span></div>
+      <div><b>${l[5]}</b><span>renn</span></div>
       <div><b>${l[6]}.</b><span>beste plassering</span></div>
     </div>
     <div data-formloper="${tilstand.kjonn}|${nr}">${loperFormtrend(tilstand.data, tilstand.kjonn, nr)}</div>
-    <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke.${l[7].some((r) => lop[r[0]].aldring != null) ? " Resultater eldre enn 12 måneder teller mindre (prosenten viser vekten): halv verdi etter to år, ingenting etter tre." : ""} Trykk på et løp for hele resultatlisten.</p>
+    <p class="hint">${tellende} av ${l[5]} resultater teller (de ${tilstand.data.regler.besteAntall} beste). Overstrøkne poeng teller ikke.${l[7].some((r) => lop[r[0]].aldring != null) ? " Resultater eldre enn 12 måneder teller mindre (prosenten viser vekten): halv verdi etter to år, ingenting etter tre." : ""} Trykk på et renn for hele resultatlisten.</p>
     <div class="tabellramme"><table class="tabell lopertabell">
-      <thead><tr><th class="tall">Dato</th><th>Løp</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
+      <thead><tr><th class="tall">Dato</th><th>Renn</th><th class="tall">Plass</th><th class="tall skjul-smal">Tid</th><th class="tall">Poeng</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>
     <div data-eldre="${tilstand.kjonn}|${nr}"></div>`;
@@ -539,7 +539,7 @@ function visLop() {
     .filter(([, l]) => l.dato > fullVekt && (!niva || l.niva === niva) && (!sok || `${l.navn} ${l.arrangement} ${l.sted ?? ""} ${l.land ?? ""}`.toLowerCase().includes(sok)))
     .reverse();
   if (lop.length === 0) {
-    $("#lopliste").innerHTML = `<div class="tom">Ingen løp passer søket.</div>`;
+    $("#lopliste").innerHTML = `<div class="tom">Ingen renn passer søket.</div>`;
     return;
   }
   let maned = "";
@@ -672,7 +672,7 @@ function utviklingKommentar(navn, mellom, maal) {
   if (d >= 3) return `${start} – jobbet seg fram ${d} plasser.`;
   if (d <= -10) return `${start} – tapte ${-d} plasser${maal ? " mot slutten" : ""}.`;
   if (d <= -3) return `${start} – mistet ${-d} plasser.`;
-  return `${start} – jevnt løp.`;
+  return `${start} – jevnt renn.`;
 }
 
 // Live-stilling mot prognosen for ett kjønn: plassene regnes blant løperne som er med i begge
@@ -1072,15 +1072,15 @@ function utviklingHtml(u, kjonn, liste) {
     .slice(0, 400)
     .map((r, i) => `<li${klikk(r)}><span class="tall pg-nr">${r[7] ? `${r[9].at(-1)[1]}.` : "–"}</span><span>${esc(utviklingKommentar(r[0], r[9], r[7]))}</span></li>`)
     .join("");
-  return `<section class="prognose utvikling" aria-label="Løpsutvikling">
-    <h3>📈 Løpsutvikling</h3>
+  return `<section class="prognose utvikling" aria-label="Rennutvikling">
+    <h3>📈 Rennutvikling</h3>
     <p class="hint">Fra mellomtidene hos EQ Timing, slik de ble hentet under rennet. Plassene er blant ${kjonn === "M" ? "menn" : "kvinner"} ved hver stasjon.</p>
     <h4>Ledet ved</h4><ul class="pg-liste">${ledere}</ul>
     <div class="pg-to">
       <div><h4>Sterkest avslutning</h4>${opp.length ? `<ul class="pg-liste">${opp.map(linje).join("")}</ul>` : `<p class="hint">Ingen.</p>`}</div>
       <div><h4>Tapte mest</h4>${ned.length ? `<ul class="pg-liste">${ned.map(linje).join("")}</ul>` : `<p class="hint">Ingen.</p>`}</div>
     </div>
-    <details class="pg-hele"><summary>Løpsutviklingen for alle</summary><ul class="utv-alle">${alle}</ul></details>
+    <details class="pg-hele"><summary>Rennutviklingen for alle</summary><ul class="utv-alle">${alle}</ul></details>
   </section>`;
 }
 
@@ -1246,7 +1246,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     deler.push({ id: "prognose", ikon: "🔮", navn: "Ranking mot resultat", teaser: `Favoritten ${s.favoritt.navn} ${s.favoritt.plass ? `ble nr. ${s.favoritt.plass}` : "fullførte ikke"} · ${s.pall} av ${Math.min(3, s.n)} på pallen tippet riktig`, html: prognoseHtml(prognose, s, kjonn, klasseFor, klasser).replace(/<h3>.*?<\/h3>/, "") });
   }
   const utviklingInnhold = utvikling ? utviklingHtml(utvikling, kjonn, liste) : "";
-  if (utviklingInnhold) deler.push({ id: "utvikling", ikon: "📈", navn: "Løpsutvikling", teaser: "Hvem ledet underveis, og hvem avsluttet sterkest", html: utviklingInnhold.replace(/<h3>.*?<\/h3>/, "") });
+  if (utviklingInnhold) deler.push({ id: "utvikling", ikon: "📈", navn: "Rennutvikling", teaser: "Hvem ledet underveis, og hvem avsluttet sterkest", html: utviklingInnhold.replace(/<h3>.*?<\/h3>/, "") });
   // I media: vises når det er saker, eller rennet er så nytt at det fortsatt overvåkes
   const nyttRenn = Date.now() - Date.parse(l.dato) < 21 * 86_400_000;
   if (info.media?.length || (nyttRenn && info.mediaSjekket)) {
@@ -1277,7 +1277,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
       <thead><tr><th class="tall"><span class="skjul-smal">Plass</span><span class="kun-smal" aria-hidden="true">#</span></th><th>Løper</th><th class="tall">Tid</th><th class="tall skjul-smal">Poeng</th><th class="tall skjul-smal">Ranking</th></tr></thead>
       <tbody>${rader}</tbody>
     </table></div>${liste.length > 1000 ? `<p class="hint">Viser de 1000 første av ${heltall.format(liste.length)}.</p>` : ""}` : `<div class="tom">Ingen resultater.</div>`}
-    <p class="hint">${vekt ? `Løpsvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Ranking er plassen i rankingen nå. Trykk på en løper for å se alle løpene.</p>`;
+    <p class="hint">${vekt ? `Rennvekt ${String(vekt).replace(".", ",")} (feltstyrke ${String(l.felt[kjonn]).replace(".", ",")}).` : "For få i mål til å gi poeng."} Ranking er plassen i rankingen nå. Trykk på en løper for å se alle rennene.</p>`;
   apneDetalj();
   // Løypa (kart, høydeprofil, avspilling) når rennet har løypespor
   sporFor(l).then((spor) => {
@@ -2039,7 +2039,7 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
       <div><b>${heltall.format(l.rangerte[kj] ?? 0)}</b><span>med resultater</span></div>
     </div>
     ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
-    <p class="hint">Påmeldte sortert etter formpoeng (snittet av de ${d.regler.beste} beste løpene ${d.regler.aldring ? "de siste tre årene, eldre enn 12 måneder teller mindre" : `i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %`}${d.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
+    <p class="hint">Påmeldte sortert etter formpoeng (snittet av de ${d.regler.beste} beste rennene ${d.regler.aldring ? "de siste tre årene, eldre enn 12 måneder teller mindre" : `i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %`}${d.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
     <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}${ekstern(l.url, "Deltakerliste hos arrangøren")}${ekstern(l.pamelding, "Påmelding")}${ekstern(l.nettside, l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</div>
     <details class="seeding" id="seeding" data-renn="${i}"${seedOppsett.apen ? " open" : ""}>
       <summary>Seed i puljer</summary>

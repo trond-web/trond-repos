@@ -258,7 +258,7 @@ function grunnlagHtml(g, esc, tall, trendHtml = null) {
   const rader = g.rader
     .map(
       (r) => `<tr class="${r.teller ? "teller" : "teller-ikke"}">
-        <td><span class="navn">${esc(r.lop)}</span><span class="liten">${esc(r.fis ? [r.fisListe, "regnet om til løpspoeng", r.teller ? null : "teller ikke, senker snittet"].filter(Boolean).join(" · ") : [dato(r.dato), r.km ? `${r.km} km` : null, r.plass ? `${r.plass}. plass` : null, tid(r.tid)].filter(Boolean).join(" · "))}</span></td>
+        <td><span class="navn">${esc(r.lop)}</span><span class="liten">${esc(r.fis ? [r.fisListe, "regnet om til rennpoeng", r.teller ? null : "teller ikke, senker snittet"].filter(Boolean).join(" · ") : [dato(r.dato), r.km ? `${r.km} km` : null, r.plass ? `${r.plass}. plass` : null, tid(r.tid)].filter(Boolean).join(" · "))}</span></td>
         <td class="tall">${tall(r.poeng)}<span class="liten">× ${Math.round(r.vekt * 100)} %</span></td>
         <td class="tall"><b>${tall(r.vektet)}</b></td>
       </tr>`,
@@ -266,9 +266,9 @@ function grunnlagHtml(g, esc, tall, trendHtml = null) {
     .join("");
   const tellende = g.rader.filter((r) => r.teller).length;
   const trend = trendHtml ?? formTrendHtml(g.rader.filter((r) => !r.fis).map((r) => ({ dato: r.dato, navn: r.lop, poeng: r.poeng, form: r.form, grunn: r.grunn })), esc, tall);
-  return `${trend}<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede løpspoengene ${g.aldring ? "de siste tre årene. Resultater eldre enn 12 måneder teller mindre, som i rankingen: halv verdi etter to år, ingenting etter tre." : `i fjor og i år. Fjorårets løp teller ${Math.round(g.fjorVekt * 100)} %.`} Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til løpspoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
+  return `${trend}<p class="hint">Formpoeng = snittet av de ${g.beste} beste vektede rennpoengene ${g.aldring ? "de siste tre årene. Resultater eldre enn 12 måneder teller mindre, som i rankingen: halv verdi etter to år, ingenting etter tre." : `i fjor og i år. Fjorårets renn teller ${Math.round(g.fjorVekt * 100)} %.`} Snittet måler nivået, ikke hvor mange renn løperen har gått.${fisRad ? ` FIS-poeng i distanse regnes om til rennpoeng og teller ${Math.round(fisRad.vekt * 100)} %, men bare når det løfter snittet.` : ""} ${tellende} av ${g.rader.length} resultater teller${g.rader.length > g.beste ? " – de overstrøkne teller ikke" : ""}.</p>
   <div class="tabellramme"><table class="grunnlag">
-    <thead><tr><th>Renn</th><th class="tall">Løpspoeng</th><th class="tall">Teller</th></tr></thead>
+    <thead><tr><th>Renn</th><th class="tall">Rennpoeng</th><th class="tall">Teller</th></tr></thead>
     <tbody>${rader}</tbody>
     <tfoot><tr><td colspan="2"><b>Formpoeng</b> <span class="liten">snitt av ${tellende}</span></td><td class="tall"><b>${tall(g.sum)}</b></td></tr></tfoot>
   </table></div>`;
