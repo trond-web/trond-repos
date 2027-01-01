@@ -25,6 +25,7 @@ import { leggTilOmtale } from "./omtale.mjs";
 import { leggTilLoype, lastNedLoypebilder } from "./loypekart.mjs";
 import { leggTilSmoring } from "./smoring.mjs";
 import { lagResultatinfo } from "./resultatinfo.mjs";
+import { lagStatistikk } from "./statistikk.mjs";
 import { forStart, lagPrognose } from "./prognose.mjs";
 import { sjekkKilder, blokkerteDomener, erBlokkert } from "./sikkerhet.mjs";
 import * as eq from "./kilder/eq.mjs";
@@ -652,6 +653,15 @@ try {
   logg(`Løypespor: ${Object.keys(sporOversikt).length}`);
 } catch (feil) {
   logg(`ADVARSEL: løypesporene ble ikke publisert: ${feil.message}`);
+}
+
+// Statistikk: fullførte per renn og sesong, påmeldte til kommende renn (fanen Statistikk)
+try {
+  const stat = lagStatistikk(rankinger, kommendeUt, { iDag: I_DAG });
+  await skrivJson(path.join(UT, "statistikk.json"), stat);
+  logg(`Statistikk: ${stat.renn.length} renn, ${stat.paameldt.length} kommende med påmeldte`);
+} catch (feil) {
+  logg(`ADVARSEL: statistikken ble ikke laget: ${feil.message}`);
 }
 
 await skrivJson(path.join(UT, "sesonger.json"), { oppdatert: new Date().toISOString(), sesonger: oversikt.filter((o) => o.lop > 0) });

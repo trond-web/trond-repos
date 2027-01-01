@@ -347,11 +347,11 @@ input[type="search"] { flex: 1 1 220px; min-width: 0; }
   /* 2. Fast fanelinje nederst */
   .faner {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; gap: 0;
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
     background: var(--flate); border-top: 1px solid var(--linje); border-bottom: 0;
     padding: 4px 2px env(safe-area-inset-bottom); box-shadow: 0 -2px 10px rgba(14, 26, 36, 0.08); overflow: visible;
   }
-  .faner button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; border-bottom: 0; border-top: 2px solid transparent; font-size: 10.5px; min-height: 52px; }
+  .faner button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; border-bottom: 0; border-top: 2px solid transparent; font-size: 10px; letter-spacing: -0.15px; min-height: 52px; }
   .faner button.aktiv { color: var(--aksent); border-bottom-color: transparent; border-top-color: var(--aksent); }
   .fane-lang { display: none; }
   .fane-ikon { display: block; font-size: 19px; line-height: 1.2; }
@@ -764,3 +764,68 @@ html.dialog-apen, html.dialog-apen body { overflow: hidden; }
 .tb-send:disabled { opacity: 0.6; cursor: default; }
 .tb-takk { text-align: center; padding: 10px 0 0; }
 .tb-takk-ikon { font-size: 44px; margin: 0; }
+
+/* ---------- Statistikk ---------- */
+.stat-kort h2 { font-size: 19px; margin: 0 0 4px; }
+.stat-kort .hint { margin: 0 0 10px; }
+.stat-tall { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat-tall > div { background: var(--flate2, var(--bg)); border: 1px solid var(--linje); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.stat-tall b { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-tall span { font-weight: 600; font-size: 14px; }
+.stat-tall small { color: var(--dempet); font-size: 13px; }
+.stat-mk { font-variant-numeric: tabular-nums; font-size: 12.5px; white-space: nowrap; }
+.stat-mk .m, .stat-forklaring .m { color: #2d6fdc; }
+.stat-mk .k, .stat-forklaring .k { color: #d63d7a; }
+@media (prefers-color-scheme: dark) { .stat-mk .m, .stat-forklaring .m { color: #6aa5ff; } .stat-mk .k, .stat-forklaring .k { color: #ff7fb0; } }
+.stat-forklaring { font-size: 13px; color: var(--dempet); margin: 0 0 6px; }
+.stat-stolpe { display: flex; height: 7px; margin: 4px 0 3px; border-radius: 4px; overflow: hidden; background: var(--linje); max-width: 260px; }
+.stat-stolpe span { display: block; height: 100%; }
+.stat-stolpe .m { background: #2d6fdc; }
+.stat-stolpe .k { background: #d63d7a; }
+.stat-tabell { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stat-tabell th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dempet); padding: 6px 6px; border-bottom: 1px solid var(--linje); white-space: nowrap; }
+.stat-tabell td { padding: 8px 6px; border-bottom: 1px solid var(--linje); vertical-align: top; }
+.stat-tabell .tall { text-align: right; font-variant-numeric: tabular-nums; }
+.stat-tabell .navn { font-weight: 600; display: block; }
+.stat-tabell .liten-tekst { display: block; }
+.stat-dato { white-space: nowrap; color: var(--dempet); }
+.stat-endring { font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.stat-endring.opp { color: #1e8a4c; }
+.stat-endring.ned { color: #c0392b; }
+@media (prefers-color-scheme: dark) { .stat-endring.opp { color: #74d39b; } .stat-endring.ned { color: #ff8a7a; } }
+.stat-storste { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+.stat-storste li { counter-increment: s; padding: 8px 0; border-bottom: 1px solid var(--linje); }
+.stat-storste li:last-child { border-bottom: 0; }
+.stat-storste-topp { display: flex; justify-content: space-between; gap: 10px; }
+.stat-storste-topp .navn::before { content: counter(s) ". "; color: var(--dempet); font-weight: 400; }
+.stat-storste-topp .navn { font-weight: 600; }
+.stat-storste-topp .tall { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-storste .stat-stolpe { max-width: none; }
+.stat-kontroller { margin: 6px 0 8px; }
+.stat-alle tr.klikk { cursor: pointer; }
+.stat-alle tr[aria-expanded=true] td { border-bottom: 0; background: var(--flate2, transparent); }
+.stat-detalj td { background: var(--flate2, transparent); padding-top: 0; }
+.stat-detalj-sesong { margin: 6px 0 10px; font-size: 13.5px; }
+.stat-detalj-sesong ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.stat-detalj-sesong li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px dashed var(--linje); }
+.stat-oppdatert { text-align: center; }
+@media (max-width: 480px) { .stat-tabell { font-size: 13px; } .stat-tabell th, .stat-tabell td { padding: 7px 4px; } .stat-tall b { font-size: 22px; } }
+.stat-kort .tabell-ramme { overflow-x: auto; max-width: 100%; }
+.stat-kort { min-width: 0; overflow: hidden; }
+.stat-detalj-sesong li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .stat-alle .stat-eldre { display: none; } .stat-alle .stat-mk { font-size: 11.5px; } }
+
+/* Tilbakemelding: knapp i toppen og invitasjonskort */
+.tb-topp-knapp { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tb-topp-knapp:hover { border-color: #f2b705; }
+@media (max-width: 560px) { .tb-topp-tekst { display: none; } .tb-topp-knapp { padding: 7px 10px; font-size: 17px; } }
+.tb-invitasjon { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border-radius: 14px; border: 1px solid #f2d27a; background: linear-gradient(135deg, #fff8e1, #fff3c9); color: #3d2e00; }
+.tb-invitasjon[hidden] { display: none; }
+@media (prefers-color-scheme: dark) { .tb-invitasjon { background: linear-gradient(135deg, #3a2f10, #2f2610); border-color: #6b5518; color: #f7e7b5; } }
+.tb-inv-ikon { font-size: 26px; }
+.tb-inv-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+.tb-inv-tekst b { font-size: 15px; }
+.tb-inv-knapp { border: 0; border-radius: 10px; background: #e0a800; color: #241a00; font: inherit; font-weight: 700; font-size: 14px; padding: 9px 12px; cursor: pointer; white-space: nowrap; }
+.tb-inv-lukk { border: 0; background: none; color: inherit; opacity: 0.6; font-size: 24px; line-height: 1; cursor: pointer; padding: 0 2px; }
+@media (max-width: 480px) { .tb-invitasjon { flex-wrap: wrap; } .tb-inv-tekst { flex-basis: calc(100% - 80px); } .tb-inv-knapp { flex: 1; } }
+.bunn .tilbakemelding-lenke .versjonknapp { font-weight: 700; }
