@@ -867,3 +867,25 @@ test("tilbakemelding: innsending, validering og innlogging til adminsiden", asyn
     delete process.env.ADMIN_PASSORD_HASH;
   }
 });
+
+test("statistikk: distanser slås sammen, renn kobles mellom år, påmeldte mot forrige utgave", async () => {
+  const { lagStatistikk, rennNavn } = await import("../innsamling/statistikk.mjs");
+  assert.equal(rennNavn("Sjusjøen Skimarathon 2026 - Sjusjøen Langrennstadion"), "Sjusjøen Skimarathon");
+  assert.equal(rennNavn("Sjusjøen Skimarathon – 40 km, fri"), "Sjusjøen Skimarathon");
+  assert.equal(rennNavn("Marcialonga Bodø Ski Classics, 21.mars"), "Marcialonga Bodø");
+  assert.equal(rennNavn("Skeikampenrennet 40km"), "Skeikampenrennet");
+  const lop = (id, arrangement, navn, dato, M, K) => ({ id, arrangement, navn, dato, niva: "turrenn", land: "NOR", antall: { M, K } });
+  const r = new Map([
+    ["2024-25", { lop: [lop("a", "Markatrimmen 2025", "Markatrimmen klassisk 36 km", "2025-02-08", 200, 40), lop("b", "Markatrimmen 2025", "Markatrimmen klassisk 12 km", "2025-02-08", 20, 10)], M: [["Ola", "", "NOR", 1980, 1, 1, 1, [[0, 1]]]], K: [] }],
+    ["2025-26", { lop: [lop("c", "Markatrimmen 2026", "Markatrimmen klassisk 36 km", "2026-02-07", 252, 41)], M: [], K: [] }],
+  ]);
+  const kommende = { lop: [{ id: "k1", navn: "Markatrimmen – 36 km", dato: "2027-02-06", niva: "turrenn", land: "NOR", antall: { M: 15, K: 2 } }, { id: "k2", navn: "Markatrimmen – 12 km", dato: "2027-02-06", antall: { M: 3, K: 1 } }] };
+  const st = lagStatistikk(r, kommende, { iDag: "2026-03-01" });
+  const mt = st.renn.find((x) => x.navn === "Markatrimmen");
+  assert.deepEqual([mt.per["2024-25"].M, mt.per["2024-25"].K, mt.per["2024-25"].distanser.length], [220, 50, 2]);
+  assert.deepEqual([mt.per["2025-26"].M, mt.per["2025-26"].K], [252, 41]);
+  const p = st.paameldt[0];
+  assert.deepEqual([p.navn, p.M, p.K, p.distanser.length, p.forrige.sesong, p.forrige.M], ["Markatrimmen", 18, 3, 2, "2025-26", 252]);
+  assert.deepEqual(st.totaler.map((t) => [t.sesong, t.renn, t.M, t.K]), [["2024-25", 1, 220, 50], ["2025-26", 1, 252, 41]]);
+  assert.equal(st.saaLangt.fjor.sesong, "2024-25");
+});

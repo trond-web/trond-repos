@@ -28,6 +28,7 @@
       <p class="under"><span class="skjul-smal">Turrenn og langløp på ski · </span><span id="status">laster …</span></p>
     </div>
     <button class="installer" id="installer" type="button" hidden aria-label="Installer som app"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3zM5 19h14v2H5z"/></svg><span>Installer</span></button>
+    <button class="tb-topp-knapp" id="tb-topp-knapp" type="button" aria-label="Gi tilbakemelding"><span aria-hidden="true">⭐</span><span class="tb-topp-tekst">Tilbakemelding</span></button>
     <label class="sesongvalg">Sesong
       <select id="sesong" aria-label="Velg sesong"></select>
     </label>
@@ -40,6 +41,13 @@
     </div>
     <h2 id="funfacts-tittel">Visste du at … <button class="ff-alle" id="ff-alle" aria-expanded="false" aria-controls="funfacts-rad">Vis alle</button></h2>
     <div class="funfacts-rad" id="funfacts-rad"></div>
+  </section>
+
+  <section class="tb-invitasjon" id="tb-invitasjon" hidden aria-label="Gi tilbakemelding">
+    <span class="tb-inv-ikon" aria-hidden="true">⭐</span>
+    <div class="tb-inv-tekst"><b>Hva synes du om Snøvill-ranking?</b><span>Gi en karakter fra 1 til 5 – det tar ti sekunder.</span></div>
+    <button class="tb-inv-knapp" id="tb-inv-knapp" type="button">Gi tilbakemelding</button>
+    <button class="tb-inv-lukk" id="tb-inv-lukk" type="button" aria-label="Ikke nå">×</button>
   </section>
 
   <section class="live" id="live" hidden aria-label="Pågår nå" aria-live="polite"></section>
@@ -64,6 +72,7 @@
     <button role="tab" data-fane="lag" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🎽</span><span class="fane-lang">Ski Classics-lag</span><span class="fane-kort" aria-hidden="true">Lag</span></button>
     <button role="tab" data-fane="nasjoner" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🌍</span><span class="fane-lang">Nasjoner</span><span class="fane-kort" aria-hidden="true">Nasjoner</span></button>
     <button role="tab" data-fane="lop" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🏁</span><span class="fane-lang">Løp</span><span class="fane-kort" aria-hidden="true">Løp</span></button>
+    <button role="tab" data-fane="statistikk" aria-selected="false"><span class="fane-ikon" aria-hidden="true">📊</span><span class="fane-lang">Statistikk</span><span class="fane-kort" aria-hidden="true">Statistikk</span></button>
     <button role="tab" data-fane="poeng" aria-selected="false"><span class="fane-ikon" aria-hidden="true">ℹ️</span><span class="fane-lang">Poengsystemet</span><span class="fane-kort" aria-hidden="true">Poeng</span></button>
   </nav>
 
@@ -189,6 +198,10 @@
         </select>
       </div>
       <div id="lopliste" class="lopliste"></div>
+    </section>
+
+    <section id="fane-statistikk" class="fane">
+      <div id="statistikk"><div class="tom">Laster statistikk …</div></div>
     </section>
 
     <section id="fane-poeng" class="fane">

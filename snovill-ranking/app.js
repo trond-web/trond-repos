@@ -2373,6 +2373,7 @@ document.querySelectorAll(".faner button").forEach((knapp) =>
     if (scrollY > topp) scrollTo({ top: Math.max(0, topp), behavior: "instant" });
     if (knapp.dataset.fane === "kommende" || knapp.dataset.fane === "poeng") lastKommende();
     if (knapp.dataset.fane === "lag") lastLag();
+    if (knapp.dataset.fane === "statistikk") lastStatistikk();
   }),
 );
 
@@ -2858,7 +2859,7 @@ visBesok();
     feil.textContent = t;
     feil.hidden = !t;
   };
-  knapp.addEventListener("click", () => {
+  const apne = () => {
     skjema.hidden = false;
     takk.hidden = true;
     visFeil("");
@@ -2867,6 +2868,35 @@ visBesok();
       if (navn && !skjema.navn.value) skjema.navn.value = navn;
     } catch {}
     dlg.showModal();
+  };
+  knapp.addEventListener("click", apne);
+  document.getElementById("tb-topp-knapp")?.addEventListener("click", apne);
+  // Invitasjonskort fra andre besøk: borte når man har gitt tilbakemelding, og i 30 dager når det lukkes
+  const inv = document.getElementById("tb-invitasjon");
+  const les = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  };
+  const skriv = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  };
+  try {
+    if (!sessionStorage.getItem("tb-okt")) {
+      sessionStorage.setItem("tb-okt", "1");
+      skriv("tb-besok", String(Number(les("tb-besok") ?? 0) + 1));
+    }
+  } catch {}
+  const avvist = Number(les("tb-avvist") ?? 0);
+  if (inv && !les("tb-gitt") && Number(les("tb-besok") ?? 0) >= 2 && Date.now() - avvist > 30 * 86_400_000) inv.hidden = false;
+  document.getElementById("tb-inv-knapp")?.addEventListener("click", apne);
+  document.getElementById("tb-inv-lukk")?.addEventListener("click", () => {
+    inv.hidden = true;
+    skriv("tb-avvist", String(Date.now()));
   });
   const lukk = () => dlg.close();
   document.getElementById("tb-lukk").addEventListener("click", lukk);
@@ -2905,9 +2935,9 @@ visBesok();
       });
       const data = await svar.json().catch(() => ({}));
       if (!svar.ok) throw new Error(data.feil || "Noe gikk galt. Prøv igjen.");
-      try {
-        localStorage.setItem("tb-navn", navn);
-      } catch {}
+      skriv("tb-navn", navn);
+      skriv("tb-gitt", new Date().toISOString());
+      if (inv) inv.hidden = true;
       skjema.reset();
       tekst.textContent = "";
       skjema.hidden = true;
@@ -2923,3 +2953,216 @@ visBesok();
     return document.querySelector("[data-fane][aria-selected=true], [data-fane].aktiv")?.dataset.fane ?? "";
   }
 })();
+
+// ---------- Statistikk ----------
+// data/statistikk.json (innsamling/statistikk.mjs): fullførte menn og kvinner per renn og sesong, påmeldte
+// til kommende renn og totaler per sesong
+let statistikk = null;
+const statTilstand = { sok: "", niva: "", sorter: "storst", apne: new Set() };
+async function lastStatistikk() {
+  const boks = $("#statistikk");
+  if (statistikk) return visStatistikk();
+  try {
+    statistikk = await hentJson("data/statistikk.json");
+    visStatistikk();
+  } catch {
+    boks.innerHTML = `<div class="tom">Statistikken er ikke klar ennå. Prøv igjen senere.</div>`;
+  }
+}
+
+const sesongVis = (s) => s.replace("-", "/");
+const prosent = (del, av) => (av ? Math.round((del / av) * 100) : 0);
+function endringTekst(naa, foer) {
+  if (!foer) return "";
+  const e = Math.round(((naa - foer) / foer) * 100);
+  return `<span class="stat-endring ${e > 0 ? "opp" : e < 0 ? "ned" : ""}">${e > 0 ? "▲" : e < 0 ? "▼" : "="} ${Math.abs(e)} %</span>`;
+}
+// Stolpe med menn og kvinner, skalert mot maks
+function kjonnStolpe(M, K, maks) {
+  const b = (n) => (maks ? Math.max(n ? 0.6 : 0, (n / maks) * 100) : 0);
+  return `<div class="stat-stolpe" aria-hidden="true"><span class="m" style="width:${b(M)}%"></span><span class="k" style="width:${b(K)}%"></span></div>`;
+}
+const MK = (M, K) => `<span class="stat-mk"><span class="m">${heltall.format(M)}</span> · <span class="k">${heltall.format(K)}</span></span>`;
+
+function visStatistikk() {
+  const d = statistikk;
+  const boks = $("#statistikk");
+  const iaar = d.saaLangt?.iaar;
+  const fjor = d.saaLangt?.fjor;
+  const dag = (x) => new Date(x).toLocaleDateString("nb-NO", { day: "numeric", month: "short", timeZone: "UTC" });
+  const dagAar = (x) => new Date(x).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const forklaring = `<p class="stat-forklaring"><span class="m">■</span> menn <span class="k">■</span> kvinner</p>`;
+
+  // 1. Nøkkeltall for sesongen så langt
+  let tall = "";
+  if (iaar && fjor) {
+    const fI = iaar.M + iaar.K;
+    const fF = fjor.M + fjor.K;
+    const lI = iaar.loperM + iaar.loperK;
+    const lF = fjor.loperM + fjor.loperK;
+    tall = `<div class="kort stat-kort"><h2>Sesongen ${sesongVis(iaar.sesong)} så langt</h2>
+      <p class="hint">Til og med ${dagAar(d.saaLangt.til)}, sammenlignet med samme dato sesongen før (${dagAar(d.saaLangt.fjorTil)}).</p>
+      <div class="stat-tall">
+        <div><b>${heltall.format(iaar.renn)}</b><span>renn gjennomført</span><small>i fjor ${heltall.format(fjor.renn)}</small></div>
+        <div><b>${heltall.format(fI)}</b><span>fullførte</span><small>${MK(iaar.M, iaar.K)} ${endringTekst(fI, fF)}</small></div>
+        <div><b>${heltall.format(lI)}</b><span>ulike løpere</span><small>${MK(iaar.loperM, iaar.loperK)} ${endringTekst(lI, lF)}</small></div>
+        <div><b>${prosent(iaar.K, fI)} %</b><span>kvinner</span><small>i fjor ${prosent(fjor.K, fF)} %</small></div>
+      </div></div>`;
+  }
+
+  // 2. Påmeldt nå
+  const paa = d.paameldt.filter((p) => p.M + p.K > 0);
+  const maksPaa = Math.max(1, ...paa.map((p) => Math.max(p.M + p.K, p.forrige ? p.forrige.M + p.forrige.K : 0)));
+  const totPaa = paa.reduce((s, p) => [s[0] + p.M, s[1] + p.K], [0, 0]);
+  const paameldt = paa.length
+    ? `<div class="kort stat-kort"><h2>Påmeldt nå</h2>
+      <p class="hint">${heltall.format(totPaa[0] + totPaa[1])} påmeldte til ${paa.length} kommende renn: ${MK(totPaa[0], totPaa[1])} (${prosent(totPaa[1], totPaa[0] + totPaa[1])} % kvinner). «Sist» er hvor mange som fullførte forrige gang rennet ble arrangert. Påmeldingen er ofte åpen til rett før start.</p>
+      ${forklaring}
+      <div class="tabell-ramme"><table class="stat-tabell"><thead><tr><th>Dato</th><th>Renn</th><th class="tall">Påmeldt</th><th class="tall">Sist</th></tr></thead><tbody>
+      ${paa
+        .map((p) => {
+          const n = p.M + p.K;
+          const f = p.forrige;
+          return `<tr${p.side ? ` class="klikk" data-statrenn="${esc(p.id)}"` : ""}><td class="stat-dato">${dag(p.dato)}</td>
+            <td><span class="navn">${esc(p.navn)}</span>${kjonnStolpe(p.M, p.K, maksPaa)}<span class="liten-tekst">${[p.land, p.distanser.length > 1 ? `${p.distanser.length} distanser` : null, p.antatt ? "anslått liste" : null].filter(Boolean).join(" · ")}</span></td>
+            <td class="tall"><b>${heltall.format(n)}</b><br>${MK(p.M, p.K)}</td>
+            <td class="tall">${f ? `${heltall.format(f.M + f.K)}<br><span class="liten-tekst">${f.dato.slice(0, 4)}</span>` : `<span class="liten-tekst">–</span>`}</td></tr>`;
+        })
+        .join("")}
+      </tbody></table></div></div>`
+    : "";
+
+  // 3. Sesong for sesong
+  const maksSes = Math.max(1, ...d.totaler.map((t) => t.M + t.K));
+  const sesonger = `<div class="kort stat-kort"><h2>Sesong for sesong</h2>
+    <p class="hint">Fullførte i resultatlistene som inngår i rankingen (langløp og turrenn), og antall ulike løpere. ${d.totaler.at(-1) ? `Sesongen ${sesongVis(d.totaler.at(-1).sesong)} er i gang.` : ""}</p>
+    ${forklaring}
+    <div class="tabell-ramme"><table class="stat-tabell"><thead><tr><th>Sesong</th><th class="tall">Renn</th><th class="tall">Fullførte</th><th class="tall">Kvinner</th><th class="tall">Løpere</th></tr></thead><tbody>
+    ${d.totaler
+      .map(
+        (t) => `<tr><td><b>${sesongVis(t.sesong)}</b>${kjonnStolpe(t.M, t.K, maksSes)}</td><td class="tall">${heltall.format(t.renn)}</td>
+        <td class="tall"><b>${heltall.format(t.M + t.K)}</b><br>${MK(t.M, t.K)}</td><td class="tall">${prosent(t.K, t.M + t.K)} %</td>
+        <td class="tall">${heltall.format(t.loperM + t.loperK)}<br>${MK(t.loperM, t.loperK)}</td></tr>`,
+      )
+      .join("")}
+    </tbody></table></div></div>`;
+
+  // 4. Største renn siste hele sesong
+  const hel = [...d.totaler].reverse().find((t) => t.til < d.iDag && t.lop > 50) ?? d.totaler.at(-2);
+  let storste = "";
+  if (hel) {
+    const topp = d.renn
+      .filter((r) => r.per[hel.sesong])
+      .map((r) => ({ r, x: r.per[hel.sesong] }))
+      .sort((a, b) => b.x.M + b.x.K - (a.x.M + a.x.K))
+      .slice(0, 15);
+    const maks = Math.max(1, ...topp.map((t) => t.x.M + t.x.K));
+    storste = `<div class="kort stat-kort"><h2>Største renn ${sesongVis(hel.sesong)}</h2>${forklaring}
+      <ol class="stat-storste">${topp
+        .map(({ r, x }) => `<li><div class="stat-storste-topp"><span class="navn">${esc(r.navn)}</span><span class="tall">${heltall.format(x.M + x.K)}</span></div>${kjonnStolpe(x.M, x.K, maks)}<span class="liten-tekst">${MK(x.M, x.K)} · ${prosent(x.K, x.M + x.K)} % kvinner${r.land ? ` · ${esc(r.land)}` : ""}</span></li>`)
+        .join("")}</ol></div>`;
+  }
+
+  // 5. Alle renn over tid
+  const alle = `<div class="kort stat-kort"><h2>Alle renn</h2>
+    <p class="hint">Fullførte per sesong, alle distanser i samme renn sammen. Trykk på et renn for distansene og alle sesongene.</p>
+    <div class="kontroller stat-kontroller">
+      <input id="stat-sok" type="search" placeholder="Søk etter renn" aria-label="Søk etter renn" value="${esc(statTilstand.sok)}">
+      <select id="stat-niva" aria-label="Nivå">
+        <option value="">Alle nivåer</option><option value="pro">Ski Classics Pro Tour</option><option value="challengers">Ski Classics Challengers</option><option value="fis">FIS-langløp</option><option value="turrenn">Turrenn</option>
+      </select>
+      <select id="stat-sorter" aria-label="Sorter">
+        <option value="storst">Størst</option><option value="vekst">Størst vekst</option><option value="nedgang">Størst nedgang</option><option value="kvinner">Høyest andel kvinner</option><option value="navn">Navn</option><option value="dato">Dato i sesongen</option>
+      </select>
+    </div>
+    ${forklaring}
+    <div id="stat-alle"></div></div>`;
+
+  boks.innerHTML = `${tall}${paameldt}${sesonger}${storste}${alle}<p class="hint stat-oppdatert">Oppdatert ${new Date(d.oppdatert).toLocaleString("nb-NO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" })}.</p>`;
+  $("#stat-niva").value = statTilstand.niva;
+  $("#stat-sorter").value = statTilstand.sorter;
+  visAlleRenn();
+}
+
+function visAlleRenn() {
+  const d = statistikk;
+  const ses = d.sesonger;
+  const siste = ses.at(-1);
+  const forrige = ses.at(-2);
+  const tot = (x) => (x ? x.M + x.K : 0);
+  // Endring: siste sesong rennet er gått mot sesongen før
+  const endring = (r) => {
+    const s = ses.filter((x) => r.per[x]);
+    if (s.length < 2) return null;
+    const a = tot(r.per[s.at(-2)]);
+    const b = tot(r.per[s.at(-1)]);
+    return a ? (b - a) / a : null;
+  };
+  const fold = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae");
+  const sok = fold(statTilstand.sok.trim());
+  let liste = d.renn.filter((r) => (!statTilstand.niva || r.niva === statTilstand.niva) && (!sok || fold(`${r.navn} ${r.land ?? ""}`).includes(sok)));
+  const sistTot = (r) => tot(r.per[ses.filter((x) => r.per[x]).at(-1)]);
+  const kvinneAndel = (r) => {
+    const x = r.per[ses.filter((y) => r.per[y]).at(-1)];
+    return x && x.M + x.K >= 30 ? x.K / (x.M + x.K) : -1;
+  };
+  const sorter = {
+    storst: (a, b) => sistTot(b) - sistTot(a),
+    vekst: (a, b) => (endring(b) ?? -9) - (endring(a) ?? -9),
+    nedgang: (a, b) => (endring(a) ?? 9) - (endring(b) ?? 9),
+    kvinner: (a, b) => kvinneAndel(b) - kvinneAndel(a),
+    navn: (a, b) => a.navn.localeCompare(b.navn, "nb"),
+    dato: (a, b) => (a.sist ?? "").slice(5).localeCompare((b.sist ?? "").slice(5)) || a.navn.localeCompare(b.navn, "nb"),
+  }[statTilstand.sorter];
+  liste = [...liste].sort(sorter);
+  const maks = Math.max(1, ...liste.map((r) => Math.max(...ses.map((s) => tot(r.per[s])))));
+  const celle = (x) => (x ? `<b>${heltall.format(x.M + x.K)}</b><br>${MK(x.M, x.K)}` : `<span class="liten-tekst">–</span>`);
+  $("#stat-alle").innerHTML = liste.length
+    ? `<p class="liten-tekst">${liste.length} renn</p><div class="tabell-ramme"><table class="stat-tabell stat-alle"><thead><tr><th>Renn</th>${ses.map((s, j) => `<th class="tall${j < ses.length - 2 ? " stat-eldre" : ""}">${sesongVis(s)}</th>`).join("")}</tr></thead><tbody>
+      ${liste
+        .map((r, i) => {
+          const e = endring(r);
+          const apen = statTilstand.apne.has(r.navn);
+          const sisteX = r.per[ses.filter((x) => r.per[x]).at(-1)];
+          const detaljer = apen
+            ? `<tr class="stat-detalj"><td colspan="${ses.length + 1}">${ses
+                .filter((s) => r.per[s])
+                .map((s) => `<div class="stat-detalj-sesong"><b>${sesongVis(s)}</b> · ${new Date(r.per[s].dato).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}<ul>${r.per[s].distanser.map((x) => `<li><span>${esc(x.navn)}</span>${MK(x.M, x.K)}</li>`).join("")}</ul></div>`)
+                .join("")}</td></tr>`
+            : "";
+          return `<tr class="klikk" data-statapne="${esc(r.navn)}" aria-expanded="${apen}"><td><span class="navn">${esc(r.navn)}</span>${kjonnStolpe(sisteX?.M ?? 0, sisteX?.K ?? 0, maks)}<span class="liten-tekst">${[r.land, NIVA_NAVN[r.niva] ?? null].filter(Boolean).join(" · ")}${e != null ? ` · ${endringTekst(1 + e, 1)}` : ""}</span></td>${ses.map((s, j) => `<td class="tall${j < ses.length - 2 ? " stat-eldre" : ""}">${celle(r.per[s])}</td>`).join("")}</tr>${detaljer}`;
+        })
+        .join("")}</tbody></table></div>`
+    : `<div class="tom">Ingen renn passer søket.</div>`;
+}
+
+const NIVA_NAVN = { pro: "Pro Tour", challengers: "Challengers", fis: "FIS", turrenn: "Turrenn", kort: "Kort renn" };
+
+$("#statistikk").addEventListener("input", (e) => {
+  if (e.target.id === "stat-sok") {
+    statTilstand.sok = e.target.value;
+    clearTimeout(statTilstand.timer);
+    statTilstand.timer = setTimeout(visAlleRenn, 150);
+  }
+});
+$("#statistikk").addEventListener("change", (e) => {
+  if (e.target.id === "stat-niva") statTilstand.niva = e.target.value;
+  else if (e.target.id === "stat-sorter") statTilstand.sorter = e.target.value;
+  else return;
+  visAlleRenn();
+});
+$("#statistikk").addEventListener("click", (e) => {
+  const rad = e.target.closest("[data-statapne]");
+  if (rad) {
+    const n = rad.dataset.statapne;
+    statTilstand.apne.has(n) ? statTilstand.apne.delete(n) : statTilstand.apne.add(n);
+    return visAlleRenn();
+  }
+  // Kommende renn: åpne påmeldingslisten
+  const k = e.target.closest("[data-statrenn]");
+  if (k)
+    lastKommende().then(() => {
+      const i = kommende.data?.lop.findIndex((l) => l.id === k.dataset.statrenn) ?? -1;
+      if (i >= 0) visKommendeDetalj(i);
+    });
+});

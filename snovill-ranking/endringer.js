@@ -3,6 +3,17 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.24.0",
+    dato: "2027-01-01",
+    tittel: "Statistikk",
+    endringer: [
+      "Ny fane «📊 Statistikk»: sesongen så langt mot samme dato i fjor (renn, fullførte, ulike løpere og andel kvinner)",
+      "Påmeldt nå: alle kommende renn med påmeldte menn og kvinner, og hvor mange som fullførte forrige gang rennet ble arrangert. Trykk for påmeldingslisten",
+      "Sesong for sesong, de 15 største rennene i fjor, og alle renn over tid med menn og kvinner per sesong. Søk, filtrer på nivå, sorter på størst, vekst, nedgang, andel kvinner eller dato, og åpne et renn for distansene",
+      "Gi tilbakemelding er mer synlig: en ⭐-knapp øverst, og et kort som inviterer til å gi en karakter fra andre besøk (kan lukkes)",
+    ],
+  },
+  {
     versjon: "3.23.0",
     dato: "2026-12-31",
     tittel: "Gi tilbakemelding",
