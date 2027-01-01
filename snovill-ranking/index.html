@@ -57,7 +57,7 @@
       <div class="akt-rad" id="akt-neste"></div>
     </div>
     <div class="akt-blokk" id="akt-siste-blokk" hidden>
-      <h2><span aria-hidden="true">🏁</span> Siste resultater <button class="akt-alle" data-akt-fane="lop">Alle løp ›</button></h2>
+      <h2><span aria-hidden="true">🏁</span> Siste resultater <button class="akt-alle" data-akt-fane="lop">Alle renn ›</button></h2>
       <div class="akt-rad" id="akt-siste"></div>
     </div>
     <div class="akt-blokk" id="akt-framgang-blokk" hidden>
@@ -71,7 +71,7 @@
     <button role="tab" data-fane="kommende" aria-selected="false"><span class="fane-ikon" aria-hidden="true">📅</span><span class="fane-lang">Kommende renn</span><span class="fane-kort" aria-hidden="true">Kommende</span></button>
     <button role="tab" data-fane="lag" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🎽</span><span class="fane-lang">Ski Classics-lag</span><span class="fane-kort" aria-hidden="true">Lag</span></button>
     <button role="tab" data-fane="nasjoner" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🌍</span><span class="fane-lang">Nasjoner</span><span class="fane-kort" aria-hidden="true">Nasjoner</span></button>
-    <button role="tab" data-fane="lop" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🏁</span><span class="fane-lang">Løp</span><span class="fane-kort" aria-hidden="true">Løp</span></button>
+    <button role="tab" data-fane="lop" aria-selected="false"><span class="fane-ikon" aria-hidden="true">🏁</span><span class="fane-lang">Renn</span><span class="fane-kort" aria-hidden="true">Renn</span></button>
     <button role="tab" data-fane="statistikk" aria-selected="false"><span class="fane-ikon" aria-hidden="true">📊</span><span class="fane-lang">Statistikk</span><span class="fane-kort" aria-hidden="true">Statistikk</span></button>
     <button role="tab" data-fane="poeng" aria-selected="false"><span class="fane-ikon" aria-hidden="true">ℹ️</span><span class="fane-lang">Poengsystemet</span><span class="fane-kort" aria-hidden="true">Poeng</span></button>
   </nav>
@@ -104,7 +104,7 @@
               <th class="tall">#</th>
               <th>Løper</th>
               <th class="skjul-smal">Klubb / lag</th>
-              <th class="tall">Løp</th>
+              <th class="tall">Renn</th>
               <th class="tall skjul-smal">Beste</th>
               <th class="tall">Poeng</th>
             </tr>
@@ -187,7 +187,7 @@
 
     <section id="fane-lop" class="fane">
       <div class="kontroller">
-        <input id="lopsok" type="search" placeholder="Søk etter løp eller sted" aria-label="Søk etter løp">
+        <input id="lopsok" type="search" placeholder="Søk etter renn eller sted" aria-label="Søk etter renn">
         <select id="niva" aria-label="Nivå">
           <option value="">Alle nivåer</option>
           <option value="pro">Ski Classics Pro Tour</option>
@@ -207,16 +207,16 @@
     <section id="fane-poeng" class="fane">
       <div class="kort tekst">
         <h2>Slik regnes poengene</h2>
-        <p>Hvert resultat gir <strong>løpspoeng</strong>. <strong>Rankingpoengene</strong> er summen av de <strong id="r-beste">8</strong> beste løpspoengene (i tidligere sesonger kalt sesongpoeng), slik at både jevnhet og toppresultater teller, uten at den som går flest løp vinner automatisk. Menn og kvinner rangeres hver for seg, og alle sammenligninger gjøres mot vinneren av samme kjønn i samme løp.</p>
+        <p>Hvert resultat gir <strong>rennpoeng</strong>. <strong>Rankingpoengene</strong> er summen av de <strong id="r-beste">8</strong> beste rennpoengene (i tidligere sesonger kalt sesongpoeng), slik at både jevnhet og toppresultater teller, uten at den som går flest renn vinner automatisk. Menn og kvinner rangeres hver for seg, og alle sammenligninger gjøres mot vinneren av samme kjønn i samme renn.</p>
         <p><strong>Løpende ranking:</strong> Rankingen for inneværende sesong tar med renn fra de <strong>siste tre årene</strong>. Renn fra de siste 12 månedene teller fullt. Eldre resultater teller gradvis mindre: 75 % etter 18 måneder, halv verdi etter to år og ingenting etter tre. Poengene er summen av de 8 beste vektede resultatene, så et fjorårsrenn kan telle, men et like godt renn i år er alltid verdt mer. Tidligere sesonger (velg i menyen øverst) viser hele sesongen for seg, uten vekting.</p>
-        <div class="formel">Løpspoeng = Løpsvekt × (Tidspoeng + Plasseringsbonus)</div>
+        <div class="formel">Rennpoeng = Rennvekt × (Tidspoeng + Plasseringsbonus)</div>
         <h3>Tidspoeng (0–100)</h3>
         <p>Tidspoeng = 100 × (vinnertid ÷ egen tid)<sup id="r-eks">3</sup>. Vinneren får 100. Prosenten bak vinneren gjør at ulike distanser og føreforhold kan sammenlignes. Alle som fullfører får poeng, så rankingen gjelder hele feltet, ikke bare eliten.</p>
         <div class="tabellramme"><table class="tabell liten" id="tidstabell"><thead><tr><th>Bak vinneren</th><th class="tall">Tidspoeng</th></tr></thead><tbody></tbody></table></div>
         <h3>Plasseringsbonus</h3>
         <p>I fellesstart avgjøres de beste plassene ofte på sekunder. Derfor får de 15 beste en bonus for plasseringen:</p>
         <p class="mono" id="r-bonus"></p>
-        <h3>Løpsvekt = Nivå × Distanse × Feltstyrke</h3>
+        <h3>Rennvekt = Nivå × Distanse × Feltstyrke</h3>
         <div class="tabellramme"><table class="tabell liten">
           <thead><tr><th>Nivå</th><th class="tall">Vekt</th></tr></thead>
           <tbody id="r-niva"></tbody>
@@ -225,13 +225,13 @@
           <thead><tr><th>Distanse</th><th class="tall">Vekt</th></tr></thead>
           <tbody id="r-distanse"></tbody>
         </table></div>
-        <p><strong>Feltstyrke</strong> (<span id="r-felt">0,8–1,0</span>) måler hvor sterke de ti beste i løpet er: hvor mange rankingpoeng de har, sammenlignet med nr. 20 på rankingen. Et lokalt turrenn der toppfolka ikke stiller, teller dermed mindre enn et løp der hele eliten går. Rankingen regnes ut i flere runder, slik at feltstyrken og løperpoengene henger sammen.</p>
+        <p><strong>Feltstyrke</strong> (<span id="r-felt">0,8–1,0</span>) måler hvor sterke de ti beste i rennet er: hvor mange rankingpoeng de har, sammenlignet med nr. 20 på rankingen. Et lokalt turrenn der toppfolka ikke stiller, teller dermed mindre enn et renn der hele eliten går. Rankingen regnes ut i flere runder, slik at feltstyrken og løperpoengene henger sammen.</p>
         <h3>Nasjonsranking</h3>
         <p>Hver nasjon får <strong>nasjonspoeng</strong> per kjønn: summen av rankingpoengene til nasjonens <strong>10 beste</strong> løpere. Det belønner både toppnivå og bredde, uten at nasjonen med flest deltakere vinner bare på antall. Har en nasjon færre enn 10 løpere, teller de den har. For <strong>alle</strong> legges herrenes og damenes nasjonspoeng sammen, slik at begge kjønn teller like mye. Seire og pallplasser er tatt med for oversiktens skyld, men gir ikke egne poeng. Løpere uten kjent nasjon (blant annet dem som bare har resultater fra Birken) er ikke med.</p>
         <h3>Kommende renn og formpoeng</h3>
-        <p>For kommende renn hentes påmeldingslistene, og hver påmeldt løper får <strong>formpoeng</strong>: snittet av de <span id="r-kbeste">4</span> beste løpspoengene fra de siste tre årene, med samme aldersvekting som rankingen (full verdi i 12 måneder, 75 % etter 18 måneder, halv verdi etter to år, ingenting etter tre). Snittet måler nivået, ikke hvor mange renn løperen har gått: testet mot fasit fra 24 store renn i 2025/26 traff snittet av de 4 beste klart bedre enn summen av de 8 beste. Aldersvektingen traff også bedre enn den gamle regelen der hele fjorårssesongen telte 75 % (66 renn: bedre i 50 av dem). Formpoeng og rankingpoeng bruker altså de samme resultatene med samme vekt; forskjellen er snitt av 4 mot sum av 8.</p>
-        <p><strong>FIS-renn:</strong> Løpere med FIS-poeng i distanse (den offisielle FIS-lista) får dem regnet om til løpspoeng, som teller 70 % som ett av de 4 beste resultatene, men bare når det løfter snittet. Slik blir sterke løpere som mest går FIS-renn seedet riktigere, uten at noen får dårligere formpoeng. Omregningen er tilpasset løpere som har både FIS-poeng og minst tre langløp. Testet mot fasit fra 103 renn i 2025/26 ga det bedre treff: 68 % mot 66 % av topp 50, og i snitt 41 mot 44 plasser fra riktig plassering blant de 100 beste.</p>
-        <p>Påmeldte løpere sorteres etter formpoeng, som gir en forventet resultatliste. <strong>Nivået på feltet</strong> (0–100) er formpoengene til de ti beste påmeldte, i prosent av de ti beste i hele rankingen. 100 betyr at hele toppen stiller. Det vises når minst 10 påmeldte har formpoeng. (Ikke det samme som feltstyrken i løpsvekten over, som måles etter rennet.)</p>
+        <p>For kommende renn hentes påmeldingslistene, og hver påmeldt løper får <strong>formpoeng</strong>: snittet av de <span id="r-kbeste">4</span> beste rennpoengene fra de siste tre årene, med samme aldersvekting som rankingen (full verdi i 12 måneder, 75 % etter 18 måneder, halv verdi etter to år, ingenting etter tre). Snittet måler nivået, ikke hvor mange renn løperen har gått: testet mot fasit fra 24 store renn i 2025/26 traff snittet av de 4 beste klart bedre enn summen av de 8 beste. Aldersvektingen traff også bedre enn den gamle regelen der hele fjorårssesongen telte 75 % (66 renn: bedre i 50 av dem). Formpoeng og rankingpoeng bruker altså de samme resultatene med samme vekt; forskjellen er snitt av 4 mot sum av 8.</p>
+        <p><strong>FIS-renn:</strong> Løpere med FIS-poeng i distanse (den offisielle FIS-lista) får dem regnet om til rennpoeng, som teller 70 % som ett av de 4 beste resultatene, men bare når det løfter snittet. Slik blir sterke løpere som mest går FIS-renn seedet riktigere, uten at noen får dårligere formpoeng. Omregningen er tilpasset løpere som har både FIS-poeng og minst tre langløp. Testet mot fasit fra 103 renn i 2025/26 ga det bedre treff: 68 % mot 66 % av topp 50, og i snitt 41 mot 44 plasser fra riktig plassering blant de 100 beste.</p>
+        <p>Påmeldte løpere sorteres etter formpoeng, som gir en forventet resultatliste. <strong>Nivået på feltet</strong> (0–100) er formpoengene til de ti beste påmeldte, i prosent av de ti beste i hele rankingen. 100 betyr at hele toppen stiller. Det vises når minst 10 påmeldte har formpoeng. (Ikke det samme som feltstyrken i rennvekten over, som måles etter rennet.)</p>
         <h3>Ranking mot resultat</h3>
         <p>Rankingen for hvert renn (de påmeldte sortert på formpoeng) lagres før start. Etter rennet sammenlignes den med resultatet, blant løperne som både var rangert og kom i mål:</p>
         <ul>
@@ -251,10 +251,10 @@
         </ul>
         <h3>Stor framgang</h3>
         <p>Forsiden viser løperne som har klatret mest i den løpende rankingen de siste <strong>30 dagene</strong>: plassen nå mot plassen regnet med bare resultatene fra før perioden. For å komme med må løperen være blant de 300 beste nå, ha gått minst ett renn i perioden og ha klatret minst 5 plasser. Er det ingen i løpet av 30 dager, ser vi på 60 eller 90 dager. Rekkefølgen er etter hvor mange ganger bedre plassen er (før ÷ nå), så 20. → 5. teller mer enn 480. → 250. Inntil 6 menn og 6 kvinner vises.</p>
-        <h3>Hvilke løp som er med</h3>
+        <h3>Hvilke renn som er med</h3>
         <ul>
-          <li><strong>Alle turrenn og langløp på minst 10 km.</strong> Kortere renn teller mindre (se distansevekten). Under 20 km tas bare turrenn med: navnet må si turrenn (trim, mosjon, maraton, loppet, rundt …), og minst 15 må komme i mål. Har arrangøren ikke oppgitt distansen, tas løpet med når vinneren brukte minst 25 minutter. Ordinære langrenn (krets-, sone- og landsrenn med intervallstart), karuseller, mesterskap, sprint, stafetter, ungdomsrenn og klasser uten tidtaking er holdt utenfor.</li>
-          <li><strong>EQ Timing</strong>: de fleste norske turrenn (Holmenkollmarsjen, Reistadløpet, Skarverennet, Trysil Skimaraton …) og mange svenske løp.</li>
+          <li><strong>Alle turrenn og langløp på minst 10 km.</strong> Kortere renn teller mindre (se distansevekten). Under 20 km tas bare turrenn med: navnet må si turrenn (trim, mosjon, maraton, loppet, rundt …), og minst 15 må komme i mål. Har arrangøren ikke oppgitt distansen, tas rennet med når vinneren brukte minst 25 minutter. Ordinære langrenn (krets-, sone- og landsrenn med intervallstart), karuseller, mesterskap, sprint, stafetter, ungdomsrenn og klasser uten tidtaking er holdt utenfor.</li>
+          <li><strong>EQ Timing</strong>: de fleste norske turrenn (Holmenkollmarsjen, Reistadløpet, Skarverennet, Trysil Skimaraton …) og mange svenske renn.</li>
           <li><strong>Birken</strong>: Birkebeinerrennet, SkøyteBirken og HalvBirken.</li>
           <li><strong>Vasaloppet</strong>: Vasaloppet, Vasaloppet 45 og 30, og Tjejvasan.</li>
           <li><strong>Madshus Skimaraton</strong>: hentet fra arrangørens PDF med resultater.</li>
@@ -262,11 +262,11 @@
         </ul>
         <p>Resultatene går tilbake til sesongen <strong>2024/25</strong>.</p>
         <p>Klasser i samme løype samme dag (for eksempel konkurranse og trim med tid) slås sammen til én resultatliste, så alle måles mot den raskeste.</p>
-        <p>Når samme løp finnes både hos tidtakeren og hos Ski Classics, brukes tidtakerens fullstendige liste, mens nivået og løpernes FIS-koder hentes fra Ski Classics.</p>
-        <h3>Samme løper i flere løp</h3>
+        <p>Når samme renn finnes både hos tidtakeren og hos Ski Classics, brukes tidtakerens fullstendige liste, mens nivået og løpernes FIS-koder hentes fra Ski Classics.</p>
+        <h3>Samme løper i flere renn</h3>
         <p>Løperne kobles med FIS-kode, NIF-ID og EQ Timings person-ID der det finnes. Ellers kobles de på navn, og fødselsår og klubb skiller personer med samme navn. Løpere som har byttet navn, eller som skrives forskjellig hos ulike arrangører, kan dukke opp to ganger.</p>
         <h3>Oppdatering</h3>
-        <p>Nye resultater hentes automatisk flere ganger i døgnet. Et løp hentes på nytt de første dagene etter løpsdagen, i tilfelle resultatlistene blir rettet.</p>
+        <p>Nye resultater hentes automatisk flere ganger i døgnet. Et renn hentes på nytt de første dagene etter renndagen, i tilfelle resultatlistene blir rettet.</p>
       </div>
     </section>
   </main>

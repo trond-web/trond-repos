@@ -370,7 +370,7 @@ tr:last-child td { border-bottom: 0; }
     <div><h2>Topp 10 kvinner</h2>${tabell(res.K)}</div>
   </div>
   ${s.M || s.K ? `<h2>🔮 Ranking mot resultat</h2><p class="hint">Rankingen før start (påmeldte sortert på formpoeng) mot hvordan det gikk, blant de rangerte som fullførte.</p><div class="kolonner">${prognoseBoks(s.M, "M")}${prognoseBoks(s.K, "K")}</div>` : ""}
-  <a class="knapp-stor" href="${esc(appUrl)}">Se hele resultatlisten, løpsutvikling og poeng ›</a>
+  <a class="knapp-stor" href="${esc(appUrl)}">Se hele resultatlisten, rennutvikling og poeng ›</a>
   <p class="hint">Snøvill-ranking rangerer turrenn- og langløpere i Norge og Norden etter resultatene. Tidene er fra arrangørens tidtaking.</p>
 </div>
 <script>
