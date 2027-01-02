@@ -142,6 +142,16 @@ await test("finn løper på startnummer, navn og klubb", () => {
   const f = (q) => M.finnLoper(r, q).map((l) => l.nr);
   assert.deepEqual([f("2"), f("ada"), f("bjerke"), f("bjerke cato"), f("  "), f("xyz")], [[2], [12, 2], [3, 12], [3], [], []]);
 });
+await test("rennet er åpent hele renndagen, også når EQ har satt start til 00:00", async () => {
+  const { rennStatus } = await import("../lib/eq.mjs");
+  const d = (s) => Date.parse(s + "Z");
+  const r = (start, sluttdato = "2027-01-02") => ({ dato: "2027-01-02", sluttdato, start: d(start), slutt: d("2027-01-02T23:59:59") });
+  const midnatt = r("2027-01-02T00:00:00"), ti = r("2027-01-02T10:00:00");
+  for (const kl of ["00:01", "08:01", "15:00", "23:59"]) assert.equal(rennStatus(midnatt, d(`2027-01-02T${kl}:00`)), "pagar", kl);
+  assert.deepEqual(["08:30", "09:30", "19:00", "23:59"].map((kl) => rennStatus(ti, d(`2027-01-02T${kl}:00`))), ["kommende", "pagar", "pagar", "pagar"]);
+  assert.deepEqual([rennStatus(midnatt, d("2027-01-01T23:59:00")), rennStatus(midnatt, d("2027-01-03T00:01:00"))], ["kommende", "ferdig"]);
+  assert.equal(rennStatus(r("2027-01-02T10:00:00", "2027-01-03"), d("2027-01-03T12:00:00")), "pagar");
+});
 await test("versjonsnummeret på sidene følger package.json", async () => {
   const les = (f) => readFile(new URL(`../${f}`, import.meta.url), "utf8");
   const { version } = JSON.parse(await les("package.json"));
@@ -158,7 +168,7 @@ await test("skivedata fra EQ", () => {
 await test("status: pågår, kommende og ferdig", () => {
   const kl = (t) => Date.parse(`2026-12-20T${t}:00Z`);
   const r = { dato: "2026-12-20", sluttdato: "2026-12-20", start: kl("10:00"), slutt: kl("23:59") };
-  assert.deepEqual(["08:00", "09:30", "12:00", "20:00"].map((t) => rennStatus(r, kl(t))), ["kommende", "pagar", "pagar", "ferdig"]);
+  assert.deepEqual(["08:00", "09:30", "12:00", "20:00"].map((t) => rennStatus(r, kl(t))), ["kommende", "pagar", "pagar", "pagar"]);
   assert.equal(naaLokal("Europe/Oslo", new Date("2026-07-01T10:00:00Z")), Date.parse("2026-07-01T12:00:00Z"));
 });
 await test("push-klienten: håndtrykk, abonnement og pakkede data", async () => {
