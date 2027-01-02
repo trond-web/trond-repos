@@ -9,6 +9,7 @@
 // Feltstyrke for et kommende renn (per kjønn) = formpoengene til de 10 beste påmeldte,
 //             i prosent av formpoengene til de 10 beste i hele rankingen (100 = hele toppen stiller).
 import { kobleLopere, slaSammenKlasser, sammeNavn, pentLopsnavn, REGLER, aldersvekt } from "./poeng.mjs";
+import { rennNokkel } from "./statistikk.mjs";
 import { foldTekst } from "./felles.mjs";
 import { lagRennfakta } from "./rennfakta.mjs";
 import { navnenokkel } from "./kilder/fis.mjs";
@@ -46,9 +47,11 @@ function nivaFraTidligere(lop, rankinger) {
 // Rader som i påmeldingslistene: [navn, klubb, nasjon, 0, født, eq, fis, nif]
 export function forrigeUtgave(rankinger, navn, dato) {
   let beste = null;
+  // Samme renn: samme navn uten årstall og klasse («Vasaloppet China» er ikke «Vasaloppet»)
+  const nokkel = rennNokkel(navn);
   for (const r of rankinger) {
     r.lop.forEach((l, i) => {
-      if (!sammeNavn(l.navn, navn) || Date.parse(dato) - Date.parse(l.dato) < 200 * 86_400_000) return;
+      if (rennNokkel(l.navn) !== nokkel || Date.parse(dato) - Date.parse(l.dato) < 200 * 86_400_000) return;
       if (!beste || l.dato > beste.l.dato) beste = { r, l, i };
     });
   }

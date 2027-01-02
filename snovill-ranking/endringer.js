@@ -3,6 +3,15 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.25.1",
+    dato: "2027-01-02",
+    tittel: "Rettet Vasaloppet China og løypekart på kommende renn",
+    endringer: [
+      "Vasaloppet China brukte Vasaloppets 8 222 menn som antatt startliste. Nå brukes de som fullførte Vasaloppet China i fjor (144 menn og 54 kvinner)",
+      "Rennsiden for kommende renn med løypekart (7 renn) åpnet seg ikke. Det er rettet",
+    ],
+  },
+  {
     versjon: "3.25.0",
     dato: "2027-01-02",
     tittel: "Vasaloppet China under Kommende",
