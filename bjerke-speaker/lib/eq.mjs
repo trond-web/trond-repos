@@ -28,10 +28,11 @@ export function rennStatus(r, naa) {
   const idag = new Date(naa).toISOString().slice(0, 10);
   if (r.sluttdato < idag) return "ferdig";
   if (r.dato > idag) return "kommende";
-  if (r.start && naa < r.start - TIME) return "kommende";
-  // De fleste arrangementer står til 23:59. Et renn regnes som pågående i høyst åtte timer etter første start.
-  const slutt = Math.min(r.slutt ?? Infinity, (r.start ?? naa) + 8 * TIME);
-  return naa <= slutt || r.sluttdato > idag ? "pagar" : "ferdig";
+  // EQ setter ofte start til 00:00 når tidspunktet ikke er lagt inn, så det betyr ukjent og ikke midnatt.
+  const start = r.start && r.start % (24 * TIME) ? r.start : null;
+  if (start && naa < start - TIME) return "kommende";
+  // Regnes som pågående ut renndagen: arrangøren trenger data til kontroll, premier og etterarbeid
+  return "pagar";
 }
 
 export async function hentRennliste(naa = naaLokal()) {
