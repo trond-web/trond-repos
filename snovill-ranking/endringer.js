@@ -3,6 +3,16 @@
 // (store endringer: første tall, nye funksjoner: andre tall, rettelser: tredje tall).
 const ENDRINGSLOGG = [
   {
+    versjon: "3.25.0",
+    dato: "2027-01-02",
+    tittel: "Vasaloppet China under Kommende",
+    endringer: [
+      "Vasaloppet China (4. januar, 50 km klassisk i Changchun) vises nå under Kommende, med favoritter, nivå på feltet og vær",
+      "Det finnes ingen offentlig påmeldingsliste, så de som fullførte i fjor brukes som antatt startliste. Det står tydelig på rennet",
+      "Dato, distanse og starttid leses fra Ski Classics ved hver innsamling, så neste års utgave kommer med av seg selv. Flere slike renn kan legges inn i innsamling/ekstra-renn.json",
+    ],
+  },
+  {
     versjon: "3.24.1",
     dato: "2027-01-01",
     tittel: "Renn i stedet for løp",

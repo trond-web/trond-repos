@@ -40,7 +40,7 @@ const fold = (s) =>
 // kommende: utdata fra lagKommende (med et Ski Classics-renn med antatt startliste = alle Pro Team-løpere)
 // lag: [{ navn, url, kode }], fjor: offisiell sammenlagtstilling [{ plass, navn, kode, poeng }]
 export function lagLagRanking(kommende, { lag = [], fjor = [], vinterAr, oppdatert, fjorNavn }) {
-  const renn = kommende.lop.find((l) => l.antattListe);
+  const renn = kommende.lop.find((l) => l.antattListe && !l.antattFra);
   if (!renn) return null;
   const lagMap = new Map();
   const hentLag = (navn) => {

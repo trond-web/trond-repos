@@ -1701,10 +1701,10 @@ function visKommende() {
       <div class="info">
         <div class="tittel">${esc(l.navn)}</div>
         <div class="vinnere">${favoritter ? `Favoritter: ${favoritter}` : "Ingen påmeldte med resultater ennå"}</div>
-        ${l.antattListe ? `<div class="liten-tekst">Antatt startliste: registrerte Pro Team-løpere</div>` : ""}
+        ${l.antattListe ? `<div class="liten-tekst">Antatt startliste: ${l.antattFra ? "de som fullførte i fjor" : "registrerte Pro Team-løpere"}</div>` : ""}
         ${styrkeBar(l.styrke[kj], maks, l.rangerte?.[kj] ?? 0)}
       </div>
-      <div class="hoyre">${merke(l.niva)}${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).length ? `<span>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}</span>` : ""}<span>${heltall.format(l.antall[kj])} ${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</span></div>
+      <div class="hoyre">${merke(l.niva)}${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).length ? `<span>${[l.km ? `${l.km} km` : null, l.land].filter(Boolean).join(" · ")}</span>` : ""}<span>${heltall.format(l.antall[kj])} ${l.antattListe ? (l.antattFra ? "fullførte i fjor" : "Pro Team-løpere") : "påmeldt"}</span></div>
     </button>`);
   }
   $("#kommendeliste").innerHTML = html.join("");
@@ -2035,12 +2035,13 @@ function visKommendeDetalj(i, kj = kommende.kjonn, forhandsSok = "") {
     </div>
     <div class="nokkeltall">
       ${(l.rangerte?.[kj] ?? 0) >= NIVA_MIN_RANGERTE ? `<div><b>${tallFormat.format(l.styrke[kj] ?? 0)}</b><span>nivå på feltet (100 = hele toppen)</span></div>` : ""}
-      <div><b>${heltall.format(l.antall[kj] ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere" : "påmeldt"}</span></div>
+      <div><b>${heltall.format(l.antall[kj] ?? 0)}</b><span>${l.antattListe ? (l.antattFra ? "fullførte i fjor" : "Pro Team-løpere") : "påmeldt"}</span></div>
       <div><b>${heltall.format(l.rangerte[kj] ?? 0)}</b><span>med resultater</span></div>
     </div>
-    ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
-    <p class="hint">Påmeldte sortert etter formpoeng (snittet av de ${d.regler.beste} beste rennene ${d.regler.aldring ? "de siste tre årene, eldre enn 12 måneder teller mindre" : `i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %`}${d.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
-    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}${ekstern(l.url, "Deltakerliste hos arrangøren")}${ekstern(l.pamelding, "Påmelding")}${ekstern(l.nettside, l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</div>
+    ${l.antattListe && l.antattFra ? `<p class="hint"><b>Antatt startliste.</b> Det finnes ingen offentlig påmeldingsliste for dette rennet. Listen viser løperne som fullførte forrige utgave (${esc(dato(l.antattFra))}), og favorittene er de av dem som har best formpoeng nå.</p>` : ""}
+    ${l.antattListe && !l.antattFra ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser alle løpere registrert på et Pro Team denne sesongen, som normalt stiller i Pro Tour-rennene. Åpne klasser (amatører) er ikke med.</p>` : ""}
+    <p class="hint">${l.antattFra ? "Løperne" : "Påmeldte"} sortert etter formpoeng (snittet av de ${d.regler.beste} beste rennene ${d.regler.aldring ? "de siste tre årene, eldre enn 12 måneder teller mindre" : `i fjor og i år, fjorårets teller ${Math.round(d.regler.fjorVekt * 100)} %`}${d.regler.fisVekt ? ", og FIS-poeng i distanse teller med når de løfter snittet" : ""}). Det gir en forventet resultatliste. Trykk på en løper for grunnlaget.</p>
+    <div class="lenker">${l.side ? `<a href="renn/${encodeURIComponent(l.side)}/" target="_blank" rel="noopener"><b>Del rennet</b></a>` : ""}${l.antattFra ? "" : ekstern(l.url, "Deltakerliste hos arrangøren")}${ekstern(l.pamelding, "Påmelding")}${ekstern(l.nettside, l.arrangor ? `Nettside (${l.arrangor})` : "Arrangørens nettside")}</div>
     <details class="seeding" id="seeding" data-renn="${i}"${seedOppsett.apen ? " open" : ""}>
       <summary>Seed i puljer</summary>
       <div class="seed-skjema">

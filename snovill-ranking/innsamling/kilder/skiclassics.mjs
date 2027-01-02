@@ -106,6 +106,44 @@ function tekstAv(html) {
     .replace(/(\s*\|\s*)+/g, " | ");
 }
 
+const LAND = { china: "CHN", sweden: "SWE", norway: "NOR", finland: "FIN", italy: "ITA", austria: "AUT", switzerland: "SUI", germany: "GER", france: "FRA", "czech republic": "CZE", czechia: "CZE", usa: "USA", canada: "CAN", australia: "AUS", japan: "JPN", estonia: "EST", poland: "POL" };
+
+// Én rennside hos Ski Classics (/events/<serie>/<renn>/): navn, dato, distanse, stil, sted og starttid (CET)
+export async function lesRennside(url, serie = "challengers") {
+  const html = await sideRolig(url);
+  if (!html) return null;
+  const t = tekstAv(html);
+  const m = t.match(/BACK TO EVENTS \| ([^|]+) \| [A-Z]+, ([A-Z]+) (\d{1,2}) (\d{4})/);
+  if (!m) return null;
+  const dato = `${m[4]}-${String(MANEDER[m[2]]).padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  const km = Number(t.match(/DISTANCE \| (\d+(?:[.,]\d+)?)\s*KM/i)?.[1]?.replace(",", ".")) || null;
+  const stil = t.match(/DISTANCE \| [^|]+\| (classic|skate|free)/i)?.[1]?.toLowerCase() ?? null;
+  const sted = t.match(/PLACE \| ([^|]+) \| ([^|]+) \|/);
+  // Starttid oppgis i CET (norsk tid om vinteren)
+  const start = t.match(/START TIMES \| MEN: (\d{1,2}):(\d{2}) CET/i);
+  const navn = avkodHtml(m[1])
+    .split(" ")
+    .map((o) => (/^(ITT|SC|XC|TT)$/.test(o) ? o : o.charAt(0) + o.slice(1).toLowerCase()))
+    .join(" ");
+  return {
+    id: `sc-kommende-${url.split("/").at(-2)}`,
+    kilde: "skiclassics",
+    serie: serie === "world-championship" || serie === "pro-tour" ? "pro" : serie,
+    navn,
+    arrangement: navn,
+    dato,
+    km,
+    stil,
+    land: sted ? (LAND[sted[2].trim().toLowerCase()] ?? null) : null,
+    sted: sted ? `${sted[1].trim()}, ${sted[2].trim()}` : null,
+    start: start ? `${dato}T${start[1].padStart(2, "0")}:${start[2]}` : null,
+    tidssone: start ? "Europe/Oslo" : null,
+    url,
+    nettside: url,
+    arrangor: "Ski Classics",
+  };
+}
+
 export async function finnKommende({ fra, til }) {
   const lenker = new Set();
   for (const side of [`${ROT}/events/?world-championship`, `${ROT}/live-center/`, `${ROT}/`]) {

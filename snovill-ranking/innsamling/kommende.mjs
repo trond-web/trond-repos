@@ -41,6 +41,29 @@ function nivaFraTidligere(lop, rankinger) {
   return lop.fis ? "fis" : "turrenn";
 }
 
+// rankinger: rankingdata (lagRanking) for sesongene som kan ha forrige utgave.
+// Løperne som fullførte siste utgave av et renn (samme navn, minst 200 dager før), som antatt startliste.
+// Rader som i påmeldingslistene: [navn, klubb, nasjon, 0, født, eq, fis, nif]
+export function forrigeUtgave(rankinger, navn, dato) {
+  let beste = null;
+  for (const r of rankinger) {
+    r.lop.forEach((l, i) => {
+      if (!sammeNavn(l.navn, navn) || Date.parse(dato) - Date.parse(l.dato) < 200 * 86_400_000) return;
+      if (!beste || l.dato > beste.l.dato) beste = { r, l, i };
+    });
+  }
+  const ut = { M: [], K: [], fra: beste?.l.dato ?? null };
+  if (!beste) return ut;
+  for (const kj of ["M", "K"]) {
+    for (const p of beste.r[kj]) {
+      if (!(p[7] ?? []).some((x) => x[0] === beste.i)) continue;
+      const intern = p.intern ?? {};
+      ut[kj].push([p[0], p[1], p[2], 0, p[3] ?? null, intern.eq?.[0] ?? null, intern.fis?.[0] ?? null, intern.nif?.[0] ?? null]);
+    }
+  }
+  return ut;
+}
+
 // rankinger: [{ sesong, data }] (sesongene fra de siste tre årene, eldst først). data = lagRanking(...)
 // kommendeLop: [{ id, kilde: "eq", navn, arrangement, dato, km, ..., res: { M: [rad...], K: [rad...] } }]
 // lopende (valgfri): den løpende rankingen, for plassen hver løper har i den (ut.plass[kj][indeks])
@@ -64,6 +87,7 @@ export function lagKommende(rankinger, kommendeLop, { oppdatert, iDag, fisTilLag
     arrangor: l.arrangor ?? null,
     niva: l.serie ?? nivaFraTidligere(l, [...rankinger].reverse()),
     antattListe: !!l.antattListe,
+    antattFra: l.antattFra ?? null, // antatt startliste fra forrige utgave (dato), ellers Pro Team-løpere
     url: l.url,
     pamelding: l.pamelding ?? null,
     antall: {},

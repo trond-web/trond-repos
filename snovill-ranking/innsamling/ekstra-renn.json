@@ -1,0 +1,11 @@
+{
+  "_forklaring": "Kommende renn som ikke har påmeldingsliste hos EQ Timing eller Birken, men en rennside hos Ski Classics. Dato, distanse, sted og starttid leses fra siden ved hver innsamling, så neste års utgave kommer med av seg selv. Siden det ikke finnes noen startliste, brukes løperne som fullførte forrige utgave som antatt startliste (merket i appen).",
+  "renn": [
+    {
+      "url": "https://skiclassics.com/events/challengers/vasaloppet-china/",
+      "serie": "challengers",
+      "nettside": "https://www.vasaloppetchina.com/",
+      "arrangor": "Vasaloppet China"
+    }
+  ]
+}
