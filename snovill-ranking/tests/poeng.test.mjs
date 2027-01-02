@@ -896,6 +896,7 @@ test("ekstra renn: de som fullførte forrige utgave blir antatt startliste, og l
   const fjor = lagRanking(
     [
       lop("a", "Kinarennet", "2026-01-04", [rad("Li Vinner", 100000, { fis: 11 }), rad("Ola Nummer To", 101000, { fis: 12 }), rad("Kari Tredje", 102000)]),
+      lop("c", "Kinarennet Mini", "2026-03-01", [rad("Stor Mengde", 100000), rad("Enda En", 101000), rad("Og En Til", 102000)]),
       lop("b", "Annet Renn", "2026-02-01", [rad("Ola Nummer To", 100000, { fis: 12 }), rad("Ikke Med", 101000), rad("Heller Ikke", 102000)]),
     ],
     { sesong: "2025-26", sesongNavn: "2025/26", oppdatert: "x" },
@@ -904,6 +905,9 @@ test("ekstra renn: de som fullførte forrige utgave blir antatt startliste, og l
   assert.equal(res.fra, "2026-01-04");
   assert.deepEqual(res.M.map((r) => r[0]).sort(), ["Kari Tredje", "Li Vinner", "Ola Nummer To"]);
   assert.equal(forrigeUtgave([fjor], "Kinarennet", "2026-01-05").fra, null); // samme utgave teller ikke
+  // Et annet renn med et felles ord i navnet (som Vasaloppet og Vasaloppet China) er ikke forrige utgave
+  assert.equal(forrigeUtgave([fjor], "Kinarennet", "2027-01-04").fra, "2026-01-04");
+  assert.equal(forrigeUtgave([fjor], "Kinarennet Mini", "2027-03-01").M.length, 3);
   const k = lagKommende([{ sesong: "2025-26", data: fjor }], [{ id: "sc-kommende-kinarennet", kilde: "skiclassics", serie: "challengers", navn: "Kinarennet", dato: "2027-01-04", km: 50, antattListe: true, antattFra: res.fra, res: { M: res.M, K: [] } }], { oppdatert: "x", iDag: "2027-01-02" });
   const l = k.lop[0];
   assert.equal(l.antattFra, "2026-01-04");

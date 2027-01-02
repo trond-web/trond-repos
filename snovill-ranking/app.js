@@ -1284,7 +1284,7 @@ async function visLopDetalj(i, kjonn = tilstand.kjonn) {
     const boks = $("#loype-boks");
     if (!spor || !boks || boks.dataset.lop !== l.id) return;
     const avspilling = (utvikling?.[kjonn]?.rader ?? []).some((r) => r[7] && r[9]?.length);
-    boks.innerHTML = `<summary><span class="mer-ikon" aria-hidden="true">🗺️</span><span class="mer-tekst"><b>Løypa</b><span>${esc(`${km1(spor.km)} km · +${spor.stigning} høydemeter${avspilling ? " · spill av rennet" : ""}`)}</span></span></summary><div class="mer-innhold">${loypeHtml(spor, utvikling, kjonn).replace(/<h3>.*?<\/h3>/, "")}</div>`;
+    boks.innerHTML = `<summary><span class="mer-ikon" aria-hidden="true">🗺️</span><span class="mer-tekst"><b>Løypa</b><span>${esc(`${km1(spor.km)} km · +${spor.stigning} høydemeter${avspilling ? " · spill av rennet" : ""}`)}</span></span></summary><div class="mer-innhold">${sporHtml(spor, utvikling, kjonn).replace(/<h3>.*?<\/h3>/, "")}</div>`;
     boks.hidden = false;
     startLoype(boks, spor, utvikling, kjonn);
   });
@@ -1361,7 +1361,7 @@ function stigningMellom(spor, fra, til) {
   return { opp: Math.round(opp), ned: Math.round(ned) };
 }
 
-function loypeHtml(spor, live, kjonn) {
+function sporHtml(spor, live, kjonn) {
   const p = spor.punkter;
   // Kartet: enkel projeksjon (lengdegrad skalert med cos(breddegrad)), nord opp
   const lat0 = ((Math.min(...p.map((x) => x[0])) + Math.max(...p.map((x) => x[0]))) / 2) * (Math.PI / 180);
@@ -1478,7 +1478,7 @@ function startLoype(boks, spor, live, kjonn) {
   const p = spor.punkter;
   const kart = boks.querySelector(".loype-kart"), profil = boks.querySelector(".loype-profil");
   if (!kart || !profil) return;
-  // Samme projeksjon som i loypeHtml
+  // Samme projeksjon som i sporHtml
   const lat0 = ((Math.min(...p.map((x) => x[0])) + Math.max(...p.map((x) => x[0]))) / 2) * (Math.PI / 180);
   const xs = p.map((x) => x[1] * Math.cos(lat0)), ys = p.map((x) => -x[0]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
