@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sesongFor, sesongPeriode, sesongNavn, iParallell, logg } from "./felles.mjs";
 import { lagRanking, sammeNavn } from "./poeng.mjs";
-import { lagKommende } from "./kommende.mjs";
+import { lagKommende, forrigeUtgave } from "./kommende.mjs";
 import { lagLagRanking } from "./lagranking.mjs";
 import { lagFunFacts } from "./funfacts.mjs";
 import { lagDelesider, STANDARD_URL } from "./delesider.mjs";
@@ -366,6 +366,28 @@ async function lagKommendeRenn() {
         }
       } catch (feil) {
         logg(`  feil: Ski Classics Pro Teams: ${feil.message}`);
+      }
+      // Ekstra renn uten påmeldingsliste (innsamling/ekstra-renn.json), f.eks. Vasaloppet China: rennsiden hos
+      // Ski Classics gir dato og distanse, og de som fullførte forrige utgave er antatt startliste
+      try {
+        const ekstra = (await lesJson(path.join(HER, "ekstra-renn.json"), { renn: [] })).renn ?? [];
+        const ekstraFil = path.join(DATA, "kommende", "ekstra-renn.json");
+        const lagretEkstra = await lesJson(ekstraFil, {});
+        for (const e of ekstra) {
+          let r = await skiclassics.lesRennside(e.url, e.serie).catch(() => null);
+          if (r) lagretEkstra[e.url] = r;
+          else r = lagretEkstra[e.url] ?? null; // Ski Classics svarte ikke: bruk forrige
+          if (!r || r.dato < I_DAG || r.dato > til) continue;
+          if (nye.some((n) => sammeNavn(n.navn, r.navn) && Math.abs(Date.parse(n.dato) - Date.parse(r.dato)) <= 86_400_000)) continue;
+          const res = forrigeUtgave(rankinger.values(), r.navn, r.dato);
+          if (res.M.length + res.K.length === 0) continue;
+          // Arrangørens egen nettside kan settes i ekstra-renn.json (ellers Ski Classics-siden)
+          nye.push({ ...r, ...(e.nettside ? { nettside: e.nettside, arrangor: e.arrangor ?? null } : {}), antattListe: true, antattFra: res.fra, res: { M: res.M, K: res.K } });
+          logg(`Ekstra renn: ${r.navn} ${r.dato}, antatt startliste fra ${res.fra}: ${res.M.length} menn og ${res.K.length} kvinner`);
+        }
+        await skrivJson(ekstraFil, lagretEkstra);
+      } catch (feil) {
+        logg(`  feil: ekstra renn: ${feil.message}`);
       }
       kommende = nye;
       await skrivJson(lager, kommende);

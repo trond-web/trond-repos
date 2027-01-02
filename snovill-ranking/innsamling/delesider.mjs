@@ -89,7 +89,7 @@ function beskrivelse(kommende, l) {
   const antall = (l.antall.M ?? 0) + (l.antall.K ?? 0);
   return [
     `${datoTekst(l.dato)}${l.km ? ` · ${l.km} km` : ""}${l.sted ? ` · ${l.sted}` : ""}.`,
-    `${heltall(antall)} ${l.antattListe ? "Pro Team-løpere" : "påmeldte"}.`,
+    `${heltall(antall)} ${l.antattListe ? (l.antattFra ? "fullførte i fjor (antatt startliste)" : "Pro Team-løpere") : "påmeldte"}.`,
     fav.length ? `Favoritter: ${fav.join(", ")}.` : "",
     "Rangert etter formpoeng i Snøvill-ranking.",
   ]
@@ -119,7 +119,7 @@ function bildeSvg(kommende, l, logo) {
   };
   const antall = (l.antall.M ?? 0) + (l.antall.K ?? 0);
   const styrke = Math.max(l.styrke?.M ?? 0, l.styrke?.K ?? 0);
-  const bunn = `${heltall(antall)} ${l.antattListe ? "Pro Team-løpere (antatt startliste)" : "påmeldte"}  ·  nivå ${tall(styrke)}`;
+  const bunn = `${heltall(antall)} ${l.antattListe ? `${l.antattFra ? "fullførte i fjor" : "Pro Team-løpere"} (antatt startliste)` : "påmeldte"}  ·  nivå ${tall(styrke)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1546a6"/><stop offset="1" stop-color="#2f7ad8"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#g)"/>
@@ -401,8 +401,8 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
   </section>
 
   <div class="tall-rad">
-    <div><b>${heltall(l.antall.M ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere, menn" : "påmeldte menn"}</span></div>
-    <div><b>${heltall(l.antall.K ?? 0)}</b><span>${l.antattListe ? "Pro Team-løpere, kvinner" : "påmeldte kvinner"}</span></div>
+    <div><b>${heltall(l.antall.M ?? 0)}</b><span>${l.antattListe ? (l.antattFra ? "fullførte i fjor, menn" : "Pro Team-løpere, menn") : "påmeldte menn"}</span></div>
+    <div><b>${heltall(l.antall.K ?? 0)}</b><span>${l.antattListe ? (l.antattFra ? "fullførte i fjor, kvinner" : "Pro Team-løpere, kvinner") : "påmeldte kvinner"}</span></div>
     <div><b>${tall(l.styrke?.M ?? 0)}</b><span>nivå på feltet, menn</span></div>
     <div><b>${tall(l.styrke?.K ?? 0)}</b><span>nivå på feltet, kvinner</span></div>
   </div>
@@ -441,7 +441,7 @@ footer { margin-top: 28px; color: var(--dempet); font-size: 13px; }
     <button type="button" id="kopier">Kopier lenke</button>
   </div>
 
-  ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen.</p>` : ""}
+  ${l.antattListe ? `<p class="hint"><b>Antatt startliste.</b> ${l.antattFra ? "Det finnes ingen offentlig påmeldingsliste for dette rennet. Listen viser løperne som fullførte forrige utgave." : "Ski Classics publiserer ikke startlister før rennet. Listen viser løperne som er registrert på et Pro Team denne sesongen."}</p>` : ""}
 
   <script type="application/json" id="data">${JSON.stringify(sidedata(kommende, l)).replace(/</g, "\\u003c")}</script>
   <script type="application/json" id="grunnlagdata">${JSON.stringify({ sesonger: (kommende.sesonger ?? []).map((s) => ({ sesong: s.sesong, navn: s.navn })), regler: { aldring: !!kommende.regler?.aldring, ref: kommende.regler?.ref ?? null, fjorVekt: kommende.regler?.fjorVekt ?? 0.75, beste: kommende.regler?.beste ?? 8, fisVekt: kommende.regler?.fisVekt ?? 0.7, fisListe: kommende.fisListe?.navn ?? null } }).replace(/</g, "\\u003c")}</script>

@@ -889,3 +889,27 @@ test("statistikk: distanser slås sammen, renn kobles mellom år, påmeldte mot 
   assert.deepEqual(st.totaler.map((t) => [t.sesong, t.renn, t.M, t.K]), [["2024-25", 1, 220, 50], ["2025-26", 1, 252, 41]]);
   assert.equal(st.saaLangt.fjor.sesong, "2024-25");
 });
+
+test("ekstra renn: de som fullførte forrige utgave blir antatt startliste, og lagrankingen bruker den ikke", async () => {
+  const { lagKommende, forrigeUtgave } = await import("../innsamling/kommende.mjs");
+  const lop = (id, navn, dato, rader) => ({ id, kilde: "eq", navn, dato, km: 50, res: { M: rader, K: [] } });
+  const fjor = lagRanking(
+    [
+      lop("a", "Kinarennet", "2026-01-04", [rad("Li Vinner", 100000, { fis: 11 }), rad("Ola Nummer To", 101000, { fis: 12 }), rad("Kari Tredje", 102000)]),
+      lop("b", "Annet Renn", "2026-02-01", [rad("Ola Nummer To", 100000, { fis: 12 }), rad("Ikke Med", 101000), rad("Heller Ikke", 102000)]),
+    ],
+    { sesong: "2025-26", sesongNavn: "2025/26", oppdatert: "x" },
+  );
+  const res = forrigeUtgave([fjor], "Kinarennet", "2027-01-04");
+  assert.equal(res.fra, "2026-01-04");
+  assert.deepEqual(res.M.map((r) => r[0]).sort(), ["Kari Tredje", "Li Vinner", "Ola Nummer To"]);
+  assert.equal(forrigeUtgave([fjor], "Kinarennet", "2026-01-05").fra, null); // samme utgave teller ikke
+  const k = lagKommende([{ sesong: "2025-26", data: fjor }], [{ id: "sc-kommende-kinarennet", kilde: "skiclassics", serie: "challengers", navn: "Kinarennet", dato: "2027-01-04", km: 50, antattListe: true, antattFra: res.fra, res: { M: res.M, K: [] } }], { oppdatert: "x", iDag: "2027-01-02" });
+  const l = k.lop[0];
+  assert.equal(l.antattFra, "2026-01-04");
+  assert.equal(l.antall.M, 3);
+  assert.equal(l.rangerte.M, 3);
+  const { lagLagRanking } = await import("../innsamling/lagranking.mjs");
+  const lag = lagLagRanking(k, { lag: [], fjor: [], vinterAr: 2027, oppdatert: "x", fjorNavn: "2025/26" });
+  assert.ok(!lag || !(lag.renn?.id === l.id), "lagrankingen skal bare bruke Pro Team-listen");
+});
