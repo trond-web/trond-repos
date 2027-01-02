@@ -8,7 +8,7 @@ Adresse: `https://bjerke-speaker-production.up.railway.app`
 | --- | --- |
 | `GET /api/v1/renn` | Alle skiskytterrenn med `id` og `status` (`pagar`, `kommende`, `ferdig`) |
 | `GET /api/v1/renn/{id}` | Alt om ett renn nå: klasser, stasjoner, løpere, passeringer og skiver |
-| `GET /api/v1/renn/{id}/strom` | Direktestrøm (Server-Sent Events). Åpen hele renndagen |
+| `GET /api/v1/renn/{id}/strom` | Direktestrøm (Server-Sent Events). Åpen hele renndagen, fra midnatt til midnatt, uansett hvilken starttid som står i EQ |
 | `GET /api/v1/renn/{id}/strom?reprise=1&fra=09:45&fart=5` | Et ferdig renn sendt på nytt i samme format. `fart` er 1–60, `fra` er klokkeslett. Begge kan utelates |
 | `GET /api/v1/renn/{id}/maling` | Målt forsinkelse, mens noen ser på rennet direkte |
 | `GET /api/v1/tid` | Serverens klokke, til å stille egen klokke etter |

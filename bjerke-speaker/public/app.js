@@ -71,7 +71,7 @@ async function visVelger() {
   S.fane ??= DEMO ? "ferdig" : S.liste.some((r) => r.status === "pagar") ? "pagar" : "kommende";
   app.innerHTML = `<div class="velger"><h1>Velg renn</h1>${DEMO ? '<p class="kildenote">Demo med tre ferdige renn. Pågående og kommende renn, løperhistorikk og direkte skiver krever serveren.</p>' : ""}<nav class="faner" id="v-faner" aria-label="Type renn"></nav>
     <div class="filter"><input type="search" id="sok" placeholder="Søk etter renn, sted eller arrangør" aria-label="Søk etter renn" value="${esc(S.sok)}">
-    <select id="aar" aria-label="År"><option value="">2025 og 2026</option><option>2026</option><option>2025</option></select>
+    <select id="aar" aria-label="År"><option value="">Alle år</option><option>2027</option><option>2026</option><option>2025</option></select>
     <label><input type="checkbox" id="bare" ${S.bareBjerke ? "checked" : ""}> Bare Bjerkes egne renn</label></div><div id="v-liste"></div></div>`;
   app.querySelector("#aar").value = S.aar;
   app.querySelector("#sok").oninput = (e) => { S.sok = e.target.value; tegnListe(); };
@@ -82,7 +82,7 @@ async function visVelger() {
 function tegnListe() {
   const ord = S.sok.toLowerCase().split(/\s+/).filter(Boolean);
   const treff = S.liste.filter((r) => ord.every((o) => `${r.navn} ${r.sted} ${r.arrangor}`.toLowerCase().includes(o)) && (!S.bareBjerke || erBjerke(r)));
-  const i = (f) => treff.filter((r) => r.status === f && (f !== "ferdig" || (r.resultat && r.dato < "2027" && (!S.aar || r.dato.startsWith(S.aar)))));
+  const i = (f) => treff.filter((r) => r.status === f && (f !== "ferdig" || (r.resultat && (!S.aar || r.dato.startsWith(S.aar)))));
   app.querySelector("#v-faner").innerHTML = FANER.map(([f, n]) => `<button data-gjor="fane" data-v="${f}" aria-current="${f === S.fane}">${n} (${i(f).length})</button>`).join("");
   app.querySelector("#aar").hidden = S.fane !== "ferdig";
   const rader = i(S.fane);
