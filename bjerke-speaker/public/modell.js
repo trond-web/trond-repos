@@ -436,7 +436,9 @@ export function utsagn(r, p, { klubb = "" } = {}) {
     const bom = skudd[nr].bom;
     if (bom === null) return null;
     merke = `Skyting ${nr + 1}`;
-    if (e.stafett) tekst = `er ferdig på ${ordinal(nr + 1)} skyting${bom ? `, EQ viser ${bom}` : " uten bom"}`;
+    // Bom nevnes ikke for de yngste, som ikke rangeres
+    if (!k.rangert && bom > 0) tekst = `er ferdig på ${ordinal(nr + 1)} skyting`;
+    else if (e.stafett) tekst = `er ferdig på ${ordinal(nr + 1)} skyting${bom ? `, EQ viser ${bom}` : " uten bom"}`;
     else {
       tekst = bom === 0 ? `skyter fullt hus på ${ordinal(nr + 1)} skyting` : `får ${bomTekst(bom)} på ${ordinal(nr + 1)} skyting`;
       if (bom === 0) vekt += 1;

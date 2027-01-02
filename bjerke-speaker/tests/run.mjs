@@ -152,6 +152,12 @@ await test("rennet er åpent hele renndagen, også når EQ har satt start til 00
   assert.deepEqual([rennStatus(midnatt, d("2027-01-01T23:59:00")), rennStatus(midnatt, d("2027-01-03T00:01:00"))], ["kommende", "ferdig"]);
   assert.equal(rennStatus(r("2027-01-02T10:00:00", "2027-01-03"), d("2027-01-03T12:00:00")), "pagar");
 });
+await test("bom nevnes ikke i setninger om klasser uten rangering", () => {
+  const pass = [[1, 1, 1000, 1000, 0, ""], [1, 2, 2000, 2000, 0, "4"], [1, 3, 3000, 3000, 0, "4"]];
+  const tekst = (rangert) => M.utsagn(renn(SPRINT, [{}], pass, { rangert }), pass[2]).tekst;
+  assert.equal(tekst(false), "er ferdig på første skyting");
+  assert.match(tekst(true), /^får fire bom/);
+});
 await test("versjonsnummeret på sidene følger package.json", async () => {
   const les = (f) => readFile(new URL(`../${f}`, import.meta.url), "utf8");
   const { version } = JSON.parse(await les("package.json"));

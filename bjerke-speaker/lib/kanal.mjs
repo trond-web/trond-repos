@@ -33,6 +33,8 @@ export class Kanal {
       const p = passering(t);
       if (p) {
         const f = this.#sett.get(nokkel(p));
+        // Ukjent stasjon eller løper i direktedata: oppsettet er endret siden vi hentet det
+        if (kilde === "push" && (!this.r.L.has(p[0]) || !this.r.S.has(p[1]))) this.snartKontroll();
         if (f?.verdi === likt(p) || !this.r.L.has(p[0]) || !this.r.S.has(p[1])) continue;
         this.#sett.set(nokkel(p), { verdi: likt(p), tid: mottatt });
         nye.push(p);
@@ -84,6 +86,17 @@ export class Kanal {
     this.send("skive", { mottatt: Date.now(), ...s });
   }
 
+  // Arrangøren kan endre oppsettet midt i rennet. Da må vi hente det på nytt med en gang, men aldri oftere enn hvert femte sekund.
+  #snart = null; #sistSnart = 0;
+  snartKontroll() {
+    if (this.#snart || this.#stoppet) return;
+    this.#snart = setTimeout(() => {
+      this.#snart = null;
+      this.#sistSnart = Date.now();
+      this.kontroll().catch((feil) => console.warn(`Renn ${this.id}:`, feil.message));
+    }, Math.max(500, this.#sistSnart + 5000 - Date.now()));
+  }
+
   // Full kontroll mot EQ: fanger rettelser, slettede passeringer og nye løpere
   async kontroll() {
     const startet = Date.now();
@@ -128,7 +141,8 @@ export class Kanal {
     this.#avslutt.push(
       this.hub.abonner("EQLive", id, "JTDRankedRecentTimes", (d) => this.nyeTider(liste(d), "push")),
       this.hub.abonner("EQLive", id, "ContestantsChanged", (d) => this.nyeLopere(byggLopere(liste(d).filter((x) => x?.EtappeDeltaker)), "push")),
-      this.hub.abonner("EQLive", id, "ContestantsDeleted", () => this.kontroll().catch(() => {})),
+      this.hub.abonner("EQLive", id, "ContestantsDeleted", () => this.snartKontroll()),
+      this.hub.abonner("EQLive", id, "EventChanged", () => this.snartKontroll()),
       ...skivestasjoner.map((s) => this.hub.abonner("EQLiveLiveShooting", String(s), "", (d) => [d].flat().forEach((x) => this.nySkive(skive(x))))),
     );
     // Reserve. Går tett når push er nede, og rolig som kontroll når den virker
@@ -148,5 +162,5 @@ export class Kanal {
     return this;
   }
   #logg() { if (this.#maling.push + this.#maling.reserve) console.log(`Renn ${this.id} måling:`, JSON.stringify(this.maling())); }
-  stopp() { this.#stoppet = true; this.#logg(); this.#avslutt.forEach((f) => f()); }
+  stopp() { this.#stoppet = true; clearTimeout(this.#snart); this.#logg(); this.#avslutt.forEach((f) => f()); }
 }

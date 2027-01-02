@@ -139,7 +139,7 @@ dialog::backdrop { background: rgb(10 25 32 / .6); }
 .nokkeltall { display: flex; flex-wrap: wrap; gap: 8px 36px; margin-bottom: 16px; }
 .nokkeltall b { display: block; font-size: 2rem; line-height: 1.1; }
 .nokkeltall .obs { color: var(--rod); }
-#s-neste .linje, #s-dns .linje, #s-mangler .linje, #s-sist .linje, #l-siste .linje { grid-template-columns: 76px 1fr auto; }
+#neste .linje, #s-neste .linje, #s-dns .linje, #s-mangler .linje, #s-sist .linje, #l-siste .linje { grid-template-columns: 76px 1fr auto; }
 .linje.to { grid-template-columns: 1fr auto; }
 .linje.strok b { text-decoration: line-through; font-weight: 400; }
 .skyter.obs { background: #fbe6e4; }

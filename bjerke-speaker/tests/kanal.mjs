@@ -77,6 +77,14 @@ const o = await vent("ny oversikt", (x) => x.hendelse === "oversikt");
 const ider = o.passeringer.map((x) => x.id);
 assert.ok(!ider.includes("501-101") && ider.includes("500-101") && ider.includes("503-103"), ider.join());
 
+// Ny stasjon lagt til midt i rennet: fanges opp med en gang, sammen med passeringen som avslørte den
+fikk.length = 0;
+eq.Event.StasjonsOppsett[105] = { ...eq.Event.StasjonsOppsett[101], UID: 105, Navn: "MT1", Sortering: 3.5, Stasjon: { UID: 205, ErSkyting: false, Navn: "MT" } };
+eq.pass(0, 5, naaLokal());
+push("EQLive|1|JTDRankedRecentTimes", [eq.siste()]);
+const o2 = await vent("oversikt med ny stasjon", (x) => x.hendelse === "oversikt", 2500);
+assert.ok(o2.stasjoner.some((x) => x.navn === "MT1") && o2.passeringer.some((x) => x.id === "500-105"));
+
 assert.equal(k.maling().passeringerViaPush, 2);
 k.stopp();
 assert.equal(hub.fn.size, 0);
